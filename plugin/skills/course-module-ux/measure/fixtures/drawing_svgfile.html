@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - drawings shown as SVG files in an img (audit_drawing.js)</title>
+<style>
+  /* a web font of the page, much narrower than the font it stands for: an SVG file in an img cannot use it */
+  @font-face { font-family: "Fixture Narrow"; src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); size-adjust: 40%; }
+  body { margin: 0; font-family: sans-serif }
+  img { display: block; width: 400px; height: 120px; margin: 8px }
+  .probe { font-family: "Fixture Narrow"; }
+</style>
+</head><body>
+<span class="probe">font</span>
+<!-- captions that run into each other, a label cut at the right edge, a title block's words too big for their cell -->
+<img id="bad-captions" src="svgfile/captions.svg" alt="">
+<img id="bad-cut" src="svgfile/cut.svg" alt="">
+<img id="bad-cell" src="svgfile/cell.svg" alt="">
+<!-- a clean drawing file: silent -->
+<img id="good-file" src="svgfile/good.svg" alt="">
+
+<pre id="out"></pre>
+<script src="../scripts/audit_drawing.js"></script>
+<script>
+  console.log = function () {};
+  document.fonts.load('18px "Fixture Narrow"').then(function () {
+    var res = AuditDrawing.page();
+    document.getElementById("out").textContent = JSON.stringify({
+      verdict: res.verdict, drawings: res.drawings,
+      findings: res.findings.map(function (f) {
+        var el = f.els && f.els[0];
+        return { check: f.check, svg: el && el.id, part: f.part, detail: f.detail };
+      })
+    });
+  });
+</script>
+</body>
+</html>

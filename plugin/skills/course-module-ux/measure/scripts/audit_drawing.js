@@ -47,6 +47,8 @@
      7  PHOTO OVER   (2.49.6) a real photograph (<image> of a .jpg/.png, or <foreignObject> holding an <img>) is
                      painted over parts of the drawing. A photo goes beside the drawing; a marker drawn after the
                      photo is fine. data-may-overlap does not excuse it. See checkPhotos().
+     8  SVG PICTURE  a drawing shown as an SVG file in an <img> is opened and judged by checks 1-3 too, its words in
+                     the font the picture shows them in. See checkSvgPictures().
 
      A figure-kit drawing is laid out by kit.js first (its labels, the 12.5 px floor, its frame) and, in a deck,
      judged at the end of every step as well as at step 0 (CONFIG.kitSteps).
@@ -66,7 +68,7 @@
                        a mast above the deck)
      data-no-contain   an outline that holds nothing (a sea band, a dimension frame)
      data-may-overlap  a label meant to sit on a shape (a value on a gauge face)
-     data-audit-ignore a whole <svg>
+     data-audit-ignore a whole <svg>, or an <img> of an SVG file
 
    HOW TO RUN (serve over http, then in the page)
      await AuditDrawing.all()     every slide of a deck (Start is pressed)
@@ -270,7 +272,7 @@
       if (inHiddenRoot(u, svg) || getComputedStyle(u).display === "none") { return; }
       var ref = u.getAttribute("href") || u.getAttribute("xlink:href") || "";
       if (ref.charAt(0) !== "#") { return; }
-      var src = document.getElementById(ref.slice(1));
+      var src = (svg.getRootNode ? svg.getRootNode() : document).getElementById(ref.slice(1));
       if (!src) { return; }
       var x = u.getAttribute("x") || "0", y = u.getAttribute("y") || "0", copy;
       if (tag(src) === "symbol") {
@@ -925,6 +927,87 @@
     });
   }
 
+  /* ---- an SVG file shown as a picture (<img src="x.svg">) ----
+     The browser shows such a file as one closed picture: its words and shapes are not in the page, so every check
+     above saw only the picture's box - captions run into each other, words too big for a title block's cells and a
+     line of text cut at the drawing's edge all passed. The file is read and laid out once more at the picture's place
+     and size, invisible, and judged as a drawing (checks 1-3); each finding names the file and points at the picture.
+     Inside an <img> a drawing has none of the page's css or web fonts, only what the file carries: the copy is laid
+     out in a shadow root the page's css cannot reach, and a web font the page loaded but the file does not carry is
+     taken out of its font lists, so its words are measured in the font they are shown in. A file that cannot be read
+     is judged by its box only, as before. */
+  var SVG_FILE = /^data:image\/svg\+xml|\.svg(?:[?#]|$)/i;
+  var svgFiles = {};
+  function readSvgFile(url) {
+    if (Object.prototype.hasOwnProperty.call(svgFiles, url)) { return svgFiles[url]; }
+    var text = null, doc = null;
+    try {
+      var x = new XMLHttpRequest();
+      x.open("GET", url, false);
+      x.send();
+      if (x.status === 200 || (x.status === 0 && x.responseText)) { text = x.responseText; }
+    } catch (e) { /* unreadable */ }
+    try { doc = text ? new DOMParser().parseFromString(text, "image/svg+xml") : null; } catch (e) { doc = null; }
+    svgFiles[url] = doc && tag(doc.documentElement) === "svg" ? doc.documentElement : null;
+    return svgFiles[url];
+  }
+  function fontKey(n) { return n.trim().replace(/^["']|["']$/g, "").toLowerCase(); }
+  function webFonts() {
+    var names = {};
+    if (document.fonts && document.fonts.forEach) { document.fonts.forEach(function (f) { names[fontKey(f.family)] = 1; }); }
+    return names;
+  }
+  function checkSvgPictures(root, where, out) {
+    var n = 0, web = webFonts();
+    qa(root, "img").forEach(function (im) {
+      var url = im.currentSrc || im.src || "";
+      if (!SVG_FILE.test(url) || !laidOut(im) || im.closest(".photo-wrap, .brand-chip, [data-audit-ignore]")) { return; }   /* the logo is not a drawing */
+      var b = im.getBoundingClientRect(), cs = getComputedStyle(im);
+      var l = b.left + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0);
+      var t = b.top + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0);
+      var w = b.right - (parseFloat(cs.borderRightWidth) || 0) - (parseFloat(cs.paddingRight) || 0) - l;
+      var h = b.bottom - (parseFloat(cs.borderBottomWidth) || 0) - (parseFloat(cs.paddingBottom) || 0) - t;
+      if (w < 4 || h < 4) { return; }
+      var file = readSvgFile(url);
+      if (!file) { return; }
+      var own = {}, fm, rx = /@font-face\s*\{[^}]*font-family\s*:\s*([^;}]+)/gi;
+      qa(file, "style").forEach(function (s) { while ((fm = rx.exec(s.textContent || ""))) { own[fontKey(fm[1])] = 1; } });
+      var host = document.createElement("div");
+      host.setAttribute("data-audit-copy", "");
+      host.setAttribute("aria-hidden", "true");
+      host.style.cssText = "all:initial;display:block;position:fixed;left:" + l + "px;top:" + t + "px;width:" + w + "px;height:" +
+                           h + "px;opacity:0;pointer-events:none;z-index:-1";
+      var holder = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+      var svg = document.importNode(file, true);
+      svg.setAttribute("width", w);
+      svg.setAttribute("height", h);
+      svg.style.display = "block";
+      svg.style.overflow = "hidden";       /* a picture never shows what lies past its own frame */
+      holder.appendChild(svg);
+      document.body.appendChild(host);
+      var hb = host.getBoundingClientRect();     /* a transformed page moves a fixed box: put it back on the picture */
+      if (Math.abs(hb.left - l) > 0.5 || Math.abs(hb.top - t) > 0.5) {
+        host.style.left = (2 * l - hb.left) + "px";
+        host.style.top = (2 * t - hb.top) + "px";
+      }
+      qa(svg, "text, tspan").forEach(function (te) {
+        var list = getComputedStyle(te).fontFamily.split(",");
+        var kept = list.filter(function (f) { return !web[fontKey(f)] || own[fontKey(f)]; });
+        if (kept.length !== list.length) { te.style.fontFamily = kept.length ? kept.join(",") : "serif"; }
+      });
+      var name = url.indexOf("data:") === 0 ? "an inline SVG picture" : decodeURIComponent(url.split(/[?#]/)[0].split("/").pop());
+      var found = [];
+      n++;
+      try { checkSvg(svg, where, found, svg); } finally { host.parentNode.removeChild(host); }
+      found.forEach(function (f) {
+        if (f.check === "empty") { return; }   /* a picture's frame is its file's own: its blank is the picture's */
+        report(out, { check: f.check, where: where, part: "in " + name + ": " + f.part, other: f.other,
+                      detail: f.detail + " (inside the SVG file shown as a picture - fix the file, or draw it in the page)" }, [im]);
+      });
+    });
+    return n;
+  }
+
   /* ---- 5 CONTRAST (finding 13, IGF M04, 2026-10-16) ----
      A kit figure is drawn on its own dark panel - on a light slide too - so a part coloured for a light slide (navy,
      steel, ink) is painted dark on dark and disappears, and every other probe stayed green. Each painted part of a
@@ -1122,7 +1205,8 @@
       checkInsets(s, "drawing " + (i + 1) + (s.id ? " #" + s.id : ""), out);
     });
     checkPictures(document.body, "page", out, document.body);
-    return verdict({ drawings: svgs.length, findings: out });
+    var files = checkSvgPictures(document.body, "page", out);
+    return verdict({ drawings: svgs.length + files, findings: out });
   }
 
   function all() {
@@ -1168,6 +1252,7 @@
               f.go(0, true);
             });
           checkPictures(s, where, out, s);
+          count += checkSvgPictures(s, where, out);
           checkScroll(s, where, out);
           return step(i + 1);
         });
