@@ -78,12 +78,21 @@ def main():
          "box": [], "chrome": []}]}, "exit": 1})
     check("a collision names both elements and their words",
           st == "FAIL" and det and "s04" in det[0] and '"Gas valve unit"' in det[0] and '"GVU"' in det[0], det)
+    st, line, det = ra.summarise("contrast", {"res": {"slidesTotal": 6, "verdict": "FAIL n=1", "need": "text 4.5:1", "problems": [
+        {"n": 3, "id": "s03", "ground": "dark", "low": [{"what": "mark", "sel": "circle", "txt": "", "colour": "#12805a",
+                                                        "ground": "#0a2463", "ratio": 2.95, "need": 3}]}]}, "exit": 1})
+    check("2.148.0: a contrast finding names the slide, its ground, the element, both colours and the ratio",
+          st == "FAIL" and det and "s03" in det[0] and "dark ground" in det[0] and "#12805a on #0a2463 = 2.95" in det[0]
+          and ra.slides_hit({n: {"res": {"failingSlides": [], "problems": []}, "exit": 0} for n, _, _ in ra.PROBES
+                             if n != "contrast"} | {"contrast": {"res": {"problems": [{"n": 3}]}, "exit": 1}}) == {2}, (st, det))
     real_measure, real_browser, real_offset = ra.measure, ra.browser, ra.frame_offset
     try:
         clean = {"deck": ok, "collide": {"res": {"totalCollisions": 0, "slides": []}, "exit": 0},
                  "compose": {"res": {"screens": 5, "review": 0, "weak": 0, "verdict": "COMPOSED", "problems": []}, "exit": 0},
                  "motion": {"res": {"slidesTotal": 5, "movingDrawings": 0, "failures": 0, "failingSlides": [], "notes": [],
                                     "verdict": "VERDICT: PASS"}, "exit": 0},   # 2.78.0 L65
+                 "contrast": {"res": {"slidesTotal": 5, "verdict": "PASS", "problems": [], "onPicture": 0,
+                                      "need": "text 4.5:1"}, "exit": 0},           # 2.148.0 S8
                  "viewport": [1280, 800]}
         ra.browser, ra.frame_offset = (lambda: "stub"), (lambda exe: (0, 0))
         ra.measure = lambda exe, deck, size, budget, offset=(0, 0): (clean, "")
@@ -112,7 +121,7 @@ def main():
         check("three viewports run at once (2.61.0): all three measured together, in about the slowest one's time "
               "(one after the other: 1.5 s)", code == 0 and most[0] == 3 and took < 1.4, (most[0], round(took, 2), out))
         check("... and are said in the order asked for, not the order they finished",
-              lines == ["1280x800"] * 4 + ["1024x768"] * 4 + ["1920x1080"] * 4, lines)   # four probes since 2.78.0
+              lines == ["1280x800"] * 5 + ["1024x768"] * 5 + ["1920x1080"] * 5, lines)   # five probes since 2.148.0
         live[0] = most[0] = 0
         code, out = cli(str(STEPS), "--viewport", "1024x768", "--jobs", "1")
         check("--jobs 1 measures one viewport after the other", code == 0 and most[0] == 1, most[0])

@@ -84,7 +84,16 @@ var AuditCompose = (function (w, d) {
     deadHalfShare: 0.08,    /* under this share of ink, a half is dead */
     inkFloor: 0.14,         /* under this, a non-sparse screen is thin */
     focalFloor: 0.22,       /* a screen whose point is one visual wants this */
-    centroidDrift: 0.20     /* how far off centre the weight may sit */
+    centroidDrift: 0.20,    /* how far off centre the weight may sit */
+
+    /* an empty band beside a picture: a photograph drawn whole ("contain") in a box wider than it leaves the rest of
+       the box empty. WEAK when one side's band is at least bandShare of the slide body's width and bandMinPx and twice
+       the other side's (pushed to one side), or a box across acrossShare of the body draws its photograph under
+       acrossDrawn of the box's width */
+    bandShare: 0.25,
+    bandMinPx: 160,
+    acrossShare: 0.80,
+    acrossDrawn: 0.60
   };
 
   function each(a, f) { Array.prototype.forEach.call(a, f); }
@@ -257,9 +266,59 @@ var AuditCompose = (function (w, d) {
       }
     }
 
-    var verdict = findings.length === 0 ? "COMPOSED" : (dead.length ? "WEAK" : "REVIEW");
+    var bands = emptyBands(slide, body);
+    findings = findings.concat(bands);
+
+    var verdict = findings.length === 0 ? "COMPOSED" : (dead.length || bands.length ? "WEAK" : "REVIEW");
     return { verdict: verdict, findings: findings, sparse: sparse,
              composition: declared || "flow", kind: kind };
+  }
+
+  /* where a picture is really drawn inside its <img> box: object-fit contain / scale-down draws it whole, smaller than
+     the box on one axis, and object-position puts the rest of the box on one side or both */
+  function drawnRect(img) {
+    var r = img.getBoundingClientRect(), st = w.getComputedStyle(img);
+    var fit = st.objectFit, nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || (fit !== "contain" && fit !== "scale-down")) { return null; }
+    var k = Math.min(r.width / nw, r.height / nh);
+    if (fit === "scale-down") { k = Math.min(k, 1); }
+    var dw = nw * k, dh = nh * k;
+    var pos = (st.objectPosition || "50% 50%").split(/\s+/);
+    var px = function (v, free) {
+      if (/%$/.test(v)) { return free * parseFloat(v) / 100; }
+      if (v === "left" || v === "top") { return 0; }
+      if (v === "right" || v === "bottom") { return free; }
+      if (v === "center") { return free / 2; }
+      return parseFloat(v) || 0;
+    };
+    var x = r.left + px(pos[0] || "50%", r.width - dw), y = r.top + px(pos[1] || "50%", r.height - dh);
+    return { x: x, y: y, w: dw, h: dh, box: r };
+  }
+
+  /* a picture that leaves a large empty band beside it in its own box (IT M01 s01, 2.146: a 1.5 : 1 photograph across
+     the slide drawn 594 px wide in a 1152 px box and pushed right by its focus point, 390 px of nothing on its left) */
+  function emptyBands(slide, body) {
+    var out = [], bw = body ? body.getBoundingClientRect().width : slide.getBoundingClientRect().width;
+    each(slide.querySelectorAll(".fill img, .fig img, .slide-body > img"), function (img) {
+      if (img.closest && img.closest(CONFIG.skipSel + ",.inset,.aside,.lt-tile,.photo-strip")) { return; }
+      if (!visible(img)) { return; }
+      var d = drawnRect(img);
+      if (!d || d.box.width < CONFIG.minPaintedPx) { return; }
+      var left = d.x - d.box.left, right = d.box.right - (d.x + d.w);
+      var band = Math.max(left, right);
+      var name = (img.getAttribute("src") || "").split("/").pop();
+      /* pushed to one side: one band large, and at least twice the other (a drawing centred narrower is drawn so) */
+      if (band >= CONFIG.bandMinPx && band >= CONFIG.bandShare * bw && band >= 2 * Math.min(left, right)) {
+        out.push("the picture " + name + " is drawn " + Math.round(d.w) + " px wide in a " + Math.round(d.box.width) +
+          " px box: an empty band of " + Math.round(band) + " px on its " + (left > right ? "left" : "right") +
+          ". Fill the box (a photograph across the slide is cropped to it, .lt-across) or give it a box its shape fits");
+      } else if (/\.(jpe?g|webp)$/i.test(name) && d.box.width >= CONFIG.acrossShare * bw &&
+                 d.w < CONFIG.acrossDrawn * d.box.width) {   /* a photograph; a drawing centred narrower is drawn so */
+        out.push("the picture " + name + " goes across the slide but is drawn " + Math.round(100 * d.w / d.box.width) +
+          "% of its width - fill the width, or put it beside the words");
+      }
+    });
+    return out;
   }
 
   function one(slide) {
@@ -303,8 +362,14 @@ var AuditCompose = (function (w, d) {
     chain = chain.then(function () {
       var prev = d.querySelector("#btnPrev");
       var back = Promise.resolve(), i;
-      for (i = 0; i < slides.length; i++) {
-        back = back.then(function () { if (prev) { prev.click(); } return wait(40); });
+      /* 2.148.0: Home first (the deck's own key: the first slide), then Back until the first slide shows - Back walks back
+         through every stop of a stepping slide, so one Back a slide left the walk on the last slide after the probes before
+         it, and the first slide was never measured (IT M01 s01) */
+      d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Home", keyCode: 36, bubbles: true }));
+      for (i = 0; i < slides.length * 8; i++) {
+        back = back.then(function () {
+          if (prev && !slides[0].classList.contains(CONFIG.activeClass)) { prev.click(); return wait(120); }
+        });
       }
       return back;
     }).then(function () { return wait(CONFIG.settleMs); });
@@ -348,7 +413,7 @@ var AuditCompose = (function (w, d) {
   /* .all() is the name audit_deck.js and audit_collide.js use; .run() is kept for what already calls it */
   function all(only) { return run(only); }
 
-  var api = { all: all, run: run, one: one, measure: measure, CONFIG: CONFIG };
+  var api = { all: all, run: run, one: one, measure: measure, emptyBands: emptyBands, CONFIG: CONFIG };
   w.__audit = w.__audit || {};
   w.__audit.compose = api;
   return api;

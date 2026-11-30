@@ -25,6 +25,22 @@
     "photo_wide": 1.3, "photo_tall": 0.85, "photo_framed_max_aspect": 1.2,
     "_photo_shape": "a photograph is placed by its own pixel shape (EXIF turn honoured). Wide (photo_wide or more): across the slide when the words allow it (picture_top_max_words), else the photo column with the picture-wide box when the words fit it, else the even box. Tall (photo_tall or less): the side column, the framed photo when the words allow it. A photograph of photo_framed_max_aspect or more is never the framed photo (its slot is tall)."},
   "variety": {"_what": "a slide's look is its template, its variant and its ground (light, or dark / photo). Two slides next to each other never look the same: when a slide would repeat the one before it, the compiler builds it another way that holds its words and picture - the picture on the other side, the other ground, a photograph framed on the dark ground, a drawing on the stage - and it avoids the look of the slide before that one too.", "photo_framed_max_words": 50, "stage_max_words": 40, "picture_top_max_words": 45, "window": 3, "_shape": "the shapes: picture-right, picture-left, picture-top (figure-stage figure-top: a photograph across the slide, the words under it in two columns - photographs only, up to 45 words; a chart, a 3D model or a drawing keeps its height beside the words), photo-full, photo-framed, text, and the task, recap, opening and comparison screens; a slide avoids the shape-and-ground of the three slides before it when it can, and never repeats the one before"},
+  "shapes": {"_what": "what the eye sees of a slide is its shape class, worked out from its blueprint's grid (course-module-ui/scripts/slide_mix.py): two templates with the same grid shape are one class, whatever their names. Variety and repeat checks compare classes, not template names. A module's teaching slides: no class on more than max_share of them, and never the same class on two neighbouring slides - a MUST-FIX on the script (content_script.mix_findings) and on the built deck (check_slide_mix.py) that names, slide by slide, the template its words fit; the operator who keeps the module so says why (\"shape_why\" at the top of the script): then a note. Convention, not evidence (the gold-standard research found no study for a share): a setting, not a law.",
+    "max_share": 0.5, "min_slides": 6,
+    "classes": {
+      "words-beside-picture": "a column of words and one picture beside it",
+      "blocks-beside-picture": "three or more boxed blocks of words beside one picture",
+      "picture-stage": "one picture across the whole slide, the words under it",
+      "picture-ground": "a photograph is the slide's ground, the words over it",
+      "pair": "two pictures side by side, or one with a slider between two",
+      "table": "rows of values",
+      "cards": "words or numbers in a grid of cards",
+      "steps": "a row of step boxes",
+      "text": "words alone"},
+    "kinds": {"_what": "the kind of visual each teaching slide shows: photo (a real photograph), screen (a real screen or document), figure (a 2D drawing, still or moving), chart, table, cards, pair, annotated (a photograph with its parts marked), 3d, video, none. A module of kinds_from or more teaching slides uses at least kinds_min kinds, and no two neighbours share both kind and shape class. A MUST-FIX, or a note when the operator says why the subject cannot (\"visuals_why\" at the top of the script). 3D is never required: an office course reaches four kinds with photographs, screens, figures, charts and tables.",
+      "kinds_min": 4, "kinds_from": 8},
+    "promote": ["key-numbers", "compare-two", "before-after", "name-parts", "three-content-blocks", "drill", "opening"],
+    "_promote": "the templates courses leave unused: when a slide's words fit one of them and the module is over max_share, the suggestion names it first. A module gets an opening slide, and a drill before its module check, where the script has the words for them (a suggestion)"},
   "dense": {"words": 60, "_what": "a NOTE only - 'dense' is more words on the slide than this. A dense slide may have no picture when its words read on their own; there is no picture quota. The compiler never cuts or moves words by itself: the writer moves them, as a slide of short points whose full words go to the instructor (course-factory script/GUIDE.md)."},
   "parts": {"auto_from_words": 75, "part_words": 65, "_what": "the factory NEVER pages the words by itself. auto_from_words is only the writer's threshold (v_paged_slide: more words than a picture's column holds - the writer makes them short points, the full words to the instructor, with the operator's approval); content-in-parts is built only when a build sheet asks for it (\"template\": \"content-in-parts\" / \"parts\"), then its lines in order, in parts of about part_words words, Next walks the parts."},
   "budgets": {"_what": "how many words fit, measured with the real compiler and these templates at 1024 x 768 (the binding size) and 1280 x 800: the longest length at which every test text fitted (measure_word_budgets.py). The compiler's layout choice uses them, and a slide built over its layout's budget gets an early warning at compile.",
@@ -77,6 +93,7 @@
         "belief": ["myth", "misconception", "common mistake", "many people think", "many believe", "often thought", "it is not true", "contrary to"],
         "scenario": ["what would you do", "what do you do", "what should you do", "you are the", "imagine", "suppose"],
         "sequence": ["first", "second", "third", "then", "next", "after that", "finally", "lastly", "step"],
-        "compare": [" vs ", " vs. ", " versus ", "compared", "difference between", "before and after"]
+        "compare": [" vs ", " vs. ", " versus ", "compared", "difference between", "before and after"],
+        "states": ["before and after", "used to", "old way", "new way", "in the past", "nowadays", "instead of"]
       }}}
 }

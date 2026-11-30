@@ -214,6 +214,15 @@ one (0.85 or narrower) the sheet spreads across the slide goes in the side colum
 it: `"photo_layout": "keep"` in the entry. A hand-marked slide, a slide with `"parts"`, `"blocks"`, `"figure_b"`, `"tiles"` or
 `"spots"`, and a picture that is not a photograph are never moved. `"zoom"` and `"spots"` are in the photograph's own pixels,
 so they hold in any layout; a wide photograph with `"zoom"` or `"photos"` takes its own column, as the stage has neither.
+A photograph moved across the slide (`figure-stage`, either variant) fills the slide's width, cropped to its focus point
+(`.lt-across`): drawn whole, a 1.5 : 1 photograph in the wider box came out half the width and pushed to one side by its
+focus point, an empty band beside it (IT M01 s01, 2.146); a lead sentence over labelled lines goes across both columns
+of the words under it. The compose audit fails a picture that leaves such a band (`audit_compose.js`, 2.148.0).
+
+**A photograph shows its slide's topic (2.148.0, S2: a decorative picture lowers learning).** Every photograph a slide
+shows has a `"shows"` in its `_photo_meta.json` - its parts, the place - sharing a key word with the slide's title or
+words, or with what the script says its picture shows (`picture.shows`); the module's first slide with its own title or
+words. A photograph with no `"shows"`, or one off its slide's topic, is a problem naming the slide.
 
 **`"blocks"` ask for their template without naming it (2.127.0).** Beside a picture, `"blocks"` of three line ranges is
 `three-content-blocks`, and `"blocks"` of two with `"figure_b"` is `compare-two` - `"template"` is not needed (before, the
@@ -224,7 +233,12 @@ with slides that fit a template, `MUST FIX (the slide for the information)`: the
 (`script/GUIDE.md`, "The check reads the plain slides for you").
 
 **A repeat of a look is a note (L62).** The compiler never builds a slide another way to avoid a repeat; a repeat, or more
-than a fifth of slides on the dark ground, is a `Note:` line, never a problem. A slide whose OWN layout does not fit (the
+than a fifth of slides on the dark ground, is a `Note:` line, never a problem. Since 2.148.0 a repeat is one **shape class**
+on two neighbours (`layout-templates.json` `"shapes"`, worked out from the blueprints' grids by
+`course-module-ui/scripts/slide_mix.py`): `reading-with-figure`, `worked-example` and `photo-explain column` are all
+`words-beside-picture`, and the picture on the other side is the same shape. Every build prints the shapes of the
+teaching slides after the templates; the must-fix is the script check's (`t_shape_cap`, `t_shape_neighbours`) and the built
+deck's (`course-module-ux/measure/scripts/check_slide_mix.py`). A slide whose OWN layout does not fit (the
 larger logo can cost a long title its first line beside it) is yours: give it `"parts"` or a shorter picture column, as for
 any slide that spills. A photograph under
 1600 px on its long side is enlarged once (Lanczos, a light sharpening, at most four times; the original kept in

@@ -243,6 +243,21 @@ tablets (L35), and the script says which screen is where:
   is at 60 % or under, or say why it stays plain - `"plain_why"` at the top of the script - and it is a note. A module
   where no plain slide fits a template gets a note only. The sign words are English; a course in another language is read
   by the shape of its lines (`layout-templates.json` `"mix"`).
+
+  **What the room sees: shapes and kinds of visual (2.148.0).** Template names are not what the eye sees: each slide's
+  **shape class** comes from its blueprint's grid (`layout-templates.json` `"shapes"`) - `words-beside-picture`,
+  `blocks-beside-picture`, `picture-stage`, `picture-ground`, `pair`, `table`, `cards`, `steps`, `text`. `mix_findings`
+  plans each teaching slide's class from its fields and build sheet entry and makes these **must-fixes**: one class on
+  more than half of the teaching slides (`t_shape_cap`, naming each slide whose words fit another template - over the cap
+  the templates courses leave unused come first: key-numbers, compare-two, before-after, name-parts, three-content-blocks,
+  drill, opening), one class on two neighbours (`t_shape_neighbours`); from 8 teaching slides, at least 4 **kinds of
+  visual** - a real photograph, a real screen or document, a 2D figure, a chart, a table, cards, two pictures, an annotated
+  photograph (3D is never needed) - (`t_visual_mix`), and no two neighbours of one kind and one class
+  (`t_visual_neighbours`). Each is a note when the operator says why: `"shape_why"`, `"visuals_why"` (the subject cannot)
+  at the top of the script. Two suggestions: the module's first slide as the **opening** slide, and a **drill** before the
+  module check from the recap's questions (`t_opening`, `t_drill`). The numbers are convention, not evidence - settings in
+  `"shapes"`. The built deck is checked the same way by `course-module-ux/measure/scripts/check_slide_mix.py`, which also
+  names a photograph whose `"shows"` is not its slide's topic.
 - **3D and AI pictures.**
   - **3D** only where the figure's why is spatial - a shape, an inside or a layout in space (a tank and its barriers, a
     space and what is around it, a pipe between its valves); set the slide's `visual_kind` to `model_3d` and describe the

@@ -528,6 +528,61 @@ def main():
         check("... and nothing about the mix when the module is short, or 60 % of it or less is plain",
               not [f for f in cs.template_findings(mod(six[1:])) if f["rule"] == "t_template_mix"]
               and not cs.template_findings(mod(mixed)), cs.template_findings(mod(mixed)))
+        # 2.148.0 - what the eye sees: shape classes from the blueprints' grids, the kinds of visual, the unused templates
+        photo = dict(visual_kind="photo", visual="A photograph.")
+        none = dict(visual_kind="none", visual="")
+        pc = cs.planned_class
+        check("2.148.0: a slide's planned shape class - its build sheet's template, its own fields, its lines, its picture",
+              [pc(sl(1, dull)), pc(sl(1, dull, **none)), pc(sl(1, "1 Isolate.\n2 Vent.\n3 Purge.", **none)),
+               pc(sl(1, "LNG | -162 °C\nLPG | -42 °C")), pc(sl(1, dull, claim="LNG burns.", claim_is="false")),
+               pc(sl(1, dull, **photo), {"template": "figure-stage", "variant": "figure-top"}),
+               pc(sl(1, dull, **photo), {"composition": "photo"}), pc(sl(1, dull, recap=True)),
+               pc(sl(1, dull), {"figure_b": "b.png"}), pc(sl(1, dull), {"blocks": [[1, 1], [2, 2], [3, 3]]})]
+              == ["words-beside-picture", "text", "steps", "table", "words-beside-picture", "picture-stage", "picture-ground",
+                  "cards", "pair", "blocks-beside-picture"])
+        parts = sl(1, "Detection: the gas is found.\nShutdown: the valve closes.\nVentilation: the gas is cleared.", **photo)
+        nums = sl(2, "First fill to 98 %.\nThen open at 10 bar.\nNext cool to -162 °C.\nFinally test 5 times.")
+        states = sl(3, "We used to log the readings by hand.\nNowadays the AMS logs them.")
+        check("2.148.0: every template a slide's words fit, the best first - named parts on a photograph fit name-parts too, "
+              "two states of one thing before-after",
+              [f[0] for f in cs.template_fits(mod([]), parts)] == ["three-content-blocks", "name-parts"]
+              and [f[0] for f in cs.template_fits(mod([]), nums)] == ["procedure", "key-numbers"]
+              and [f[0] for f in cs.template_fits(mod([]), states)] == ["before-after"]
+              and cs.template_fit(mod([]), nums)[0] == "procedure")
+        check("... over the shape cap the unused template is named first (key-numbers before procedure); under it the best fit",
+              cs.promoted_fit(mod([]), nums, "words-beside-picture")[0] == "key-numbers"
+              and cs.promoted_fit(mod([]), nums, "")[0] == "procedure"
+              and cs.promoted_fit(mod([]), parts, "words-beside-picture")[0] == "three-content-blocks")
+        rule = lambda fs: [(f["rule"], f["level"]) for f in fs]
+        same = [sl(i, dull) for i in range(1, 7)]
+        check("2.148.0: six slides of one shape - over the cap and neighbours of one shape: must-fixes naming the class; "
+              "the module's first slide is told about the opening slide",
+              rule(cs.mix_findings(mod(same))) == [("t_shape_cap", cs.FAIL), ("t_shape_neighbours", cs.FAIL),
+                                                  ("t_visual_neighbours", cs.FAIL), ("t_opening", cs.NOTE)]
+              and "words-beside-picture" in cs.mix_findings(mod(same))[0]["detail"], cs.mix_findings(mod(same)))
+        check("... notes when the operator says why (\"shape_why\", \"visuals_why\")",
+              rule(cs.mix_findings(mod(same, shape_why="Old course.", visuals_why="One drawing kind.")))
+              == [("t_shape_cap", cs.NOTE), ("t_shape_neighbours", cs.NOTE), ("t_visual_neighbours", cs.NOTE), ("t_opening", cs.NOTE)])
+        over = [sl(1, dull)] + [sl(i, nums["text"] if i == 3 else dull) for i in range(2, 7)]
+        check("... the cap names a slide whose words fit an unused template, with that template",
+              "fits key-numbers" in cs.mix_findings(mod(over))[0]["detail"], cs.mix_findings(mod(over))[0]["detail"])
+        varied = [sl(1, dull, **photo), sl(2, dull, **none), sl(3, "LNG | -162 °C\nLPG | -42 °C"), sl(4, dull),
+                  sl(5, dull, claim="LNG burns.", claim_is="false", **none), sl(6, dull, **photo),
+                  sl(7, dull, visual_kind="chart", visual="A chart."), sl(8, dull, **none)]
+        vb = {"screens": {"p01": {"template": "opening", "variant": "photo"}, "p06": {"template": "figure-stage", "variant": "figure-top"}}}
+        check("2.148.0: eight slides in five shapes and five kinds, opened by the opening slide - nothing to say",
+              cs.mix_findings(mod(varied), vb) == [], cs.mix_findings(mod(varied), vb))
+        two = [sl(i, dull) if i % 2 else sl(i, dull, **none) for i in range(1, 9)]
+        check("2.148.0: eight slides showing two kinds of visual - a must-fix (four kinds from eight teaching slides), a note "
+              "with \"visuals_why\"",
+              ("t_visual_mix", cs.FAIL) in rule(cs.mix_findings(mod(two)))
+              and ("t_visual_mix", cs.NOTE) in rule(cs.mix_findings(mod(two, visuals_why="The subject is all drawings."))))
+        rc = dict(sl(9, "The tank.\nThe pump.\nThe valve.", recap=True), asks="What holds it?\nWhat moves it?\nWhat stops it?")
+        chk = {"id": "m01", "kind": "module-check", "title": "Module check", "text": "q", "minutes": 5}
+        drill = sl(10, "Tank? | Holds it.", drill="quick-fire")
+        check("2.148.0: a module check, no drill and a recap of three questions - a drill is suggested; not with a drill",
+              ("t_drill", cs.NOTE) in rule(cs.mix_findings(mod(varied + [rc, chk]), vb))
+              and ("t_drill", cs.NOTE) not in rule(cs.mix_findings(mod(varied + [drill, rc, chk]), vb)))
         # 2.128.0 - varied practical-activity formats (Aigars Kluga: "the factory ... cannot vary"): one direction is a must-fix
         def act(i, title, text="Work in pairs on the task.", **kw):
             return dict({"id": "a%02d" % i, "kind": "activity", "title": title, "text": text, "notes": "- n", "minutes": 40}, **kw)

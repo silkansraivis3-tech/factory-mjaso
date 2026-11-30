@@ -21,6 +21,20 @@ writes nothing and stops no build; the laws' own checks do that. The IT course r
 (38 %): words beside a picture on 75-89 % of teaching slides, the path form on 36-47 % of figures, no set looking back
 at an earlier module, no question explaining each wrong option. Proof: `test_gold_standard.py` (a same-looking module
 misses every item, a varied one meets every item).
+## 2.148.0 · Slides that look different: shape classes and kinds of visual (2026-11-30)
+
+`scripts/content_script.py`: `mix_findings(script, build)` (run with `template_findings` by `build_findings`) plans each
+teaching slide's shape class (`planned_class`) and kind of visual (`planned_mix`) and makes must-fixes of one class on
+more than half the teaching slides (`t_shape_cap`), one class on two neighbours (`t_shape_neighbours`), fewer than 4
+kinds of visual from 8 teaching slides (`t_visual_mix`) and neighbours of one kind and class (`t_visual_neighbours`) -
+notes with `"shape_why"` / `"visuals_why"` - and suggests an opening slide and a drill (`t_opening`, `t_drill`).
+`template_fits` lists every template a plain slide's words fit (new: `name-parts`, `before-after` - sign words `"states"`);
+`template_fit` is its first; `promoted_fit` puts the unused templates first when the module is over the cap. Words:
+`knowledge/page-labels.json` (`en` only). `compile/scripts/compile_module.py`: `key_class` / `slide_class`, the repeat
+note and `choose_layout` by class, the shapes line after `Templates in M..`, `photo_topic_problems` (a photograph with no
+`"shows"` or off its slide's topic is a build problem), `.lt-across` on a photograph on the stage. Why: the IT course
+rebuilt with 2.146 - 94 of 117 teaching slides one shape under five template names. Tests: `test_content_script.py`,
+`compile/scripts/test_compile_module.py`.
 
 ## 2.146.1 · A figure's words are proved in the sources like the script's (2026-11-30)
 

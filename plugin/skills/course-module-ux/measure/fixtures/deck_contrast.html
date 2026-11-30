@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - contrast of words, drawing labels and marks on light and dark slides (audit_contrast.js)</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  .slide{display:none;position:absolute;inset:0;background:#fff}
+  .slide.active{display:block}
+  .slide.dark{background:#0A2463;color:#fff}
+  .slide-body{position:absolute;inset:40px}
+  p{font-size:20px;margin:0 0 12px}
+  .big{font-size:26px}
+  .bold{font-size:19px;font-weight:700}
+  .dim{animation:in 3s both}
+  @keyframes in{from{opacity:.2}to{opacity:1}}
+  svg{width:600px;height:300px;display:block}
+  #btnNext{position:fixed;right:0;bottom:0}
+</style></head>
+<body>
+<main id="stage">
+<!-- 1. light: good text passes; grey #949494 normal text fails 4.5 (3.03); the same grey large passes 3; a bold 19 px
+     line is large too; a word still fading in is judged at rest -->
+<section class="slide active" id="light"><div class="slide-body">
+  <p style="color:#415C8F">Steel blue on white reads.</p>
+  <p style="color:#949494">Grey body text is too faint.</p>
+  <p class="big" style="color:#949494">Grey large text is fine.</p>
+  <p class="bold" style="color:#949494">Grey bold 19 px is large.</p>
+  <p class="dim" style="color:#0A2463">Navy, fading in.</p>
+  <!-- the ground is a sibling painted behind the words, not an ancestor -->
+  <div style="position:relative;height:60px"><div style="position:absolute;inset:0;background:#0A2463"></div>
+    <p style="position:relative;color:#1b3a7a">Navy-ish words on a navy card painted beside them.</p></div>
+</div></section>
+<!-- 2. a drawing on the light slide: an amber line fails 3 (2.13), a navy one passes; a pale tint is a quiet area; a
+     label on its pale panel passes; a light-grey label fails; a part marked data-low-contrast is not judged -->
+<section class="slide" id="drawing"><div class="slide-body">
+  <svg viewBox="0 0 600 300">
+    <line x1="20" y1="40" x2="280" y2="40" stroke="#E9A51E" stroke-width="6"/>
+    <line x1="20" y1="80" x2="280" y2="80" stroke="#0A2463" stroke-width="6"/>
+    <rect x="320" y="20" width="120" height="60" fill="#EEF2F7"/>
+    <rect x="320" y="100" width="200" height="60" fill="#DDE6F0"/>
+    <text x="420" y="136" font-size="20" fill="#0A2463" text-anchor="middle">On its panel</text>
+    <text x="20" y="200" font-size="20" fill="#B8C2CF">Faint label</text>
+    <line x1="20" y1="260" x2="280" y2="260" stroke="#F2F2F2" stroke-width="4" data-low-contrast="a guide line"/>
+  </svg>
+</div></section>
+<!-- 3. dark: white passes; steel blue #415C8F on navy fails (1.95); a green mark on navy fails 3; a white mark passes -->
+<section class="slide dark" id="dark"><div class="slide-body">
+  <p style="color:#fff">White on navy reads.</p>
+  <p style="color:#415C8F">Steel blue on navy does not.</p>
+  <svg viewBox="0 0 600 300">
+    <circle cx="60" cy="60" r="30" fill="none" stroke="#12805A" stroke-width="5"/>
+    <circle cx="160" cy="60" r="30" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+  </svg>
+</div></section>
+</main>
+<button id="btnNext">Next</button>
+<pre id="out"></pre>
+<script src="../scripts/audit_contrast.js"></script>
+<script>
+  var all = document.querySelectorAll(".slide"), at = 0;
+  document.getElementById("btnNext").addEventListener("click", function () {
+    if (at < all.length - 1) { all[at].classList.remove("active"); at++; all[at].classList.add("active"); }
+  });
+  AuditContrast.CONFIG.settleMs = 30;
+  AuditContrast.all().then(function (res) {
+    var o = {verdict: res.verdict, slides: res.slidesTotal, low: {}};
+    res.problems.forEach(function (p) {
+      o.low[p.id] = p.low.map(function (x) { return x.what + ":" + (x.txt || x.sel); });
+    });
+    o.grounds = res.problems.map(function (p) { return p.id + "=" + p.ground; });
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>

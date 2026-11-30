@@ -7,6 +7,19 @@ this bundle up cold, including a session with no memory of why any of it is the 
 
 ---
 
+## 2.148.0 · Contrast against the real ground, the empty band, the deck's shapes (2026-11-30)
+
+`measure/scripts/audit_contrast.js` (a probe of `run_audits.py`): words 4.5 : 1, large words 3 : 1, a drawing's labels
+and marks 3 : 1 (WCAG 2.2, the gold-standard research's S8), each against what `elementsFromPoint` finds painted behind
+it - `audit_deck.js` walks ancestors only and cannot see a card painted beside the words or an svg panel. A stepping
+slide is judged at its last step with its fades finished (the lines still to come are dimmed on purpose); a kit drawing,
+`data-low-contrast`, panels, tints (a filled shape with no outline under 1.5 : 1) and words over a photograph are not
+judged. On the IT course it finds amber marks on white (2.13 : 1), a green mark on navy and red feedback words on a pale
+ground. `audit_compose.js` `emptyBands`: a picture drawn whole that leaves a band one side (a quarter of the body, twice
+the other side) or a photograph across the slide drawn under 60 % of its width - WEAK (S13; IT M01 s01). `check_slide_mix.py`:
+a built deck's shape classes, kinds of visual and photographs' topics, no browser. Tests: `test_audit_contrast.py`
+(fixtures `deck_contrast.html`, `compose_band.html`), `test_check_slide_mix.py`.
+
 ## 1 · Design principles — the deliberate tradeoffs
 
 **a · Course-agnostic by construction, not by intention.** The owner's brief was *"i will in

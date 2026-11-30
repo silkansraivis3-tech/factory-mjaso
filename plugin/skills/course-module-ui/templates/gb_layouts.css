@@ -264,6 +264,11 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide[data-template^="figure-stage."][data-variant="figure-top"] .slide-body.stage > .copy > *{break-inside:avoid;margin:0 0 min(1.4vmin,11px)}
 .slide[data-template^="figure-stage."][data-variant="figure-top"] .slide-body.stage > .copy .lead{font-size:var(--lt-fs)}
 .slide[data-template^="figure-stage."][data-variant="figure-top"] .slide-body.stage > .copy .statement{font-size:clamp(17px,2.7vmin,32px);column-span:all}
+/* a photograph across the slide fills the slide's width, cropped to its focus point: drawn whole ("contain") a wide photo
+   in the wider box came out half the width and pushed to one side by its focus point, an empty band beside it */
+.slide[data-template^="figure-stage."] .slide-body.stage > .fill.fig.lt-across > img:only-child{object-fit:cover}
+/* a lead sentence over labelled lines ("Files: where they live") goes across both columns, the labelled lines under it */
+.slide[data-template^="figure-stage."][data-variant="figure-top"] .slide-body.stage > .copy:has(> :nth-child(3)):has(> * > b) > p.lead:first-child:not(:has(b)){column-span:all}
 
 /* ---------------------------------------------------------------- photo + explanation */
 .slide[data-template].photo .photo-copy{left:var(--lt-pad-x);max-width:min(64vmin,560px)}
