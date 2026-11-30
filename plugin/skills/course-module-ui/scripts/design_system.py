@@ -4,6 +4,7 @@
 
     design_system.py install <module folder> [--start-deck] [--update]
     design_system.py check   <module folder> [--json]
+    design_system.py history                          (factory maintainers: after changing a design file)
 
 WHY THIS EXISTS
 Establishing a module's look used to mean the model READ about 82 KB of style files -
@@ -27,9 +28,10 @@ WHAT IT REFUSES
   * to touch anything inside the Android project (L21) - that is a publish target.
 
 THE CHECK
-For every canonical file: OK (identical), MISSING, OUTDATED (identical to what was installed,
-but the factory's own file has changed since - re-install with --update), or CHANGED (edited
-by hand in the module - a second dialect). Exit 0 only when every file is OK.
+For every canonical file: OK (identical), MISSING, OUTDATED (identical to what was installed, or to any
+earlier version of the factory's own file in knowledge/design-system-history.json, but the
+factory's file has changed since - build_module.py updates it by itself, or --update), or
+CHANGED (no factory version matches: edited by hand in the module - a second dialect). Exit 0 only when every file is OK.
 New modules only: a delivered GAS BASIC or Electrical Technician module carries known drift
 and is reported by course-module-ui, never repainted by this.
 """
@@ -194,12 +196,44 @@ def install(module, start_deck=False, update=False):
     return 1 if blocked else 0
 
 
+HISTORY = os.path.join(SKILL, "knowledge", "design-system-history.json")
+TEXT_EXT = (".css", ".js", ".svg", ".json", ".html")
+
+
+def read_history():
+    """{file name: [sha256 of every version of it the factory ever shipped]} - design_system.py history writes it"""
+    try:
+        with io.open(HISTORY, encoding="utf-8") as f:
+            return json.load(f).get("files", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def was_factory_file(name, path, history):
+    """2.150.3 - True when the file at path is byte for byte an earlier version of the factory's own file `name` (its line ends
+    as LF or as CRLF). A module copied from another folder, or made before the record knew a file, has no record to say so
+    (the IT test rebuild: n2d.js flagged as edited by hand)"""
+    known = set(history.get(name, ()))
+    if not known:
+        return False
+    if sha(path) in known:
+        return True
+    if name.lower().endswith(TEXT_EXT):
+        with open(path, "rb") as f:
+            data = f.read().replace(b"\r\n", b"\n")
+        return hashlib.sha256(data).hexdigest() in known
+    return False
+
+
 def states(module):
     """[{file, state, path}] - OK / MISSING / OUTDATED / CHANGED (/ CHOSEN) of every canonical file in the module's assets/.
     The compiler (compile_module.py, 2.49.2) asks this before it builds: a build with another version of kit.js or a
-    gb_* file than the factory's gave false findings (IGF M01-M06 had a 68 KB kit.js against the factory's 244 KB)"""
+    gb_* file than the factory's gave false findings (IGF M01-M06 had a 68 KB kit.js against the factory's 244 KB).
+    OUTDATED = the factory's own earlier version: what the module's record says it installed, or any version in the
+    factory's history (2.150.3); CHANGED = no factory version matches - a hand edit"""
     spec = load_list()
     rec = read_record(module, spec).get("files", {})
+    history = read_history()
     dest = os.path.join(module, spec["destination"])
     rows = []
     for item in spec["files"]:
@@ -211,7 +245,7 @@ def states(module):
             got = sha(target)
             if got == canon:
                 state = "OK"
-            elif rec.get(item["name"]) == got:
+            elif rec.get(item["name"]) == got or was_factory_file(item["name"], target, history):
                 state = "OUTDATED"
             else:
                 state = "CHANGED"
@@ -227,6 +261,67 @@ def states(module):
             if r["state"] == "CHANGED":
                 r["state"], r["choice"] = "CHOSEN", design_choices.label(chosen)
     return rows
+
+
+def file_versions(path):
+    """sha256 of every committed version of the file at path (renames followed), oldest last; [] outside a git checkout"""
+    import subprocess
+    cwd = os.path.dirname(path)
+    try:
+        log = subprocess.run(["git", "log", "--follow", "--name-only", "--format=@%H", "--", os.path.basename(path)],
+                             cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=120)
+        if log.returncode != 0:
+            return []
+        root = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
+                              encoding="utf-8").stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return []
+    out, commit = [], None
+    for line in log.stdout.splitlines():
+        if line.startswith("@"):
+            commit = line[1:]
+        elif line.strip() and commit:
+            blob = subprocess.run(["git", "show", "%s:%s" % (commit, line.strip())], cwd=root, capture_output=True)
+            if blob.returncode == 0:
+                out.append(hashlib.sha256(blob.stdout).hexdigest())
+    return out
+
+
+def build_history():
+    """2.150.3 - the sha256 of every version of every design file the factory shipped (git history, its minified copies too,
+    and the files as they are now), so a module's older copy is recognised as the factory's own with no record. Needs the
+    factory's git checkout: run `design_system.py history` after changing a design file (test_design_system.py fails until
+    then)"""
+    spec = load_list()
+    sys.path.insert(0, HERE)
+    import minify_engines
+    files = {}
+    for item in spec["files"]:
+        src = os.path.normpath(os.path.join(SKILLS, item["from"]))
+        paths = [src, minify_engines.min_path(src)] if src in minify_engines.ENGINES else [src]
+        seen = set()
+        for p in paths:
+            seen.update(file_versions(p))
+            if os.path.isfile(p):
+                seen.add(sha(p))
+        seen.add(sha(item["src"]))
+        files[item["name"]] = sorted(seen)
+    return files
+
+
+def history_command():
+    old = read_history()
+    files = build_history()
+    for name, hashes in old.items():                 # never forget a version: a checkout with a shorter log keeps them
+        files[name] = sorted(set(files.get(name, [])) | set(hashes))
+    with io.open(HISTORY, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"_what": "Written by course-module-ui/scripts/design_system.py history. The sha256 of every version of each design "
+                            "file the factory has shipped, so a module's older copy is known as the factory's own, not a hand edit "
+                            "(states() = OUTDATED, put right by itself). Internal - never shipped to a tablet.",
+                   "files": files}, f, indent=1, sort_keys=True)
+        f.write("\n")
+    print("Wrote %s - %d files, %d versions." % (HISTORY, len(files), sum(len(v) for v in files.values())))
+    return 0
 
 
 def check(module, as_json=False):
@@ -280,7 +375,10 @@ def main(argv=None):
     c = sub.add_parser("check", help="prove the module's copies are identical to the factory's")
     c.add_argument("module")
     c.add_argument("--json", action="store_true")
+    sub.add_parser("history", help="(factory maintainers) write the sha256 of every version of the design files, from git")
     ns = ap.parse_args(argv)
+    if ns.cmd == "history":
+        return history_command()
     if ns.cmd == "install":
         return install(ns.module, ns.start_deck, ns.update)
     return check(ns.module, ns.json)

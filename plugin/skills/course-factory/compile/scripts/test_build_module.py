@@ -304,6 +304,18 @@ def streak_part():
     after = json.load(io.open(path, encoding="utf-8"))
     check("a finding a build does not print starts again; a clean build starts every count again",
           not any("s02" in k for k in after) and b.streak(path, []) == {} and b.stop_lines({}, "M02") == [], after)
+    # 2.150.3 - a --draft build always says the script is not approved: that finding is expected, never counted
+    dsay = ["COMPILE - 1 problem(s) to fix:", "  - the script is not approved - what was built is a preview only, never handed over",
+            "WORDS (instructor) - 1 problem(s):", "  - the content script of module 1 is not approved (or changed after approval) - "
+            "the slides must be built from an approved script (L29)", "  - slide s03 (Slide 3): small text 11 px"]
+    dkeys = b.finding_keys(dsay, True)
+    check("2.150.3 a --draft build: the 'script is not approved' findings are no key, a real finding beside them still is",
+          len(dkeys) == 1 and "small text" in dkeys[0], dkeys)
+    check("... a build that is not a draft counts them as before", len(b.finding_keys(dsay)) == 3, b.finding_keys(dsay))
+    dpath = os.path.join(tempfile.mkdtemp(prefix="bm_streak_"), "M01_streak.json")
+    only = ["COMPILE - 1 problem(s) to fix:", "  - the script is not approved - what was built is a preview only, never handed over"]
+    out = [b.stop_lines(b.streak(dpath, b.finding_keys(only, True)), "M01") for _ in range(4)]
+    check("... a draft whose only finding is that one is never stopped, however many builds", out == [[]] * 4, out)
     src = io.open(os.path.join(HERE, "build_module.py"), encoding="utf-8").read()
     check("build_module.py says it on every builder's answer (the figures-only round too), never on QA's --no-fix check",
           src.count("stop_lines(") >= 3 and src.count("# 2.72.7: a check (QA's --no-fix) is no build of the builder's") == 2, "")
@@ -793,8 +805,78 @@ def long_part():
         p4 = run()
         check("a quick build answers at once, as before", p4.returncode == 2 and "Stopped" in p4.stdout and "STILL" not in p4.stdout,
               (p4.returncode, p4.stdout))
+        wait_part(course, run, env)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def wait_part(course, run, env):
+    """2.150.3 - --wait never prints an answer that is not this course's build of the current script (the IT test rebuild, bugs
+    8 and 10: an old build's log came back as the fresh one - from a running file a build left behind, and from a course copied
+    from another folder whose running file named the source course)"""
+    import json
+    import shutil
+    import time
+    import content_script as cs
+    env["CF_BUILD_TEST_SLEEP"] = "0"
+    rec_path, ans_path, m = b.running_files(course, 1)
+    rec = json.load(open(rec_path, encoding="utf-8"))
+    check("the running file records the course folder and the build's start", rec.get("course") == b.course_key(course)
+          and rec.get("started") and rec.get("exit") is not None, rec)
+    p = run(["--wait"])
+    check("--wait after a build that ended since the last change prints that build's answer, builds nothing again",
+          p.returncode == 2 and "Stopped" in p.stdout and "Ignored" not in p.stdout, (p.returncode, p.stdout))
+    # a change to the script after the build ended: the old answer is not current - the running file goes, a build runs
+    script = cs.paths(os.path.join(course), 1)["script"]
+    os.makedirs(os.path.dirname(script), exist_ok=True)
+    time.sleep(0.05)
+    open(script, "w", encoding="utf-8").write("{}")
+    os.utime(script, (time.time() + 5, time.time() + 5))
+    marker = open(ans_path, encoding="utf-8").read() + "STALE-MARKER\n"
+    open(ans_path, "w", encoding="utf-8").write(marker)
+    p = run(["--wait"])
+    check("--wait after the script changed: says it ignored the old record (one line) and builds, never the old log",
+          "Ignored the old build record M01_running.json" in p.stdout and "script or build sheet changed" in p.stdout
+          and "STALE-MARKER" not in p.stdout and p.returncode in (1, 2) and p.stdout.count("Ignored") == 1, (p.returncode, p.stdout))
+    check("... the build wrote a new running file with an exit",
+          json.load(open(rec_path, encoding="utf-8")).get("exit") is not None and "STALE-MARKER" not in open(ans_path, encoding="utf-8").read())
+    # a record of a process that is gone (no exit written)
+    json.dump({"pid": 2 ** 22 - 3, "started": time.time(), "args": [], "course": b.course_key(course)}, open(rec_path, "w", encoding="utf-8"))
+    p = run(["--wait"])
+    check("--wait on a record whose process is gone: ignored, removed, and it builds",
+          "Ignored" in p.stdout and "process is gone" in p.stdout and "Stopped" in p.stdout, (p.returncode, p.stdout))
+    # a course copied from another folder: its running file names the source course
+    copy = course + "_copy"
+    shutil.copytree(course, copy)
+    crec, cans, _ = b.running_files(copy, 1)
+    stale = json.load(open(crec, encoding="utf-8"))
+    stale["course"] = b.course_key(course)                       # what a copy made before 2.150.3 / by hand carries
+    json.dump(stale, open(crec, "w", encoding="utf-8"))
+    open(cans, "w", encoding="utf-8").write("THE SOURCE COURSE'S LOG\n")
+    cmd = [sys.executable, "-I", os.path.join(HERE, "build_module.py"), copy, "--module", "1", "--wait"]
+    import subprocess
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=env, timeout=60)
+    check("--wait in a copied course: the record of another folder is ignored and removed, the answer is its own build's",
+          "Ignored" in p.stdout and "another course folder" in p.stdout and "SOURCE COURSE" not in p.stdout
+          and "Stopped" in p.stdout, (p.returncode, p.stdout))
+    # nothing at all to wait for
+    os.remove(rec_path)
+    p = run(["--wait"])
+    check("--wait with no running file builds instead of saying there is nothing to wait for",
+          "No build of" not in p.stdout and "Stopped" in p.stdout, (p.returncode, p.stdout))
+    # a build still running on the old script: --wait lets it end and builds again
+    env["CF_BUILD_TEST_SLEEP"] = "3"
+    env["CF_BUILD_ANSWER_WITHIN"] = "1"
+    os.remove(rec_path)
+    p = run()
+    check("(setup) a slow build is running", p.returncode == 3, (p.returncode, p.stdout))
+    os.utime(script, (time.time() + 60, time.time() + 60))       # the script changed after it started
+    env["CF_BUILD_ANSWER_WITHIN"] = "30"
+    env["CF_BUILD_TEST_SLEEP"] = "0"
+    p = run(["--wait"])
+    check("--wait on a build that started before the last change waits for it to end and builds again",
+          "started before the script or build sheet changed" in p.stdout and "Stopped" in p.stdout and p.returncode == 2,
+          (p.returncode, p.stdout))
 
 
 if __name__ == "__main__":

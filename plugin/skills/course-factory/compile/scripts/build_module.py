@@ -1073,12 +1073,16 @@ STREAK = 3              # the same finding this many builds running: never built
 STREAK_SKIP = re.compile(r"fixed by itself|waived by \"meaning_ok\"|^  \(a drawing problem|^  \d+x\d+\s+\w+\s+(FAIL|REVIEW)\b")
 
 
-def finding_keys(say):
+DRAFT_EXPECTED = re.compile(r"\bscript\b( of module \S+)? is not approved")      # what a --draft build always says
+
+
+def finding_keys(say, draft=False):
     """the answer's findings as keys that stay the same while the finding does: each top-level line (a figure: one per kind
-    of problem), without its numbers (px, seconds, counts and sizes move as the builder edits)"""
+    of problem), without its numbers (px, seconds, counts and sizes move as the builder edits). draft (--draft, 2.150.3): the
+    "script is not approved" finding is what a draft expects, so it never counts toward the stop"""
     keys = []
     for x in say:
-        if not re.match(r"^  \S", x) or STREAK_SKIP.search(x):
+        if not re.match(r"^  \S", x) or STREAK_SKIP.search(x) or (draft and DRAFT_EXPECTED.search(x)):
             continue
         f = re.match(r"^  FIGURE (\S+) - .*?\): (.*?)(?: \(unchanged since.*)?$", x)
         if f:
@@ -1368,8 +1372,10 @@ def main(argv=None):
     # figure in the wrong column. A file edited inside the module is left alone here; the compile stops on it
     if os.path.isdir(mdir):
         try:
-            cm.ensure_design(mdir)
-        except Exception:                            # noqa: BLE001 - the compile checks the design files again and says why
+            d_code, d_said = cm.ensure_design(mdir)
+            if d_code == 0 and not d_said.startswith("Design files: all "):
+                notes.append(d_said)                 # 2.150.3: the factory's own newer files, put in by itself - one line
+        except Exception:                          # noqa: BLE001 - the compile checks the design files again and says why
             pass
     fig_text = ""
     if str(o.module).isdigit():
@@ -1399,7 +1405,7 @@ def main(argv=None):
               % (m, time.time() - t0))
         print(stage_line(stages))
         if not o.no_fix:                         # 2.72.7: a check (QA's --no-fix) is no build of the builder's
-            for x in stop_lines(streak(os.path.join(logdir, "%s_streak.json" % m), finding_keys(say)), m):
+            for x in stop_lines(streak(os.path.join(logdir, "%s_streak.json" % m), finding_keys(say, o.draft)), m):
                 print(x)
         print("Full log: %s" % log.name)
         return 1
@@ -1680,7 +1686,7 @@ def main(argv=None):
         print(stage_line(stages))
     if not o.no_fix:                             # 2.72.7: a check (QA's --no-fix) is no build of the builder's
         done = passed or (o.no_course_pages and fails == ["course package"])        # after the task pages' verdict
-        counts = streak(os.path.join(logdir, "%s_streak.json" % m), [] if done else finding_keys(say))
+        counts = streak(os.path.join(logdir, "%s_streak.json" % m), [] if done else finding_keys(say, o.draft))
         for x in stop_lines(counts, m):
             print(x)
     print("Full log: %s" % log.name)
@@ -1756,6 +1762,53 @@ def running_files(course, module):
     logdir = workspace.claude_path(workspace.work_folder(course, create=False), "_build")
     m = cs.mid(module) if str(module).isdigit() else str(module)
     return os.path.join(logdir, "%s_running.json" % m), os.path.join(logdir, "%s_answer.txt" % m), m
+
+
+def course_key(course):
+    """the course's own folder as one comparable string - what a build's running file says it belongs to"""
+    import workspace
+    return os.path.normcase(os.path.realpath(workspace.work_folder(course, create=False)))
+
+
+def last_change(course, module):
+    """when the module's script or build sheet was last written (0 when neither is there)"""
+    import workspace
+    import content_script as cs
+    import compile_module as cm
+    course = workspace.work_folder(course, create=False)
+    t = 0
+    for f in (cs.paths(course, module)["script"], cm.build_path(course, module)):
+        try:
+            t = max(t, os.stat(f).st_mtime)
+        except OSError:
+            pass
+    return t
+
+
+def current_record(rec, rec_path, course, module, check_age):
+    """2.150.3 - the running file as far as it is a build of THIS course that still counts: (record or {}, the one-line note
+    when it was dropped). Dropped and its file removed: a record that names another course folder (a course copied from
+    another folder carries the source's _build\\MNN_running.json), and one whose process is gone with no exit written.
+    With check_age (--wait) also a build the script or build sheet was changed after: waiting would print the answer to
+    the old inputs as the fresh one (the IT test rebuild, twice). A running build is old when the change came after it
+    started; an ended one when it came after it ended - what the build itself wrote while it ran is its own."""
+    import browser_slots
+    if not rec:
+        return {}, None
+    why = None
+    if rec.get("course") and rec["course"] != course_key(course):
+        why = "it belongs to another course folder (%s)" % rec["course"]
+    elif rec.get("exit") is None and not browser_slots.alive(int(rec.get("pid") or 0)):
+        why = "its process is gone and it never wrote an answer"
+    elif check_age and rec.get("exit") is not None and last_change(course, module) > (rec.get("ended") or rec.get("started") or 0):
+        why = "the script or build sheet changed after it ended"
+    if not why:
+        return rec, None
+    try:
+        os.remove(rec_path)
+    except OSError:
+        pass
+    return {}, "Ignored the old build record %s - %s - and removed it." % (os.path.basename(rec_path), why)
 
 
 def state_key(course, module, args):
@@ -1850,14 +1903,33 @@ def entry(argv=None):
         rec = json.load(io.open(rec_path, encoding="utf-8"))
     except (OSError, ValueError):
         rec = {}
+    wait = "--wait" in argv
+    try:
+        rec, note = current_record(rec, rec_path, known.course, known.module, wait and not slides)
+    except Exception:                            # noqa: BLE001 - not sure it is old: it stands, as before
+        note = None
+    if note:
+        print(note)
     running = rec.get("exit") is None and browser_slots.alive(int(rec.get("pid") or 0))
     if slides:                                   # never beside a running build of the module: it reads the same folder
         if running:
             print("A build of %s is running - check the slides after it answers (the same build command with --wait)" % m)
             return 3
         return main(argv)
-    wait = "--wait" in argv
     args = [a for a in argv if a != "--wait"] + ["--inner"]
+    try:
+        old_run = wait and running and last_change(known.course, known.module) > (rec.get("started") or 0)
+    except Exception:                            # noqa: BLE001
+        old_run = False
+    if old_run:                                  # a build of the old inputs is still going: let it end, never read its answer
+        print("The running build of %s started before the script or build sheet changed - waiting for it to end, then building "
+              "again." % m)
+        if wait_answer(rec_path, ans_path, m, within) is None:
+            print("STILL BUILDING %s - the old build has not ended yet. Run the same command with --wait." % m)
+            return 3
+        rec, running = {}, False
+    if wait and not rec:                         # nothing current to wait for: build (never an answer from before)
+        wait = False
     if not wait and not running and rec.get("exit") in (0, 1) and rec.get("key") and rec.get("args") == args \
             and not {"--full", "--force"} & set(argv) and os.path.isfile(ans_path):
         try:                                             # 2.72.3: nothing changed since the last answer - that answer
@@ -1883,7 +1955,8 @@ def entry(argv=None):
         if os.name == "nt":                          # its own process group, no window; the shell call may end before it
             flags = subprocess.CREATE_NEW_PROCESS_GROUP | 0x08000000      # CREATE_NO_WINDOW
         env = dict(os.environ, PYTHONIOENCODING="utf-8", CF_BUILD_RUNNING=rec_path)
-        io.open(rec_path, "w", encoding="utf-8").write(json.dumps({"pid": os.getpid(), "started": time.time(), "args": args}))
+        io.open(rec_path, "w", encoding="utf-8").write(json.dumps({"pid": os.getpid(), "started": time.time(), "args": args,
+                                                                    "course": course_key(known.course)}))
         p = subprocess.Popen([PY, os.path.abspath(__file__)] + args, stdout=fh, stderr=subprocess.STDOUT, env=env,
                              creationflags=flags, **({} if os.name == "nt" else {"start_new_session": True}))
         fh.close()

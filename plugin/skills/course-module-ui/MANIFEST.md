@@ -113,6 +113,15 @@ from `"seen"`. Budgets `worked_beside` 55 / `worked_band` 75 measured with `meas
 reference-table and three-content-blocks entries name the per-line `"photos"` map. Shapes gained `text_only_max_share`
 0.2 and `text_only_neighbours` 0: `slide_mix.mix` reports `text_only` and `text_pairs` from each screen's `"pic"`;
 `slide_mix.PICTURE` (a picture on a built slide), `refers_to_picture()` and `picture_carrying()` are the shared tests.
+## An earlier factory version is not a hand edit — 2.150.3 (2026-11-30)
+
+`scripts/design_system.py`: `states()` called a module's design file CHANGED unless it matched the module's record - so a
+copied course, or a file the record never knew (`n2d.js`), was "edited inside the module" until `install --update` was run by
+hand (IT test rebuild, bugs 8 and 17). `knowledge/design-system-history.json` holds the sha256 of every version each design file
+was ever shipped in (git history, the minified engines too); a file that matches one is OUTDATED, which `build_module.py`
+(`ensure_design`) puts right by itself with one line. No factory version matching = a real hand edit = CHANGED, still stops the
+build. After changing any design file run `python design_system.py history` (needs the factory's git checkout);
+`test_design_system.py` fails until the current hash is in it. Tests: `test_design_system.py` (`history_part`).
 
 ## Shape classes from the grids — 2.148.0 (2026-11-30)
 
