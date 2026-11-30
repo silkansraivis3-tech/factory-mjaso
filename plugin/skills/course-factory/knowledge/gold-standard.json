@@ -1,0 +1,42 @@
+{
+  "_authority": "The gold standard a course is measured against (L77). Each item has a basis: evidence (a study or meta-analysis), standard (STCW / IMO / WCAG guidance) or convention (expert practice - the number is a choice, not a finding). scripts/gold_standard.py scores a built course against it; docs/GOLD_STANDARD.md says why each item is here.",
+  "version": 1,
+  "slides": {
+    "shape_max_share": {"value": 0.5, "basis": "convention", "says": "no one slide shape on more than half of a module's teaching slides"},
+    "same_shape_neighbours": {"value": 0, "basis": "convention", "says": "never the same slide shape on two neighbouring teaching slides"},
+    "visual_kinds_min": {"value": 4, "min_slides": 8, "basis": "convention", "says": "a module with 8 or more teaching slides mixes at least four kinds of visual"},
+    "same_kind_form_neighbours": {"value": 0, "basis": "convention", "says": "never the same kind of visual in the same form on two neighbouring slides"},
+    "figure_form_max_share": {"value": 0.34, "min_figures": 4, "basis": "convention", "says": "no one 2D figure form on more than about a third of a module's figures"}
+  },
+  "tasks": {
+    "families_min_per_set": {"value": 3, "min_questions": 4, "basis": "convention", "says": "a set of 4 or more questions uses at least three task families (L38)"},
+    "basic_max_per_self_check": {"value": 2, "basis": "convention", "says": "at most two basic questions (choose, arrange) in a self-check (L38)"},
+    "reask_per_set": {"value": 1, "from_module": 2, "basis": "evidence", "says": "from Module 2 on, every set asks at least one question on an earlier module (spaced retrieval, about d 0.5)"},
+    "choice_options": {"min": 3, "max": 4, "basis": "evidence", "says": "a choice question has 3 or 4 options (3 are as good as 4-5) and never 'all / none of the above'"},
+    "option_feedback_share": {"value": 1.0, "basis": "evidence", "says": "every question explains why each wrong option is wrong (elaborated feedback about 0.49 against 0.05 for right / wrong only)"}
+  },
+  "class": {
+    "active_share_min": {"value": 0.667, "basis": "evidence", "says": "trainees are doing something for at least two-thirds of class time (the one measured threshold)"},
+    "debrief_every_activity": {"value": 1.0, "basis": "evidence", "says": "every practical activity ends with a debrief (debriefing d about 0.67; STCW A-I/12 names it for simulators)"}
+  },
+  "basic_mechanics": ["single_choice", "multi_select", "true_false", "cloze", "order", "match", "categorise"],
+  "not_teaching_templates": ["task-launch", "recap"],
+  "shapes": {
+    "_what": "a template (and variant) to the shape a trainee sees; the variant wins over the template",
+    "variant": {"text-only": "text", "full": "photo ground", "statement": "text", "photo": "photo ground", "two": "pair", "figure-top": "picture stage"},
+    "template": {
+      "reading-with-figure": "words beside picture", "explain-figure": "words beside picture", "photo-explain": "words beside picture",
+      "long-explanation": "words beside picture", "worked-example": "words beside picture", "content-in-parts": "words beside picture",
+      "name-parts": "words beside picture", "procedure": "steps", "reference-table": "table", "figure-stage": "picture stage",
+      "compare-two": "pair", "before-after": "pair", "key-numbers": "cards", "three-content-blocks": "blocks",
+      "true-false": "question", "scenario": "question", "drill": "drill", "opening": "opening"
+    }
+  },
+  "visual_kinds": {
+    "_what": "a slide's data-visual to its kind of visual; a table, cards or pair template is its own kind",
+    "photo": "photo", "annotated_photo": "annotated photo", "screenshot": "screen", "screen": "screen", "document": "screen",
+    "chart": "chart", "model_3d": "3D", "3d": "3D", "none": "none", "": "none",
+    "_default": "2D figure",
+    "by_template": {"reference-table": "table", "key-numbers": "cards", "compare-two": "pair", "before-after": "pair"}
+  }
+}

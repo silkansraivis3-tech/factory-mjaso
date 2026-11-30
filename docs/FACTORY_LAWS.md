@@ -1,6 +1,6 @@
 # Factory laws
 
-The rules that hold across the **whole** Course Factory: seventy-six laws, L1 to L76. Each names the skill that owns
+The rules that hold across the **whole** Course Factory: seventy-seven laws, L1 to L77. Each names the skill that owns
 and enforces it; the detail lives there.
 
 > **This file is the record, not the enforcement.** Claude Code does not load a plugin-root `CLAUDE.md`, so the laws
@@ -706,8 +706,16 @@ outline with hours, main ILOs, list of materials) and `_course_shell\materials\`
 cards, course plan, day sheets); instructor-side only, never on a trainee tablet; the package check refuses a course
 without them (`course_overview.py`). → `course-factory`
 
-**All seventy-six laws name an enforcing skill.** L12 and L13 gained theirs in Phase 3, when `course-visuals` was
-built; L26–L76 are enforced first through `course-factory/SKILL.md`'s "Owner decisions in force" table, and each is
+**L77 · Every course is measured against the gold standard.** The owner, 2026-11-30: "make the factory make gold standard
+courses for any topic". `docs/GOLD_STANDARD.md` is the list - slide shapes and kinds of visual that vary, 2D forms that
+follow the idea and are walked in reading order, pictures that carry the claim, contrast, tasks at the outcome's level
+that re-ask earlier modules and explain every wrong option, two-thirds active time and a debrief after every practical -
+each with its number and its basis (evidence, standard or convention; `docs/GOLD_STANDARD_RESEARCH.md` has the sources).
+`gold_standard.py score <course>` measures a built course after every build; a factory release never lowers the trial
+course's score. Conventions stay notes where the subject cannot meet them. → `course-factory`
+
+**All seventy-seven laws name an enforcing skill.** L12 and L13 gained theirs in Phase 3, when `course-visuals` was
+built; L26–L77 are enforced first through `course-factory/SKILL.md`'s "Owner decisions in force" table, and each is
 built out in the step named beside it.
 
 Organisation-skill dependencies and their fallbacks:

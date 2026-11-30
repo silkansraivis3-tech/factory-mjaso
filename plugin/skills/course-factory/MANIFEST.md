@@ -7,6 +7,21 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.150.0 · Every course measured against the gold standard (L77) (2026-11-30)
+
+The owner: "make the factory make gold standard courses for any topic". A deep-research round (multimedia learning,
+assessment, active learning, maritime standards, quality rubrics) became `docs/GOLD_STANDARD_RESEARCH.md`; the list a
+course is measured against is `docs/GOLD_STANDARD.md`, its numbers and their basis (evidence / standard / convention)
+`knowledge/gold-standard.json`. `scripts/gold_standard.py score <course>` reads what the room and the trainee get - each
+built deck's slides (`data-template`, `data-variant`, `data-visual`, `data-mins`, `data-active`, the n2d spec's `form`)
+and each module's script (questions, activities) - and prints MET / MISSED / n/a per item and module: slide-shape share
+and neighbours, kinds of visual, kind-and-form neighbours, 2D form share, families per set, basic questions per
+self-check, re-asking an earlier module, choice options, feedback on every wrong option, active share, debriefs. It
+writes nothing and stops no build; the laws' own checks do that. The IT course rebuilt with 2.146 scored 28 of 73 items
+(38 %): words beside a picture on 75-89 % of teaching slides, the path form on 36-47 % of figures, no set looking back
+at an earlier module, no question explaining each wrong option. Proof: `test_gold_standard.py` (a same-looking module
+misses every item, a varied one meets every item).
+
 ## 2.146.1 · A figure's words are proved in the sources like the script's (2026-11-30)
 
 `scripts/fact_check.py`: `figure_claims(course, module)` reads the build sheet (`script/MNN.build.json`) and each slide's

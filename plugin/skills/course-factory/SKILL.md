@@ -133,6 +133,7 @@ reasons is in `docs/FACTORY_LAWS.md`, its history in `docs/LAW_HISTORY.md`.
 | **L74** | **No script before its sources** — every Sub-ILO of a module has a passage in the knowledge base (the programme, study plan and brief only name it); a gap stops `course_gate.py --module N` until sources are added, or the operator accepts it in their words (`kb_coverage.py check` / `accept --why --by`) |
 | **L75** | Project work arrives with the course, only where the course has it — `working_claude\project_work.json` at Stage 2 (`project_work.py init`); a course with no project work gets no file and no check |
 | **L76** | Every compiled course carries its overview for LND — `_course_shell\overview.json` and `_course_shell\materials\`, instructor-side only; the package check refuses a course without them (`course_overview.py`) |
+| **L77** | **Every course is measured against the gold standard** (`docs/GOLD_STANDARD.md`, `knowledge/gold-standard.json`) — varied slide shapes and kinds of visual, 2D forms that follow the idea and are walked in reading order, tasks at the outcome's level that re-ask earlier modules and explain every wrong option, two-thirds active time, a debrief after every practical; `gold_standard.py score <course>` after every build, reported in plain words; a factory release never lowers the trial course's score |
 
 ## The course remembers — L32
 
@@ -313,6 +314,8 @@ review) and prints PASS. The sign-off of a build, a retrofit and the handover is
 `references/verify-in-full.md` (hours, syllabus coverage, tablet verification, visuals, slide text, plain language, expert
 edits last); a fix runs only the one check for its kind of change (`fix/GUIDE.md` §4). Read every output (L15). After a
 change to the factory itself, `scripts/factory_trial.py run` builds the trial modules and scores them against the last trial.
+After the last module builds, `scripts/gold_standard.py score <course>` measures the course against the gold standard
+(L77) and its missed items go into the report in plain words.
 
 Then write `templates/factory-notes.md` into the course folder: what was made, every marker with its source, the
 achieved ratio, what moved to the handout and why, and a last section of **feedback on this skill** — written during
