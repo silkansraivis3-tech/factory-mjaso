@@ -7,6 +7,18 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.150.3 · `build_module.py --wait` never answers from an old build; the factory's own newer design files update by themselves (2026-11-30)
+
+The IT test rebuild (bugs 8, 10, 17): `--wait` printed an older build's log as fresh - from a `_build/MNN_running.json` a build
+had left, and from a copied course whose running file named the source course. `compile/scripts/build_module.py`: the running
+file records `course` (the course folder) and `started`; `current_record` drops and removes, with one line, a record of another
+folder, one whose process is gone with no exit, and (with `--wait`) one whose script or build sheet changed after it ended;
+a running build that started before a change is let end and never read. With nothing current, `--wait` builds. A build that
+put the factory's newer design files in the module says so in one line (`ensure_design`). Bug 25: the stop rule ("SAME FINDING 3
+BUILDS RUNNING") no longer counts the "script is not approved" finding a `--draft` build always prints (`finding_keys(say, draft)`).
+Tests: `test_build_module.py`
+(`wait_part`), `test_compile_module.py`. The design side is in `course-module-ui/MANIFEST.md`.
+
 ## 2.150.0 · Every course measured against the gold standard (L77) (2026-11-30)
 
 The owner: "make the factory make gold standard courses for any topic". A deep-research round (multimedia learning,

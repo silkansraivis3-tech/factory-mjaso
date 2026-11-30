@@ -130,6 +130,57 @@ def touch_floor_misses():
     return out
 
 
+def history_part(tmp):
+    """2.150.3 - a file that is an earlier version of the factory's own is the factory's, not a hand edit (the IT test rebuild:
+    n2d.js flagged as edited in the module until `install --update` was run by hand); a real hand edit is still CHANGED"""
+    import contextlib
+    import hashlib
+    print("\n-- an earlier factory version is OUTDATED, a hand edit is CHANGED")
+    sys.path.insert(0, HERE)
+    sys.path.insert(0, os.path.join(SKILLS, "course-factory", "compile", "scripts"))
+    import design_system as ds
+    hist = ds.read_history()
+    now = {i["name"]: ds.sha(i["src"]) for i in ds.load_list()["files"]}
+    behind = [n for n, h in now.items() if h not in hist.get(n, ())]
+    check("design-system-history.json holds the current version of every design file (after changing one: "
+          "python design_system.py history)", not behind, behind)
+    check("... and for the files that changed in the past, earlier versions too",
+          sum(len(v) for v in hist.values()) > len(now), sum(len(v) for v in hist.values()))
+    old_hist = ds.HISTORY
+    try:
+        mod = os.path.join(tmp, "h", "modules", "m1")
+        os.makedirs(mod)
+        with contextlib.redirect_stdout(io.StringIO()):
+            ds.install(mod)
+        rp = ds.record_path(mod, ds.load_list())
+        os.remove(rp)                                           # no record: a copied course, or a file the record never knew
+        old = b"/* an older n2d, as the factory shipped it */\nvar N2D = 1;\n"
+        hp = os.path.join(tmp, "h", "history.json")
+        io.open(hp, "w", encoding="utf-8").write(json.dumps({"files": {"n2d.js": [hashlib.sha256(old).hexdigest()]}}))
+        ds.HISTORY = hp
+        n2d = os.path.join(mod, "assets", "n2d.js")
+        open(n2d, "wb").write(old)
+        row = {r["file"]: r["state"] for r in ds.states(mod)}
+        check("n2d.js that is an earlier factory version, with no record: OUTDATED", row["n2d.js"] == "OUTDATED", row)
+        open(n2d, "wb").write(old.replace(b"\n", b"\r\n"))
+        check("... also with Windows line ends", {r["file"]: r["state"] for r in ds.states(mod)}["n2d.js"] == "OUTDATED")
+        open(n2d, "wb").write(old + b"var mine = 2;\n")
+        check("a hand edit of it (no factory version matches) is still CHANGED",
+              {r["file"]: r["state"] for r in ds.states(mod)}["n2d.js"] == "CHANGED")
+        open(n2d, "wb").write(old)
+        import compile_module as cm
+        code, said = cm.ensure_design(mod)
+        check("ensure_design (every build) updates it by itself and says so in one line",
+              code == 0 and "n2d.js (older version)" in said and "\n" not in said.strip()
+              and ds.sha(n2d) == ds.sha(ds.load_list()["files"][[i["name"] for i in ds.load_list()["files"]].index("n2d.js")]["src"]), said)
+        open(n2d, "wb").write(old + b"var mine = 2;\n")
+        code, said = cm.ensure_design(mod)
+        check("... and still stops on the hand edit, naming it, changing nothing",
+              code == 2 and "n2d.js" in said and open(n2d, "rb").read().endswith(b"var mine = 2;\n"), said)
+    finally:
+        ds.HISTORY = old_hist
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="ds_")
     try:
@@ -146,6 +197,8 @@ def main():
         check("the record holds a fingerprint for every file", len(rec["files"]) == len(SPEC["files"]), rec)
         check("the record is kept with the factory's own files, not inside the module folder (L44)",
               not os.path.exists(os.path.join(m, "_factory")))
+
+        history_part(tmp)
 
         print("\n-- the check catches every way a copy stops being the factory's")
         css = os.path.join(m, "assets", "gb_compose.css")
