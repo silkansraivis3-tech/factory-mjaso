@@ -76,7 +76,8 @@ def test_varied_module():
     sc = [{"id": "q01", "kind": "self-check", "set": "SC1", "sub_ilo": "1.2", "mechanic": "single_choice", "options": ["A", "B", "C"], "feedback": fb},
           {"id": "q02", "kind": "self-check", "set": "SC1", "sub_ilo": "2.1", "mechanic": "scenario", "feedback": fb},
           {"id": "q03", "kind": "self-check", "set": "SC1", "sub_ilo": "2.1", "mechanic": "spot_the_error", "feedback": fb},
-          {"id": "q04", "kind": "self-check", "set": "SC1", "sub_ilo": "2.2", "mechanic": "build_the_plan", "feedback": fb}]
+          {"id": "q04", "kind": "self-check", "set": "SC1", "sub_ilo": "2.2", "mechanic": "build_the_plan", "feedback": "Right.",
+           "wrong": {"B": {"why": "the usual slip", "feedback": "B leaves out the spares."}}}]
     root, c = course(sl, sc + [{"id": "a1", "kind": "activity", "text": "Do it.", "debrief": ["What went well?"]}])
     try:
         missed = [k for k, v in items(c).items() if v["met"] is False]

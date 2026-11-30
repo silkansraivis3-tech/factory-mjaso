@@ -124,7 +124,8 @@ def options_of(q):
 
 def per_option_feedback(q):
     fb = q.get("feedback")
-    return isinstance(fb, (list, dict)) or isinstance(q.get("why"), (list, dict)) or isinstance(q.get("option_feedback"), (list, dict))
+    return bool(q.get("wrong")) or isinstance(fb, (list, dict)) or isinstance(q.get("why"), (list, dict)) \
+        or isinstance(q.get("option_feedback"), (list, dict))
 
 
 def module_no(m):
