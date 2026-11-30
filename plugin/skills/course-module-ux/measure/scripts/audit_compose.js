@@ -93,7 +93,12 @@ var AuditCompose = (function (w, d) {
     bandShare: 0.25,
     bandMinPx: 160,
     acrossShare: 0.80,
-    acrossDrawn: 0.60
+    acrossDrawn: 0.60,
+    /* the photograph that is a slide's ground (not a framed one beside the words) leaves no band over this */
+    groundSel: ".slide.photo:not(.split):not([data-variant='split']) > .photo-wrap > img",
+    groundBandPx: 4,
+    /* a teaching slide's content leaves no more than this share of its body empty (the box round all of it) */
+    emptyBody: 0.40
   };
 
   function each(a, f) { Array.prototype.forEach.call(a, f); }
@@ -211,6 +216,9 @@ var AuditCompose = (function (w, d) {
     for (di = 0; di < DECLARED.length; di++) {
       if (bodyCls.indexOf(" " + DECLARED[di] + " ") >= 0) { declared = DECLARED[di]; break; }
     }
+    /* a template's text-only variant (a worked example with no picture) is chosen too: its blueprint is one text area, the
+       whole body - judged as that, not as a screen whose picture is missing. Its weight and halves are still checked */
+    if (!declared && slide.getAttribute("data-template") && slide.getAttribute("data-variant") === "text-only") { declared = "text-only"; }
     var sparse = declared !== null ||
                  (slide.getAttribute("data-compose") || "").indexOf("sparse") >= 0;
     var kind = slide.getAttribute("data-kind") || "";
@@ -268,6 +276,10 @@ var AuditCompose = (function (w, d) {
 
     var bands = emptyBands(slide, body);
     findings = findings.concat(bands);
+    /* a teaching slide whose words leave much of its body empty (IT M01 s04, s08, s12, s17: everything in the top half at
+       1920 x 1080) - a must-fix, judged when all of it shows (its last stop) */
+    var hollow = emptyBody(slide, body);
+    if (hollow) { bands.push(hollow); findings.push(hollow); }
 
     var verdict = findings.length === 0 ? "COMPOSED" : (dead.length || bands.length ? "WEAK" : "REVIEW");
     return { verdict: verdict, findings: findings, sparse: sparse,
@@ -297,8 +309,37 @@ var AuditCompose = (function (w, d) {
 
   /* a picture that leaves a large empty band beside it in its own box (IT M01 s01, 2.146: a 1.5 : 1 photograph across
      the slide drawn 594 px wide in a 1152 px box and pushed right by its focus point, 390 px of nothing on its left) */
+  function emptyBody(slide, body) {
+    if (!body || (slide.getAttribute("data-kind") || "") !== "Theory" || /\bphoto\b/.test(slide.className || "")) { return null; }
+    if (slide.hasAttribute("data-stops") && !slide.hasAttribute("data-last")) { return null; }
+    var b = body.getBoundingClientRect(), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    if (b.width < CONFIG.minPaintedPx || b.height < CONFIG.minPaintedPx) { return null; }
+    inkRects(body).forEach(function (r) {
+      x0 = Math.min(x0, Math.max(r.x, b.left)); y0 = Math.min(y0, Math.max(r.y, b.top));
+      x1 = Math.max(x1, Math.min(r.x + r.w, b.right)); y1 = Math.max(y1, Math.min(r.y + r.h, b.bottom));
+    });
+    if (x1 <= x0 || y1 <= y0) { return null; }
+    var empty = 1 - ((x1 - x0) * (y1 - y0)) / (b.width * b.height);
+    return empty >= CONFIG.emptyBody ? "its content leaves " + Math.round(empty * 100) + "% of the slide body empty (" +
+      Math.round(x1 - x0) + " x " + Math.round(y1 - y0) + " of " + Math.round(b.width) + " x " + Math.round(b.height) +
+      ") - grow it into the body: larger type, the answer in the free space, or a picture" : null;
+  }
+
   function emptyBands(slide, body) {
     var out = [], bw = body ? body.getBoundingClientRect().width : slide.getBoundingClientRect().width;
+    /* a photograph that is the slide's ground fills it at every window shape: a 3 : 2 photo drawn whole in a slide
+       taller than 16 : 9 left the slide's navy at both sides (IT M01 s01, 1916 x 1193). The zoom view shows it whole */
+    each(slide.querySelectorAll(CONFIG.groundSel), function (img) {
+      if (!visible(img)) { return; }
+      var d = drawnRect(img);
+      if (!d || d.box.width < CONFIG.minPaintedPx) { return; }
+      var band = Math.max(d.x - d.box.left, d.box.right - (d.x + d.w), d.y - d.box.top, d.box.bottom - (d.y + d.h));
+      if (band > CONFIG.groundBandPx) {
+        out.push("the ground photograph " + (img.getAttribute("src") || "").split("/").pop() + " is drawn whole (" +
+          Math.round(d.w) + " x " + Math.round(d.h) + " in " + Math.round(d.box.width) + " x " + Math.round(d.box.height) +
+          "): an empty band of " + Math.round(band) + " px - a ground photo covers the slide (object-fit: cover)");
+      }
+    });
     each(slide.querySelectorAll(".fill img, .fig img, .slide-body > img"), function (img) {
       if (img.closest && img.closest(CONFIG.skipSel + ",.inset,.aside,.lt-tile,.photo-strip")) { return; }
       if (!visible(img)) { return; }
@@ -325,6 +366,10 @@ var AuditCompose = (function (w, d) {
     slide = slide || d.querySelector("." + CONFIG.activeClass + CONFIG.slideSel) ||
             d.querySelector(CONFIG.slideSel + "." + CONFIG.activeClass);
     if (!slide) { return { error: "no active slide" }; }
+    /* the slide at rest: words still rising in read as missing (2.150.1, as audit_contrast.js) */
+    if (slide.getAnimations) {
+      each(slide.getAnimations({ subtree: true }), function (a) { try { a.finish(); } catch (e) { /* endless: left */ } });
+    }
     var m = measure(slide);
     var j = judge(slide, m);
     return {
@@ -341,7 +386,7 @@ var AuditCompose = (function (w, d) {
 
   function wait(ms) { return new Promise(function (r) { w.setTimeout(r, ms); }); }
 
-  /* only = [screen index from 0, ...]: the walk is the same, every screen in turn with Next, but just those screens are
+  /* only = [slide index from 0, ...]: the walk is the same, every stop in turn with Next, but just those slides are
      measured (run_audits.py 2.57.0 - the slides changed since their last clean audit) */
   function run(only) {
     var slides = d.querySelectorAll(CONFIG.slideSel);
@@ -374,14 +419,25 @@ var AuditCompose = (function (w, d) {
       return back;
     }).then(function () { return wait(CONFIG.settleMs); });
 
-    for (var i = 0; i < slides.length; i++) {
-      /* jshint loopfunc:true */
-      chain = chain.then(function () {
-        results.push(only && only.indexOf(results.length) < 0 ? { verdict: "NOT MEASURED" } : one());
-        next.click();
-        return wait(CONFIG.settleMs);
-      });
+    /* 2.150.1: Next until the last slide stops changing, and each slide judged at its last stop (everything on it shown -
+       as audit_contrast.js does). One Next per slide stopped short in a deck of stepping slides: its last slides were
+       never judged, and a stepping slide was judged at whatever stop the walk happened to be on */
+    var per = [], lastSlide = slides[slides.length - 1], cap = slides.length * 12, steps = 0, prevSig = null;
+    function step() {
+      var cur = d.querySelector(CONFIG.slideSel + "." + CONFIG.activeClass), idx = Array.prototype.indexOf.call(slides, cur);
+      if (idx < 0) { return null; }
+      per[idx] = only && only.indexOf(idx) < 0 ? { verdict: "NOT MEASURED", title: cur.getAttribute("data-title") || "" } : one(cur);
+      var sig = idx + ":" + (cur.getAttribute("data-at") || "");
+      if ((cur === lastSlide && sig === prevSig) || ++steps >= cap) { return null; }
+      prevSig = sig;
+      next.click();
+      return wait(CONFIG.settleMs).then(step);
     }
+    chain = chain.then(step).then(function () {
+      for (var i = 0; i < slides.length; i++) {
+        results.push(per[i] || { verdict: "NOT MEASURED", title: slides[i].getAttribute("data-title") || "" });
+      }
+    });
 
     return chain.then(function () {
       var weak = results.filter(function (r) { return r.verdict === "WEAK"; });
@@ -413,7 +469,7 @@ var AuditCompose = (function (w, d) {
   /* .all() is the name audit_deck.js and audit_collide.js use; .run() is kept for what already calls it */
   function all(only) { return run(only); }
 
-  var api = { all: all, run: run, one: one, measure: measure, emptyBands: emptyBands, CONFIG: CONFIG };
+  var api = { all: all, run: run, one: one, measure: measure, emptyBands: emptyBands, emptyBody: emptyBody, CONFIG: CONFIG };
   w.__audit = w.__audit || {};
   w.__audit.compose = api;
   return api;

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a photograph that is the slide's ground (audit_compose.js, gb_compose.css)</title>
+<link rel="stylesheet" href="../../../course-module-ui/templates/gb_compose.css">
+<style>
+  body{margin:0}
+  .slide{display:block;width:100vw;height:100vh;position:relative;background:#0A2463}
+</style></head>
+<body>
+<!-- 1. the ground photograph as the template draws it: it covers the slide at every window shape (IT M01 s01, 1916 x 1193) -->
+<section class="slide photo" id="ground"><div class="photo-wrap"><img src="wide_photo.jpg" alt=""></div><div class="photo-scrim"></div></section>
+<!-- 2. the same photograph drawn whole (the template before 2.150.1): a band of the slide's navy beside or above it -->
+<section class="slide photo" id="whole"><div class="photo-wrap"><img src="wide_photo.jpg" style="object-fit:contain" alt=""></div></section>
+<!-- 3. a framed photograph beside the words (split) stays whole: not a ground -->
+<section class="slide photo split" id="framed"><div class="photo-wrap"><img src="wide_photo.jpg" alt=""></div></section>
+<pre id="out"></pre>
+<script src="../scripts/audit_compose.js"></script>
+<script>
+  window.addEventListener("load", function () {
+    var o = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".slide"), function (s) {
+      o[s.id] = AuditCompose.emptyBands(s, null);
+    });
+    o.fit = getComputedStyle(document.querySelector("#framed img")).objectFit;
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>

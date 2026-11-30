@@ -7,6 +7,13 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.150.1 · Colour and size faults of the IT 2.150 test build (2026-11-30)
+
+`compile_module.py`: a quick-fire drill's cards carry `data-alt-face` - one stack, one card shown at a time. The rest of
+the release is in the template (`course-module-ui`), the audits (`course-module-ux`) and the 2D kits (`course-visuals`).
+`test_compile_module.py` `floor_part` builds a six-line drill, a compare-two and a text-only worked example and measures
+them at 1280 x 800, 1024 x 768 and 1280 x 720.
+
 ## 2.150.0 · Every course measured against the gold standard (L77) (2026-11-30)
 
 The owner: "make the factory make gold standard courses for any topic". A deep-research round (multimedia learning,

@@ -11,6 +11,11 @@ really painted behind each element:
   * a drawing's labels and marks 3 : 1 - an amber line on white fails, a navy one passes, a pale tint with no outline and
     a label's own panel are not marks, a part marked data-low-contrast is not judged;
   * the dark slide too: steel blue words and a green mark on navy fail, white passes; each finding names its ground.
+audit_contrast.js on a drawing's parts (measure/fixtures/drawing_contrast_parts.html, 2.150.1): a picture of a thing
+([data-picture]) is seen as one object; a sheen is light; an outline is seen against what is outside it; a line where it
+runs, never against a card drawn over it.
+audit_compose.js (compose_ground.html at 1920 x 1080, 1916 x 1193, 1280 x 800, 1024 x 768): a ground photograph covers
+the slide; one drawn whole leaves a band and is found. compose_empty.html: a teaching slide 40 % empty is a must-fix.
 audit_compose.js (measure/fixtures/compose_band.html): a photograph drawn whole and pushed to one side leaves an empty
 band (IT M01 s01, 2.146), so does one drawn small across the slide; the same photograph filling the width (.lt-across), a
 drawing centred narrower and a photograph filling its own column do not.
@@ -39,9 +44,9 @@ def check(name, ok, detail=""):
     print(("  ok    " if ok else "  FAIL  ") + name + (("  -> " + str(detail)[:600]) if detail and not ok else ""))
 
 
-def run(exe, prof, fix):
+def run(exe, prof, fix, size="1280,800"):
     p = browser_slots.run([exe, "--headless=new", "--disable-gpu", "--user-data-dir=" + prof, "--allow-file-access-from-files",
-                           "--window-size=1280,800", "--virtual-time-budget=6000", "--dump-dom", fix.as_uri()],
+                           "--window-size=" + size, "--virtual-time-budget=6000", "--dump-dom", fix.as_uri()],
                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     m = re.search(r'<pre id="out">(.*?)</pre>', p.stdout, re.S)
     return json.loads(unescape(m.group(1))) if m and m.group(1).strip() else None
@@ -68,6 +73,12 @@ def main():
         check("each finding names its ground, light or dark",
               c.get("grounds") == ["light=light", "drawing=light", "dark=dark"], c.get("grounds"))
 
+        p = run(exe, prof, FIX / "drawing_contrast_parts.html") or {}
+        check("a drawing's parts (2.150.1): a pictogram is judged as one object by its body and an all-pale one is found; a "
+              "device in two layers is one picture; a white sheen is light, not a mark; an outline round dark oil is seen against "
+              "the white outside it; a line under a card is judged where it runs; an amber ring and a bent grey line still fail",
+              sorted(p.get("low") or []) == ["mark:circle", "mark:path", "picture:pale 2"], p)
+
         b = run(exe, prof, FIX / "compose_band.html") or {}
         check("a photograph drawn whole and pushed right leaves an empty band (IT M01 s01)",
               len(b.get("pushed") or []) == 1 and "empty band" in b["pushed"][0] and "on its left" in b["pushed"][0], b.get("pushed"))
@@ -75,6 +86,25 @@ def main():
               len(b.get("centred") or []) == 1 and "goes across the slide" in b["centred"][0], b.get("centred"))
         check("the photograph filling the width, a drawing centred narrower and a photograph filling its column pass",
               b.get("across") == [] and b.get("drawing") == [] and b.get("column") == [], b)
+        e = run(exe, prof, FIX / "compose_empty.html") or {}
+        check("a teaching slide whose content leaves 40 % or more of its body empty is a must-fix (IT M01 s04); the same words "
+              "using the body pass; a stepping slide before its last stop and a task screen are not judged",
+              e.get("top") and "of the slide body empty" in e["top"] and e.get("full") is None and e.get("early") is None
+              and e.get("task") is None, e)
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            br = pw.chromium.launch(executable_path=exe, headless=True, args=["--allow-file-access-from-files"])
+            for size in ((1920, 1080), (1916, 1193), (1280, 800), (1024, 768)):
+                pg = br.new_page(viewport={"width": size[0], "height": size[1]})
+                pg.goto((FIX / "compose_ground.html").as_uri())
+                pg.wait_for_function("document.getElementById('out').textContent.length > 0")
+                g = json.loads(pg.evaluate("document.getElementById('out').textContent"))
+                pg.close()
+                check("%d x %d: a ground photograph (gb_compose.css) covers the slide - no band; the same photo drawn whole "
+                      "leaves one and is found; a framed photo beside the words stays whole" % size,
+                      g.get("ground") == [] and len(g.get("whole") or []) == 1 and "empty band" in g["whole"][0]
+                      and g.get("framed") == [] and g.get("fit") == "contain", g)
+            br.close()
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

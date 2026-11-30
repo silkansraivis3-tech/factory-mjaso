@@ -144,7 +144,7 @@
     },
     conning: function (t, p) {
       return monitor(6, 12, 88, 60, p) + arcs(50, 60, [26], 200, 340, N, 3) + line('M50 60 L64 40', t, 5) + circ(50, 60, 4, N) +
-        '<text x="50" y="30" text-anchor="middle" font-size="12" font-weight="800" fill="' + N + '">045°</text>';
+        rect(36, 20, 28, 12, N, 3) + rect(40, 24, 5, 4, W) + rect(47.5, 24, 5, 4, W) + rect(55, 24, 5, 4, W);   /* a heading readout, no words: a picture's words under the reading floor */
     },
     socket: function (t, p) {
       return rect(20, 14, 60, 72, W, 9, ' stroke="' + N + '" stroke-width="4"') + path('M36 38 h28 v20 h-6 v6 h-16 v-6 h-6 z', N) + circ(50, 24, 2.5, S) + circ(50, 76, 2.5, S);
@@ -167,7 +167,7 @@
     },
     detector: function (t, p) {
       return rect(26, 8, 48, 86, '#F2B705', 12) + rect(32, 14, 36, 8, N, 3, ' opacity=".35"') + rect(32, 28, 36, 28, '#163A2A', 4) +
-        '<text x="50" y="47" text-anchor="middle" font-size="13" font-weight="800" fill="' + LED + '">O₂ 21</text>' +
+        rect(37, 35, 26, 5, LED, 1) + rect(37, 44, 16, 5, LED, 1) +
         circ(40, 70, 5, N) + circ(60, 70, 5, N) + rect(40, 82, 20, 5, N, 2, ' opacity=".4"');
     },
     manhole: function (t, p) {
@@ -193,7 +193,8 @@
     tester: function (t, p) {
       var s = rect(14, 22, 72, 56, t, 8) + rect(22, 32, 56, 20, N, 3);
       for (var i = 0; i < 8; i++) s += circ(28 + i * 6.3, 42, 2.4, i === 5 ? RED : LED);
-      return s + '<text x="50" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="' + W + '">1 2 3 4 5 6 7 8</text>' + line('M14 50 H4 M86 50 H96', N, 5);
+      for (i = 0; i < 8; i++) s += rect(26.8 + i * 6.3, 62, 2.4, 8, W, 1);   /* a tick under each port, no digits */
+      return s + line('M14 50 H4 M86 50 H96', N, 5);
     },
     cable: function (t, p) {
       return line('M18 30 C40 0 60 100 82 70', t, 7) + rect(6, 20, 18, 16, W, 2, ' stroke="' + N + '" stroke-width="3"') + rect(76, 64, 18, 16, W, 2, ' stroke="' + N + '" stroke-width="3"');

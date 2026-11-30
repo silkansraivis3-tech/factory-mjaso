@@ -5,7 +5,9 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var C = { navy: '#0A2463', ink: '#14213D', sub: '#4A5B74', line: '#8E9DB4', ghost: '#E3E8EF', amber: '#E9A51E', amberInk: '#5C3D00',
+  /* a line or a ring is a mark (WCAG 1.4.11, 3 : 1 on the light figure ground and on a pale tone panel): line and ring
+     are dark enough for that; amber stays the fill of a tag, under its dark words */
+  var C = { navy: '#0A2463', ink: '#14213D', sub: '#4A5B74', line: '#66768F', ghost: '#E3E8EF', amber: '#E9A51E', ring: '#A86B00', amberInk: '#5C3D00',
     good: '#12805A', warn: '#C8402F', white: '#FFFFFF', sea: '#DCEFFA', seaLine: '#B9DDF2', oil: '#6E4420', oilHi: '#E0B27A', brick: '#C2493A' };
   var TONES = { blue: '#1F78C8', teal: '#0F8B7E', violet: '#6A4FC4', rose: '#C2386A', slate: '#47608F', orange: '#D46A12', green: '#2E8B3E', red: '#C8402F', navy: '#0A2463' };
   var ORDER = ['blue', 'teal', 'violet', 'orange', 'rose', 'slate'];
@@ -15,6 +17,11 @@
   var pale = function (h, k) { return window.N2THINGS.pale(h, k); };
 
   function tone(t, i) { return TONES[t] || (t && t[0] === '#' ? t : TONES[ORDER[(i || 0) % ORDER.length]]); }
+  /* words on a coloured band: white where white stands out 3 : 1, else navy (a light band: yellow-green, amber) */
+  function inkOn(h) {
+    var n = parseInt(String(h).slice(1), 16), L = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 1.05 / (0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2] + 0.05) >= 3 ? C.white : C.navy;
+  }
   function E(tag, a, p) { var e = document.createElementNS(NS, tag); if (a) for (var k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   var cv = document.createElement('canvas').getContext('2d');
@@ -50,8 +57,9 @@
     g.t = text(g, 0, size * 0.36, s, size, { fill: fg, wt: 800, halo: false });
     g.w = w; g.h = h; return g;
   }
+  var pics = 0;
   function picture(p, is, t, size) {      /* a thing's picture: its own digits and marks are part of the picture */
-    var g = E('g', { 'class': 'n2-pic', 'aria-hidden': 'true', 'data-may-overlap': '', 'data-no-contain': '', 'data-may-cross': '',
+    var g = E('g', { 'class': 'n2-pic', 'aria-hidden': 'true', 'data-picture': is + ' ' + (++pics), 'data-may-overlap': '', 'data-no-contain': '', 'data-may-cross': '',
       transform: 'translate(' + (-size / 2).toFixed(1) + ' ' + (-size / 2).toFixed(1) + ') scale(' + (size / 100).toFixed(4) + ')' }, p);
     g.innerHTML = window.N2THINGS.draw(is, t);
     return g;
@@ -155,7 +163,7 @@
     /* a badge sits on its thing's corner by design */
     var pos = E('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')', 'data-may-overlap': '', 'data-may-cross': '', 'data-no-contain': '' }, p), b = E('g', { 'class': 'tz' }, pos);
     var col = { alarm: C.amber, fail: C.warn, ok: C.good, bug: C.white }[kind];
-    E('circle', { r: r, fill: col, stroke: kind === 'bug' ? C.warn : C.white, 'stroke-width': (r * 0.2).toFixed(1) }, b);
+    E('circle', { r: r, fill: col, stroke: kind === 'bug' ? C.warn : kind === 'alarm' ? C.ring : C.white, 'stroke-width': (r * 0.2).toFixed(1) }, b);
     if (kind === 'bug') picture(b, 'malware', C.warn, r * 1.45);
     else if (kind === 'ok') E('path', { d: 'M' + (-r * 0.45) + ' 0 l' + (r * 0.3) + ' ' + (r * 0.32) + ' l' + (r * 0.6) + ' ' + (-r * 0.62), fill: 'none', stroke: C.white, 'stroke-width': r * 0.28, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
     else if (kind === 'fail') E('path', { d: 'M' + (-r * 0.38) + ' ' + (-r * 0.38) + ' L' + (r * 0.38) + ' ' + (r * 0.38) + ' M' + (r * 0.38) + ' ' + (-r * 0.38) + ' L' + (-r * 0.38) + ' ' + (r * 0.38), stroke: C.white, 'stroke-width': r * 0.28, 'stroke-linecap': 'round' }, b);
@@ -332,7 +340,7 @@
         var p = pos[t.id], tn = tone(t.tone, i);
         var outer = E('g', { transform: 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')' }, gt);
         var v = { inner: E('g', { 'class': 'tz' }, outer), tone: tn };
-        v.ring = E('circle', { r: r + ew * 0.9, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, v.inner);
+        v.ring = E('circle', { r: r + ew * 0.9, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, v.inner);
         v.disc = E('circle', { r: r, fill: pale(tn, 0.86), 'class': 'tc' }, v.inner);
         if (t.is === 'decision') {
           v.pic = E('g', { 'class': 'tc' }, v.inner);
@@ -432,7 +440,7 @@
           ids.forEach(function (id) {
             var v = TV[id], on = !!st.shown[id], f = !!st.fail[id], ls = !!lost[id] && !f, inf = !!st.inf[id];
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
-            v.pic.style.opacity = f ? 0.32 : 1;
+            v.pic.style.opacity = f ? 0.55 : 1;     /* a failed thing greys out, still seen 3 : 1 */
             v.disc.setAttribute('fill', f ? '#E6E9EE' : inf ? '#F8D7D1' : ls ? '#FBEAC4' : pale(v.tone, 0.86));
             ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
@@ -510,7 +518,7 @@
       Z.forEach(function (q, i) {
         var tn = tone(q.tone, i), zx = xi0 + i * (zw + gap), v = { tone: tn, x: zx, w: zw };
         v.panel = E('rect', { x: zx + (hull ? ww * 0.6 : 0), y: y0 + (hull ? base * 0.4 : 0), width: zw - (hull ? ww * 1.2 : 0), height: yb - y0 - (hull ? base * 0.4 : 0), rx: hull ? base * 0.3 : base * 0.6, fill: pale(tn, 0.86), stroke: hull ? 'none' : tn, 'stroke-width': hull ? 0 : 3, 'class': 'tc' }, gBack);
-        v.ring = E('rect', { x: zx + ww * 0.6 - 4, y: y0 + base * 0.4 - 4, width: zw - ww * 1.2 + 8, height: yb - y0 - base * 0.4 + 8, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gBack);
+        v.ring = E('rect', { x: zx + ww * 0.6 - 4, y: y0 + base * 0.4 - 4, width: zw - ww * 1.2 + 8, height: yb - y0 - base * 0.4 + 8, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gBack);
         var nameY = y0 + base * 1.55;
         pill(gBack, zx + zw / 2, nameY, q.name, Math.min(base * 0.92, fit(q.name, base * 0.92, base * 0.7, zw * 0.8, 1, 800).size), tn, C.white);
         var T = q.things || [], nt = Math.max(1, T.length), lab = base * 2.4;
@@ -536,10 +544,10 @@
       var walls = [];
       for (var i = 1; i < nz; i++) {
         var bx = xi0 + i * (zw + gap) - gap / 2, wg = E('g', null, gW);
-        E('path', { d: 'M' + bx + ' ' + (y0 + base * 0.2) + ' V' + yb, stroke: C.navy, 'stroke-width': 2, 'stroke-dasharray': '3 7', opacity: 0.45 }, wg);
+        E('path', { d: 'M' + bx + ' ' + (y0 + base * 0.2) + ' V' + yb, fill: 'none', stroke: C.navy, 'stroke-width': 2, 'stroke-dasharray': '3 7', opacity: 0.45, 'data-low-contrast': 'where a wall can rise: a quiet guide' }, wg);
         var brick = E('g', { 'class': 'tb' }, wg), hb = ww * 0.9, yy = y0, row = 0;
         E('rect', { x: bx - ww / 2, y: y0, width: ww, height: yb - y0, fill: C.brick, rx: 2 }, brick);
-        for (yy = y0 + hb; yy < yb; yy += hb, row++) E('path', { d: 'M' + (bx - ww / 2) + ' ' + yy.toFixed(1) + ' h' + ww + (row % 2 ? ' M' + bx + ' ' + yy.toFixed(1) + ' v' + hb.toFixed(1) : ''), stroke: '#F3D2CB', 'stroke-width': 1.6 }, brick);
+        for (yy = y0 + hb; yy < yb; yy += hb, row++) E('path', { d: 'M' + (bx - ww / 2) + ' ' + yy.toFixed(1) + ' h' + ww + (row % 2 ? ' M' + bx + ' ' + yy.toFixed(1) + ' v' + hb.toFixed(1) : ''), fill: 'none', stroke: '#F3D2CB', 'stroke-width': 1.6, 'data-low-contrast': 'mortar: the brick texture' }, brick);
         walls.push({ g: brick, x: bx });
       }
       var wallTag = null;
@@ -634,7 +642,7 @@
           prog.style.strokeDashoffset = (x1 - x0) * (1 - (n > 1 ? st.n / (n - 1) : 1));
           dots.forEach(function (d, i) {
             var done = i < st.n, cur = i === st.n;
-            d.c.setAttribute('stroke', cur ? C.amber : done ? C.good : C.line);
+            d.c.setAttribute('stroke', cur ? C.ring : done ? C.good : C.line);
             d.c.setAttribute('stroke-width', cur ? rr * 0.24 : rr * 0.12);
             d.c.setAttribute('fill', done ? '#E3F3EC' : C.white);
             d.pic.style.opacity = i > st.n ? 0.4 : 1;
@@ -680,7 +688,7 @@
         E('circle', { r: gh * 0.5, fill: pale(tn, 0.86) }, pos); picture(pos, o.is, tn, gh * 0.82);
         var f = fit(o.name, base, base * 0.8, colW * 0.96, 1, 800);
         text(svg, colX[i], nameY, f.lines, f.size, { wt: 800 });
-        PK.push(E('rect', { x: colX[i] - colW * 0.47, y: pad - base * 0.3, width: colW * 0.94, height: H - pad * 2 + base * 0.6, rx: base * 0.6, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, svg));
+        PK.push(E('rect', { x: colX[i] - colW * 0.47, y: pad - base * 0.3, width: colW * 0.94, height: H - pad * 2 + base * 0.6, rx: base * 0.6, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, svg));
       });
       var rows = Q.map(function (q, qi) {
         var cy = rowsTop + rowH * (qi + 0.5), rg = E('g', { 'class': 'tc' }, svg), rv = { g: rg, cells: [], cy: cy };
@@ -800,7 +808,7 @@
         B.forEach(function (b, i) {
           E('rect', { x: sx0 + i * segW + 1, y: sy, width: segW - 2, height: sh, rx: 4, fill: b.tone ? tone(b.tone) : cols[Math.round(i * (cols.length - 1) / Math.max(1, B.length - 1))] }, sc.g);
           var f = fit(b.name, base * 0.85, base * 0.62, segW - 8, 1, 800);
-          text(sc.g, sx0 + (i + 0.5) * segW, sy + sh / 2 + f.size * 0.36, f.lines, f.size, { fill: C.white, wt: 800, halo: false });
+          text(sc.g, sx0 + (i + 0.5) * segW, sy + sh / 2 + f.size * 0.36, f.lines, f.size, { fill: inkOn(b.tone ? tone(b.tone) : cols[Math.round(i * (cols.length - 1) / Math.max(1, B.length - 1))]), wt: 800, halo: false });
         });
         sc.ptr = E('path', { d: 'M0 0 l-' + base * 0.5 + ' -' + base * 0.7 + ' h' + base + ' z', fill: C.navy, transform: 'translate(' + sx0 + ' ' + sy + ')' }, sc.g);
         sc.sy = sy; sc.g.style.opacity = 0.35; sc.g.setAttribute('class', 'tc');
@@ -883,20 +891,21 @@
         E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4 }, cp);
         E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4, fill: '#F3F6FA' }, g);
         var liq = E('rect', { x: x, y: tT, width: tankW, height: tankH, fill: oil, 'clip-path': 'url(#' + clip + ')', 'class': 'tb' }, g);
-        for (var k = 1; k < 4; k++) E('path', { d: 'M' + (x + tankW - base * 0.7) + ' ' + (tT + tankH * k / 4) + ' h' + base * 0.5, stroke: C.navy, 'stroke-width': 2, opacity: 0.5 }, g);
+        for (var k = 1; k < 4; k++) E('path', { d: 'M' + (x + tankW - base * 0.7) + ' ' + (tT + tankH * k / 4) + ' h' + base * 0.5, fill: 'none', stroke: C.navy, 'stroke-width': 2, opacity: 0.5, 'data-low-contrast': 'level ticks: the liquid shows the level' }, g);
         E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4, fill: 'none', stroke: C.navy, 'stroke-width': Math.max(4, base * 0.18) }, g);
         var f = fit(t.name, base * 0.95, base * 0.7, tankW + 2 * pad - 8, 2, 800);     /* never past the frame's edge */
         text(g, x + tankW / 2, tB + base * 1.3, f.lines, f.size, { wt: 800 });
         return liq;
       }
       var pts = [[Lx + tankW, yLow], [riseX, yLow], [riseX, yHigh], [Rx, yHigh]], dd = dPath(pts, pr * 1.4);
-      E('path', { d: dd, fill: 'none', stroke: C.navy, 'stroke-width': pr + 9, 'stroke-linejoin': 'round' }, svg);
-      E('path', { d: dd, fill: 'none', stroke: oil, 'stroke-width': pr, 'stroke-linejoin': 'round' }, svg);
-      var per = pr * 2.6, streak = E('path', { d: dd, fill: 'none', stroke: oilHi, 'stroke-width': pr * 0.36, 'stroke-linecap': 'round', 'stroke-dasharray': (pr * 0.9).toFixed(1) + ' ' + (per - pr * 0.9).toFixed(1), 'class': 'tc' }, svg);
+      var pipe = E('g', { 'data-picture': 'pipe' }, svg);     /* a pipe is seen by its navy wall; the oil and its flow are inside */
+      E('path', { d: dd, fill: 'none', stroke: C.navy, 'stroke-width': pr + 9, 'stroke-linejoin': 'round' }, pipe);
+      E('path', { d: dd, fill: 'none', stroke: oil, 'stroke-width': pr, 'stroke-linejoin': 'round' }, pipe);
+      var per = pr * 2.6, streak = E('path', { d: dd, fill: 'none', stroke: oilHi, 'stroke-width': pr * 0.36, 'stroke-linecap': 'round', 'stroke-dasharray': (pr * 0.9).toFixed(1) + ' ' + (per - pr * 0.9).toFixed(1), 'class': 'tc' }, pipe);
       var flowA = streak.animate ? streak.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -per }], { duration: 380, iterations: Infinity }) : null;
       if (flowA) flowA.pause();
       var liqA = tank(Lx, s.from), liqB = tank(Rx, s.to);
-      [[Lx + tankW, yLow], [Rx, yHigh]].forEach(function (q) { E('rect', { x: q[0] - 4, y: q[1] - pr * 0.95, width: 8, height: pr * 1.9, fill: C.navy, rx: 2 }, svg); });
+      [[Lx + tankW, yLow], [Rx, yHigh]].forEach(function (q) { E('rect', { x: q[0] - 4, y: q[1] - pr * 0.95, width: 8, height: pr * 1.9, fill: C.navy, stroke: C.ghost, 'stroke-width': 1.5, rx: 2 }, svg); });   /* a flange: seen on the oil too */
       var parts = s.parts || ['pump', 'valve'], run0 = Lx + tankW + pr * 2, run1 = riseX - pr * 2.2, V = {};
       var labY = yLow + pr * 2.25 + base * 0.95, slot = (run1 - run0) / Math.max(1, parts.length), stateY = labY + base * 2.3;
       parts.forEach(function (p, i) {
@@ -927,7 +936,7 @@
           E('path', { d: 'M' + x + ' ' + (yLow - pr / 2) + ' V' + (gy + gr), stroke: C.navy, 'stroke-width': 5 }, g);
           E('circle', { cx: x, cy: gy, r: gr, fill: C.white, stroke: C.navy, 'stroke-width': 4 }, g);
           function arc(a1, a2, col) { var r = gr * 0.78, f = function (a) { a = (a - 90) * Math.PI / 180; return (x + r * Math.cos(a)).toFixed(1) + ' ' + (gy + r * Math.sin(a)).toFixed(1); }; E('path', { d: 'M' + f(a1) + ' A' + r + ' ' + r + ' 0 0 1 ' + f(a2), fill: 'none', stroke: col, 'stroke-width': gr * 0.2 }, g); }
-          arc(-120, 40, '#2E8B3E'); arc(40, 80, C.amber); arc(80, 120, C.warn);
+          arc(-120, 40, '#2E8B3E'); arc(40, 80, C.ring); arc(80, 120, C.warn);
           var nd = E('g', null, g); E('path', { d: 'M' + x + ' ' + gy + ' L' + x + ' ' + (gy - gr * 0.72), stroke: C.navy, 'stroke-width': 4, 'stroke-linecap': 'round' }, nd);
           E('circle', { cx: x, cy: gy, r: gr * 0.12, fill: C.navy }, g);
           nd.style.transformBox = 'view-box'; nd.style.transformOrigin = x + 'px ' + gy + 'px'; nd.style.transition = 'transform 1.4s cubic-bezier(.3,1.25,.5,1)';
@@ -940,7 +949,7 @@
           var gate = E('g', { 'class': 'tr' }, g);
           E('path', { d: 'M' + x + ' ' + (yLow - pr * 3.1) + ' V' + (yLow - pr * 0.6), stroke: C.navy, 'stroke-width': 5 }, gate);
           E('ellipse', { cx: x, cy: yLow - pr * 3.1, rx: pr * 1.3, ry: pr * 0.4, fill: 'none', stroke: C.warn, 'stroke-width': 6 }, gate);
-          E('rect', { x: x - pr * 0.32, y: yLow - pr * 0.62, width: pr * 0.64, height: pr * 1.24, rx: 3, fill: C.navy }, gate);
+          E('rect', { x: x - pr * 0.32, y: yLow - pr * 0.62, width: pr * 0.64, height: pr * 1.24, rx: 3, fill: C.ghost, stroke: C.navy, 'stroke-width': 2.5 }, gate);   /* seen in the oil and above it */
           V.gate = gate; V.gateUp = pr * 1.5;
           nm = s.names && s.names.valve || 'Valve';
           V.valveState = pill(svg, x, stateY, 'Shut', base * 0.7, C.ghost, C.navy);
@@ -964,7 +973,7 @@
           Object.keys(st.tag).forEach(function (k) {
             if (!at[k]) return;
             var tsz = base * 0.84, tgw = tw(st.tag[k], tsz, 800) + tsz * 1.2, ty = pad + tsz * 0.9, tx = clamp(at[k][0], tgw / 2 + 4, W - tgw / 2 - 4);
-            E('path', { d: 'M' + at[k][0].toFixed(1) + ' ' + (ty + tsz * 0.8).toFixed(1) + ' V' + at[k][1].toFixed(1), stroke: C.amber, 'stroke-width': 3, 'stroke-dasharray': '5 5' }, tagG);
+            E('path', { d: 'M' + at[k][0].toFixed(1) + ' ' + (ty + tsz * 0.8).toFixed(1) + ' V' + at[k][1].toFixed(1), stroke: C.ring, 'stroke-width': 3, 'stroke-dasharray': '5 5' }, tagG);
             var pg = pill(tagG, tx, ty, st.tag[k], tsz, C.amber, C.amberInk, 'tz');
             scaleShow(pg, false); setTimeout(function () { scaleShow(pg, true); }, fwd ? 500 : 0);
           });
@@ -986,7 +995,7 @@
       var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, pad = base * 0.6;
       E('rect', { x: 0, y: 0, width: W, height: H, rx: base * 0.5, fill: C.sea, 'data-no-contain': '' }, svg);
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
-      for (var k = 1; k < 6; k++) E('path', { d: 'M' + (W * 0.05) + ' ' + (H * k / 6) + ' q' + W * 0.04 + ' -6 ' + W * 0.08 + ' 0', stroke: C.seaLine, 'stroke-width': 3, fill: 'none' }, svg);
+      for (var k = 1; k < 6; k++) E('path', { d: 'M' + (W * 0.05) + ' ' + (H * k / 6) + ' q' + W * 0.04 + ' -6 ' + W * 0.08 + ' 0', stroke: C.seaLine, 'stroke-width': 3, fill: 'none', 'data-low-contrast': 'ripples: the sea, not a mark' }, svg);
       var nx = W - pad - base * 1.2, ny = pad + base * 2;
       E('path', { d: 'M' + nx + ' ' + (ny - base * 1.3) + ' l' + base * 0.55 + ' ' + base * 1.5 + ' l-' + base * 0.55 + ' -' + base * 0.4 + ' l-' + base * 0.55 + ' ' + base * 0.4 + ' z', fill: C.navy }, svg);
       text(svg, nx, ny + base * 1.1, 'N', base * 0.85, { wt: 900, fill: C.navy });
@@ -1023,9 +1032,9 @@
         gBear.innerHTML = '';
         [0, 0.14, 0.28, 0.42].forEach(function (t, i) {
           if (t > upto + 1e-6) return;
-          var a = own(t), b = oth(t), fade = 0.35 + 0.65 * (t / 0.42);
+          var a = own(t), b = oth(t), fade = 0.6 + 0.4 * (t / 0.42);     /* the oldest bearing still 3 : 1 on the sea */
           E('path', { d: 'M' + a[0] + ' ' + a[1] + ' L' + b[0] + ' ' + b[1], stroke: C.navy, 'stroke-width': 4.5, 'stroke-dasharray': '14 8', opacity: fade }, gBear);
-          if (t < 0.42) { E('circle', { cx: a[0], cy: a[1], r: bm * 0.5, fill: tone('blue'), opacity: 0.35 }, gBear); E('circle', { cx: b[0], cy: b[1], r: bm * 0.5, fill: tone('slate'), opacity: 0.35 }, gBear); }
+          if (t < 0.42) { E('circle', { cx: a[0], cy: a[1], r: bm * 0.5, fill: 'none', stroke: tone('blue'), 'stroke-width': 3 }, gBear); E('circle', { cx: b[0], cy: b[1], r: bm * 0.5, fill: 'none', stroke: tone('slate'), 'stroke-width': 3 }, gBear); }
         });
       }
       function tag(x, y, s2, bg, fg, delay) { var pg = pill(gTag, clamp(x, base * 5, W - base * 5), clamp(y, base, H - base), s2, base * 0.86, bg, fg, 'tz'); scaleShow(pg, false); tags.push(setTimeout(function () { scaleShow(pg, true); }, delay)); }
@@ -1140,7 +1149,7 @@
         var avail = x1 - base * 0.6 - tx, f = fit(q.name, base * 1.05, base * 0.8, q.note ? avail * 0.55 : avail, 2, 800);
         midText(v.g, tx, yc, f, { anchor: 'start', fill: C.navy, wt: 800, halo: false });
         if (q.note) { var fn = fit(q.note, base * 0.82, base * 0.66, avail * 0.41, 2, 700); midText(v.g, x1 - base * 0.6, yc, fn, { anchor: 'end', fill: C.sub, wt: 700, halo: false }); }
-        v.ring = E('rect', { x: x0 - 5, y: yT - 5, width: x1 - x0 + 10, height: hb + 10, rx: base * 0.55, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+        v.ring = E('rect', { x: x0 - 5, y: yT - 5, width: x1 - x0 + 10, height: hb + 10, rx: base * 0.55, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
         var br = Math.max(base * 0.5, Math.min(gz * 0.2, hb * 0.28)), bx = q.is ? px0 + gz * 0.86 : x0 + base * 0.15, by = q.is ? yc - gz * 0.36 : yT + base * 0.15;
         v.b = { fail: badge(gTop, bx, by, br, 'fail'), alarm: badge(gTop, bx, by, br, 'alarm') };
         LV[q.id] = v;
@@ -1158,7 +1167,7 @@
             if (on) { v.g.style.opacity = 1; v.g.style.transform = 'translateY(0px)'; }
             else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(base * 1.5) + 'px)'; });
             v.band.setAttribute('fill', f ? '#E6E9EE' : lost ? '#FBEAC4' : pale(v.tone, 0.86));
-            if (v.pic) v.pic.style.opacity = f ? 0.35 : 1;
+            if (v.pic) v.pic.style.opacity = f ? 0.55 : 1;
             ring(v.ring, on && st.mark[q.id] ? 6 : 0);
             scaleShow(v.b.fail, on && f); scaleShow(v.b.alarm, on && lost);
             fade(v.stripe, false);
@@ -1250,7 +1259,7 @@
         v.dot = E('g', { 'class': 'tz' }, pos);
         if (e.is) { E('circle', { r: gd / 2, fill: pale(tn, 0.86), stroke: tn, 'stroke-width': 3 }, v.dot); picture(v.dot, e.is, tn, gd * 0.74); }
         else E('circle', { r: gd / 2, fill: tn, stroke: C.white, 'stroke-width': 3 }, v.dot);
-        v.ring = E('circle', { r: gd / 2 + 7, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, pos);
+        v.ring = E('circle', { r: gd / 2 + 7, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, pos);
         v.lab = E('g', { 'class': 'tc' }, gE);
         var at = typeof e.at === 'number' ? e.at + (s.unit ? ' ' + s.unit : '') : ws[i] && ws[i].date ? dateWords(ws[i].v) : String(e.at);
         var ft = fit(at, tsz, base * 0.62, labW * 0.96, 1, 800), ty = up ? ay - gd / 2 - base * 0.55 : ay + gd / 2 + base * 1.3;
@@ -1339,7 +1348,7 @@
       var SV = S.map(function (q, i) {
         var tn = tone(q.tone, i), p = P2(ang[i]), v = { p: p };
         var pos = E('g', { transform: 'translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')' }, gS);
-        v.ring = E('circle', { r: r + ew * 0.9, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, pos);
+        v.ring = E('circle', { r: r + ew * 0.9, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, pos);
         E('circle', { r: r, fill: pale(tn, 0.86) }, pos); picture(pos, q.is, tn, r * 1.5);
         var sx = Math.sin(ang[i]), cy = -Math.cos(ang[i]), f, x, y, anchor;
         if (Math.abs(sx) < 0.35) {
@@ -1437,7 +1446,7 @@
       var rnx = root.nd.is ? rx + gR / 2 + base * 0.5 : W / 2 - rW / 2;
       midText(rv.g, rnx, ry, rf, { anchor: 'start', fill: C.navy, wt: 900 });
       rv.box = root.nd.is ? { x0: rx - gR / 2, y0: ry - gR / 2, x1: rnx + rW, y1: ry + gR / 2 } : midBox(rnx, ry, rf, 'start');
-      rv.ring = E('rect', { x: rv.box.x0 - 8, y: rv.box.y0 - 6, width: rv.box.x1 - rv.box.x0 + 16, height: rv.box.y1 - rv.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+      rv.ring = E('rect', { x: rv.box.x0 - 8, y: rv.box.y0 - 6, width: rv.box.x1 - rv.box.x0 + 16, height: rv.box.y1 - rv.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
       rv.sumAt = [rnx + rW + base * 0.6, ry];
       // the parts: a row of pictures (or named cards) on a bus line under the whole
       var busY = pad + gR + base * 0.6, anyPic = top.some(function (o) { return o.nd.is; });
@@ -1461,7 +1470,7 @@
           var c = chip(v.g, x, y1, o.nd.name, base * 0.95, colW * 0.92, tn, C.white);
           v.box = box(x, y1, c.w, c.h);
         }
-        v.ring = E('rect', { x: v.box.x0 - 6, y: v.box.y0 - 6, width: v.box.x1 - v.box.x0 + 12, height: v.box.y1 - v.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+        v.ring = E('rect', { x: v.box.x0 - 6, y: v.box.y0 - 6, width: v.box.x1 - v.box.x0 + 12, height: v.box.y1 - v.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
         v.sumAt = [x, sumY];
         if (!o.kids.length && o.nd.value != null) text(v.g, x, sumY + base * 0.3, amount(o.nd.value), base * 0.85, { fill: C.sub, wt: 800 });
         // its own parts: cards down a spine on the left of the column
@@ -1479,7 +1488,7 @@
           midText(kv.g, tx, yy, kf, { anchor: 'start', fill: C.ink, wt: 800, halo: false });
           if (vw) text(kv.g, kx1 - base * 0.35, yy + base * 0.28, amount(k.nd.value), base * 0.8, { anchor: 'end', fill: C.sub, wt: 800, halo: false });
           kv.box = { x0: kx0, y0: yy - ch / 2, x1: kx1, y1: yy + ch / 2 };
-          kv.ring = E('rect', { x: kx0 - 5, y: yy - ch / 2 - 5, width: kx1 - kx0 + 10, height: ch + 10, rx: base * 0.45, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+          kv.ring = E('rect', { x: kx0 - 5, y: yy - ch / 2 - 5, width: kx1 - kx0 + 10, height: ch + 10, rx: base * 0.45, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
           kv.right = [kx1, yy];
         });
       });
@@ -1581,14 +1590,14 @@
       }
       R.forEach(function (q, i) { var f = fit(q, hs, base * 0.7, rw - base * 0.5, 2, 800); midText(gG, gx0 - base * 0.4, gy0 + (i + 0.5) * chh, f, { anchor: 'end', fill: C.navy }); occ.push(midBox(gx0 - base * 0.4, gy0 + (i + 0.5) * chh, f, 'end')); });
       Cc.forEach(function (q, i) { var f = fit(q, hs, base * 0.7, cw * 0.94, 2, 800), y = gy0 - base * 0.45 - (f.lines.length - 1) * f.size * 1.13; text(gG, gx0 + (i + 0.5) * cw, y, f.lines, f.size, { fill: C.navy }); occ.push(textBox(gx0 + (i + 0.5) * cw, y, f.lines, f.size, 'middle')); });
-      var rowRing = E('rect', { x: pad, y: 0, width: gx1 - pad, height: chh, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gRing);
-      var colRing = E('rect', { x: 0, y: topY - base * 0.2, width: cw, height: gy1 - topY + base * 0.2, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gRing);
-      var cellRing = E('rect', { x: 0, y: 0, width: cw, height: chh, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gRing);
+      var rowRing = E('rect', { x: pad, y: 0, width: gx1 - pad, height: chh, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gRing);
+      var colRing = E('rect', { x: 0, y: topY - base * 0.2, width: cw, height: gy1 - topY + base * 0.2, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gRing);
+      var cellRing = E('rect', { x: 0, y: 0, width: cw, height: chh, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gRing);
       var IV = {};
       I.forEach(function (it, i) {
         var v = IV[it.id] = { g: E('g', { 'class': 'tr' }, gI) };
         v.c = chip(v.g, 0, 0, it.name, base * 0.8, cw * 0.92, tone(it.tone, i), C.white);
-        v.ring = E('rect', { x: -v.c.w / 2 - 5, y: -v.c.h / 2 - 5, width: v.c.w + 10, height: v.c.h + 10, rx: Math.min(v.c.h / 2 + 5, base), fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, v.g);
+        v.ring = E('rect', { x: -v.c.w / 2 - 5, y: -v.c.h / 2 - 5, width: v.c.w + 10, height: v.c.h + 10, rx: Math.min(v.c.h / 2 + 5, base), fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, v.g);
       });
       var timers = [];
       return {
@@ -1705,7 +1714,7 @@
         v.fl = E('rect', { y: y - bh * 0.42, height: bh * 0.84, rx: 3, fill: pale(carry, 0.82), stroke: C.sub, 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }, v.g);
         if (t.milestone) v.bar = E('path', { fill: C.navy, 'class': 'tc' }, v.g);
         else { v.bar = E('rect', { y: y - bh / 2, height: bh, rx: Math.min(6, bh * 0.2), fill: carry, 'class': 'tc' }, v.g); v.txt = text(v.g, 0, y + hs * 0.36, '', hs, { fill: C.white, wt: 800, halo: false }); }
-        v.ring = E('rect', { y: y - bh / 2 - 6, height: bh + 12, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+        v.ring = E('rect', { y: y - bh / 2 - 6, height: bh + 12, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
       });
       var endG = E('g', { 'class': 'tc' }, gTop), endLine = E('path', { stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, endG), endT = text(endG, 0, rowsEnd + base * 1.35, '', base * 0.82, { fill: C.navy, wt: 800 });
       var legend = E('g', { 'class': 'tc' }, gTop);
@@ -1949,9 +1958,9 @@
       var tagAt = [side ? lx0 + lw / 2 : W / 2, ly0 + listH + tagH / 2];
       var KV = K.map(function (k, i) {
         var v = {}, px2 = clamp(ix + k.at[0] * iw, ix + pr, ix + iw - pr), py2 = clamp(iy + k.at[1] * ih, iy + pr, iy + ih - pr);
-        if (k.box) v.box = E('rect', { x: ix + k.box[0] * iw, y: iy + k.box[1] * ih, width: (k.box[2] - k.box[0]) * iw, height: (k.box[3] - k.box[1]) * ih, rx: base * 0.3, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gB);
+        if (k.box) v.box = E('rect', { x: ix + k.box[0] * iw, y: iy + k.box[1] * ih, width: (k.box[2] - k.box[0]) * iw, height: (k.box[3] - k.box[1]) * ih, rx: base * 0.3, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gB);
         var pos = E('g', { transform: 'translate(' + px2.toFixed(1) + ' ' + py2.toFixed(1) + ')' }, gP);
-        v.ring = E('circle', { r: pr + 6, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, pos);
+        v.ring = E('circle', { r: pr + 6, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, pos);
         v.pin = E('g', { 'class': 'tz' }, pos);
         v.dot = E('circle', { r: pr, fill: C.navy, stroke: C.white, 'stroke-width': 3, 'class': 'tc' }, v.pin);
         text(v.pin, 0, pr * 0.4, String(i + 1), pr * 1.15, { fill: C.white, wt: 900, halo: false });
@@ -1977,7 +1986,7 @@
           KV.forEach(function (v, i) {
             var on = i < st.show, cur = i === st.cur;
             if (on) { scaleShow(v.pin, true); v.row.style.opacity = 1; } else { instant(v.pin, function () { scaleShow(v.pin, false); }); hideNow(v.row); }
-            v.dot.setAttribute('fill', cur ? C.amber : C.navy); v.num.setAttribute('fill', cur ? C.amber : C.navy);
+            v.dot.setAttribute('fill', cur ? C.ring : C.navy); v.num.setAttribute('fill', cur ? C.ring : C.navy);
             ring(v.ring, on && cur ? 5 : 0); if (v.box) ring(v.box, on && cur ? 4 : 0);
             fade(v.bg, on && cur);
           });

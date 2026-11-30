@@ -6,7 +6,8 @@ names, a thing with no picture, a tag too long, a step naming a line the slide h
 joined in; the things list the check reads is the one n2d-things.js draws; code chooses the figure from the slide's words
 and the starter names what the writer writes.
 In a hidden browser: every demo figure walked step by step in a projector box and a tablet box, N2D.audit clean at the
-end of each step (no words over words, none cut at the edge), and a step lighting the slide's line in a deck.
+end of each step (no words over words, none cut at the edge), audit_contrast.js clean at the last step (every mark and
+drawing word 3 : 1, on the demo ground and on a deck's white figure panel), and a step lighting the slide's line in a deck.
 
     python -I test_n2d.py            about a minute
     python -I test_n2d.py --quick    the checks only, no browser
@@ -141,6 +142,9 @@ def test_things():
     check("things.json aliases = n2d-things.js aliases", alias == n2d_check.THINGS["alias"],
           set(alias.items()) ^ set(n2d_check.THINGS["alias"].items()))
     check("every alias names a picture", all(v in names for v in alias.values()))
+    small = [m.group(0)[:60] for m in re.finditer(r"<text[^>]*font-size=\"(\d+(?:\.\d+)?)\"[^>]*>[^<]*", js) if float(m.group(1)) < 40]
+    check("no picture carries small words: a readout or a port number is drawn, not written (a conning display's \"045°\" "
+          "was 12 px on a slide - under the reading floor)", not small, small)
 
 
 def test_plan():
@@ -239,6 +243,19 @@ MARKS = """() => { const out = []; const F = window.__demos.figs(), calm = docum
     } }
   calm.remove(); return out; }"""
 
+# audit_contrast.js on each demo figure at its last step (a deck judges a stepping slide there), on the ground given
+CONTRAST = """async (ground) => {
+  const out = [], figs = window.__demos.figs(), cards = document.querySelectorAll('section.card');
+  const calm = document.createElement('style'); calm.textContent = '.n2 *{transition:none!important}'; document.head.appendChild(calm);
+  for (let i = 0; i < figs.length; i++) {
+    const host = cards[i].querySelector('.host'); host.style.background = ground; host.scrollIntoView({block: 'center'});
+    figs[i].go(figs[i].count - 1, true);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    AuditContrast.one(host).low.forEach(x => out.push(cards[i].querySelector('h2').textContent + ': ' + x.what + ' ' + x.sel +
+      ' ' + x.colour + ' on ' + x.ground + ' ' + x.ratio + (x.txt ? ' "' + x.txt + '"' : '')));
+  }
+  calm.remove(); return out; }"""
+
 DECK = """<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <section class="slide" id="s01"><ul><li data-i="1">One</li><li data-i="2">Two</li></ul><div style="width:800px;height:500px" data-n2d="#n2-s01"></div>
 <script type="application/json" id="n2-s01">%s</script></section>
@@ -272,6 +289,15 @@ def test_browser():
             pg.wait_for_function("window.__demos.figs().length > 0")
             marks = pg.evaluate(MARKS)
             check("no cut mark on a name, no two arrowheads at one point (%s box)" % ("tablet" if tablet else "projector"), not marks, marks[:6])
+        pg.add_script_tag(path=str(SKILLS / "course-module-ux" / "measure" / "scripts" / "audit_contrast.js"))
+        for tablet in (False, True):
+            pg.evaluate("window.__demos.size(%s)" % ("true" if tablet else "false"))
+            pg.wait_for_function("window.__demos.figs().length > 0")
+            for ground in ("#F6F8FB", "#FFFFFF"):
+                low = pg.evaluate(CONTRAST, ground)
+                check("every form and scene, at its last step, passes the contrast audit on %s (%s box): marks and drawing "
+                      "words 3 : 1" % ("the demo ground" if ground == "#F6F8FB" else "a deck's white figure panel, light or dark slide",
+                                        "tablet" if tablet else "projector"), not low, low[:8])
         forms = set(pg.evaluate("N2D.forms"))
         shown = {d["spec"]["form"] for d in demos()}
         check("every form has a demo card", forms <= shown, forms - shown)

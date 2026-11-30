@@ -103,6 +103,19 @@ screenshots are identical pixel for pixel. A deliberate one-shade change to one 
 both (2) and (3). `test_design_system.py` now asserts the strict check passes on a freshly set-up
 module, so this cannot quietly return.
 
+## Drill, compare-two and the text-only worked example — 2.150.1 (2026-11-30)
+
+`gb_upgrade.css`: the quick-fire cards off the current one are `visibility:hidden` after their slide-out (the compiler marks
+them `data-alt-face`), so the collide audit no longer reads the stack as words over words; the answer is `--lt-steel`
+(the light blue was 2.65 : 1 on the white card). The compare-two box numbers are at the 12.5 px reading floor. A worked
+example with no picture centres its steps in the body - its blueprint is one text area, not a column beside a missing
+picture. The room's answer parts are rows at the body size (they were side-by-side columns of small type, IT M01 s04); a
+text-only slide may grow its type to `--lt-fs-max` 44 px (gb_fit.js); a text-only scenario uses the body's width. A wrong
+choice's red words are `#8c1c14`, 4.5 : 1 through its 0.75 fade. `gb_compose.css`: a ground photograph covers the slide
+(`object-fit: cover`, its record's focus as `object-position`); a framed one and the zoom view stay whole. A words-only slide
+still short at its largest type spreads its blocks (`.lt-spread`, set by gb_fit.js). `scripts/fill_estimate.py`: a words-only
+slide's fill estimated from its words before any build (pure function, `test_fill_estimate.py`) - for the script check.
+
 ## Shape classes from the grids — 2.148.0 (2026-11-30)
 
 `scripts/slide_mix.py`: a slide's shape class is worked out from its blueprint's grid in `knowledge/blueprints.json`

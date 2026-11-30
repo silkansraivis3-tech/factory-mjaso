@@ -86,6 +86,66 @@
   function fitIn(root) {
     Array.prototype.forEach.call((root || d).querySelectorAll("svg[viewBox]"), fit);
   }
+  /* a teaching slide fills its body by construction: its type grows, up to the template's own largest size (its
+     --lt-fs-max, else the top of --lt-fs and --lt-fs-lead), while every word of its last stop - the answer included -
+     still fits; a slide of words only that is still short then spreads its blocks over the body (.lt-spread). A short
+     worked example stood in the top half of an empty screen at 1920 x 1080 (IT M01 s04, the owner). Once per window size. */
+  function maxOf(v) { var m = /,\s*([\d.]+)px\s*\)\s*$/.exec(v || ""); return m ? parseFloat(m[1]) : 0; }
+  function sizeOf(slide, v) {
+    var p = d.createElement("span");
+    p.style.cssText = "position:absolute;visibility:hidden;font-size:var(" + v + ")";
+    slide.appendChild(p);
+    var px = parseFloat(w.getComputedStyle(p).fontSize);
+    slide.removeChild(p);
+    return px;
+  }
+  var SPREAD_BELOW = 0.7;      /* a words-only slide whose blocks cover less of its body height than this spreads them */
+  function filled(body) {      /* the share of the body's height its blocks span */
+    var b = body.getBoundingClientRect(), y0 = 1e9, y1 = -1e9;
+    Array.prototype.forEach.call(body.querySelectorAll(".copy > *, .copy > * > li"), function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.height) { y0 = Math.min(y0, r.top); y1 = Math.max(y1, r.bottom); }
+    });
+    return y1 > y0 && b.height ? (y1 - y0) / b.height : 1;
+  }
+  function grow(slide) {
+    if (!slide || !slide.matches || !slide.matches(".slide[data-template][data-kind='Theory']:not(.photo):not([data-template^='figure-stage.'])")) { return; }   /* a stage's words share a column with its picture: grown, they would shrink it */
+    var key = w.innerWidth + "x" + w.innerHeight, body = slide.querySelector(".slide-body");
+    if (!body || slide.getAttribute("data-grown-at") === key) { return; }
+    slide.setAttribute("data-grown-at", key);
+    slide.classList.remove("lt-spread");
+    slide.style.removeProperty("--lt-fs");
+    slide.style.removeProperty("--lt-fs-lead");
+    var root = w.getComputedStyle(d.documentElement), own = w.getComputedStyle(slide), fs = sizeOf(slide, "--lt-fs"), lead = sizeOf(slide, "--lt-fs-lead");
+    /* the template's largest size: its own --lt-fs-max / --lt-fs-lead-max (gb_upgrade.css), else the clamp's top */
+    var top = Math.min((parseFloat(own.getPropertyValue("--lt-fs-max")) || maxOf(root.getPropertyValue("--lt-fs"))) / fs,
+                       (parseFloat(own.getPropertyValue("--lt-fs-lead-max")) || maxOf(root.getPropertyValue("--lt-fs-lead"))) / lead);
+    var last = slide.hasAttribute("data-last"), best = 1, k;
+    if (!last) { slide.setAttribute("data-last", ""); }
+    function set(f) {
+      slide.style.setProperty("--lt-fs", (fs * f).toFixed(2) + "px");
+      slide.style.setProperty("--lt-fs-lead", (lead * f).toFixed(2) + "px");
+    }
+    /* every block inside the body's box, with a little air (a centred column that overflows hides half of it above the
+       top, where scrollHeight does not see it) */
+    function fits() {
+      var b = body.getBoundingClientRect(), air = b.height * 0.03, c = body.querySelectorAll(".copy > *, .copy > * > li"), i, r;
+      if (body.scrollHeight > body.clientHeight + 1) { return false; }
+      for (i = 0; i < c.length; i++) {
+        r = c[i].getBoundingClientRect();
+        if (r.height && (r.top < b.top + air - 1 || r.bottom > b.bottom - air + 1)) { return false; }
+      }
+      return true;
+    }
+    for (k = 1.05; k <= top + 1e-6; k += 0.05) { set(k); if (fits()) { best = k; } else { break; } }
+    if (best > top) { best = top; }
+    if (best > 1) { set(best); } else { slide.style.removeProperty("--lt-fs"); slide.style.removeProperty("--lt-fs-lead"); }
+    if (slide.getAttribute("data-variant") === "text-only" && filled(body) < SPREAD_BELOW) {
+      slide.classList.add("lt-spread");
+      if (!fits()) { slide.classList.remove("lt-spread"); }
+    }
+    if (!last) { slide.removeAttribute("data-last"); }
+  }
   var queued = false;
   function soon(root) {
     if (queued) { return; }
@@ -98,6 +158,7 @@
       done = true;
       queued = false;
       var active = d.querySelector(".slide.active");
+      grow(active);
       fitIn(active || d);
     }
     if (w.requestAnimationFrame) { w.requestAnimationFrame(run); }
@@ -118,5 +179,5 @@
     soon();
   }
   if (d.readyState === "loading") { d.addEventListener("DOMContentLoaded", start); } else { start(); }
-  w.GBFit = { fit: fit, fitIn: fitIn };
+  w.GBFit = { fit: fit, fitIn: fitIn, grow: grow };
 })(window, document);

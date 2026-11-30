@@ -15,13 +15,20 @@
    word over a photograph or a picture is not judged (its ground is pixels);
    the count says how many.
 
+   A PICTURE OF A THING ([data-picture]: a pictogram, a drawn device; groups with
+   one key in one drawing are one picture) is judged as one object: the parts of it
+   that stand out 3 : 1 against what is behind it must cover pictureBody of its
+   box - its own details are not judged one against the next. A line is judged
+   where it runs, an outline against what is outside it.
+
    NOT JUDGED: a figure-kit drawing (svg.kit - audit_drawing.js checks its parts
    against its panel), a part marked data-low-contrast (meant to be quiet: write
    why beside it), a shape that is itself a panel (over a quarter of its
    drawing, or a word of the drawing sits on it), a tint (a filled shape with no
-   outline under 1.5 : 1 - a quiet area, not a mark), gradients and patterns,
-   anything hidden or nearly transparent. A stepping slide is judged at its last
-   step, its fades finished.
+   outline under 1.5 : 1 - a quiet area, not a mark), a sheen or a shade (white or
+   black thinner than CONFIG.light), gradients and patterns, anything hidden or
+   nearly transparent. A stepping slide is judged at its last step, its fades
+   finished.
 
    HOW TO RUN
      serve over http, then in the page:
@@ -49,9 +56,12 @@ var AuditContrast = (function (w, d) {
     panelShare: 0.25,
     groundTimes: 4,     /* a shape under an element is its ground when at least this many times its area */
     tint: 1.5,         /* a filled shape with no outline under this is a tint (a quiet area), not a mark */
+    light: 0.5,        /* white or black painted thinner than this is a sheen or a shade, not a mark */
     minPx: 4,
     skipSel: "#chrome,#overview,#cue,#progress,#blockTag,#landing,.slide-kind,[data-low-contrast],svg.kit",
     marks: "line,path,polyline,polygon,rect,circle,ellipse",
+    pictureSel: "[data-picture]",
+    pictureBody: 0.12,   /* a picture shows its shape when parts covering this share of its box stand out */
     txtSample: 40
   };
 
@@ -87,19 +97,22 @@ var AuditContrast = (function (w, d) {
     return a;
   }
 
-  /* the colour painted under (x, y) below `el`: {c: colour} or {pic: true} over a picture, {unknown: true} */
-  function groundAt(el, x, y) {
-    var stack = d.elementsFromPoint(x, y), layers = [], i, n, st, c;
-    for (i = 0; i < stack.length; i++) {
+  /* the colour painted under (x, y) below `el`: {c: colour} or {pic: true} over a picture, {unknown: true}.
+     Only what is painted below it counts: a card drawn over a line is not that line's ground. */
+  function groundAt(el, x, y, own) {
+    var stack = d.elementsFromPoint(x, y), layers = [], i, n, st, c, at = stack.indexOf(el);
+    for (i = at > 0 && isSvg(el) ? at : 0; i < stack.length; i++) {
       n = stack[i];
-      if ((n === el && isSvg(el)) || (n !== el && el.contains(n)) || n === d.documentElement) { continue; }   /* a word's own box paints its ground */
+      if ((n === el && isSvg(el)) || (n !== el && el.contains(n)) || n === d.documentElement || (own && own(n))) { continue; }   /* a word's own box paints its ground */
       if (/^(img|video|canvas|picture|iframe)$/i.test(n.tagName)) { return { pic: true }; }
       st = w.getComputedStyle(n);
       if (isSvg(n)) {
         if (n.tagName.toLowerCase() === "svg" || !/^(rect|circle|ellipse|path|polygon)$/i.test(n.tagName)) { continue; }
-        /* a shape no bigger than a few times the element is a mark beside it (an arrowhead on its line), not its ground */
+        /* a shape no bigger than a few times the element is a mark beside it (an arrowhead on its line), not its ground -
+           unless it lies under the whole of it (a bar under its own shading) */
         var q = n.getBoundingClientRect(), e = el.getBoundingClientRect();
-        if (!/^(text|tspan)$/i.test(el.tagName) && q.width * q.height < CONFIG.groundTimes * Math.max(e.width * e.height, 1)) {
+        var under = q.left <= e.left + 1 && q.top <= e.top + 1 && q.right >= e.right - 1 && q.bottom >= e.bottom - 1;
+        if (!/^(text|tspan)$/i.test(el.tagName) && !under && q.width * q.height < CONFIG.groundTimes * Math.max(e.width * e.height, 1)) {
           continue;                                   /* a word's pill, however small, is its ground */
         }
         if (/url\(/.test(st.fill)) { return { unknown: true }; }
@@ -133,6 +146,62 @@ var AuditContrast = (function (w, d) {
     return s.trim();
   }
   function centre(r) { return [r.left + r.width / 2, r.top + r.height / 2]; }
+  /* where a drawn line really runs: half way along it (the middle of its box can be off a bent or curved line) */
+  function onLine(el, r) {
+    try {
+      var L = el.getTotalLength(), p = el.getPointAtLength(L / 2), m = el.getScreenCTM();
+      if (L > 0 && m) { return [m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f]; }
+    } catch (e) { /* not a shape with a length */ }
+    return centre(r);
+  }
+  function paints(el) {
+    var st = w.getComputedStyle(el), out = [], c;
+    if (st.fill !== "none" && !/url\(/.test(st.fill) && el.tagName.toLowerCase() !== "line") {
+      c = parse(st.fill); if (c) { c[3] *= parseFloat(st.fillOpacity) || 0; out.push(c); }
+    }
+    if (st.stroke !== "none" && parseFloat(st.strokeWidth) >= 1 && !/url\(/.test(st.stroke)) {
+      c = parse(st.stroke); if (c) { c[3] *= parseFloat(st.strokeOpacity) || 0; out.push(c); }
+    }
+    return out;
+  }
+  /* a picture of a thing (a pictogram, a drawn device: [data-picture]) is seen as one object, as an icon is: it passes
+     when the parts of it that stand out 3 : 1 against what is behind the picture cover enough of it to show its shape -
+     its own details are not judged one against the next */
+  function picture(ps, out) {      /* ps: the groups of one picture (a drawn part may lie in several layers) */
+    var p = ps[0], key = p.getAttribute("data-picture"), best = 0, shown = null, stood = 0, big = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    ps.forEach(function (q) {
+      var b = q.getBoundingClientRect();
+      if (b.width || b.height) { x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); }
+    });
+    var r = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+    if (!(r.width >= CONFIG.minPx && r.height >= CONFIG.minPx)) { return; }
+    var mine = function (n) { return ps.some(function (q) { return q === n || q.contains(n); }); };
+    var g = groundAt(p, r.left + r.width / 2, r.top + r.height / 2, mine);
+    if (g.pic) { out.onPicture++; return; }
+    if (g.unknown) { return; }
+    var parts = [];
+    ps.forEach(function (q) {
+      if (q.matches(CONFIG.marks)) { parts.push(q); }
+      each(q.querySelectorAll(CONFIG.marks), function (el) { parts.push(el); });
+    });
+    parts.forEach(function (el) {
+      var q = el.getBoundingClientRect(), A = q.width * q.height, top = 0, col = null;
+      if (!seen(el) || !A) { return; }
+      var a = alphaOf(el);
+      paints(el).forEach(function (c) {
+        c[3] *= a;
+        var x = ratio(c[3] < 1 ? over(c, g.c) : c, g.c);
+        if (x > top) { top = x; col = c; }
+      });
+      if (top >= CONFIG.mark) { stood += A; }
+      if (A > big && col) { big = A; best = top; shown = col; }   /* what a finding names: its biggest part */
+    });
+    out.checked++;
+    if (stood < CONFIG.pictureBody * r.width * r.height) {
+      out.low.push({ sel: label(p) + "[data-picture]", what: "picture", ratio: Math.round(best * 100) / 100, need: CONFIG.mark,
+                     colour: hex(shown), ground: hex(g.c), txt: key || "" });
+    }
+  }
   function seen(el) {
     var st = w.getComputedStyle(el);
     return st.display !== "none" && st.visibility !== "hidden" && alphaOf(el) >= 0.06;
@@ -152,8 +221,22 @@ var AuditContrast = (function (w, d) {
     free.textContent = "*{pointer-events:auto!important}";
     d.head.appendChild(free);
     try {
+      var pics = [], byKey = {};
+      each(slide.querySelectorAll(CONFIG.pictureSel), function (p) {
+        if (p.closest(CONFIG.skipSel) || (p.parentNode.closest && p.parentNode.closest(CONFIG.pictureSel)) || !seen(p)) { return; }
+        var k = p.getAttribute("data-picture"), s = p.ownerSVGElement;
+        var key = k ? k : null, hit = key && byKey[key] ? byKey[key].filter(function (x) { return x.s === s; })[0] : null;
+        if (hit) { hit.ps.push(p); return; }
+        hit = { s: s, ps: [p] }; pics.push(hit);
+        if (key) { (byKey[key] = byKey[key] || []).push(hit); }
+      });
+      pics.forEach(function (x) { picture(x.ps, out); });
       each(slide.querySelectorAll("*"), function (el) {
         if (el.closest(CONFIG.skipSel) || !seen(el)) { return; }
+        /* in a picture its marks are judged with it; its words too when the picture is hidden from a reader (a pictogram's
+           own digits), otherwise a word is a word */
+        var inPic = el.closest(CONFIG.pictureSel);
+        if (inPic && (!/^(text|tspan)$/i.test(el.tagName) || inPic.closest("[aria-hidden='true']"))) { return; }
         var r = el.getBoundingClientRect();
         if (r.width < CONFIG.minPx && r.height < CONFIG.minPx) { return; }
         var st = w.getComputedStyle(el), what, need, fg = [], t = "", fillOnly = false;
@@ -186,7 +269,23 @@ var AuditContrast = (function (w, d) {
         }
         fg = fg.filter(function (c) { return c && c[3] > 0.02; });
         if (!fg.length) { return; }
-        var p = centre(r), g = groundAt(el, p[0], p[1]);
+        var tg = el.tagName.toLowerCase(), hollow = what === "mark" && st.fill === "none", g;
+        /* an outline (a ring, a frame round a tank) is seen against what is outside it - on the side it shows best, a
+           pipe may run along another; a line where it runs */
+        if (hollow && (/^(rect|circle|ellipse|polygon)$/.test(tg) || (tg === "path" && /z\s*$/i.test(el.getAttribute("d") || "")))) {
+          var cx = r.left + r.width / 2, cy = r.top + r.height / 2, fgc = fg[0], top = -1;
+          [[cx, r.top - 2], [cx, r.bottom + 2], [r.left - 2, cy], [r.right + 2, cy]].forEach(function (q) {
+            if (q[0] < 0 || q[1] < 0 || q[0] > w.innerWidth || q[1] > w.innerHeight) { return; }
+            var gq = groundAt(el, q[0], q[1]);
+            if (!gq.c) { if (top < 0) { g = gq; } return; }
+            var x = ratio(fgc && fgc[3] < 1 ? over(fgc, gq.c) : fgc || gq.c, gq.c);
+            if (x > top) { top = x; g = gq; }
+          });
+          g = g || groundAt(el, cx, cy);
+        } else {
+          var p = hollow && /^(path|line|polyline)$/.test(tg) ? onLine(el, r) : centre(r);
+          g = groundAt(el, p[0], p[1]);
+        }
         if (g.pic) { out.onPicture++; return; }
         if (g.unknown) { return; }
         out.checked++;
@@ -198,6 +297,12 @@ var AuditContrast = (function (w, d) {
         });
         if (what === "mark" && fillOnly && best < CONFIG.tint) { out.tints++; return; }   /* a tint: a quiet area, no mark */
         if (what === "mark" && best < 1.05) { out.tints++; return; }   /* the ground's own colour: a part of that shape */
+        /* a sheen or a shade: white or black laid thinly over a part (a lit edge, a glint, a done-shading) is light on
+           that part, not a mark */
+        if (what === "mark" && fg.every(function (c) {
+          var grey = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 16 && (c[0] > 235 || c[0] < 20);
+          return grey && c[3] * a < CONFIG.light;
+        })) { out.tints++; return; }
         if (best < need) {
           out.low.push({ sel: label(el), what: what, ratio: Math.round(best * 100) / 100, need: need,
                          colour: hex(shown), ground: hex(g.c), txt: t.slice(0, CONFIG.txtSample) });
