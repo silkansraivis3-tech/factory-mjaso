@@ -216,6 +216,33 @@ def task_level(mechanic, stated=None):
     return out
 
 
+PART_LABEL = re.compile(r"^\s*part\s+[ab]\b[.:]?\s*", re.I)
+
+
+def _kind_id(text):
+    t = str(text or "").strip().lower()
+    for k, v in MEDIA["visual_kinds"].items():
+        if not k.startswith("_") and (t == k or t in [str(v.get(lg) or "").lower() for lg in ("en", "lv", "ru")]):
+            return k
+    return t
+
+
+def reach(q, mechanic=None):
+    """(level, how) - the highest level the question CAN reach, read from how its fields are filled (bloom.json mechanics
+    "_reach"): "plain" a bare ask, "situation" a case to work from, "situation_scene" that case on a real scene"""
+    M = B["mechanics"]
+    m = M.get(mechanic or q.get("mechanic") or "single_choice") or M["single_choice"]
+    own = m.get("reach") or {}
+    words = len(PART_LABEL.sub("", str(q.get("question") or "")).split())
+    situation = words >= M["_situation_words"]
+    scene = situation and _kind_id(q.get("visual_kind")) in M["_scene_kinds"]
+    how = "situation_scene" if scene else "situation" if situation else "plain"
+    lv = {"plain": own.get("plain", m["typical"]), "situation": own.get("situation", m["ceiling"]),
+          "situation_scene": own.get("situation_scene", m["ceiling"])}
+    best = max(lv["plain"], lv["situation"] if situation else 0, lv["situation_scene"] if scene else 0)
+    return min(best, m["ceiling"]), how
+
+
 def lift_options(target, n=3):
     """Task types that usually reach the target level - closest first, hands-on first. Then those that can, written for it."""
     hands = lambda k: (MEDIA["mechanics"].get(k) or {}).get("hands_on", False)
@@ -371,7 +398,7 @@ def module_map(script, arch_module=None, prog=None, arch=None, mech=None, where=
         m = mech(q)
         tl = task_level(m, q.get("bloom"))
         rows.append({"id": q["id"], "kind": q.get("kind"), "mechanic": m, "sub_ilo": str(q["sub_ilo"]) if q.get("sub_ilo") else "",
-                     "why": q.get("bloom_why", ""), **tl})
+                     "why": q.get("bloom_why", ""), "reach": tl["level"] if tl["stated"] else reach(q, m)[0], **tl})
         counts[tl["level"]] += 1
         if tl["over"]:
             found.append(("b_q_over", {"w": where(q["id"]), "lvl": level_name(tl["level"], lang), "how": mech_label(m, lang),
@@ -389,7 +416,7 @@ def module_map(script, arch_module=None, prog=None, arch=None, mech=None, where=
     parents = parent_ids(arch_module or {})
     for r in rows:
         s = by_id.get(r["sub_ilo"])
-        if s and s["level"] and r["level"] < min(s["level"], 5):
+        if s and s["level"] and max(r["level"], r["reach"]) < min(s["level"], 5):      # written to reach it: no gap
             found.append(("b_q_below", {"w": where(r["id"]), "s": s["id"], "want": level_name(s["level"], lang),
                                         "got": level_name(r["level"], lang), "now": mech_label(r["mechanic"], lang),
                                         "how": lift_text(min(s["level"], 5), lang)}))

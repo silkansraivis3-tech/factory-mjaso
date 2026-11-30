@@ -883,6 +883,21 @@
     });
     return out;
   }
+  /* elaborated feedback: under the answer, why each wrong choice the trainee made is wrong - an option or a tap area
+     marked wrong, a card put in the wrong place - found by the words the choice shows (task_pages.py q_why) */
+  function wrongWhy(q) {
+    var box = $('.wfb', q.why), fb = {}, n = 0;
+    if (!box) { return; }
+    each($$('li[data-for]', box), function (li) { del(li, 'on'); fb[norm(li.getAttribute('data-for')).toLowerCase()] = li; });
+    if (!q.ok) {
+      each($$('.wrong, .fixed', q.sec), function (el) {
+        if (q.why.contains(el)) { return; }
+        var li = fb[txt(el).toLowerCase()];
+        if (li && !has(li, 'on')) { add(li, 'on'); n++; }
+      });
+    }
+    if (n) { add(box, 'on'); } else { del(box, 'on'); }
+  }
   function verdict(q) {
     var kind = 'notQuiteChoice';
     each(q.parts, function (p) {
@@ -901,6 +916,7 @@
       if (!q.ok && !lt) { lt = D.createElement('p'); lt.className = 'later'; q.why.appendChild(lt); }
       if (lt) { lt.textContent = q.ok ? '' : say('later'); }
     }
+    if (q.why) { wrongWhy(q); }
     if (q.why) {
       add(q.why, 'on'); add(q.why, q.ok ? 'good' : 'bad');
       /* above the dock, not under it - and a question of several parts keeps its last part's own label in view */

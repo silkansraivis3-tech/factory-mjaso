@@ -773,7 +773,8 @@ WORD_FIELDS = ("title", "text", "points", "notes", "visual", "ask", "reveal", "c
                "roles", "safety", "observe", "events", "question", "options", "correct", "answer", "values", "feedback", "brief")
 WAIT_FOR_WORDS = ("t_density", "t_before_sc", "t_no_worked_example", "t_not_taught", "t_term_not_shown", "t_room_not_taught",
                   "t_calc_unit", "t_task_on_slide", "t_thin_notes", "t_merge_neighbours", "i_no_sources", "i_clause_not_checked",
-                  "v_no_what", "p_shows", "r_recap_points")
+                  "v_no_what", "p_shows", "r_recap_points", "t_level_below", "t_long_key", "t_no_wrong_why",
+                  "t_no_wrong_feedback", "t_wrong_gives_away", "t_no_brief", "t_above", "a_no_debrief")
 
 
 def to_write(script):
@@ -790,7 +791,11 @@ def to_write(script):
             continue
         pic = parse_kind(s.get("visual_kind", "")) not in ("", "none") or (s.get("kind") in TASKS and uses(s, "visual"))
         miss = [f for f in WORD_FIELDS if f in s and f != "points" and (f != "visual" or pic)
-                and (s[f] in ("", None) or s[f] == [])]
+                and (s[f] in ("", None) or (isinstance(s[f], list) and not any(str(x).strip() for x in s[f])))]
+        if isinstance(s.get("wrong"), dict) and any(not wrong_part(v, "feedback") for v in s["wrong"].values()):
+            miss.append("wrong")
+        if isinstance(s.get("debrief"), dict) and not any(str(x).strip() for x in s["debrief"].get("questions") or []):
+            miss.append("debrief.questions")
         p = s.get("picture")
         if isinstance(p, dict) and p.get("kind") not in (None, "", "none") and not str(p.get("shows") or "").strip():
             miss.append("picture.shows")
@@ -1228,6 +1233,8 @@ def theory_check(script):
                         break
                 if not final:
                     for q in st["questions"]:
+                        if look_back_of(q):                # taught in its own module, before this one (look_back)
+                            continue
                         _, right, others = read_answer(q)
                         answer = "\n".join(right)
                         if not any(terms(answer)):
@@ -1258,7 +1265,8 @@ def theory_check(script):
                             add(q["id"], "question", FAIL, "t_no_worked_example", task=place(script, q["id"]),
                                 s=", ".join(subs) or "-")
             since_min = since_words = 0.0
-    return found + variety_check(script) + team_check(script) + challenge_check(script) + clarity_check(script), taught_on
+    return found + variety_check(script) + team_check(script) + challenge_check(script) + clarity_check(script) \
+        + choice_check(script) + debrief_check(script), taught_on
 
 
 # ------------------------------------------------------------------ the tasks vary, a team task, each task clear
@@ -1343,6 +1351,267 @@ def team_check(script):
     if total < TT["from_module_minutes"] or any(s.get("kind") == "task-slide" and isinstance(s.get("team"), dict) for s in screens):
         return []
     return [finding(script, None, "", NOTE, "t_no_team", min="%g" % total, lo=TT["from_module_minutes"], roles=", ".join(TT["roles"]))]
+
+
+# ------------------------------------------------------------------ re-asked later, at the outcome's level, written well
+def module_no(script):
+    k = ilo_map.mkey(script.get("module"))
+    return k if isinstance(k, int) else 0
+
+
+def look_back_of(q):
+    """the earlier module a look-back question asks ("from_module": 2 or "M02"), else 0"""
+    k = ilo_map.mkey(q.get("from_module")) if q.get("from_module") not in (None, "") else None
+    return k if isinstance(k, int) else 0
+
+
+def earlier_modules(course, script):
+    """the modules before this one in the course's ILO map; None when there is no map (the module's number decides)"""
+    m = ilo_map.read(course) if course else None
+    if not m:
+        return None
+    ks = {ilo_map.mkey(r.get("module")) for r in m.get("rows") or [] if isinstance(r, dict)}
+    return {k for k in ks if isinstance(k, int) and k < module_no(script)}
+
+
+def look_back_check(script, earlier=None):
+    """MUST-FIX (theory-rules.json look_back): from Module from_module on, every self-check (a team task is a self-check's
+    Part B and needs none) and the module check ask at least one question on an earlier module's Sub-ILO - tagged with
+    "from_module", a module before this one. earlier: the modules before this one in the ILO map - none, nothing to ask"""
+    n = module_no(script)
+    if n < RULES["look_back"]["from_module"] or earlier is not None and not earlier:
+        return []
+    found = []
+    opener = {s.get("id"): s for s in script.get("screens", []) if s.get("kind") == "task-slide"}
+    for st in plan_of(script)[1]:
+        if st["kind"] not in ("self-check", "module-check") or not st["questions"] or not st["opened_by"] \
+                or isinstance(opener.get(st["opened_by"], {}).get("team"), dict):
+            continue
+        if not any(0 < look_back_of(q) < n for q in st["questions"]):
+            found.append(finding(script, st["opened_by"], "", FAIL, "t_no_look_back", set=set_name(script, st), n=n))
+    for q in script.get("screens", []):
+        if q.get("kind") in TASKS and look_back_of(q) >= n:
+            found.append(finding(script, q["id"], "from_module", FAIL, "t_look_back_not_earlier", m=q.get("from_module"), n=n))
+    return found
+
+
+def option_words(o):
+    return len(str(o).split())
+
+
+def choice_check(script):
+    """Choice questions written as the item-writing evidence asks (theory-rules.json choices): MUST-FIX an option "all / none
+    of the above" (t_above) and a keyed option that stands out by its length (t_long_key); a NOTE for fewer or more options
+    than the range (t_option_count). One keyed answer where one is asked is validate's (read_answer)."""
+    C = RULES["choices"]
+    found = []
+    for q in script.get("screens", []):
+        if q.get("kind") not in TASKS:
+            continue
+        m = mech(q)
+        opts = [str(o) for o in q.get("options") or []] if uses(q, "options") else []
+        _, right, wrong = read_answer(q)
+        above = [c for c in (opts or right + wrong) if any(a in c.lower() for a in C["above"])]
+        if above:
+            found.append(finding(script, q["id"], "options" if opts else "answer", FAIL, "t_above", opt=short(above[0], 60)))
+        if not opts or m == "compare":
+            continue
+        hi = C["multi_max_options"] if m == "multi_select" else C["max_options"]
+        if not C["min_options"] <= len(opts) <= hi:
+            found.append(finding(script, q["id"], "options", NOTE, "t_option_count", n=len(opts), lo=C["min_options"], hi=hi))
+        keyed = [i for i, x in enumerate(letters(len(opts))) if x in correct_letters(q)]
+        if m == "multi_select" or len(keyed) != 1 or len(opts) < 3:
+            continue
+        k = option_words(opts[keyed[0]])
+        others = [option_words(o) for i, o in enumerate(opts) if i != keyed[0]]
+        if k >= C["long_ratio"] * (sum(others) / float(len(others))) and k - max(others) >= C["long_extra_words"]:
+            found.append(finding(script, q["id"], "options", FAIL, "t_long_key", w=k, most=max(others)))
+    return found
+
+
+def wrong_part(v, part):
+    """one wrong choice's "why" or "feedback" ({"why", "feedback"}; a plain string is its feedback)"""
+    if isinstance(v, dict):
+        return str(v.get(part) or "").strip()
+    return str(v or "").strip() if part == "feedback" else ""
+
+
+def same_words(a, b):
+    return re.sub(r"\s+", " ", str(a)).strip().lower() == re.sub(r"\s+", " ", str(b)).strip().lower()
+
+
+def wrong_choices(q):
+    """[(letter or None, words)] - a question's wrong choices: its wrong options by letter, else its wrong actions, tap
+    areas, cards or parts (read_answer); [] for a task that only places things"""
+    if uses(q, "options") and q.get("options"):
+        L = correct_letters(q)
+        return [(x, str(o)) for x, o in zip(letters(len(q["options"])), q["options"]) if x not in L]
+    out = []
+    for w in read_answer(q)[2]:
+        if str(w).strip() and not any(same_words(w, o) for _, o in out):
+            out.append((None, str(w)))
+    return out
+
+
+def wrong_entry(q, key, words):
+    """the script's "wrong" entry of one wrong choice - by its letter, or by its words"""
+    w = q.get("wrong") if isinstance(q.get("wrong"), dict) else {}
+    if key and key in w:
+        return w[key]
+    return next((v for k, v in w.items() if same_words(k, words)), None)
+
+
+def debrief_tags(course, script):
+    """{question id: {choice words: misconception id}} - the module's debrief tags (debrief_map.py), where there are any"""
+    p = os.path.join(workspace.claude_path(course, "script"), mid(script.get("module")) + ".debrief.json") if course else ""
+    try:
+        d = load(p) if p and os.path.isfile(p) else {}
+    except (OSError, ValueError):
+        d = {}
+    return {k: {c: t for c, t in (v.get("choices") or {}).items() if str(t).strip()}
+            for k, v in ((d or {}).get("questions") or {}).items() if isinstance(v, dict)}
+
+
+def wrong_findings(course, script):
+    """Elaborated feedback (theory-rules.json wrong_feedback): every wrong choice of a self-check or module-check question
+    has its own feedback (MUST-FIX t_no_wrong_feedback), which never names the right answer (t_wrong_gives_away); a
+    placement task has its "brief" (t_no_brief). A NOTE for a wrong choice no "why" or debrief tag names the mistake of
+    (t_no_wrong_why, choices) - in the final too."""
+    tags = debrief_tags(course, script)
+    found = []
+    for q in script.get("screens", []):
+        if q.get("kind") not in TASKS:
+            continue
+        practice = q.get("kind") in ("self-check", "module-check")
+        wc_ = wrong_choices(q)
+        right = read_answer(q)[1]
+        if practice and not wc_ and not str(q.get("brief") or "").strip():
+            found.append(finding(script, q["id"], "brief", FAIL, "t_no_brief"))
+        if not wc_:
+            continue
+        entries = [(words, wrong_entry(q, key, words)) for key, words in wc_]
+        if practice:
+            miss = [words for words, e in entries if not wrong_part(e, "feedback")]
+            if miss:
+                found.append(finding(script, q["id"], "wrong", FAIL, "t_no_wrong_feedback", n=len(miss), of=len(wc_),
+                                     which="; ".join(short(x, 40) for x in miss[:3]) + (" ..." if len(miss) > 3 else "")))
+            gives = [words for words, e in entries if any(len(r) > 3 and r.lower() in wrong_part(e, "feedback").lower()
+                                                          for r in right)]
+            if gives:
+                found.append(finding(script, q["id"], "wrong", FAIL, "t_wrong_gives_away", which=short(gives[0], 40)))
+        mine = tags.get(q["id"]) or {}
+        nowhy = [words for words, e in entries if not wrong_part(e, "why") and not any(same_words(c, words) for c in mine)]
+        if nowhy:
+            found.append(finding(script, q["id"], "wrong", NOTE, "t_no_wrong_why", n=len(nowhy), of=len(wc_)))
+    return found
+
+
+REACH_WORDS = {"plain": "a bare ask", "situation": "a situation to work from", "situation_scene": "a situation on a real scene"}
+
+
+def sub_ilo_levels(course):
+    """{Sub-ILO id: its Bloom level} over every module of the course - the level the outcome review settled on where it
+    settled one (as bloom_of reads a module)"""
+    rd = lambda n: load(workspace.claude_path(course, n)) if course and os.path.isfile(workspace.claude_path(course, n)) else None
+    try:
+        arch, prog = rd("architecture.json"), rd("programme.json")
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for am in (arch or {}).get("modules") or []:
+        settled = course_gate.settled_levels(course, am.get("module"))
+        if settled:
+            am = dict(am, sub_ilos=[dict(s, bloom=settled[str(s.get("id"))]) if isinstance(s, dict) and str(s.get("id")) in settled
+                                    else s for s in am.get("sub_ilos") or []])
+        for s in bloom_map._sub_ilos(prog, arch, am):
+            if s.get("level"):
+                out[s["id"]] = int(s["level"])
+    return out
+
+
+def level_findings(course, script, levels=None):
+    """The question reaches its Sub-ILO's level (theory-rules.json level_match): the level it can reach from how it is
+    written (bloom_map.reach), or the "bloom" it states with its "bloom_why", against the Sub-ILO's (Evaluate at most).
+    MUST-FIX in the module check (t_level_below), a NOTE in a self-check or the final. A look-back question is held to its
+    own earlier Sub-ILO."""
+    levels = sub_ilo_levels(course) if levels is None else levels
+    if not levels:
+        return []
+    found = []
+    for q in script.get("screens", []):
+        if q.get("kind") not in TASKS:
+            continue
+        want = min(max([levels.get(t, 0) for t in sub_ilos_of(q)] or [0]), 5)
+        if not want:
+            continue
+        try:
+            stated = int(q.get("bloom") or 0) if str(q.get("bloom_why") or "").strip() else 0
+        except (TypeError, ValueError):
+            stated = 0
+        got, how = (stated, "stated") if stated else bloom_map.reach(q, mech(q))
+        if got >= want:
+            continue
+        m = mech(q)
+        lift = (bloom_map.B["mechanics"].get(m) or {}).get("higher") or ""
+        if bloom_map.B["mechanics"].get(m, {}).get("ceiling", 0) < want or not lift:
+            lift = bloom_map.lift_text(want, "en")
+        found.append(finding(script, q["id"], "question", FAIL if q.get("kind") == "module-check" else NOTE, "t_level_below",
+                             s=", ".join(sub_ilos_of(q)), want=bloom_map.level_name(want), got=bloom_map.level_name(got),
+                             m=mech_label(m), how="the level it states" if how == "stated" else REACH_WORDS[how], lift=lift))
+    return found
+
+
+def final_cover_findings(course, script):
+    """MUST-FIX (look_back): a written final assessment asks at least one question on every teaching module of the ILO map -
+    a final of practicals only is not a written one"""
+    if str(script.get("module")).lower() != "final" or not course or not any(q.get("kind") in TASKS for q in script.get("screens", [])):
+        return []
+    m = ilo_map.read(course)
+    if not m:
+        return []
+    of = {}
+    for r in m.get("rows") or []:
+        k = ilo_map.mkey(r.get("module")) if isinstance(r, dict) else None
+        if isinstance(k, int):
+            of[str(r.get("sub_ilo_id"))] = k
+    asked = set()
+    for q in script.get("screens", []):
+        if q.get("kind") in TASKS:
+            for t in sub_ilos_of(q):
+                asked |= {k for sid, k in of.items() if sid == t or sid.startswith(t + ".") or t.startswith(sid + ".")}
+    miss = sorted(set(of.values()) - asked)
+    return [finding(script, None, "", FAIL, "t_final_uncovered", mods=", ".join("M%02d" % k for k in miss))] if miss else []
+
+
+def debrief_check(script):
+    """MUST-FIX (theory-rules.json debrief): every activity screen has its debrief - 2-4 questions the instructor asks and its
+    minutes, inside the activity's own and fewer than them (a_no_debrief)"""
+    D = RULES["debrief"]
+    found = []
+    for s in script.get("screens", []):
+        if s.get("kind") != "activity":
+            continue
+        db = s.get("debrief") if isinstance(s.get("debrief"), dict) else {}
+        n = len([x for x in db.get("questions") or [] if str(x).strip()])
+        try:
+            mins = float(db.get("minutes") or 0)
+        except (TypeError, ValueError):
+            mins = 0.0
+        why = []
+        if not D["min_questions"] <= n <= D["max_questions"]:
+            why.append("%d question(s) - %d-%d" % (n, D["min_questions"], D["max_questions"]))
+        if not 0 < mins < minutes(s):
+            why.append("%g min - more than none, and fewer than the activity's %g" % (mins, minutes(s)))
+        if why:
+            found.append(finding(script, s["id"], "debrief", FAIL, "a_no_debrief", why="; ".join(why)))
+    return found
+
+
+def assessment_findings(course, script):
+    """the gold-standard question rules that read the course beside the script: the level, the wrong choices' feedback and
+    mistakes, the final covering every module"""
+    return look_back_check(script, earlier_modules(course, script)) + level_findings(course, script) \
+        + wrong_findings(course, script) + final_cover_findings(course, script)
 
 
 ROUNDING = re.compile(r"(?i)\b(round\w*|decimals?|nearest|whole|significant|d\.?p\.?|places?)\b")
@@ -2659,9 +2928,11 @@ def ilo_findings(course, script):
         return found
     known = {str(r.get("sub_ilo_id")) for r in rows}
     for s in screens:
+        back = look_back_of(s) if not final and s.get("kind") in TASKS else 0     # a look-back: the earlier module's own
+        own = {str(r.get("sub_ilo_id")) for r in ilo_map.module_rows(m, back)} if back else known
         for t in sub_ilos_of(s):
-            if t not in known:
-                add(s.get("id"), "sub_ilo", "i_unknown_sub", s=t, known=", ".join(sorted(known)))
+            if t not in own:
+                add(s.get("id"), "sub_ilo", "i_unknown_sub", s=t, known=", ".join(sorted(own)))
     if final:
         return found
     taught = {t for s in screens if s.get("kind") in ("slide", "activity") for t in sub_ilos_of(s)}
@@ -2761,7 +3032,7 @@ def all_findings(script, course=None):
     th, _ = theory_findings(script)
     return th + media_findings(script) + text_findings(script) + ilo_findings(course, script) + ship_findings(course, script) \
         + old_course_findings(course, script) + fact_findings(course, script) + proof_findings(course, script) \
-        + activity_findings(course, script) + readiness_findings(course, script)
+        + activity_findings(course, script) + readiness_findings(course, script) + assessment_findings(course, script)
 
 
 # ------------------------------------------------------------------ varied practical-activity formats (2.128.0, L68)
@@ -3182,6 +3453,10 @@ h1,h2{color:var(--navy)} @media (max-width:640px){dl{grid-template-columns:1fr}.
             e(T(script, "s_ilo_title")), e(T(script, "s_ilo_intro")), "".join(row(f) for f in jf)))
     else:
         o.append('<p class="note">%s</p>' % e(T(script, "s_ilo_clean" if ilo_map.read(course) is not None else "s_ilo_none")))
+    qf = assessment_findings(course, script)
+    if qf:
+        o.append('<div class="card warn"><h3>%s</h3><p class="note">%s</p><ul>%s</ul></div>' % (
+            e(T(script, "s_questions_title")), e(T(script, "s_questions_intro")), "".join(row(f) for f in qf)))
     o.append(media_summary_html(e, V, script))
     o.append(split_html(e, script))                        # L49 - plain theory against active learning
     bm = bloom_of(course, script)                         # L48 - suggestions only
@@ -3327,7 +3602,8 @@ def build_docx(course, script):
             body.append(_para("• " + f.get("fact", ""), lang=cl))
     th_found, taught_on = theory_findings(script)
     for head, found in (("s_theory_title", th_found), ("s_media_title", media_findings(script) + build_findings(course, script)),
-                        ("s_textcheck_title", text_findings(script)), ("s_ilo_title", ilo_findings(course, script))):
+                        ("s_textcheck_title", text_findings(script)), ("s_ilo_title", ilo_findings(course, script)),
+                        ("s_questions_title", assessment_findings(course, script))):
         if found:
             label(T(script, head), style="Heading1")
             for f in found:
@@ -4083,7 +4359,9 @@ def print_findings(course, script, probs):
     th, _ = theory_findings(script)
     must = len(probs)
     wait = bool(to_write(script))
-    for head, found in (("The theory check", th + readiness_findings(course, script)), ("The pictures-and-tasks check", media_findings(script)),
+    for head, found in (("The theory check", th + readiness_findings(course, script)),
+                        ("The questions check (re-asked, level, choices, feedback)", assessment_findings(course, script)),
+                        ("The pictures-and-tasks check", media_findings(script)),
                         ("The text check", text_findings(script)), ("The ILO map and sources check", ilo_findings(course, script)),
                         ("The ship profile check (STANDARDS.md)", ship_findings(course, script))):
         found = [f for f in found if not (wait and f.get("rule") in WAIT_FOR_WORDS)]
@@ -4101,9 +4379,10 @@ def print_findings(course, script, probs):
         for k, kw in sp["findings"]:
             print("  - [suggestion] " + T(script, k, **kw))
     bm = bloom_of(course, script)
-    if bm["findings"]:
-        print("\nThe Bloom map has %d suggestion(s) - on the review page, they never stop the module:" % len(bm["findings"]))
-        for k, kw in bm["findings"]:
+    sug = [(k, kw) for k, kw in bm["findings"] if k != "b_q_below"]        # the questions check says it (t_level_below)
+    if sug:
+        print("\nThe Bloom map has %d suggestion(s) - on the review page, they never stop the module:" % len(sug))
+        for k, kw in sug:
             print("  - " + bloom_map.T(bm["lang"], k, **kw))
     return must
 

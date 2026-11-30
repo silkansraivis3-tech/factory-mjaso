@@ -245,7 +245,17 @@ def cycle_problems(entry, minutes_):
     return out
 
 
-def card_problems(entry):
+def debrief_questions(entry, screen=None):
+    """the questions the instructor asks in a practical's debrief: its card's "questions", else its "prompt_1" and
+    "prompt_2", else the activity screen's own "debrief" (theory-rules.json debrief)"""
+    db = (entry or {}).get("debrief") or {}
+    qs = [x for x in db.get("questions") or [] if str(x).strip()]
+    qs = qs or [db[k] for k in ("prompt_1", "prompt_2") if str(db.get(k) or "").strip()]
+    sd = (screen or {}).get("debrief") if isinstance((screen or {}).get("debrief"), dict) else {}
+    return qs or [x for x in sd.get("questions") or [] if str(x).strip()]
+
+
+def card_problems(entry, screen=None):
     """R10 and the cards - what the pre-brief and debrief cards still lack"""
     out = []
     pb, db = entry.get("prebrief") or {}, entry.get("debrief") or {}
@@ -256,6 +266,11 @@ def card_problems(entry):
     n = len([x for x in db.get("must_observe") or [] if str(x).strip()])
     if not lo <= n <= hi:
         out.append("the debrief card has %d must-observe item(s) - %d-%d" % (n, lo, hi))
+    D = cs.RULES["debrief"]
+    n = len(debrief_questions(entry, screen))
+    if not D["min_questions"] <= n <= D["max_questions"]:
+        out.append("the debrief has %d question(s) the instructor asks - %d-%d (\"debrief\": {\"questions\": [...]}, or "
+                   "\"prompt_1\" and \"prompt_2\")" % (n, D["min_questions"], D["max_questions"]))
     return out
 
 
@@ -474,7 +489,7 @@ def module_check(course, mid, script, data, arch, prog, sheet, mods=None):
                     lst.append("%s (%s, %s): not in instructor_led.json \"practicals\"" % (k, s.get("title"), where))
             continue
         c12 += ["%s: %s" % (k, x) for x in cycle_problems(e, cs.minutes(s))]
-        c23 += ["%s: %s" % (k, x) for x in card_problems(e)]
+        c23 += ["%s: %s" % (k, x) for x in card_problems(e, s)]
         if not (e.get("prebrief") or {}).get("stop_word"):
             c14.append("%s: the pre-brief card names no stop word" % k)
         if e.get("recorded"):
@@ -695,6 +710,22 @@ def ilo_modules(m):
         if isinstance(k, int) and "M%02d" % k not in out:
             out.append("M%02d" % k)
     return sorted(out)
+
+
+def earlier_rows(course, mid):
+    """[{sid, module, level, task_type}] - the Sub-ILOs of the modules before mid, in course order, as plan() reads them:
+    what a module's look-back questions ask (task_plan.look_back)"""
+    data = load(course)
+    arch, _, _ = course_files(course)
+    m = ilo_map.read(course)
+    lang = bloom_map.lang_code((arch.get("course") or {}).get("course_language") or "English")
+    out = []
+    for k in ilo_modules(m):
+        if ilo_map.mkey(k) >= ilo_map.mkey(mid):
+            break
+        for p in af.plan(leaf_rows(m, k), data.get("register") or {}, lang, experienced(arch)):
+            out.append({"sid": p["sid"], "module": ilo_map.mkey(k), "level": p["level"], "task_type": p["task_type"]})
+    return out
 
 
 def _empty_row():

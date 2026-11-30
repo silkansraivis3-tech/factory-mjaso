@@ -85,10 +85,14 @@ def fill(script):
             for f in ("roles", "safety", "observe", "events"):
                 if f in s:
                     s[f] = "%s of %s" % (f, sid)
+            if "debrief" in s:
+                s["debrief"]["questions"] = ["What happened in %s?" % sid, "What would you do next time?"]
         else:
             s.update(question="Question %s?" % sid, feedback="Feedback.", brief="Brief.")
             if "options" in s:
                 s.update(options=["Alpha", "Beta", "Gamma"], correct="A")
+            for v in (s.get("wrong") or {}).values():
+                v.update(why="A mistake", feedback="Why it is wrong.")
             if "answer" in s:
                 s["answer"] = "x*"
             if "values" in s:
