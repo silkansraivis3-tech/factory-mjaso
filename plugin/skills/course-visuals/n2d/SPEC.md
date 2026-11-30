@@ -43,7 +43,13 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   (`"show"`, `"upto"`) never falls. A step that goes back to an earlier thing says why in `"back"` (up to 10 words,
   for example `"back": "The source fails"`), or the check refuses it - the narration never jumps firewall, PC, end.
 - **The slide's lines are lit in their order**: the first step lights line 1, and no step lights a line before one an
-  earlier step lit. Two steps on one line are fine.
+  earlier step lit. Two steps on one line are fine. A step's `"line"` is the slide's own line number, counted from 1
+  over all its lines in script order - it never starts again in a block, a table row group or a column.
+- **A put-in-order slide** (its lines are shuffled on purpose and the trainees put them in order; the steps then reveal
+  the right order) says so at the top of the figure: `"order": "shuffled"`. Neither the line order nor the figure's
+  reading order is then checked; every other check still is. No other `"order"` value is taken.
+- **A refused figure stops the build** with its reason, and its slot shows the refusal: a slide never loses its figure
+  quietly.
 - A count a step sets (`"show"`, `"upto"`): the steps before the first one that sets it show that same count.
 - Steps in the forms below name things by their `"id"`.
 
@@ -139,7 +145,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 ```
 
 - 2 to 6 layers, written from the bottom up. Each has a name, a `"note"` of up to 4 words (a real example) and,
-  where a picture helps, `"is"`.
+  where a picture helps, `"is"`. The note shares its band with the name: two short lines in under half the band's
+  width, and at six layers a band is about a sixth of the figure's height, so 4 words is what holds. The rest goes in
+  the slide's line or a step's `"tag"`.
 - Per step: `"show": k` builds the first k layers. `"go": "up" / "down"` sends something through the stack, lighting
   each layer as it passes. `"fail"`: that layer stops, and code marks every layer above it as lost. `"mark"` rings a
   layer, `"clear": true` lifts the failures.

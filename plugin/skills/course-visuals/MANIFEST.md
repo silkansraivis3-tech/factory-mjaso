@@ -129,6 +129,15 @@ kit3d/                          the 3D kit: a 3D scene is a spec of parts, label
 - **Level 3 of the pipeline is not automated.** Judging whether a source is technically credible is
   not a regex. It belongs to the `visual-sourcer` agent.
 
+## n2d - a put-in-order slide, and refusals that say where they stand (2.150.2)
+
+The reading-order rules refused the figures of IT M06 s05 and s11 - slides whose lines are shuffled on purpose for the
+trainees to put in order - and the slides were built without them. `"order": "shuffled"` on the figure exempts it from
+the line-order and reading-order checks (no other value is taken); the refusal messages name it, and say a step's `line`
+is the slide's own line number over all its lines, never per block. The compiler now stops with the refusal and shows it
+in the figure's slot. The layer note stays at 4 words: it shares its band with the layer's name (two lines in under half
+its width), and `n2d.js` checks the same limit; the message says where the rest goes.
+
 ## n2d - 2D figures as words and data (2.146.0)
 
 `n2d/` draws the 2D figures of new courses; `kit2d/` stays for courses already built. Why: eight rounds of rules and

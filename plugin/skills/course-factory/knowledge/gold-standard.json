@@ -2,7 +2,9 @@
   "_authority": "The gold standard a course is measured against (L77). Each item has a basis: evidence (a study or meta-analysis), standard (STCW / IMO / WCAG guidance) or convention (expert practice - the number is a choice, not a finding). scripts/gold_standard.py scores a built course against it; docs/GOLD_STANDARD.md says why each item is here.",
   "version": 1,
   "slides": {
-    "shape_max_share": {"value": 0.5, "basis": "convention", "says": "no one slide shape on more than half of a module's teaching slides"},
+    "shape_max_share": {"value": 0.5, "basis": "convention", "says": "no one slide shape on more than half of a module's teaching slides - and not met by taking pictures away"},
+    "picture_share": {"value": 0.8, "basis": "evidence", "says": "every teaching slide whose idea can be shown has a picture or figure that carries its claim: at least 80 % of a module's teaching slides (multimedia principle, Mayer: words and pictures over words alone, d about 1.35)"},
+    "empty_slides": {"value": 0, "empty_share": 0.4, "basis": "convention", "says": "no teaching slide more than about 40 % empty (the last build's compose audit: an empty half, an empty band, the content's weight far off centre)"},
     "same_shape_neighbours": {"value": 0, "basis": "convention", "says": "never the same slide shape on two neighbouring teaching slides"},
     "visual_kinds_min": {"value": 4, "min_slides": 8, "basis": "convention", "says": "a module with 8 or more teaching slides mixes at least four kinds of visual"},
     "same_kind_form_neighbours": {"value": 0, "basis": "convention", "says": "never the same kind of visual in the same form on two neighbouring slides"},
@@ -20,17 +22,8 @@
     "debrief_every_activity": {"value": 1.0, "basis": "evidence", "says": "every practical activity ends with a debrief (debriefing d about 0.67; STCW A-I/12 names it for simulators)"}
   },
   "basic_mechanics": ["single_choice", "multi_select", "true_false", "cloze", "order", "match", "categorise"],
-  "not_teaching_templates": ["task-launch", "recap"],
   "shapes": {
-    "_what": "a template (and variant) to the shape a trainee sees; the variant wins over the template",
-    "variant": {"text-only": "text", "full": "photo ground", "statement": "text", "photo": "photo ground", "two": "pair", "figure-top": "picture stage"},
-    "template": {
-      "reading-with-figure": "words beside picture", "explain-figure": "words beside picture", "photo-explain": "words beside picture",
-      "long-explanation": "words beside picture", "worked-example": "words beside picture", "content-in-parts": "words beside picture",
-      "name-parts": "words beside picture", "procedure": "steps", "reference-table": "table", "figure-stage": "picture stage",
-      "compare-two": "pair", "before-after": "pair", "key-numbers": "cards", "three-content-blocks": "blocks",
-      "true-false": "question", "scenario": "question", "drill": "drill", "opening": "opening"
-    }
+    "_what": "a slide's shape, which slides are teaching slides and which are neighbours come from one source: course-module-ui knowledge/layout-templates.json \"shapes\" (slide_mix.py) - the same the script check and the built-deck check use"
   },
   "visual_kinds": {
     "_what": "a slide's data-visual to its kind of visual; a table, cards or pair template is its own kind",

@@ -66,6 +66,40 @@ def main():
           sm.photo_topic({"shows": "office computer, printer"}, title, text, first=True) is None
           and sm.photo_topic({"shows": "chart table"}, title, text, "a chart table and a computer") is None
           and sm.photo_topic({"shows": "port rows, link lights"}, "Ports", "A port takes a cable.") is None)
+    check("a record from before 2.148 with \"seen\" and no \"shows\" is read by its \"seen\" (IT M01: every older course "
+          "failed S2)", sm.photo_topic({"seen": "office computer with its printer"}, title, text, first=True) is None
+          and sm.photo_topic({"seen": "chart table"}, title, text, first=True) == "off_topic"
+          and sm.photo_topic({"shows": "office computer", "seen": "chart table"}, title, text, first=True) is None)
+    import io
+    import json
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    try:
+        img = os.path.join(tmp, "modules", "module01", "assets", "img")
+        os.makedirs(img)
+        meta = {"a.jpg": {"seen": "a ship's office PC"}, "b.jpg": {"seen": "x", "shows": "the bridge"}, "c.jpg": {"title": "y"}}
+        json.dump(meta, io.open(os.path.join(img, "_photo_meta.json"), "w", encoding="utf-8"))
+        got = sm.migrate_shows(tmp)
+        after = json.load(io.open(os.path.join(img, "_photo_meta.json"), encoding="utf-8"))
+        check("migrate-shows writes \"shows\" from \"seen\" where it is missing, and touches nothing else",
+              [n for _, ns in got for n in ns] == ["a.jpg"] and after["a.jpg"]["shows"] == "a ship's office PC"
+              and after["b.jpg"]["shows"] == "the bridge" and "shows" not in after["c.jpg"] and not sm.migrate_shows(tmp), (got, after))
+    finally:
+        shutil.rmtree(tmp)
+    tx = lambda pics: [{"id": "s%d" % i, "teach": True, "cls": "w" if p else "t", "kind": "f", "pic": p} for i, p in enumerate(pics)]
+    m = sm.mix(tx([1, 0, 1, 1, 0, 0, 1, 1, 1, 1]))
+    check("no picture on 3 of 10 teaching slides is over 20 %, and two in a row are named (IT 2.150 TEST, bug 28)",
+          m["text_only"] and m["text_only"][0] == ["s1", "s4", "s5"] and m["text_pairs"] == [("s4", "s5")], m)
+    check("... 2 of 10 apart is fine", not sm.mix(tx([1, 0, 1, 1, 1, 0, 1, 1, 1, 1]))["text_only"]
+          and not sm.mix(tx([1, 0, 1, 1, 1, 0, 1, 1, 1, 1]))["text_pairs"])
+    check("words that point at a picture are found; ordinary words are not",
+          sm.refers_to_picture("Look at the photograph of the PC.") == "Look at" and sm.refers_to_picture("", "In the drawing, the pump")
+          and not sm.refers_to_picture("Figure out the cost.") and not sm.refers_to_picture("The pump moves the fuel."))
+    check("one shape source: a task launch and a recap are not teaching slides; an activity with its own figure is",
+          not sm.teaching("task-launch.v1") and not sm.teaching("recap") and sm.teaching("reading-with-figure.v1")
+          and sm.built_teaching("activity", {"figure": "a.jpg"}) and not sm.built_teaching("activity", {})
+          and sm.shape_class("reference-table", "text-only") == "table")
     seq = lambda classes, kinds=None: [{"id": "s%d" % i, "teach": c != "-", "cls": c, "kind": (kinds or "f" * len(classes))[i]}
                                        for i, c in enumerate(classes)]
     m = sm.mix(seq(["w", "w", "t", "w", "s", "w", "w"]))

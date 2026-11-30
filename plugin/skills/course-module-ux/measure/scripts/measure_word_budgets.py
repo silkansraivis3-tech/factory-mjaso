@@ -41,13 +41,21 @@ LAYOUTS = {   # layout -> (the picture, the build-sheet entry)
     "photo-full": ("photo", {"composition": "photo", "dark": True}),
     "photo-framed": ("photo", {"composition": "two-col", "template": "photo-explain", "variant": "split", "dark": True}),
     "parts": ("kit", {"composition": "two-col", "template": "content-in-parts"}),
+    # a worked example: its steps and the room's question, beside the drawing or under it ("band": true)
+    "worked-beside": ("kit", {"composition": "two-col"}),
+    "worked-band": ("kit", {"composition": "two-col", "band": True}),
 }
+ASK = "Your turn: the same reading on the other sensor - what does the office ashore get?"
+
+
+def worked(lay):
+    return lay.startswith("worked-")
 
 
 def lines_of(course):
     pool = []
     for sp in sorted(glob.glob(os.path.join(course, "working_claude", "script", "M*.json"))):
-        if sp.endswith(".build.json") or "cue_fixes" in sp:
+        if not re.match(r"M\d+\.json$", os.path.basename(sp)):       # the scripts only: no build sheet, change list or fix
             continue
         for s in json.load(io.open(sp, encoding="utf-8")).get("screens", []):
             if s.get("kind") == "slide" and not s.get("recap"):
@@ -73,9 +81,13 @@ def measure(tcm, pool, lay, n0):
         screens, sheet = [], {"module": 1, "screens": {}}
         for j in range(4):
             sid = "s%02d" % (j + 1)
+            text = text_of(pool, n0 - len(ASK.split()) if worked(lay) else n0, 7 * j + 3 * n0)
             screens.append({"id": sid, "kind": "slide", "title": "The fuel system of an IGF ship", "layout": "split",
-                            "visual_kind": "photo" if pic == "photo" else "comparison", "text": text_of(pool, n0, 7 * j + 3 * n0),
+                            "visual_kind": "photo" if pic == "photo" else "comparison",
+                            "text": text.replace("• ", "") if worked(lay) else text,
                             "visual": "A picture.", "notes": "- Say it.", "minutes": 2})
+            if worked(lay):          # the words counted are the steps and the room's question (content_script.overfull)
+                screens[-1].update({"active": "worked-example", "ask": ASK, "reveal": "The same message, a minute later."})
             e = dict(entry, figure=("assets/img/p%02d.jpg" % j) if pic == "photo" else "k.kit.json", declined_3d="flat")
             if "inset" in e:
                 e["inset"] = dict(e["inset"], photo="assets/img/i%02d.jpg" % j)

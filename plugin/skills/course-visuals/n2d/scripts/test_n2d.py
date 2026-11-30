@@ -128,6 +128,26 @@ def test_checks():
     opt = {"form": "options", "say": "x.", "options": [{"is": "satellite", "name": "GEO"}, {"is": "mast", "name": "Mobile"}],
            "qualities": [{"name": "Reach", "values": [3, 5]}], "steps": [{"line": 1}]}
     check("a rating past 3 refused", any("0 to 3" in p for p in n2d_check.check(opt)))
+    # a put-in-order slide: its lines are shuffled on purpose, the steps reveal the right order (IT M06 s05, s11)
+    order = {"form": "steps", "say": "Five milestones in order.",
+             "steps": [{"line": 3, "is": "document", "do": "MUNIN concept"}, {"line": 5, "is": "ship", "do": "Sea Hunter"},
+                       {"line": 2, "is": "ship", "do": "Genbu in service"}, {"line": 4, "is": "calendar", "do": "Mandatory code"}]}
+    got = n2d_check.check(order, n_lines=5)
+    check("shuffled lines undeclared are refused, and the refusal names the way out",
+          got and all('"order": "shuffled"' in p for p in got), got)
+    check("... the refusal says a step's line counts the slide's lines, never per block", all("never per block" in p for p in got), got)
+    check('... "order": "shuffled" declared: it passes', not n2d_check.check(dict(order, order="shuffled"), n_lines=5),
+          n2d_check.check(dict(order, order="shuffled"), n_lines=5))
+    shown = dict(opt, qualities=[{"name": "Reach", "values": [3, 1]}, {"name": "Cost", "values": [1, 2]}],
+                 steps=[{"line": 1, "show": 1}, {"line": 2, "show": 2}, {"line": 3, "show": 1}])
+    check('... a "show" that goes back passes on a shuffled slide too', not n2d_check.check(dict(shown, order="shuffled")),
+          n2d_check.check(dict(shown, order="shuffled")))
+    check("... another order word is refused", any('"order": "shuffled" is the one' in p for p in n2d_check.check(dict(order, order="random"))))
+    check("... the line still has to be one of the slide's", any("line 5 is not" in p for p in n2d_check.check(dict(order, order="shuffled"), n_lines=4)))
+    lay = {"form": "layers", "say": "x.", "layers": [{"id": "a", "name": "Hardware", "note": "Server, disks and the network switch"},
+                                                     {"id": "b", "name": "Program"}], "steps": [{"line": 1}]}
+    check("a layer note over 4 words is refused, saying where the rest goes",
+          any("note" in p and "slide's line" in p for p in n2d_check.check(lay)), n2d_check.check(lay))
 
 
 def test_things():

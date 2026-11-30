@@ -10,7 +10,9 @@ sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md` (2026-11-30).
 
 | Item | Target | Basis |
 |---|---|---|
-| Slide shape | No one shape (words beside a picture, picture stage, photo ground, cards, table, steps, pair, question, text) on more than half of a module's teaching slides | convention |
+| Slide shape | No one shape class (words beside a picture, blocks beside a picture, picture stage, picture ground, pair, table, cards, steps, text - `layout-templates.json` "shapes", the same classes the script and deck checks use) on more than half of a module's teaching slides; never met by taking pictures away (the scorecard says when the cap is met only by slides with no picture) | convention |
+| Picture share | Every teaching slide whose idea can be shown has a picture or figure that carries its claim: at least 80 % of a module's teaching slides; a slide whose words point at a picture ("look at the photograph") has one; text-only slides never two in a row | evidence (multimedia principle, Mayer: words and pictures over words alone, d about 1.35) |
+| Empty space | No teaching slide more than about 40 % empty (the last build's compose audit: an empty half, an empty band, the content's weight far off centre) | convention |
 | Neighbours | Never the same shape on two neighbouring teaching slides | convention |
 | Kinds of visual | A module of 8+ teaching slides mixes at least four kinds: real photo, real screen or document, 2D figure, chart, table, cards, pair, annotated photo (3D only where the idea is a real shape; office courses rarely need it) | convention |
 | Kind and form | Never the same kind of visual in the same form on two neighbouring slides | convention |
@@ -45,6 +47,10 @@ sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md` (2026-11-30).
 
 - **Every build:** `gold_standard.py score <course>` after the last module builds; a missed item is reported in plain words
   beside the build result. It never stops a build by itself: the checks named in the laws do that.
+- **Only a finished module gets a number for its slides:** its last build passed (`_build/MNN_last.json`) and its walk
+  review is signed for the deck as it is now (`walk_review.py verify`). Otherwise its slides and visuals print "not
+  scored: build failed / not reviewed" - a failing draft never shows a percentage (the IT 2.150 test scored 93 % on
+  decks the owner rejected).
 - **Every factory release:** score the trial course before and after (`factory_trial.py`); a release must not lower the
   share of items met.
 - **Conventions stay notes where the subject cannot meet them** (a two-slide module cannot mix four kinds of visual);

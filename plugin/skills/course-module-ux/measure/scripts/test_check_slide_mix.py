@@ -35,7 +35,8 @@ def check(name, ok, detail=""):
 
 
 def section(sid, tid, variant, visual="schematic", img="", title="", text=""):
-    pic = '<div class="fill fig"><img src="../assets/img/%s"></div>' % img if img else ""
+    pic = ('<div class="fill fig"><img src="../assets/img/%s"></div>' % img if img else
+           '<div class="fill fig"><svg viewBox="0 0 10 10"></svg></div>' if visual not in ("", "none") and variant != "text-only" else "")
     return ('<section class="slide" id="%s" data-script="%s" data-title="%s" data-visual="%s" data-template="%s.v1" '
             'data-variant="%s"><h2>%s</h2>%s<p data-script-field="text" data-i="1">%s</p></section>'
             % (sid, sid, title or sid, visual, tid, variant, title or sid, pic, text))
@@ -97,6 +98,15 @@ def main():
                   section("s04", "reading-with-figure", "figure-left", "chart"), section("s05", "reference-table", "text-only", "none")]
         root = course(os.path.join(tmp, "c"), varied, {"ok.jpg": {"shows": "port, cable"}}, [sl("s01", "Ports and cables.", "photo")])
         check("a varied deck passes, exit code 0", csm.main([root]) == 0 and csm.check_deck(csm.decks(root)[0])["mustfix"] == [])
+        bare = [section("s0%d" % i, "procedure" if i % 2 else "reference-table", "text-only", "none") for i in range(1, 7)] + \
+               [section("s07", "reading-with-figure", "figure-right"),
+                section("s08", "worked-example", "text-only", "none", text="Look at the photograph of the PC.")]
+        root = course(os.path.join(tmp, "d"), bare, {}, [], shape_why="kept", visuals_why="kept")
+        got = csm.check_deck(csm.decks(root)[0])["mustfix"]
+        check("pictures traded for variety: no picture on most slides, two in a row, and \"look at the photograph\" with no "
+              "photograph are must-fixes no \"why\" keeps (IT 2.150 TEST)",
+              any(x.startswith("no picture on 7 of 8") for x in got) and any(x.startswith("two teaching slides in a row") for x in got)
+              and any("s08 says \"Look at\"" in x for x in got), got)
         check("no deck: exit code 2", csm.main([os.path.join(tmp, "none")]) == 2)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

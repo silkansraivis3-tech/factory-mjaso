@@ -47,8 +47,18 @@ def main():
     check("the module's system is joined in", len(data["things"]) == 3 and "world" not in data, data)
     probs = []
     bad = dict(SPEC, steps=[{"line": 1, "tag": {"o": "The maker or the company ashore reads every reading"}}])
+    got = cm.n2d_figure(json.dumps(bad), SLIDE, probs, "M03 s14", figdir)
     check("a refused figure fails the build with the reason",
-          cm.n2d_figure(json.dumps(bad), SLIDE, probs, "M03 s14", figdir) == "" and any("tag" in p and "SPEC.md" in p for p in probs), probs)
+          any("tag" in p and "SPEC.md" in p and "build stops" in p for p in probs), probs)
+    check("... and never vanishes: its slot shows the refusal (IT M06 s05, s11 lost their figures)",
+          "n2d-refused" in got and "2D figure refused" in got and "data-n2d" not in got, got)
+    probs = []
+    shuffled = dict(SPEC, steps=[{"line": 2}, {"line": 1}])
+    cm.n2d_figure(json.dumps(shuffled), SLIDE, probs, "M03 s14", figdir)
+    check("lines lit out of order are refused, naming \"order\": \"shuffled\"", any('"order": "shuffled"' in p for p in probs), probs)
+    probs = []
+    page = cm.n2d_figure(json.dumps(dict(shuffled, order="shuffled")), SLIDE, probs, "M03 s14", figdir)
+    check("... declared shuffled (a put-in-order slide), the figure builds", not probs and 'data-n2d="#n2-s14"' in page, probs)
     probs = []
     cm.n2d_figure(json.dumps(dict(SPEC, steps=[{"line": 7}])), SLIDE, probs, "M03 s14", figdir)
     check("a step naming a line the slide has not fails", any("line 7" in p for p in probs), probs)

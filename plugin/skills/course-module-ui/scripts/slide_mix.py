@@ -4,7 +4,10 @@ visual it shows, and whether a photograph shows the slide's topic. Pure function
 (course-factory content_script.mix_findings), the compiler and the deck check (course-module-ux check_slide_mix.py) word
 and level what these find.
 
-    slide_mix.py            print every blueprint variant's shape class
+    slide_mix.py                            print every blueprint variant's shape class
+    slide_mix.py migrate-shows <course>     a course built before 2.148: every photograph record with a "seen" and no
+                                            "shows" gets "shows" from its "seen" (the photo-topic check reads "seen" when
+                                            "shows" is missing anyway; this writes it down)
 
 Rules and numbers: knowledge/layout-templates.json "shapes".
 """
@@ -23,7 +26,21 @@ from blueprints import BP, LAYOUTS, resolved  # noqa: E402
 
 SHAPES = LAYOUTS["shapes"]
 CLASSES = tuple(SHAPES["classes"])
+NOT_TEACHING = tuple(SHAPES["not_teaching"])
 PICTURE_KINDS = ("Picture", "3D")
+
+
+def teaching(tid):
+    """a built screen of this template is a teaching slide (layout-templates.json "shapes" not_teaching)"""
+    tid = (tid or "").split(".v")[0]
+    return bool(tid) and tid not in NOT_TEACHING
+
+
+def built_teaching(kind, build_entry=None):
+    """a script screen of this kind is built as a teaching slide: a slide (not the recap - the caller knows), or an
+    activity with its own figure, which the compiler lays out like a teaching slide; an activity without one is a task
+    launch"""
+    return kind == "slide" or (kind == "activity" and bool((build_entry or {}).get("figure")))
 
 
 def grid_class(bp):
@@ -69,6 +86,26 @@ def shape_class(tid, variant):
         return CLASS_OF["%s.%s" % (tid, variant)]
     first = next((v for k, v in CLASS_OF.items() if k.split(".")[0] == tid), "")
     return first
+
+
+def picture_carrying(tid):
+    """the template is built with a picture on it in some variant (a text-only variant is not one)"""
+    return any(k.split(".")[0] == tid and "text-only" not in k and v not in ("text", "steps", "cards")
+               for k, v in CLASS_OF.items())
+
+
+# a picture on a built slide: a figure box, a photograph, a drawing, a 3D or kit canvas
+PICTURE = re.compile(r'class="fill fig|<img\b|data-n2d=|data-kit(?:2d|3d)?=|<svg\b|<canvas\b')
+
+# words that point at a picture on the slide: such a slide must have one (IT M01 s04, "Look at the photograph" with none)
+REFERS = re.compile(r"\blook at\b|\b(?:the|this|these) (?:photo(?:graph)?s?|pictures?|drawings?|diagrams?|images?|figures?|"
+                    r"screenshots?)\b|\b(?:in|on) the (?:photo(?:graph)?|picture|drawing|diagram|image|screenshot)\b", re.I)
+
+
+def refers_to_picture(*texts):
+    """the words that point at a picture ("look at", "the photograph" ...), or "" when none does"""
+    m = REFERS.search(" ".join(str(t or "") for t in texts))
+    return m.group(0) if m else ""
 
 
 def template_class(tid, picture=True):
@@ -135,11 +172,16 @@ def key_words(*texts):
     return out
 
 
+def shows_of(meta):
+    """what a photograph's record says it shows: its "shows", else the "seen" of a record written before "shows" existed"""
+    return (meta or {}).get("shows") or (meta or {}).get("seen") or ""
+
+
 def photo_topic(meta, title, text, shows="", first=False):
-    """None when the photograph's recorded "shows" shares a key word with the slide's title and words, or with what the
-    script says its picture shows (picture.shows); else "no_shows" (nothing recorded) or "off_topic". The module's first
-    slide is the topic's own picture: its photograph must share a word with the slide's title or words"""
-    rec = (meta or {}).get("shows") or ""
+    """None when the photograph's recorded "shows" (or a legacy "seen") shares a key word with the slide's title and words,
+    or with what the script says its picture shows (picture.shows); else "no_shows" (nothing recorded) or "off_topic". The
+    module's first slide is the topic's own picture: its photograph must share a word with the slide's title or words"""
+    rec = shows_of(meta)
     rec = ", ".join(str(x) for x in rec) if isinstance(rec, list) else str(rec).strip()     # a list of names, or words
     if not rec:
         return "no_shows"
@@ -153,13 +195,20 @@ def photo_topic(meta, title, text, shows="", first=False):
 
 # ------------------------------------------------------------------ a module's mix
 def mix(seq, rules=None):
-    """seq: the module's screens in order, each {"id", "teach": bool, "cls", "kind"}. What the mix rules find:
-    {"cap": (class, [ids], share) or None, "neighbours": [(id, id, class)], "kinds": [kind, ...] when too few else [],
-     "kind_pairs": [(id, id, kind, class)], "n": teaching slides}"""
+    """seq: the module's screens in order, each {"id", "teach": bool, "cls", "kind", "pic": bool - a picture on it}. What
+    the mix rules find: {"cap": (class, [ids], share) or None, "neighbours": [(id, id, class)], "kinds": [kind, ...] when
+    too few else [], "kind_pairs": [(id, id, kind, class)], "text_only": ([ids], share) when over the share else None,
+    "text_pairs": [(id, id)] two text-only neighbours, "n": teaching slides}"""
     R = dict(SHAPES, **(rules or {}))
     K = dict(SHAPES["kinds"], **((rules or {}).get("kinds") or {}))
     teach = [x for x in seq if x.get("teach")]
-    out = {"cap": None, "neighbours": [], "kinds": [], "kind_pairs": [], "n": len(teach)}
+    out = {"cap": None, "neighbours": [], "kinds": [], "kind_pairs": [], "text_only": None, "text_pairs": [], "n": len(teach)}
+    bare = [x["id"] for x in teach if "pic" in x and not x["pic"]]
+    if len(teach) >= R["min_slides"] and len(bare) > R["text_only_max_share"] * len(teach):
+        out["text_only"] = (bare, len(bare) / float(len(teach)))
+    for a, b in zip(seq, seq[1:]):
+        if a.get("teach") and b.get("teach") and a["id"] in bare and b["id"] in bare:
+            out["text_pairs"].append((a["id"], b["id"]))
     if len(teach) >= R["min_slides"]:
         count = {}
         for x in teach:
@@ -180,8 +229,36 @@ def mix(seq, rules=None):
     return out
 
 
+def migrate_shows(course):
+    """every _photo_meta.json under the course: a record with "seen" and no "shows" gets "shows" from its "seen".
+    -> [(file, [photo names])] of what was written"""
+    import glob
+    out = []
+    for p in sorted(glob.glob(os.path.join(course, "**", "_photo_meta.json"), recursive=True)):
+        try:
+            d = json.load(io.open(p, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(d, dict):
+            continue
+        done = [n for n, r in d.items() if isinstance(r, dict) and not r.get("shows") and str(r.get("seen") or "").strip()]
+        for n in done:
+            d[n]["shows"] = d[n]["seen"]
+        if done:
+            with io.open(p, "w", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(d, ensure_ascii=False, indent=1))
+            out.append((p, done))
+    return out
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if len(sys.argv) == 3 and sys.argv[1] == "migrate-shows":
+        got = migrate_shows(sys.argv[2])
+        for p, names in got:
+            print("%s: \"shows\" written from \"seen\" for %d photograph(s)" % (p, len(names)))
+        print("%d file(s) changed" % len(got))
+        return 0
     by = {}
     for k, v in CLASS_OF.items():
         by.setdefault(v, []).append(k)

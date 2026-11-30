@@ -8,12 +8,18 @@ It reads what the trainee and the room actually get: each module's built deck (m
 index.html - every slide's template, variant, kind of visual, minutes and active minutes, and the 2D figure's form) and
 the module's content script (working_claude/script/MNN.json - the questions and activities). Nothing is written.
 
-    slides   shape share, same shape on neighbours, kinds of visual, same kind and form on neighbours, 2D form share
+    slides   shape share (missed when met only by slides with no picture), picture share, largely empty slides (the
+             last build's compose audit), same shape on neighbours, kinds of visual, same kind and form on neighbours,
+             2D form share
     tasks    families per set, basic questions per self-check, re-asking an earlier module, choice options, feedback
              on every wrong option
     class    active share of the deck's minutes, a debrief on every activity
 
-Exit 0 when every item is met or n/a, 1 when one is missed, 2 when there is no built module to score.
+The slides and visuals of a module are scored only when its last build passed (_build/MNN_last.json) and its walk
+review is signed for the deck as it is now (walk_review.py verify); otherwise they print "not scored", never a number.
+
+Exit 0 when every item is met or n/a and every module was scored, 1 when one is missed or not scored, 2 when there is no
+built module to score.
 Standard library only."""
 from __future__ import annotations
 
@@ -27,6 +33,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KNOW = os.path.join(os.path.dirname(HERE), "knowledge")
+sys.path.insert(0, HERE)
+import content_script as cs  # noqa: E402  - a question's wrong choices, the same as the script check reads them
+slide_mix = cs.slide_mix     # a slide's shape class and what is a teaching slide (layout-templates.json "shapes")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "course-module-ux", "measure", "scripts"))
+import walk_review  # noqa: E402  - is the module's walk review signed for the deck as it is now
 GS = json.load(io.open(os.path.join(KNOW, "gold-standard.json"), encoding="utf-8"))
 MECH = json.load(io.open(os.path.join(KNOW, "media-and-tasks.json"), encoding="utf-8"))["mechanics"]
 QUESTION_KINDS = ("self-check", "module-check")
@@ -47,21 +58,75 @@ def attr(tag, name):
 
 
 def deck_slides(html):
-    """[{id, template, variant, visual, mins, active, form}] in deck order"""
+    """[{id, title, template, variant, visual, pic, mins, active, form}] in deck order"""
     out = []
     for tag, body in SECTION.findall(html):
         t = re.search(r'data-template="([^".]+)', body) or re.search(r'data-template="([^".]+)', tag)
         v = re.search(r'data-variant="([^"]+)"', body) or re.search(r'data-variant="([^"]+)"', tag)
         f = re.search(r'"form"\s*:\s*"([a-z_]+)"', body)
-        out.append({"id": attr(tag, "id"), "template": t.group(1) if t else "", "variant": v.group(1) if v else "",
-                    "visual": attr(tag, "data-visual"), "form": f.group(1) if f else "",
+        out.append({"id": attr(tag, "id"), "title": attr(tag, "data-title"), "template": t.group(1) if t else "",
+                    "variant": v.group(1) if v else "", "visual": attr(tag, "data-visual"), "form": f.group(1) if f else "",
+                    "pic": bool(slide_mix.PICTURE.search(body)),
                     "mins": float(attr(tag, "data-mins") or 0), "active": float(attr(tag, "data-active") or 0)})
     return out
 
 
+# ------------------------------------------------------------------ is the module ready to be scored
+def build_dir(course):
+    return os.path.join(course, "working_claude", "_build")
+
+
+def gate(course, label):
+    """"" when the module's last build passed and its walk review is signed for the deck as it is now; else why not, in
+    a few words. A failing or unreviewed draft is never given a number for its slides (IT 2.150 TEST: 93 % on decks the
+    owner rejected)"""
+    why = []
+    try:
+        last = json.load(io.open(os.path.join(build_dir(course), "%s_last.json" % label), encoding="utf-8"))
+        if last.get("fails"):
+            why.append("build failed (%s)" % ", ".join(str(x) for x in last["fails"][:3]))
+    except (OSError, ValueError):
+        why.append("never built with build_module.py")
+    try:
+        ok, state, _ = walk_review.verify(course, "final" if label == "FINAL" else str(module_no(label)))
+    except Exception as e:                 # a course the walk review cannot read: not reviewed
+        ok, state = False, type(e).__name__
+    if not ok:
+        why.append("not reviewed (walk review %s)" % state)
+    return "; ".join(why)
+
+
+# the compose audit's findings that mean a large part of a teaching slide is empty (course-module-ux audit_compose.js)
+EMPTY = re.compile(r"half of this screen holds under|an empty band of|content weight sits at y=(0\.[0-2]\d*|0\.[89]\d*|0\.7\d*)")
+SCREEN_LINE = re.compile(r"^\s*screen \d+ [A-Z]+ - (.+?): (.*)$")
+
+
+def empty_slides(course, label, slides):
+    """[slide id] - teaching slides the last build's compose audit found with a large empty part (_build/MNN_build.log)"""
+    try:
+        log = io.open(os.path.join(build_dir(course), "%s_build.log" % label), encoding="utf-8", errors="replace").read()
+    except OSError:
+        return None
+    titles = [(html_unescape(s["title"]), s["id"]) for s in teaching(slides) if s["title"]]
+    out = []
+    for line in log.splitlines():
+        m = SCREEN_LINE.match(line)
+        if not m or not EMPTY.search(m.group(2)):
+            continue
+        sid = next((i for t, i in titles if m.group(1).startswith(t) or t.startswith(m.group(1))), None)
+        if sid and sid not in out:
+            out.append(sid)
+    return out
+
+
+def html_unescape(s):
+    import html
+    return html.unescape(s or "")
+
+
 def shape(s):
-    sh = GS["shapes"]
-    return sh["variant"].get(s["variant"]) or sh["template"].get(s["template"]) or "words beside picture"
+    """the slide's shape class, from its blueprint's grid - the one the script check and the deck check use"""
+    return slide_mix.shape_class(s["template"], s["variant"])
 
 
 def kind(s):
@@ -72,7 +137,12 @@ def kind(s):
 
 
 def teaching(slides):
-    return [s for s in slides if s["template"] and s["template"] not in GS["not_teaching_templates"]]
+    return [s for s in slides if slide_mix.teaching(s["template"])]
+
+
+def neighbours(slides):
+    """[(a, b)] two teaching slides one after the other in the deck - a task launch or recap between them parts them"""
+    return [(a, b) for a, b in zip(slides, slides[1:]) if slide_mix.teaching(a["template"]) and slide_mix.teaching(b["template"])]
 
 
 # ------------------------------------------------------------------ the items
@@ -80,7 +150,9 @@ def item(key, met, says, detail):
     return {"item": key, "met": met, "says": says, "detail": detail}
 
 
-def slide_items(slides):
+def slide_items(slides, empty=None):
+    """the slide and visual items; empty: the teaching slides the last build's compose audit found largely empty, or None
+    when there is no build log"""
     R, out = GS["slides"], []
     teach = teaching(slides)
     if not teach:
@@ -88,9 +160,31 @@ def slide_items(slides):
     shapes = [shape(s) for s in teach]
     top = max(set(shapes), key=shapes.count)
     share = shapes.count(top) / float(len(shapes))
-    out.append(item("shape_share", share <= R["shape_max_share"]["value"], R["shape_max_share"]["says"],
-                    "%s on %d of %d teaching slides (%d %%)" % (top, shapes.count(top), len(shapes), round(100 * share))))
-    rep = [teach[i]["id"] for i in range(1, len(teach)) if shapes[i] == shapes[i - 1]]
+    met, detail = share <= R["shape_max_share"]["value"], "%s on %d of %d teaching slides (%d %%)" % (
+        top, shapes.count(top), len(shapes), round(100 * share))
+    pics = [shape(s) for s in teach if s["pic"]]
+    if met and pics:
+        # met only because slides were built with no picture: among the slides with one, a shape is still over the cap
+        ptop = max(set(pics), key=pics.count)
+        psh = pics.count(ptop) / float(len(pics))
+        if psh > R["shape_max_share"]["value"] and len(pics) < len(teach):
+            met, detail = False, ("met only by text-only slides: of the %d teaching slides with a picture, %d are %s (%d %%); "
+                                  "%d have no picture" % (len(pics), pics.count(ptop), ptop, round(100 * psh), len(teach) - len(pics)))
+    out.append(item("shape_share", met, R["shape_max_share"]["says"], detail))
+    P = R["picture_share"]
+    with_pic = sum(1 for s in teach if s["pic"])
+    bare = [s["id"] for s in teach if not s["pic"]]
+    out.append(item("picture_share", with_pic >= P["value"] * len(teach), P["says"],
+                    "%d of %d teaching slides have a picture (%d %%)%s" % (with_pic, len(teach), round(100.0 * with_pic / len(teach)),
+                                                                          ("; none on: " + ", ".join(bare[:8])) if bare else "")))
+    E = R["empty_slides"]
+    if empty is None:
+        out.append(item("empty_slides", None, E["says"], "no build log with the compose audit"))
+    else:
+        out.append(item("empty_slides", len(empty) <= E["value"], E["says"],
+                        "%d teaching slide(s) largely empty%s" % (len(empty), (": " + ", ".join(empty[:8])) if empty else "")))
+    pairs = neighbours(slides)
+    rep = [b["id"] for a, b in pairs if shape(a) and shape(a) == shape(b)]
     out.append(item("same_shape_neighbours", len(rep) <= R["same_shape_neighbours"]["value"], R["same_shape_neighbours"]["says"],
                     "%d repeat(s)%s" % (len(rep), (": " + ", ".join(rep[:8])) if rep else "")))
     kinds = [kind(s) for s in teach]
@@ -100,8 +194,9 @@ def slide_items(slides):
                         "%d kind(s): %s" % (len(real), ", ".join(sorted(real)))))
     else:
         out.append(item("visual_kinds", None, R["visual_kinds_min"]["says"], "fewer than %d teaching slides" % R["visual_kinds_min"]["min_slides"]))
-    kf = [(k, s["form"]) for k, s in zip(kinds, teach)]
-    rep = [teach[i]["id"] for i in range(1, len(teach)) if kf[i] == kf[i - 1] and kf[i][0] != "none"]
+    # a form is an n2d figure's: two photographs in a row have no form to repeat (the shape item sees them)
+    kf = lambda s: (kind(s), s["form"])
+    rep = [b["id"] for a, b in pairs if kf(a) == kf(b) and kind(b) != "none" and b["form"]]
     out.append(item("same_kind_form_neighbours", len(rep) <= R["same_kind_form_neighbours"]["value"], R["same_kind_form_neighbours"]["says"],
                     "%d repeat(s)%s" % (len(rep), (": " + ", ".join(rep[:8])) if rep else "")))
     forms = [s["form"] for s in slides if s["form"]]
@@ -123,6 +218,10 @@ def options_of(q):
 
 
 def per_option_feedback(q):
+    """every wrong option explained; a task that only places things has no wrong option - its "brief" is what the script
+    check asks of it (content_script t_no_brief)"""
+    if not cs.wrong_choices(q) and str(q.get("brief") or "").strip():
+        return True
     fb = q.get("feedback")
     return bool(q.get("wrong")) or isinstance(fb, (list, dict)) or isinstance(q.get("why"), (list, dict)) \
         or isinstance(q.get("option_feedback"), (list, dict))
@@ -169,8 +268,11 @@ def task_items(script):
                     ("outside 3-4 options or 'all / none of the above': " + ", ".join(bad)) if bad else "%d choice question(s)" % len(choice)))
     with_fb = sum(1 for q in qs if per_option_feedback(q))
     share = with_fb / float(len(qs))
+    place = sum(1 for q in qs if not cs.wrong_choices(q))
     out.append(item("feedback_every_wrong_option", share >= T["option_feedback_share"]["value"], T["option_feedback_share"]["says"],
-                    "%d of %d questions explain each wrong option" % (with_fb, len(qs))))
+                    "%d of %d questions explain each wrong option%s" % (with_fb, len(qs), (
+                        " (%d place-only task(s) - match, sort, order, fill the table - have no wrong option: their "
+                        "\"brief\" counts)" % place) if place else "")))
     return out
 
 
@@ -216,7 +318,12 @@ def score(course, only=None):
         if only and label.lstrip("M0") != str(only).lstrip("M0") and label != str(only):
             continue
         slides = deck_slides(io.open(deck, encoding="utf-8").read())
-        res.append({"module": label, "items": slide_items(slides) + task_items(script) + class_items(slides, script)})
+        no = gate(course, label)
+        if no:                           # slides and visuals are scored only on a passed, reviewed build
+            looks = [item("slides", None, "not scored: " + no, "not scored: " + no)]
+        else:
+            looks = slide_items(slides, empty_slides(course, label, slides))
+        res.append({"module": label, "scored": not no, "items": looks + task_items(script) + class_items(slides, script)})
     return res
 
 
@@ -241,8 +348,13 @@ def main(argv=None):
                 print("  %-7s %-28s %s" % ({True: "MET", False: "MISSED", None: "n/a"}[it["met"]], it["item"], it["detail"]))
         tot = [it for m in res for it in m["items"] if it["met"] is not None]
         met = sum(1 for it in tot if it["met"])
-        print("\nGold standard: %d of %d items met (%d %%)" % (met, len(tot), round(100.0 * met / len(tot)) if tot else 0))
-    return 0 if all(it["met"] is not False for m in res for it in m["items"]) else 1
+        unscored = [m["module"] for m in res if not m.get("scored", True)]
+        if unscored:                     # no headline number while slides are unscored: it would read as the course's
+            print("\nGold standard: not scored - the slides and visuals of %d module(s) (%s) wait for a passed build and a "
+                  "signed walk review. Tasks and class so far: %d of %d items met" % (len(unscored), ", ".join(unscored), met, len(tot)))
+        else:
+            print("\nGold standard: %d of %d items met (%d %%)" % (met, len(tot), round(100.0 * met / len(tot)) if tot else 0))
+    return 0 if all(it["met"] is not False for m in res for it in m["items"]) and all(m.get("scored", True) for m in res) else 1
 
 
 if __name__ == "__main__":

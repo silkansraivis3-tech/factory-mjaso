@@ -30,7 +30,8 @@
   "beside_picture": {
     "situation": 53,
     "choices": 75,
-    "steps": 75
+    "steps": 75,
+    "_steps": "a worked example's steps and the room's question with a picture: the most its template holds at 1024 x 768, measured (course-module-ux measure_word_budgets.py worked-band; course-module-ui layout-templates.json budgets worked_band, worked_beside): with the drawing as a band above the steps. The script check cannot see the build sheet, so it holds the script to that; the compiler warns at the budget of the layout it builds (beside the drawing, worked_beside)."
   },
   "answers_taught_first": {
     "min_share": 0.6

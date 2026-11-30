@@ -7,6 +7,43 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.150.2 · The rules and the shapes agree (2026-11-30)
+
+The IT course test build on 2.150.0 found the scorecard, the script check and the deck check counting slides three ways,
+and several rules that pushed writers into dummy fields. Fixed here:
+
+- **One shape source.** `gold_standard.py` takes a slide's shape class from course-module-ui `slide_mix.py` (the
+  blueprints' grids), as the script check and `check_slide_mix.py` do; `gold-standard.json` keeps no shape table of its
+  own. A reference-table text-only is a table everywhere. A teaching slide is any screen but a task launch or recap
+  (`layout-templates.json` shapes `not_teaching`); an activity with its own figure in the build sheet is built like a
+  slide and counts in all three; a task launch between two slides parts them as neighbours in all three.
+- **Activities have taught their Sub-ILO** (`theory_check`): an activity screen is in `seen_slides` and counts as a worked
+  example, so an Apply Sub-ILO needs no ask/reveal slide beside its activity.
+- **A placement task's `"brief"`** meets the scorecard's feedback item, as the script check accepts it (`t_no_brief`).
+- **A stated `"bloom"` only lifts.** `level_findings` takes the higher of what the written form reaches and the stated
+  level; a single_choice on a real situation reaches Analyse as written (`bloom.json` `_reach` says why).
+- **A worked example's measured space.** `t_overfull_steps` says the measured cap (75 with the drawing as a band, about
+  55 beside it - `layout-templates.json` budgets `worked_band` / `worked_beside`), how many words to move to the
+  instructor's notes, and the `"band": true` layout; the compiler warns at the budget of the layout it builds.
+- **A refused n2d figure never vanishes**: the build stops with its reason and the slot shows the refusal; a put-in-order
+  slide declares `"order": "shuffled"`.
+- **Per-line photos** on reference-table and three-content-blocks: `"photos"` {line: file} with the photo in its column,
+  documented in `compile/GUIDE.md` and tested.
+- **Pictures are never traded for variety** (the owner rejected the IT TEST slides: picture slides made text-only to meet
+  the shape cap, "Look at the photograph" with none). No picture on more than 20 % of a module's teaching slides, never
+  two in a row (`t_text_only_share`, `t_text_only_pair`), words that point at a picture need one (`t_refers_to_picture`,
+  and the compile stops), `propose` refuses a change that takes a slide's picture away (unless `"picture_removed_why"`),
+  the shape suggestions name a template of another class that carries a picture first. No `"why"` keeps these.
+- **The scorecard scores only finished modules**: slides and visuals need a passed last build and a signed walk review,
+  else "not scored" and no headline number. New items `picture_share` (80 %, evidence: Mayer's multimedia principle) and
+  `empty_slides` (the last build's compose audit, convention); `shape_share` is missed when met only by text-only slides;
+  place-only tasks (match, sort, order, fill the table) count by their `"brief"`; two photographs in a row are no form
+  repeat. `docs/GOLD_STANDARD.md` lists the new items and the rule.
+- **A stated level is listed for the expert** (`t_level_stated`, a review-page note): "level stated, not shown".
+- **A picture kept off the stage says so**: a wide picture with more words than go under it, or a script `"layout":
+  "visual_wide" / "visual_full"` whose words are too many, is built beside the words with a note naming the number and
+  the way back (it was silent).
+
 ## 2.150.0 · Every course measured against the gold standard (L77) (2026-11-30)
 
 The owner: "make the factory make gold standard courses for any topic". A deep-research round (multimedia learning,

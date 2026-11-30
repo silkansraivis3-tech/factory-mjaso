@@ -7,6 +7,16 @@ this bundle up cold, including a session with no memory of why any of it is the 
 
 ---
 
+## 2.150.2 · Worked-example budgets measured; the deck check shares the one shape source (2026-11-30)
+
+`measure_word_budgets.py` gained `worked-beside` and `worked-band` (a worked example's steps and the room's question,
+its drawing beside them or as a band above) and reads only `MNN.json` scripts (a course's change lists broke it). On the
+IT course texts at 1024 x 768: beside, all four fit at 55 words and one spilled 27 px at 60; as a band, all four fit at
+75 and two spilled at 80. `check_slide_mix.py` takes the teaching slides from `slide_mix.teaching()` and reads a legacy
+photo record's `"seen"`; it now fails a deck with no picture on over 20 % of its teaching slides, two such slides in a
+row, or a slide whose words point at a picture it does not have (no `"why"` keeps these), and its suggestions never
+offer "no picture".
+
 ## 2.148.0 · Contrast against the real ground, the empty band, the deck's shapes (2026-11-30)
 
 `measure/scripts/audit_contrast.js` (a probe of `run_audits.py`): words 4.5 : 1, large words 3 : 1, a drawing's labels

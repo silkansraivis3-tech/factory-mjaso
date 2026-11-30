@@ -187,7 +187,20 @@ def level_part():
     st["screens"][1].update(bloom=4)
     check("... \"bloom\" alone does not say otherwise", "m1" in [f["screen"] for f in cs.level_findings(None, st, lv)])
     st["screens"][1].update(bloom_why="the trainee finds where the leak must be from the alarm")
-    check("... \"bloom\" with its \"bloom_why\" does", "m1" not in [f["screen"] for f in cs.level_findings(None, st, lv)])
+    got = [(f["screen"], f["rule"], f["level"]) for f in cs.level_findings(None, st, lv) if f["screen"] == "m1"]
+    check("... \"bloom\" with its \"bloom_why\" clears the must-fix, and is listed for the expert as \"level stated, not "
+          "shown\" (IT M04 m04s: the writer's own words were a free pass)", got == [("m1", "t_level_stated", cs.NOTE)], got)
+    note = [f["detail"] for f in cs.level_findings(None, st, lv) if f["rule"] == "t_level_stated"]
+    check("... the note names the level reached as written, the level stated and the writer's reason",
+          note and "not shown" in note[0] and "Remember" in note[0] and "Analyse" in note[0] and "from the alarm" in note[0], note)
+    sit = json.loads(json.dumps(sc))
+    sit["screens"][1].update(mechanic="single_choice", question=case["question"], options=["The tank", "The pump", "The valve"],
+                             correct="A", visual_kind="schematic")
+    check("a single_choice on a real situation reaches Analyse with no stated \"bloom\" (IT 2.150 bug 9)",
+          "m1" not in [f["screen"] for f in cs.level_findings(None, sit, lv)], cs.level_findings(None, sit, lv))
+    sit["screens"][1].update(bloom=3, bloom_why="the trainee applies the alarm rule")
+    check("... a lower stated \"bloom\" never pulls it below what it reaches as written",
+          "m1" not in [f["screen"] for f in cs.level_findings(None, sit, lv)], cs.level_findings(None, sit, lv))
     low = json.loads(json.dumps(sc))
     for x in low["screens"]:
         x["sub_ilo"] = "2.2"

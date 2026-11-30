@@ -21,19 +21,30 @@ def check(name, ok, detail=""):
         FAILS.append(name)
 
 
-def slide(sid, template, variant="", visual="photo", mins=2, active=0, form=""):
+def slide(sid, template, variant="", visual="photo", mins=2, active=0, form="", title=""):
     fig = '<script type="application/json" id="n2-%s">{"form":"%s"}</script>' % (sid, form) if form else ""
-    return ('<section class="slide" data-visual="%s" id="%s" data-mins="%s" data-active="%s">'
-            '<div data-template="%s.v1" data-variant="%s"></div>%s</section>') % (visual, sid, mins, active, template, variant, fig)
+    pic = '<div class="fill fig"><img src="assets/img/%s.jpg"></div>' % sid if visual not in ("", "none") else ""
+    return ('<section class="slide" data-visual="%s" id="%s" data-title="%s" data-mins="%s" data-active="%s">'
+            '<div data-template="%s.v1" data-variant="%s"></div>%s%s</section>') % (
+        visual, sid, title or sid, mins, active, template, variant, pic, fig)
 
 
-def course(slides, screens, module=2):
+REVIEWED = [True]
+gs.walk_review.verify = lambda course, module, slides=None: (True, "", "") if REVIEWED[0] else (False, "missing", "")
+
+
+def course(slides, screens, module=2, built=True, log=""):
+    """a tiny built course; built: its last build passed (_build/MNN_last.json); log: its build log"""
     root = tempfile.mkdtemp()
     c = os.path.join(root, "course")
     os.makedirs(os.path.join(c, "modules", "module%02d" % module, "presentation"))
     os.makedirs(os.path.join(c, "working_claude", "script"))
+    os.makedirs(os.path.join(c, "working_claude", "_build"))
     io.open(os.path.join(c, "modules", "module%02d" % module, "presentation", "index.html"), "w", encoding="utf-8").write("".join(slides))
     json.dump({"module": module, "screens": screens}, io.open(os.path.join(c, "working_claude", "script", "M%02d.json" % module), "w", encoding="utf-8"))
+    json.dump({"fails": [] if built else ["compile", "audits 1024x768"]},
+              io.open(os.path.join(c, "working_claude", "_build", "M%02d_last.json" % module), "w", encoding="utf-8"))
+    io.open(os.path.join(c, "working_claude", "_build", "M%02d_build.log" % module), "w", encoding="utf-8").write(log)
     return root, c
 
 
@@ -69,7 +80,7 @@ def test_varied_module():
     print("a varied module meets every item")
     sl = [slide("s01", "opening", "photo", "photo", 2, 2), slide("s02", "reading-with-figure", "figure-right", "schematic", 3, 3, "path"),
           slide("s03", "key-numbers", "cards", "none", 2, 2), slide("s04", "photo-explain", "full", "photo", 2, 2),
-          slide("s05", "procedure", "text-only", "none", 2, 2), slide("s06", "explain-figure", "figure-right", "chart", 2, 2, "amounts"),
+          slide("s05", "procedure", "with-figure", "schematic", 2, 2), slide("s06", "figure-stage", "figure-top", "chart", 2, 2, "amounts"),
           slide("s07", "reference-table", "text-only", "none", 2, 2), slide("s08", "figure-stage", "figure", "schematic", 2, 2, "zones"),
           slide("s09", "compare-two", "two-visuals", "photo", 2, 0), slide("s10", "long-explanation", "points", "schematic", 2, 2, "steps")]
     fb = {"A": "A is a common slip because ...", "C": "C mixes up ..."}
@@ -87,15 +98,142 @@ def test_varied_module():
 
 
 def test_shapes():
-    print("a variant names the shape before its template")
+    print("a slide's shape is its blueprint's shape class (layout-templates.json \"shapes\", slide_mix.py)")
     check("explain-figure text-only is text", gs.shape({"template": "explain-figure", "variant": "text-only"}) == "text")
-    check("photo-explain full is a photo ground", gs.shape({"template": "photo-explain", "variant": "full"}) == "photo ground")
-    check("reading-with-figure is words beside picture", gs.shape({"template": "reading-with-figure", "variant": "figure-left"}) == "words beside picture")
+    check("photo-explain full is a picture ground", gs.shape({"template": "photo-explain", "variant": "full"}) == "picture-ground")
+    check("reading-with-figure is words beside picture", gs.shape({"template": "reading-with-figure", "variant": "figure-left"}) == "words-beside-picture")
+    check("reference-table text-only is a table, not text (IT M05)", gs.shape({"template": "reference-table", "variant": "text-only"}) == "table")
+    check("procedure text-only is steps, as the planner says; true-false and a scenario with a picture are words beside "
+          "a picture, no class of the scorer's own (bug 20)",
+          gs.shape({"template": "procedure", "variant": "text-only"}) == "steps"
+          and gs.shape({"template": "true-false", "variant": "picture"}) == "words-beside-picture"
+          and gs.shape({"template": "scenario", "variant": "picture-left"}) == "words-beside-picture")
     check("a table template is its own kind of visual", gs.kind({"template": "reference-table", "visual": "photo"}) == "table")
+
+
+def test_one_shape_source():
+    print("the scorecard, the script check and the deck check agree on classes and neighbours (IT M01, M05)")
+    cms = os.path.join(os.path.dirname(os.path.dirname(HERE)), "course-module-ux", "measure", "scripts")
+    sys.path.insert(0, cms)
+    import check_slide_mix as csm  # noqa: E402
+    cs = gs.cs
+    # a01: an activity with its own figure, built like a slide; a02: an activity built as a task launch, between two slides
+    sheet = {"s01": {"template": "reference-table", "variant": "text-only"},
+             "a01": {"template": "reading-with-figure", "variant": "figure-right", "figure": "assets/img/x.jpg"},
+             "s02": {"template": "explain-figure", "variant": "figure-right", "figure": "f.svg"},
+             "a02": {},
+             "s03": {"template": "photo-explain", "variant": "split", "figure": "assets/img/y.jpg"}}
+    screens = [{"id": "s01", "kind": "slide", "title": "T", "text": "a | b\nc | d"},
+               {"id": "a01", "kind": "activity", "title": "A", "text": "Do it."},
+               {"id": "s02", "kind": "slide", "title": "T", "text": "x"},
+               {"id": "a02", "kind": "activity", "title": "B", "text": "Do it."},
+               {"id": "s03", "kind": "slide", "title": "T", "text": "y"}]
+    deck = [slide("s01", "reference-table", "text-only", "none"), slide("a01", "reading-with-figure", "figure-right", "photo"),
+            slide("s02", "explain-figure", "figure-right", "schematic"), slide("a02", "task-launch", "room", "none"),
+            slide("s03", "photo-explain", "split", "photo")]
+    root, c = course(deck, screens)
+    try:
+        json.dump({"screens": sheet}, io.open(os.path.join(c, "working_claude", "script", "M02.build.json"), "w", encoding="utf-8"))
+        deck_path = os.path.join(c, "modules", "module02", "presentation", "index.html")
+        built = gs.deck_slides(io.open(deck_path, encoding="utf-8").read())
+        # the deck check reads data-template on the section: give it the same deck in its own form
+        deck2 = "".join('<section class="slide" id="%s" data-script="%s" data-template="%s.v1" data-variant="%s" data-visual="%s"></section>'
+                        % (s["id"], s["id"], s["template"], s["variant"], s["visual"]) for s in built)
+        io.open(deck_path, "w", encoding="utf-8").write(deck2)
+        gold_cls = {s["id"]: gs.shape(s) for s in gs.teaching(built)}
+        gold_nb = [(a["id"], b["id"]) for a, b in gs.neighbours(built) if gs.shape(a) == gs.shape(b)]
+        script = {"module": 2, "screens": screens}
+        plan = [x for x in cs.planned_mix(script, {"screens": sheet})]
+        plan_cls = {x["id"]: x["cls"] for x in plan if x["teach"]}
+        plan_nb = [(a, b) for a, b, _ in cs.slide_mix.mix(plan)["neighbours"]]
+        got = csm.check_deck(csm.Path(deck_path))
+        check("all three see the same teaching slides and classes", gold_cls == plan_cls and sorted(gold_cls.values()) ==
+              sorted(k for k, n in got["shapes"].items() for _ in range(n)), (gold_cls, plan_cls, got["shapes"]))
+        check("the activity laid out like a slide is a teaching slide in all three", gold_cls.get("a01") == plan_cls.get("a01") == "words-beside-picture")
+        check("a task launch between two slides parts them as neighbours in all three",
+              gold_nb == plan_nb == [("a01", "s02")] and any("a01+s02" in x for x in got["mustfix"]), (gold_nb, plan_nb, got["mustfix"]))
+    finally:
+        shutil.rmtree(root)
+
+
+def test_gate():
+    print("only a module whose last build passed and whose walk review is signed gets a number for its slides (bug 29)")
+    sl = [slide("s%02d" % i, "reading-with-figure", "figure-right", "schematic") for i in range(1, 5)]
+    root, c = course(sl, [], built=False)
+    try:
+        res = gs.score(c)[0]
+        it = {x["item"]: x for x in res["items"]}
+        check("a failed build: the slides are \"not scored: build failed\", never a number",
+              not res["scored"] and "shape_share" not in it and it["slides"]["met"] is None
+              and "not scored: build failed" in it["slides"]["detail"], it.get("slides"))
+        check("... and the run exits 1", gs.main(["score", c]) == 1)
+    finally:
+        shutil.rmtree(root)
+    root, c = course(sl, [])
+    REVIEWED[0] = False
+    try:
+        it = {x["item"]: x for x in gs.score(c)[0]["items"]}
+        check("a passed build with no signed walk review: \"not reviewed\"", "not reviewed" in it["slides"]["detail"], it["slides"])
+    finally:
+        REVIEWED[0] = True
+        shutil.rmtree(root)
+
+
+def test_pictures():
+    print("pictures are never traded for variety (bugs 28, 30), empty slides (29), photo neighbours (21)")
+    # 5 words beside a picture + 5 text-only slides: the cap is met overall, but only by the slides with no picture
+    sl = []
+    for i in range(1, 6):
+        sl += [slide("p%d" % i, "reading-with-figure", "figure-right", "photo"), slide("t%d" % i, "procedure", "text-only", "none")]
+    root, c = course(sl, [])
+    try:
+        it = items(c)
+        check("the shape cap met only by text-only slides is MISSED and says so",
+              it["shape_share"]["met"] is False and "met only by text-only slides" in it["shape_share"]["detail"], it["shape_share"])
+        check("picture share: 5 of 10 with a picture is missed, the bare slides named",
+              it["picture_share"]["met"] is False and "t1" in it["picture_share"]["detail"], it["picture_share"])
+    finally:
+        shutil.rmtree(root)
+    log = ("===== audits 1280x800 1024x768 1280x720\n"
+           "            screen 4 WEAK - Name every port: the bottom half of this screen holds under 8% of the content - it is a cluster\n"
+           "            screen 9 REVIEW - The log: content weight sits at y=0.285 - the lower part of the screen is empty\n"
+           "            screen 9 REVIEW - Fine slide: content weight sits at x=0.41 - noticeably off centre\n")
+    sl = [slide("s01", "photo-explain", "full", "photo", title="Name every port"), slide("s02", "reference-table", "with-figure", "photo", title="The log"),
+          slide("s03", "key-numbers", "cards", "photo", title="Fine slide"), slide("s04", "compare-two", "two-visuals", "photo")]
+    root, c = course(sl, [], log=log)
+    try:
+        it = items(c)
+        check("empty slides: the compose audit's empty half and empty lower part are read from the build log",
+              it["empty_slides"]["met"] is False and "s01" in it["empty_slides"]["detail"] and "s02" in it["empty_slides"]["detail"]
+              and "s03" not in it["empty_slides"]["detail"], it["empty_slides"])
+        check("two plain photographs in a row are no kind-and-form repeat: they have no n2d form (bug 21)",
+              it["same_kind_form_neighbours"]["met"] is True, it["same_kind_form_neighbours"])
+    finally:
+        shutil.rmtree(root)
+
+
+def test_placement_brief():
+    print("a placement task's \"brief\" is its feedback, as the script check accepts it (IT M02)")
+    place = {"id": "q01", "kind": "self-check", "set": "SC1", "mechanic": "order", "answer": "Boot\nLog in\nOpen the file",
+             "brief": "Start with the machine, then the account, then the work."}
+    check("an order task with a brief and no wrong options meets the item", gs.per_option_feedback(place) is True)
+    check("... without its brief it does not", gs.per_option_feedback(dict(place, brief="")) is False)
+    pick = {"id": "q02", "kind": "self-check", "mechanic": "single_choice", "options": ["A", "B", "C"], "correct": "B",
+            "brief": "A brief alone."}
+    check("a choice question still needs feedback on each wrong option, a brief is not enough", gs.per_option_feedback(pick) is False)
+    for m, ans in (("match", "USB => memory stick\nRJ45 => network cable"), ("categorise", "Hardware: disk, screen\nSoftware: ECDIS"),
+                   ("fill_matrix", "Row | A | B\nPC | yes | no")):
+        q = {"id": "q9", "kind": "self-check", "mechanic": m, "answer": ans, "brief": "Why each goes where it goes."}
+        check("a %s task has no wrong option: its brief meets the item, no dummy \"wrong\" (bug 19)" % m,
+              not gs.cs.wrong_choices(q) and gs.per_option_feedback(q) is True, gs.cs.wrong_choices(q))
 
 
 def main():
     test_shapes()
+    test_one_shape_source()
+    test_placement_brief()
+    test_gate()
+    test_pictures()
     test_same_looking_module()
     test_varied_module()
     print("\n%s" % ("ALL PASS" if not FAILS else "FAILED: %d - %s" % (len(FAILS), "; ".join(FAILS))))

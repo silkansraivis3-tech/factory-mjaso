@@ -103,6 +103,17 @@ screenshots are identical pixel for pixel. A deliberate one-shade change to one 
 both (2) and (3). `test_design_system.py` now asserts the strict check passes on a freshly set-up
 module, so this cannot quietly return.
 
+## One shape source, legacy photo records — 2.150.2 (2026-11-30)
+
+`layout-templates.json` shapes now names what a teaching slide is (`not_teaching`) and says that the script check, the
+deck check and the gold-standard scorecard all read it; `slide_mix.teaching()` / `built_teaching()` are the one test
+(an activity with its own figure is a teaching slide). `slide_mix.shows_of()` reads a photo record's legacy `"seen"` when
+it has no `"shows"` (every course before 2.148 failed S2), and `slide_mix.py migrate-shows <course>` writes `"shows"`
+from `"seen"`. Budgets `worked_beside` 55 / `worked_band` 75 measured with `measure_word_budgets.py`. The
+reference-table and three-content-blocks entries name the per-line `"photos"` map. Shapes gained `text_only_max_share`
+0.2 and `text_only_neighbours` 0: `slide_mix.mix` reports `text_only` and `text_pairs` from each screen's `"pic"`;
+`slide_mix.PICTURE` (a picture on a built slide), `refers_to_picture()` and `picture_carrying()` are the shared tests.
+
 ## Shape classes from the grids — 2.148.0 (2026-11-30)
 
 `scripts/slide_mix.py`: a slide's shape class is worked out from its blueprint's grid in `knowledge/blueprints.json`

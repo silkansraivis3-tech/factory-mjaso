@@ -284,6 +284,11 @@ def theory_before_task_part():
           found(mod(sl("s15", rule), worked, q16)))
     check("... a worked example on another Sub-ILO does not count",
           ("t_no_worked_example", "q16") in found(mod(sl("s15", rule), dict(worked, sub_ilo="3.2"), q16)))
+    act = {"id": "a14", "kind": "activity", "sub_ilo": "3.1", "title": "Work the month's cash balance",
+           "text": "Start EUR 1,000, receipts EUR 4,000, payments EUR 6,000: the cash balance at the end of the month.",
+           "notes": "- Pairs.\n- Debrief: start plus receipts minus payments.", "minutes": 15}
+    check("an activity screen on the Sub-ILO has worked it: no ask/reveal slide needed as well (IT M01/M02)",
+          found(mod(sl("s15", rule), act, q16)) == [], found(mod(sl("s15", rule), act, q16)))
     ev = q("q17", mechanic="calculate", bloom=3, answer="1200 EUR ± 0",
            question="Earned value: the work package is 40 % complete against a planned budget of EUR 3,000. What is its earned value?")
     check("a calculation whose answer is only new numbers is judged on the question's own words - untaught words are found",
@@ -580,12 +585,33 @@ def main():
         over = [sl(1, dull)] + [sl(i, nums["text"] if i == 3 else dull) for i in range(2, 7)]
         check("... the cap names a slide whose words fit an unused template, with that template",
               "fits key-numbers" in cs.mix_findings(mod(over))[0]["detail"], cs.mix_findings(mod(over))[0]["detail"])
-        varied = [sl(1, dull, **photo), sl(2, dull, **none), sl(3, "LNG | -162 °C\nLPG | -42 °C"), sl(4, dull),
+        varied = [sl(1, dull, **photo), sl(2, dull), sl(3, "LNG | -162 °C\nLPG | -42 °C"), sl(4, dull),
                   sl(5, dull, claim="LNG burns.", claim_is="false", **none), sl(6, dull, **photo),
-                  sl(7, dull, visual_kind="chart", visual="A chart."), sl(8, dull, **none)]
-        vb = {"screens": {"p01": {"template": "opening", "variant": "photo"}, "p06": {"template": "figure-stage", "variant": "figure-top"}}}
+                  sl(7, dull, visual_kind="chart", visual="A chart."), sl(8, dull, **photo)]
+        vb = {"screens": {"p01": {"template": "opening", "variant": "photo"}, "p02": {"figure_b": "b.png"},
+                          "p06": {"template": "figure-stage", "variant": "figure-top"},
+                          "p08": {"template": "figure-stage", "variant": "figure-top"}}}
         check("2.148.0: eight slides in five shapes and five kinds, opened by the opening slide - nothing to say",
               cs.mix_findings(mod(varied), vb) == [], cs.mix_findings(mod(varied), vb))
+        bare = [sl(i, dull, **(none if i in (2, 3, 5) else photo)) for i in range(1, 9)]
+        got = rule(cs.mix_findings(mod(bare, shape_why="kept", visuals_why="kept")))
+        check("2.150.2: three of eight teaching slides with no picture (over 20 %) and two of them in a row - must-fixes no "
+              "\"why\" keeps (the IT test bought variety by deleting pictures)",
+              ("t_text_only_share", cs.FAIL) in got and ("t_text_only_pair", cs.FAIL) in got, got)
+        look = [sl(1, "Look at the photograph of the ship's office PC.\nName every port.", **none)]
+        check("2.150.2: words that point at a picture on a slide with none are a must-fix (IT M01 s04 \"Look at the photograph\")",
+              ("t_refers_to_picture", cs.FAIL) in rule(cs.mix_findings(mod(look)))
+              and ("t_refers_to_picture", cs.FAIL) not in rule(cs.mix_findings(mod([sl(1, look[0]["text"], **photo)]))))
+        check("2.150.2: of two templates in other classes, the shape-variety suggestion names the one that carries a picture "
+              "before the unused one that does not (procedure beside its drawing before key-numbers cards)",
+              cs.slide_mix.picture_carrying("three-content-blocks") and not cs.slide_mix.picture_carrying("key-numbers")
+              and cs.promoted_fit(mod([]), nums, "text")[0] == "procedure", cs.promoted_fit(mod([]), nums, "text"))
+        before = mod([sl(1, dull, **photo), sl(2, dull)])
+        after = mod([sl(1, dull, **none), sl(2, dull)])
+        check("2.150.2: a change that takes a slide's picture away is refused; kept only with \"picture_removed_why\"",
+              cs.pictures_lost(before, after, [{"field": "p01.visual_kind", "new": "none"}]) == ["p01"]
+              and cs.pictures_lost(before, after, [{"field": "p01.visual_kind", "new": "none",
+                                                     "picture_removed_why": "It showed the wrong ship."}]) == [])
         two = [sl(i, dull) if i % 2 else sl(i, dull, **none) for i in range(1, 9)]
         check("2.148.0: eight slides showing two kinds of visual - a must-fix (four kinds from eight teaching slides), a note "
               "with \"visuals_why\"",

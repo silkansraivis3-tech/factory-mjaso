@@ -3385,6 +3385,16 @@ def review_fixes_part(tmp):
                {"id": "s63", "kind": "activity", "title": "Workshop - plan your project", "visual_kind": "none",
                 "text": "In pairs, plan a small project.\nName the goal.\nList three risks.\nAgree the first step.",
                 "notes": "- Walk round.", "minutes": 0, "practice_minutes": 15},
+               {"id": "s64", "kind": "slide", "title": "Ports and what plugs in", "visual_kind": "photo", "visual": "A PC.",
+                "text": "Port | Takes\nUSB | A memory stick\nRJ45 | The network cable\nHDMI | A screen", "notes": "- Row by row.", "minutes": 2},
+               {"id": "s65", "kind": "slide", "title": "Three places a file lives", "visual_kind": "photo", "visual": "A PC.",
+                "text": "The PC's own disk.\nIt is lost when the disk fails.\nThe ship's server.\nShared on board, backed up.\nThe cloud.\n"
+                        "Reached only while the link is up.", "notes": "- Block by block.", "minutes": 2},
+               {"id": "s66", "kind": "slide", "title": "The scale across the slide", "layout": "visual_wide", "visual_kind": "comparison",
+                "visual": "A scale.", "text": "\n".join("Line %d says one plain thing about reading the scale on the tank gauge today." % i
+                                                         for i in range(1, 6)), "notes": "- Say it.", "minutes": 2},
+               {"id": "s67", "kind": "slide", "title": "Name every port", "visual_kind": "none", "visual": "",
+                "text": "Look at the photograph of the office PC.\nName every port on its back.", "notes": "- Point.", "minutes": 2},
                by["s02"], by["t01"], by["q01"], by["t02"], by["m01"]]
     c, md = new_course(os.path.join(tmp, "rf"), script(screens=screens), build=False)
     for n in ("ship2.jpg", "ship3.jpg"):
@@ -3394,6 +3404,12 @@ def review_fixes_part(tmp):
     cs.save(os.path.join(c, "working_claude", "script", "M01.build.json"), {"module": 1, "screens": {
         "s61": {"figure": "assets/img/ship.jpg", "composition": "photo",
                 "photos": {"2": "assets/img/ship2.jpg", "4": "assets/img/ship3.jpg"}},
+        "s64": {"figure": "assets/img/ship.jpg", "template": "reference-table", "variant": "with-figure", "composition": "wide-left",
+                "photos": {"2": "assets/img/ship2.jpg", "3": "assets/img/ship3.jpg"}},
+        "s65": {"figure": "assets/img/ship.jpg", "template": "three-content-blocks", "variant": "with-figure",
+                "composition": "wide-left", "blocks": [[1, 2], [3, 4], [5, 6]],
+                "photos": {"3": "assets/img/ship2.jpg", "5": "assets/img/ship3.jpg"}},
+        "s66": {"figure": "assets/fig/scale.svg"},
         "s02": {"figure": "assets/fig/scale.svg"}, "t01": {"try_tablet": False}}})
     code, out = run(COMPILE, c, "--module", "1")
     page = deck(md) if os.path.isfile(os.path.join(md, "presentation", "index.html")) else ""
@@ -3417,6 +3433,21 @@ def review_fixes_part(tmp):
           and "lt-carousel" in k.split(">")[0], k[:1800])
     check("F5: ... each opens full screen with its own record (L51, L56), no credit text on the slide",
           k.count("data-about=") == 3 and 'class="credit"' not in k, k[:1800])
+    t = section(page, "s64")
+    check("per-line photos on a reference table: each row its own photograph in the photo column (IT bug 18)",
+          'data-template="reference-table' in t and "lt-carousel" in t.split(">")[0] and t.count("data-ph=") == 3
+          and 'data-i="2"' in t and 'data-photo="2"' in t and 'data-photo="3"' in t, t[:2000])
+    w = section(page, "s66")
+    check("a picture the script asks for across the slide, with more words than go under it, is built beside them - and says "
+          "so, with the number and the way back (IT bug 22: figure-stage dropped without a word)",
+          'data-template="figure-stage' not in w and "(s66) - the script asks for the picture across the slide" in out
+          and "cut the words to %d" % cm.STAGE_MAX_WORDS in out, out[-2500:])
+    check("words that point at a picture on a slide with none stop the build (IT M01 s04: \"Look at the photograph\", no photo)",
+          code == 1 and "(s67): its words say \"Look at\" and the slide has no picture" in out, out[-2500:])
+    b3 = section(page, "s65")
+    check("... and on three content blocks: a block's first line brings its photograph",
+          'data-template="three-content-blocks' in b3 and "lt-carousel" in b3.split(">")[0] and b3.count("data-ph=") == 3
+          and 'data-photo="3"' in b3 and 'data-photo="5"' in b3, b3[:2000])
     steps = io.open(os.path.join(md, "assets", "gb_steps.js"), encoding="utf-8").read()
     css = io.open(os.path.join(md, "assets", "gb_upgrade.css"), encoding="utf-8").read()
     check("F5: gb_steps.js swaps the photo with the stop and gb_upgrade.css crossfades it by opacity only (no filter, L65)",
@@ -3424,6 +3455,9 @@ def review_fixes_part(tmp):
           and "filter" not in css.split("2.109.0 (F5)")[1].split("@media")[0])
     code, out = run(MATCH, c, "--module", "1", "--part", "instructor")
     check("... and check_script_match finds exactly the approved words on every one of these slides", code == 0, out[-1500:])
+    check("a worked example beside its drawing has its measured budget, a larger one with the drawing as a band (IT M05 s08)",
+          cm.word_budget("worked-example", "figure")[0] == cm.BUDGETS["worked_beside"] < cm.BUDGETS["worked_band"]
+          == cm.word_budget("worked-example", "figure", band=True)[0] and cm.word_budget("worked-example", "text-only") is None)
     probs = []
     cm.carousel_keys({"photos": {"9": "x.jpg"}}, 4, probs, "s61")
     check("F5: a photos key outside the slide's lines is reported", probs and "photos" in probs[0], probs)

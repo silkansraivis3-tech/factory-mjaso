@@ -190,7 +190,10 @@ def check_layers(spec):
         P.append("%d layers; a stack holds 2 to 6 - show the layers this slide teaches" % len(L))
     for i, q in enumerate(L, 1):
         _name(P, "layer %s" % q.get("id", i), q.get("name"))
-        _name(P, "layer %s note" % q.get("id", i), q.get("note"), LIMIT["tag"])
+        note = []
+        _name(note, "layer %s note" % q.get("id", i), q.get("note"), LIMIT["tag"])
+        P += [x + " (the note shares its band with the layer's name: two short lines in under half its width; say the "
+              "rest in the slide's line or a step's tag)" for x in note]
         if q.get("is"):
             _thing(P, "layer %s" % q.get("id", i), q.get("is"))
     ok = {q.get("id") for q in L}
@@ -510,6 +513,16 @@ def check_scene(spec):
     return P
 
 
+LINE_IS = "a step's line is the slide's own line number, counted from 1 over all its lines in script order - never per block"
+SHUFFLED = ("; a slide whose lines are shuffled on purpose (the trainees put them in order) says so: \"order\": \"shuffled\"")
+
+
+def shuffled(spec):
+    """the slide's task is to put things in order: its lines are shuffled on purpose and the steps reveal the right order,
+    so neither the line order nor the figure's reading order is checked"""
+    return isinstance(spec, dict) and spec.get("order") == "shuffled"
+
+
 def _line_nums(x):
     ln = x.get("line")
     return [v for v in (ln if isinstance(ln, list) else [ln]) if isinstance(v, int) and not isinstance(v, bool)]
@@ -524,10 +537,10 @@ def check_lines(steps, first=True):
         if not L:
             continue
         if top is None and first and min(L) != 1:
-            P.append("step %d lights line %d first: the first step lights line 1" % (i, min(L)))
+            P.append("step %d lights line %d first: the first step lights line 1 (%s)%s" % (i, min(L), LINE_IS, SHUFFLED))
         elif top is not None and min(L) < top:
             P.append("step %d lights line %d after line %d: the slide's lines are lit in their order, never back - "
-                     "the narration follows the slide" % (i, min(L), top))
+                     "the narration follows the slide (%s)%s" % (i, min(L), top, LINE_IS, SHUFFLED))
         top = max(L) if top is None else max(top, max(L))
     return P
 
@@ -634,7 +647,7 @@ def check_order(spec):
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 if k in cnt and v < cnt[k] and not back:
                     P.append('step %d: "%s" %g after %g goes back - a figure is walked %s; put this step in order, or say '
-                             'why in "back"' % (i, k, v, cnt[k], ORDER_WORDS.get(form, "in order")))
+                             'why in "back"%s' % (i, k, v, cnt[k], ORDER_WORDS.get(form, "in order"), SHUFFLED))
                 cnt[k] = v
         here = focus(x)
         if not here:
@@ -643,7 +656,7 @@ def check_order(spec):
         wrap = form == "cycle" and x.get("at") is not None and far is not None and pos == (0,) and far == (n - 1,)
         if far is not None and min(p for p, _ in here) < far and pos < far and not back and not wrap:
             P.append('step %d goes back to "%s" after "%s" - a figure is walked %s; put this step in order, or say why '
-                     'in "back"' % (i, what, far_what, ORDER_WORDS.get(form, "in order")))
+                     'in "back"%s' % (i, what, far_what, ORDER_WORDS.get(form, "in order"), SHUFFLED))
         if back or wrap or far is None or pos >= far:
             far, far_what = pos, what
     return P
@@ -681,12 +694,16 @@ def check(spec, worlds=None, n_lines=None):
     for i, x in enumerate(steps, 1):
         for ln in ([x.get("line")] if not isinstance(x.get("line"), list) else x["line"]):
             if ln is not None and (not isinstance(ln, int) or ln < 1 or (n_lines and ln > n_lines)):
-                P.append("step %d: line %s is not one of the slide's lines" % (i, ln))
+                P.append("step %d: line %s is not one of the slide's %s lines (%s)" % (i, ln, n_lines or "", LINE_IS))
     _tags(P, steps)
     P += {"path": check_path, "zones": check_zones, "steps": check_steps, "options": check_options,
           "amounts": check_amounts, "layers": check_layers, "timeline": check_timeline, "cycle": check_cycle,
           "tree": check_tree, "matrix": check_matrix, "gantt": check_gantt, "chart": check_chart,
           "screen": check_screen, "scene": check_scene}[form](spec)
+    if spec.get("order") is not None and not shuffled(spec):
+        return P + ['"order": "shuffled" is the one order a figure declares - for a slide whose lines the trainees put in order']
+    if shuffled(spec):
+        return P
     return P + check_lines(steps) + check_order(spec)
 
 

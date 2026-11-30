@@ -172,8 +172,11 @@ def note_once(text):
         print(text)
 
 
-def word_budget(tid, variant, inset=False):
+def word_budget(tid, variant, inset=False, band=False):
     """(words the layout holds, what it is) - None for one with no measured budget (a recap, a task launch, a comparison)"""
+    if tid == "worked-example" and variant == "figure":       # its steps and the room's question
+        return ((BUDGETS["worked_band"], "in the steps and the question under a band drawing") if band else
+                (BUDGETS["worked_beside"], "in the steps and the question beside the drawing"))
     if inset and tid not in ("photo-explain", "figure-stage"):
         return BUDGETS["beside_picture_with_inset"], "beside a picture with a photo under the words"
     if tid == "photo-explain":
@@ -569,7 +572,7 @@ def photo_topic_problems(script, s, b, mdir, where):
                 % (where, rel, ": it opens the module" if first else "")]
     if got == "off_topic":
         return ["%s: the photograph %s shows \"%s\" - not a word of the slide%s; choose a photograph of the slide's topic, or "
-                "correct its \"shows\" (S2)" % (where, rel, meta.get("shows"), "'s title or its words - it opens the module"
+                "correct its \"shows\" (S2)" % (where, rel, cs.slide_mix.shows_of(meta), "'s title or its words - it opens the module"
                                                if first else ", nor of what the script says its picture shows")]
     return []
 
@@ -792,9 +795,13 @@ def n2d_figure(text, s, probs, where, figdir):
     worlds = n2d_check.load_worlds(figdir) if figdir else {}
     n_lines = len(cs.lines_of(s.get("text")) or []) or None
     found = n2d_check.check(spec, worlds, n_lines)
-    probs += ["%s: its 2D figure %s (course-visuals\\n2d\\SPEC.md)" % (where, p) for p in found]
+    probs += ["%s: its 2D figure is refused - %s (course-visuals\\n2d\\SPEC.md); the build stops until it is fixed, the "
+              "figure is never left out" % (where, p) for p in found]
     if found:
-        return ""
+        # the slot shows the refusal, so a deck looked at anyway never passes off the slide as one with no figure
+        return ('<div class="fill fig n2d-refused" data-script-ignore style="display:flex;align-items:center;'
+                'justify-content:center;text-align:center;padding:1em;border:3px dashed #b4281e;color:#b4281e;font-weight:700">'
+                '2D figure refused: %s</div>' % html.escape(found[0]))
     spec, _ = n2d_check.resolve(spec, worlds)
     sid = "n2-" + s["id"]
     data = json.dumps(spec, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -3483,6 +3490,10 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     vkind = built_kind(s, fig, is_photo, photo_meta(mdir, (b.get("figure") or "").replace("\\", "/")) if is_photo else None)
     if kind == "slide" and is_photo and b.get("figure"):
         probs += photo_topic_problems(script, s, b, mdir, where)
+    said = cs.slide_mix.refers_to_picture(s.get("title"), s.get("text"), cs.as_text(s.get("ask")))
+    if kind in ("slide", "activity") and not s.get("recap") and said and not fig and not b.get("tiles"):
+        probs.append("%s: its words say \"%s\" and the slide has no picture - give it the picture its words point at, or "
+                     "reword it (a slide never loses its picture to look different)" % (where, said))
     shaped = kind == "slide" and shaped_template(s, b, lines)
     # what the cue asks the room to do on a slide of its own template (vote, pick, drag the line) is the template's to do
     if not str(b.get("cue_kept") or "").strip() and not shaped:       # the operator kept the cue as it is, with their reason
@@ -3497,6 +3508,14 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             return out
     pic_rel = (b.get("figure") or "") if is_photo else ""
     comp = composition(s, b, is_photo, bool(fig), photo_aspect(mdir, pic_rel))
+    if fig and not b.get("composition") and s.get("layout") in ("visual_full", "visual_wide") and comp not in ("stage", "photo"):
+        # the script asked for the picture across the slide (or as its ground); its words are more than go with it
+        note_once("Note: %s - the script asks for the picture %s (\"layout\": \"%s\"), but %d words are more than go with "
+                  "it (%d): it is built %s. To have it %s, cut the words to %d (the rest to the instructor's notes)"
+                  % (where, "as the slide's ground" if s["layout"] == "visual_full" and is_photo else "across the slide",
+                     s["layout"], cs.wc(s.get("text", "")), STAGE_MAX_WORDS,
+                     "with the picture in its own column" if comp in ("wide-left", "wide-right") else "beside the words",
+                     "so", STAGE_MAX_WORDS))
     if comp not in COMPOSITIONS + ("photo",):
         probs.append("%s: the build sheet asks for the layout \"%s\" - the layouts are %s" % (where, comp, ", ".join(COMPOSITIONS)))
         comp = "flow"
@@ -3533,6 +3552,12 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         fitc = layout_fit.choose(cs.wc(" ".join(lines)), need, b.get("box") if b.get("box") in layout_fit.ORDER else None)
         if fitc["action"] == "stage" and not own_comp and not want_t:
             comp = "stage"
+        elif need["wide"] and not own_comp and not want_t and cs.wc(" ".join(lines)) > STAGE_WORDS:
+            note_once("Note: %s - its picture is %s or more times wider than high, a picture for across the slide "
+                      "(figure-stage), but %d words are more than go under it (%d, layout-templates.json variety "
+                      "stage_max_words): it is built beside the words, drawn smaller. To have it across the slide, cut the "
+                      "words to %d (the rest to the instructor's notes) or give the picture a slide of its own"
+                      % (where, layout_fit.BOX["wide_aspect"], cs.wc(" ".join(lines)), STAGE_WORDS, STAGE_WORDS))
         elif fitc["action"] == "swap" and not want_t:
             probs.append("%s: %s - no box beside the words shows it readably; %s (L61, L71)"
                          % (where, fitc["why"], layout_fit.SWAP_ADVICE))
@@ -3644,8 +3669,10 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
                      "M09 s06: 79-105 px at 91-101 words). Cut the words, show the photograph on a task question or another slide, "
                      "or lay it over a blank part of a kit drawing (\"over\")" % (where, nwords, cap, round((nwords - cap) * 4.5)))
     # 2.63.0 - an early warning, before the audit measures it: the slide's words past the measured budget of its layout
-    bud = word_budget(tid, variant, bool(inset))
-    if bud and part_w and not inset and fitc["box"] != layout_fit.BOX["default"]:
+    bud = word_budget(tid, variant, bool(inset), bool(b.get("band")))
+    if tid == "worked-example":
+        nwords += cs.wc(cs.as_text(s.get("ask")))
+    if bud and part_w and not inset and fitc["box"] != layout_fit.BOX["default"] and tid != "worked-example":
         # beside a picture box of another size: that box's words
         if tid == "content-in-parts":
             bud = (int(part_w), "in a part beside the %s box" % fitc["box"])
@@ -3660,6 +3687,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             note_once("Note: %s - %d words %s; the layout holds about %d at 1024 x 768 (measured, layout-templates.json "
                       "\"budgets\"): expect the audit to find it spilling - %s" % (where, many, bud[1], bud[0],
                   "make the parts smaller (\"parts\")" if tid == "content-in-parts" else
+                  "put the drawing above the steps (\"band\": true), or move the words past the budget to the instructor's "
+                  "notes" if tid == "worked-example" else
                   "let the compiler choose the layout, or put the words in parts (\"template\": \"content-in-parts\")"))
     # L57: a drawing of real things carries their real photographs, under the drawing - 2.116.0: only when the build sheet asks
     # ("photo_row": true) or the figure's why is real-thing-recognition (never unasked under every drawing)

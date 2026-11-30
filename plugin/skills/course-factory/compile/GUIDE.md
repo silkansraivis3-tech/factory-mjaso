@@ -668,8 +668,21 @@ without these fields is built as before.
 
 `"photos"` is keyed by line number too: at Next number N the photo of the latest keyed line up to N shows; a line with no
 photo of its own keeps the previous one, and the first photo (`"figure"`, or the first `"photos"` entry when there is no
-`"figure"`) shows before any line. It needs a photograph slide (composition `photo`) and cannot be combined with `"spots"` or
-`"zoom"`; a bad key or a file that is not a photograph is reported.
+`"figure"`) shows before any line. It needs a photograph slide (composition `photo`) or a photograph in its own column
+(composition `wide-left` / `wide-right`), and cannot be combined with `"spots"` or `"zoom"`; a bad key or a file that is
+not a photograph is reported.
+
+**A photograph per line on a reference table or three content blocks** is the same `"photos"` map, with the photograph
+in its column: a table row's line number brings its photo (the row is a line - line 1 is the header row), and a block
+brings its photo with its first line. The keys are the slide's own line numbers, counted over all its lines - never per
+block.
+
+```json
+"s03": {"template": "reference-table", "variant": "with-figure", "composition": "wide-left", "figure": "assets/img/ports.jpg",
+        "photos": {"2": "assets/img/usb_port.jpg", "3": "assets/img/rj45_port.jpg"}},
+"s06": {"template": "three-content-blocks", "variant": "with-figure", "composition": "wide-left", "figure": "assets/img/pc_disk.jpg",
+        "blocks": [[1, 2], [3, 4], [5, 6]], "photos": {"3": "assets/img/ship_server.jpg", "5": "assets/img/vsat_dome.jpg"}}
+```
 
 **Content in parts is the writer's finding, not a layout trick (2.109.0; 2.116.0: the factory never pages by itself).** A slide
 with a picture and more words than its column holds would need parts with number tabs (1 2 ...); the factory does not make them any more - no

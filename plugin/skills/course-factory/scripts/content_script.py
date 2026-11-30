@@ -1057,8 +1057,10 @@ def works_it_out(q):
 
 
 def worked_example(s):
-    """a slide that works an example with the room: a worked example, a question to the room with its answer, or a
-    scenario with the why of each choice"""
+    """a screen that works an example with the room: a worked example, a question to the room with its answer, a
+    scenario with the why of each choice, or an activity screen - the trainees work it themselves, with a debrief"""
+    if s.get("kind") == "activity":
+        return True
     return s.get("kind") == "slide" and bool(s.get("active") == "worked-example" or (s.get("ask") and s.get("reveal"))
                                              or (s.get("choices") and s.get("why")))
 
@@ -1146,7 +1148,11 @@ def theory_check(script):
             add(s["id"], "text", NOTE, "t_long_points" if s.get("points") else "t_long_slide", w=w_screen,
                 max=R["slide"]["target_words"])
         for part, w, most in overfull(s):
-            add(s["id"], "text", FAIL, "t_overfull", part=T(script, part), w=w, max=most)
+            if part == "t_part_steps":       # a worked example: the most its template holds, and where the rest goes
+                add(s["id"], "text", FAIL, "t_overfull_steps", w=w, max=most, over=w - most,
+                    beside=slide_mix.LAYOUTS["budgets"]["worked_beside"])
+            else:
+                add(s["id"], "text", FAIL, "t_overfull", part=T(script, part), w=w, max=most)
         if w_notes < R["notes"]["min_words"]:
             add(s["id"], "notes", NOTE, "t_thin_notes", w=w_notes, min=R["notes"]["min_words"])
         elif w_notes > R["notes"]["max_words"]:
@@ -1185,6 +1191,10 @@ def theory_check(script):
             for field, said in (("reveal", as_text(s.get("reveal"))), ("text", s.get("text", "") if s.get("claim") else "")):
                 if wc(said) > R["answer"]["max_words"]:
                     add(s["id"], field, FAIL, "t_long_answer", w=wc(said), max=R["answer"]["max_words"])
+            seen_slides.append(s)
+            block_subs |= set(sub_ilos_of(s))
+        elif k == "activity":
+            # an activity screen has taught and worked its Sub-ILO too: the tasks after it are taught first
             seen_slides.append(s)
             block_subs |= set(sub_ilos_of(s))
         elif k == "task-slide":
@@ -1548,8 +1558,16 @@ def level_findings(course, script, levels=None):
             stated = int(q.get("bloom") or 0) if str(q.get("bloom_why") or "").strip() else 0
         except (TypeError, ValueError):
             stated = 0
-        got, how = (stated, "stated") if stated else bloom_map.reach(q, mech(q))
+        got, how = bloom_map.reach(q, mech(q))
+        written = got
+        if stated > got:                 # a stated level lifts what the written form reaches, never lowers it
+            got, how = stated, "stated"
         if got >= want:
+            if how == "stated" and written < want:
+                # allowed on the writer's own words, never a free pass: the expert sees it on the review page
+                found.append(finding(script, q["id"], "bloom_why", NOTE, "t_level_stated", s=", ".join(sub_ilos_of(q)),
+                                     want=bloom_map.level_name(want), got=bloom_map.level_name(written),
+                                     why=str(q.get("bloom_why")).strip()))
             continue
         m = mech(q)
         lift = (bloom_map.B["mechanics"].get(m) or {}).get("higher") or ""
@@ -1982,7 +2000,9 @@ def promoted_fit(script, s, over=""):
         return fits[0] if fits else None
     pro = slide_mix.SHAPES["promote"]
     pic = picture_of(s)["kind"] not in ("", "none")
-    rank = lambda f: (f[0] not in pro, slide_mix.template_class(f[0], pic) == over, fits.index(f))
+    # another class first; among those, a template that carries a picture: the cap is never met by taking one away
+    rank = lambda f: (slide_mix.template_class(f[0], pic) == over, not slide_mix.picture_carrying(f[0]), f[0] not in pro,
+                      fits.index(f))
     return sorted(fits, key=rank)[0]
 
 
@@ -2067,11 +2087,12 @@ def planned_mix(script, build=None):
         if s.get("kind") not in INSTRUCTOR:
             continue
         b = sheet.get(s.get("id")) or {}
-        teach = s.get("kind") == "slide" and not s.get("recap")
+        teach = slide_mix.built_teaching(s.get("kind"), b) and not s.get("recap")
         cls = planned_class(s, b) if teach else ""
         vis = b.get("visual_kind") or parse_kind(s.get("visual_kind") or "") or picture_of(s)["kind"]
         seq.append({"id": s.get("id"), "teach": teach, "cls": cls,
-                    "kind": slide_mix.visual_kind(vis, cls, b.get("figure") or "") if teach else ""})
+                    "kind": slide_mix.visual_kind(vis, cls, b.get("figure") or "") if teach else "",
+                    "pic": picture_of(s)["kind"] not in ("", "none") or bool(b.get("figure"))})
     return seq
 
 
@@ -2120,6 +2141,20 @@ def mix_findings(script, build=None):
         pairs = listed(["%s + %s (%s, %s)" % (at(a), at(b), k, c) for a, b, k, c in got["kind_pairs"]])
         module("t_visual_neighbours", NOTE if vis_why else FAIL,
                T(script, "t_visual_neighbours", pairs=pairs) + (" " + T(script, "t_kept", why=vis_why) if vis_why else ""))
+    if got["text_only"]:                  # variety is never bought by taking pictures away: no "why" keeps these
+        ids, share = got["text_only"]
+        module("t_text_only_share", FAIL, T(script, "t_text_only_share", k=len(ids), n=got["n"], pct=round(100 * share),
+                                            max=round(100 * R["text_only_max_share"]), where=listed([at(x) for x in ids])))
+    if got["text_pairs"]:
+        module("t_text_only_pair", FAIL, T(script, "t_text_only_pair",
+                                           pairs=listed(["%s + %s" % (at(a), at(b)) for a, b in got["text_pairs"]])))
+    for s in script.get("screens", []):
+        if not slide_mix.built_teaching(s.get("kind"), sheet.get(s.get("id"))) and s.get("kind") != "activity":
+            continue
+        said = slide_mix.refers_to_picture(s.get("title"), s.get("text"), as_text(s.get("ask")))
+        if said and picture_of(s)["kind"] in ("", "none") and not (sheet.get(s.get("id")) or {}).get("figure"):
+            found.append({"where": at(s["id"]), "screen": s["id"], "field": "text", "level": FAIL, "rule": "t_refers_to_picture",
+                          "fix": "", "detail": T(script, "t_refers_to_picture", said=said)})
     teach = [x for x in seq if x["teach"]]
     first = by.get(teach[0]["id"]) if teach else None
     if first is not None and seq and seq[0]["id"] == first.get("id"):
@@ -4085,13 +4120,36 @@ def new_problems(before, after):
     return [NEW_PROBLEMS + x for x in probs(after) if x not in old]
 
 
+def pictures_lost(before, after, entries):
+    """[screen id] - teaching screens that had a picture and would have none after the changes. Variety is never bought by
+    taking a picture away (layout-templates.json shapes "_text_only"); a change list keeps such a change only when one of
+    its entries names the screen with "picture_removed_why" (the picture was wrong, not in the way)"""
+    why = {str(c.get("field") or c.get("screen") or "").split(".")[0] for c in entries if isinstance(c, dict)
+           and str(c.get("picture_removed_why") or "").strip()}
+    out = []
+    for s in before.get("screens", []):
+        if s.get("kind") not in ("slide", "activity") or s.get("recap") or picture_of(s)["kind"] in ("", "none"):
+            continue
+        a = screen_of(after, s["id"])
+        if a is not None and picture_of(a)["kind"] in ("", "none") and s["id"] not in why:
+            out.append(s["id"])
+    return out
+
+
 def cmd_propose(course, module, changes_file, proposed_by=None):
     p = paths(course, module)
     script = load(p["script"])
+    entries = load(changes_file)
     try:
-        changes, work = build_changes(script, load(changes_file))
+        changes, work = build_changes(script, entries)
     except Stop as e:
         print("Stopped - %s" % e)
+        return 2
+    lost = pictures_lost(script, work, entries if isinstance(entries, list) else [])
+    if lost:
+        print("Stopped - the changes take the picture away from %s: a slide keeps its picture through any template change "
+              "(variety is never bought by removing one). Give it another template that carries a picture; or, when the "
+              "picture itself was wrong, say so with \"picture_removed_why\" on that screen's change" % ", ".join(lost))
         return 2
     return write_pending(p, script, changes, new_problems(script, work) if changes else [], "chat", (proposed_by or "").strip() or NOT_STATED)
 

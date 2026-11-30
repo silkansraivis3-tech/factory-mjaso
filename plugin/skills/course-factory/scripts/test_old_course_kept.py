@@ -175,7 +175,13 @@ def main():
             slide("s01", " ".join(["open the valve slowly and watch the gauge"] * 12), "", picture=pic, ask="What next?",
                   reveal="Close it.")]}
         got = [f["detail"] for f in cs.theory_check(work)[0] if f["rule"] == "t_overfull"]
-        check("a worked example's steps and question past %d words beside its picture too" % B["steps"], len(got) == 1, got)
+        got = [f for f in cs.theory_check(work)[0] if f["rule"] == "t_overfull_steps"]
+        check("a worked example's steps and question past %d words with its picture too" % B["steps"], len(got) == 1, got)
+        bud = cs.slide_mix.LAYOUTS["budgets"]
+        check("... the measured number, how many words to move to the notes, and the band layout are named (IT M05 s08, s10)",
+              got and B["steps"] == bud["worked_band"] and "%d words to the instructor's notes" % (cs.wc(work["screens"][0]["text"], "What next?") - B["steps"])
+              in got[0]["detail"] and '"band": true' in got[0]["detail"] and "about %d" % bud["worked_beside"] in got[0]["detail"],
+              got and got[0]["detail"])
         short = {"module": 1, "operator_language": "en", "screens": [
             slide("s01", "Tank 2 carried ammonia. It is gas-freed. Two crew will enter it.", "", picture=pic,
                   ask="Which instruments do you use before the entry, and in which order?",

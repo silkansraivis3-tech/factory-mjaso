@@ -14,6 +14,8 @@ and the recap):
   kinds       at least kinds_min kinds of visual from kinds_from teaching slides; no two neighbours of one kind and class
   photo topic every photograph's "shows" (assets\\img\\_photo_meta.json) shares a key word with its slide's title and
               words, or what the script says its picture shows; the module's first slide with its own title or words
+  pictures    no picture on at most "shapes" text_only_max_share of them, never two in a row, and none whose words point
+              at a picture ("look at", "the photograph") without one - no "why" keeps these
 MUST-FIX each; a note where the script says why ("shape_why", "visuals_why"). Exit code 1 when a must-fix is found,
 0 when none, 2 when no deck was found.
 """
@@ -41,8 +43,6 @@ ATTR = re.compile(r'([\w-]+)="([^"]*)"')
 TEXT = re.compile(r'<(p|li|div|span)\b[^>]*data-script-field="text"[^>]*>(.*?)</\1>', re.S)
 IMG = re.compile(r'<img\b[^>]*\bsrc="([^"]+)"')
 PHOTO_VISUALS = ("photo", "annotated_photo", "photo_to_take", "ai_illustration")
-NOT_TEACHING = ("task-launch", "recap")
-
 
 def decks(target):
     p = Path(target)
@@ -83,19 +83,23 @@ def check_deck(deck):
     by = {s.get("id"): s for s in script.get("screens", [])}
     sheet = build.get("screens") or {}
     page = io.open(deck, encoding="utf-8").read()
-    seq, photos = [], []
+    seq, photos, refers = [], [], []
     for attrs, body in SECTION.findall(page):
         a = dict(ATTR.findall(attrs))
         tid = (a.get("data-template") or "").split(".v")[0]
-        teach = bool(tid) and tid not in NOT_TEACHING
+        teach = sm.teaching(tid)
         sid = a.get("data-script") or a.get("id") or ""
         img = IMG.search(body)
         src = img.group(1) if img else ""
         rec = photo_record(deck, src) if src and "assets/img/" in src else {}
         cls = sm.shape_class(tid, a.get("data-variant", "")) if teach else ""
         vis = a.get("data-visual", "")
+        pic = bool(sm.PICTURE.search(body))
         seq.append({"id": sid, "teach": teach, "cls": cls, "tid": tid, "variant": a.get("data-variant", ""),
-                    "kind": sm.visual_kind(vis, cls, src, rec.get("shows") or "") if teach else ""})
+                    "kind": sm.visual_kind(vis, cls, src, sm.shows_of(rec)) if teach else "", "pic": pic})
+        said = sm.refers_to_picture(html.unescape(a.get("data-title", "")), " ".join(strip(x) for _, x in TEXT.findall(body)))
+        if teach and said and not pic:
+            refers.append((sid, said))
         if teach and vis in PHOTO_VISUALS and src and "assets/img/" in src:
             photos.append((sid, src, rec, html.unescape(a.get("data-title", "")), "\n".join(strip(x) for _, x in TEXT.findall(body))))
     got = sm.mix(seq)
@@ -119,7 +123,8 @@ def check_deck(deck):
         put(shape_why, "shapes: %d of %d teaching slides are %s (%d %%; at most %d %%): %s%s" % (
             len(ids), got["n"], cls, round(100 * share), round(100 * sm.SHAPES["max_share"]), " ".join(ids),
             ("; their words fit: " + ", ".join(fits)) if fits else "; none fits another template as written - build some "
-            "another way (the picture across the slide, a photograph as the ground, a table, no picture)"))
+            "another way that keeps its picture (the picture across the slide, a photograph as the ground, two pictures "
+            "side by side, three blocks beside the picture)"))
     if got["neighbours"]:
         put(shape_why, "neighbours of one shape: " + ", ".join("%s+%s (%s)" % p for p in got["neighbours"]))
     if got["kinds"]:
@@ -127,6 +132,15 @@ def check_deck(deck):
             len(got["kinds"]), ", ".join(got["kinds"]), got["n"], sm.SHAPES["kinds"]["kinds_min"]))
     if got["kind_pairs"]:
         put(vis_why, "neighbours of one kind and shape: " + ", ".join("%s+%s (%s, %s)" % p for p in got["kind_pairs"]))
+    # variety is never bought by taking a picture away: no "why" keeps these
+    if got["text_only"]:
+        ids, share = got["text_only"]
+        out["mustfix"].append("no picture on %d of %d teaching slides (%d %%; at most %d %%): %s" % (
+            len(ids), got["n"], round(100 * share), round(100 * sm.SHAPES["text_only_max_share"]), " ".join(ids)))
+    if got["text_pairs"]:
+        out["mustfix"].append("two teaching slides in a row with no picture: " + ", ".join("%s+%s" % p for p in got["text_pairs"]))
+    for sid, said in refers:
+        out["mustfix"].append("%s says \"%s\" and has no picture" % (sid, said))
     for sid, src, rec, title, text in photos:
         s = by.get(sid) or {}
         why = sm.photo_topic(rec, title, text, cs.picture_of(s)["shows"] if s else "", sid == first)
@@ -136,7 +150,7 @@ def check_deck(deck):
                 sid, name, " - it opens the module" if sid == first else ""))
         elif why == "off_topic":
             out["mustfix"].append("photo topic: %s %s shows \"%s\" - not a word of the slide%s" % (
-                sid, name, rec.get("shows"), "'s title or words; it opens the module" if sid == first else ""))
+                sid, name, sm.shows_of(rec), "'s title or words; it opens the module" if sid == first else ""))
     return out
 
 
