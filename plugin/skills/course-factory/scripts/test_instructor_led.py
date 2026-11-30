@@ -79,7 +79,8 @@ FINAL = [{"id": "q%02d" % i, "kind": "final", "question": "Q%d?" % i, "options":
 GOOD_CYCLE = [{"kind": "brief", "min": 4}, {"kind": "diagnostic", "min": 8}, {"kind": "run", "min": 20}, {"kind": "debrief", "min": 8}]
 CARDS = {"prebrief": {"objective": "Zero and bump-test the detector.", "roles": "Pairs: one performs, one observes.",
                       "safety": ["Test gas vented to open air."], "stop_word": "STOP"},
-         "debrief": {"must_observe": ["Bump test before use", "O2 read before %LEL", "A failed detector taken out of use"]}}
+         "debrief": {"must_observe": ["Bump test before use", "O2 read before %LEL", "A failed detector taken out of use"],
+                     "prompt_1": "\"When did you read the O2, and why then?\"", "prompt_2": "\"What did the bump test tell you?\""}}
 FORM = {"critical": [{"step": "Step %d" % i, "stop": i == 4} for i in range(1, 10)]}
 
 
@@ -250,6 +251,11 @@ def main():
         check("a pre-brief card with no stop word (R10)", st[0] == "no", st)
         st = one("M01", "C23", lambda p: p["M01.A01"]["debrief"]["must_observe"].append("A fourth"))
         check("four must-observe items on the debrief card - two or three", st[0] == "no" and "2-3" in " ".join(st[1]), st)
+        st = one("M01", "C23", lambda p: p["M01.A01"]["debrief"].pop("prompt_2"))
+        check("one question the instructor asks in the debrief - 2-4 (L5: a debrief after every practical)",
+              st[0] == "no" and "1 question(s)" in " ".join(st[1]), st)
+        st = one("M01", "C23", lambda p: p["M01.A01"]["debrief"].update(questions=["What happened?", "Why?", "What next time?"]))
+        check("... its own \"questions\" count in place of the two prompts", st[0] == "yes", st)
         st = one("M01", "C12", lambda p: p.__setitem__("M01.A09", dict(CARDS, cycle=GOOD_CYCLE)))
         check("a practical the module does not have", st[0] == "no" and "M01.A09" in " ".join(st[1]), st)
 
@@ -469,15 +475,18 @@ def main():
                    sl_("s03", "3.2"),
                    {"id": "a01", "kind": "activity", "format": picks["3.2"]["picks"][0], "sub_ilo": "3.2", "minutes": 60,
                     "title": "Fire alarm during bunkering", "text": "Teams of four run the alarm in the mock-up engine room.",
-                    "notes": "- Planned events as listed.", "events": ["Smoke reported at 5 min", "The bunker hose parts at 15 min"]},
+                    "notes": "- Planned events as listed.", "events": ["Smoke reported at 5 min", "The bunker hose parts at 15 min"],
+                    "debrief": {"questions": ["When did you stop the bunkering, and why then?", "Who told the bridge?"], "minutes": 15}},
                    sl_("s04", "3.3"),
                    {"id": "a02", "kind": "activity", "format": picks["3.3"]["picks"][0], "sub_ilo": "3.3", "minutes": 45,
-                    "title": "Fire-team orders", "text": "Groups of three: orders, readback, observer.", "notes": "- Rotate."},
+                    "title": "Fire-team orders", "text": "Groups of three: orders, readback, observer.", "notes": "- Rotate.",
+                    "debrief": {"questions": ["Which order was not read back?", "What did the observer hear?"], "minutes": 15}},
                    sl_("s05", "3.4"),
                    {"id": "a03", "kind": "activity", "format": picks["3.4"]["picks"][0], "sub_ilo": "3.4", "minutes": 50,
                     "title": "Rig the fire hose", "text": "At the fire station on deck: rig the hose and test the nozzle.",
                     "notes": "- Six per hydrant.", "safety": ["Water pressure 7 bar: never point the nozzle at a person",
-                                                              "Wet deck: safety shoes"]}]
+                                                              "Wet deck: safety shoes"],
+                    "debrief": {"questions": ["What did the nozzle test show?", "What would you check first next time?"], "minutes": 5}}]
         save_script(f, "M03", screens)
         script = cs.load(os.path.join(wc_, "script", "M03.json"))
         found = [x for x in cs.activity_findings(f, script) if x["level"] == cs.FAIL]

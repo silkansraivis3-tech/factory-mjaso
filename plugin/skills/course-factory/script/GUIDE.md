@@ -87,6 +87,10 @@ words its practical's cards are drafted from - approved with the script; a simul
 `"safety"` here, from the material. The check is a must-fix when the module came out one direction anyway (two activity
 screens of one format, or three practice moments of one format - `a_one_direction`) or a team, real-time or hands-on
 Sub-ILO has no activity of its kind (`a_type_unserved`); `"formats_why"` at the top of the script keeps both a note.
+Every activity ends with its debrief (`theory-rules.json` `debrief`, a must-fix `a_no_debrief`; STCW A-I/12 names
+briefing and debriefing): `"debrief": {"questions": ["What did you decide at the alarm?", "What told you so?", "What
+will you do first next time?"], "minutes": 10}` - 2-4 questions the instructor asks, its minutes inside the activity's own
+(the skeleton writes the slot with the cycle's debrief minutes). They are printed on the practical's debrief card.
 
 **A doing outcome is practised, not only shown (L73).** An outcome with an action verb - "perform" and the like - cannot
 be taught from slides; something else is needed. Every
@@ -350,6 +354,33 @@ Every question gets a `"brief"`: one short line said when the answer is wrong - 
 class checks it together. Add `"confidence": true` to a Part A choice to ask how sure the trainee is. `hotspot`,
 `label_diagram`, `spot_the_hazard`, `read_instrument`, `set_value` and `panel_operate` also name their picture
 (`visual_kind`, `visual`).
+
+**Every wrong choice says why it is wrong (`theory-rules.json` `wrong_feedback`, a must-fix in self-checks and module
+checks).** Feedback that explains helps far more than right/wrong alone. Each wrong option, wrong scenario action, wrong
+tap area or wrong card gets its own entry in `"wrong"`, keyed by the option's letter or by the choice's words:
+`"wrong": {"B": {"why": "takes propane's boiling point for LNG's", "feedback": "That is propane's boiling point; methane
+boils much colder."}}`. `"why"` is the mistake a trainee who picks it holds (for the reviewer and the debrief; a tag in the
+module's debrief map counts too); `"feedback"` is what the trainee reads under the answer after Check, for the wrong
+choices they made - why it is wrong, never which answer is right (`t_wrong_gives_away`). A task that only places things
+(order, match, sort, a table, a value) has no wrong choice of its own: its `"brief"` is the reason a wrong placement gets.
+
+**Choice questions (`choices`).** Three options - as good as four or five; the skeleton writes three, A right (the page
+shuffles them). Every wrong option a real mistake a trainee makes, never "all of the above" or "none of the above"
+(`t_above`, must-fix); the right option no longer than the others (`t_long_key`, must-fix - the trainee learns to pick the
+longest); one keyed answer where one is asked. Fewer than three or more than four options is a note (`t_option_count`).
+
+**The question reaches its Sub-ILO's level (`level_match`; `bloom.json` mechanics `"reach"`).** What a question can reach
+is read from how it is written: a bare ask reaches its mechanic's usual level, a question that gives a case to work from
+(15 words or more) its highest, and a case on a real photograph, video or 3D scene lets a tap or a choice analyse - a
+plain hotspot recalls, a hotspot on a photograph of a real case finds what is wrong. Below its Sub-ILO's level (Evaluate at
+most) it is a must-fix in the module check and a note in a self-check (`t_level_below`), unless the question states
+`"bloom"` at the level with its `"bloom_why"`.
+
+**Ask earlier modules again (`look_back`, a must-fix from Module 2 on).** Re-asking what was taught days before keeps it.
+Every self-check and the module check carry at least one question on an earlier module's Sub-ILO: `"sub_ilo"` that
+Sub-ILO and `"from_module"` its module (`"from_module": 1`). The skeleton writes the slot, the module before and older
+ones in turn; ask it as that module taught it - it is not held to this module's slides. A written final asks at least one
+question on every module (`t_final_uncovered`).
 
 **Vary the tasks by family, not by name (`theory-rules.json` `task_variety`).** Match, sort and order are three names and
 one way of answering - dragging cards - so every set (self-check, module check, final) is counted by family

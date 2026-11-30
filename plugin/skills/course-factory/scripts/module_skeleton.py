@@ -85,24 +85,41 @@ def _split(total, n, lo=0):
     return [max(lo, base + (1 if i < extra else 0)) for i in range(n)]
 
 
-def _mechanic_q(m, sid, set_id, kind, part, n):
-    """a question screen with its mechanic and empty words"""
-    q = {"id": n, "kind": kind, "set": set_id, "sub_ilo": sid, "mechanic": m, "question": ""}
-    if cs.uses({"mechanic": m}, "options"):
-        q.update(options=[], correct="")
+def _mechanic_q(m, sid, set_id, kind, part, n, from_module=None):
+    """a question screen with its mechanic and empty words - three options where it has options (theory-rules.json
+    choices), each wrong one with its slot for the mistake it stands for and its feedback (wrong_feedback); a look-back
+    question names the earlier module its Sub-ILO is from (look_back)"""
+    q = {"id": n, "kind": kind, "set": set_id, "sub_ilo": sid}
+    if from_module:
+        q["from_module"] = from_module
+    q.update(mechanic=m, question="")
+    opts = cs.uses({"mechanic": m}, "options")
+    if opts:
+        k = cs.RULES["choices"]["min_options"]
+        q.update(options=[""] * k, correct="A", wrong={L: {"why": "", "feedback": ""} for L in cs.letters(k)[1:]})
     if cs.uses({"mechanic": m}, "values"):
         q["values"] = ""
     if cs.uses({"mechanic": m}, "answer"):
         q["answer"] = ""
     if cs.uses({"mechanic": m}, "visual"):
         q.update(visual_kind="photo", visual="", picture={"kind": "photo", "aspect": "4:3", "shows": ""})
+    if not opts:
+        q["wrong"] = {}
     q.update(feedback="", brief="")
     if kind == "module-check":
         q["graded"] = False
     how = (MEDIA.get(m) or {}).get("answer")
-    q["to_write"] = "%s on %s (%s): %s%s; \"feedback\" what the trainee sees after answering; \"brief\" one line on why a " \
-                    "wrong answer is not right, never which is." % (
-                        task_plan.label(m), sid, part, "\"question\" one ask", ("; \"answer\": " + how) if how else "")
+    wrong = ("; \"wrong\" for B and C (A is right; the page shuffles them): \"why\" the mistake the option stands for, "
+             "\"feedback\" what the trainee reads when they pick it - why it is wrong, never which is right" if opts else
+             "; \"wrong\": for each wrong choice the task has (a wrong action, tap area or card), keyed by its words, "
+             "{\"why\": the mistake it stands for, \"feedback\": why it is wrong, never which is right} - none for a task "
+             "that only places things")
+    back = (" A look-back on Module %d's Sub-ILO %s: ask it as that module taught it, at its level." % (from_module, sid)
+            if from_module else "")
+    q["to_write"] = "%s on %s (%s): %s%s%s; \"feedback\" what the trainee sees after answering; \"brief\" one line on why a " \
+                    "wrong answer is not right, never which is.%s" % (
+                        task_plan.label(m), sid, part, "\"question\" one ask", ("; \"answer\": " + how) if how else "",
+                        wrong, back)
     return q
 
 
@@ -333,6 +350,27 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         k = next(i for i, (sid, _) in enumerate(mc) if sid == top["sid"])
         mc[k] = (top["sid"], min(hands, key=lambda m: (used_m[m], abs(level(m) - top["level"]))))
 
+    # -- spaced re-asking (theory-rules.json look_back): every self-check and the module check ask one question on an
+    # earlier module's Sub-ILO, from Module 2 on - in the set's order, Part A where it is quick
+    back = {}
+    full = {i for i, st in enumerate(sc_sets) if sum(is_basic(m) for _, m in st) >= SC_RULES["basic_max"]}
+    for i, x in enumerate(task_plan.look_back(ilo_map.mkey(module), il.earlier_rows(course, mid), len(sc_sets) + 1,
+                                              used_m, used_f, avoid_basic=full)):
+        if not x["mechanic"]:
+            continue
+        back[x["sid"]] = x["from_module"]
+        used_m[x["mechanic"]] += 1
+        used_f[task_plan.family(x["mechanic"])] += 1
+        st = (sc_sets[i] if i < len(sc_sets) else mc) + [(x["sid"], x["mechanic"])]
+        fams = [task_plan.family(m) for _, m in st]
+        parts = [int(level(m) >= 3) for _, m in st] if i < len(sc_sets) else None
+        order = task_plan.spread(fams, parts) or task_plan.spread(fams) or list(range(len(st)))
+        st = [st[j] for j in order]
+        if i < len(sc_sets):
+            sc_sets[i] = st
+        else:
+            mc = st
+
     # -- which Sub-ILOs work something out (t_no_worked_example) and which need an activity (i_not_practised, a_type_unserved)
     works = {sid for st in sc_sets + [team[1] if team else [], mc] for sid, m in st
              if cs.works_it_out({"mechanic": m})}
@@ -469,14 +507,14 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         for j, (sid, m) in enumerate(qs):
             if grp and j == len(qs) - 1:
                 for g, name in grp.items():
-                    q = _mechanic_q(m, sid, set_id, kind, part(m), nid(prefix))
+                    q = _mechanic_q(m, sid, set_id, kind, part(m), nid(prefix), back.get(sid))
                     q["group"] = g
                     q["to_write"] = ("Only for %s: the same task, its case from their work (where the subject does not differ "
                                      "for the groups, keep one version for everyone - no \"group\" - and remove the other). "
                                      % name + q["to_write"])
                     screens.append(q)
             else:
-                screens.append(_mechanic_q(m, sid, set_id, kind, part(m), nid(prefix)))
+                screens.append(_mechanic_q(m, sid, set_id, kind, part(m), nid(prefix), back.get(sid)))
 
     for bi, b in enumerate(blocks):
         for p in b:
@@ -501,10 +539,13 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                  "minutes": mins, "text": "", "roles": "", "safety": "", "observe": ""}
             if fmt == "scenario-run":
                 a["events"] = ""
-            a.update(visual_kind="none", visual="", notes="")
+            a.update(visual_kind="none", visual="", notes="",
+                     debrief={"questions": [], "minutes": sum(r["min"] for r in rows_ if r["kind"] == "debrief")})
             a["to_write"] = ("%s on %s [%s]: %s. \"text\" what the trainees do, step by step, on the module's running case; "
-                             "\"roles\", \"safety\", \"observe\" one line each; \"notes\" Say: the timing - %s." % (
+                             "\"roles\", \"safety\", \"observe\" one line each; \"debrief\" \"questions\": %d-%d questions the "
+                             "instructor asks after it (what happened, why, what next time); \"notes\" Say: the timing - %s." % (
                                  af.label(fmt), ", ".join(sids), fmt, fd.get("write") or "",
+                                 cs.RULES["debrief"]["min_questions"], cs.RULES["debrief"]["max_questions"],
                                  ", ".join("%s %s" % (r["kind"], r["min"]) for r in rows_)))
             screens.append(a)
         set_id = "SC%d" % (bi + 1)

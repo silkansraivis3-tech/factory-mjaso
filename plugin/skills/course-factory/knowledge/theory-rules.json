@@ -94,6 +94,30 @@
     "min_questions": 5,
     "minutes_per_question": 1
   },
+  "look_back": {
+    "from_module": 2,
+    "_what": "Spaced re-asking (retrieval spread over days, d about 0.5): from Module 2 on, every self-check and the module check carry at least one question on an earlier module's Sub-ILO, tagged \"from_module\": <its module> beside its \"sub_ilo\". task_plan.py look_back() plans it, module_skeleton.py writes the slot; a set without one is a must-fix (content_script.py t_no_look_back). A team task is a self-check's Part B and needs none. A course's written final assessment asks at least one question on every teaching module (t_final_uncovered). A look-back question is held to the level of its own Sub-ILO, not to this module's slides being taught first."
+  },
+  "level_match": {
+    "_what": "The question reaches its outcome's level (Agarwal 2019: retrieval at the level the outcome asks transfers to it, recall questions do not lift higher-order learning). The level a question can reach is read from how it is written (bloom.json mechanics, \"reach\"): a bare ask, a situation to work from, a situation on a real scene. Below its Sub-ILO's level (Evaluate at most - Create is the practical's) it is a must-fix in the module check and a note in a self-check or the final (content_script.py t_level_below), unless the question states \"bloom\" at the Sub-ILO's level or higher with its \"bloom_why\"."
+  },
+  "choices": {
+    "min_options": 3,
+    "max_options": 4,
+    "multi_max_options": 6,
+    "long_ratio": 1.5,
+    "long_extra_words": 4,
+    "above": ["all of the above", "all the above", "none of the above", "none of these", "all of these"],
+    "_what": "Choice questions as the item-writing evidence asks (Rodriguez 2005: three options are as good as four or five; Haladyna, Downing & Rodriguez 2002). Must-fix: an option \"all / none of the above\" (t_above), the keyed option long_ratio times the mean of the others and long_extra_words longer (t_long_key - the right one stands out), more than one keyed answer where one is asked (validate). Notes: fewer than min_options or more than max_options options (multi_max_options for choose-all; t_option_count), a wrong option without a \"why\" naming the mistake it stands for (t_no_wrong_why) - in the question's \"wrong\" or in the module's debrief tags (debrief_map.py). The skeleton writes three options."
+  },
+  "wrong_feedback": {
+    "_what": "Elaborated feedback (feedback that explains, about d 0.49 against 0.05 for right/wrong only): every wrong option or wrong choice of a self-check or module-check question has its own feedback saying why it is wrong, never which answer is right - \"wrong\": {\"B\": {\"why\": \"<the mistake it stands for>\", \"feedback\": \"<what the trainee reads>\"}}, keyed by the option's letter or by the choice's words (a scenario action, a tap area, a card). A placement task (order, match, sort, a table) has no wrong choice of its own: its \"brief\" is the reason a wrong placement gets. Must-fix (content_script.py t_no_wrong_feedback, t_wrong_gives_away); the task page shows the feedback of each wrong choice the trainee made under the answer after Check (task_pages.py q_why, gb_answer.js)."
+  },
+  "debrief": {
+    "min_questions": 2,
+    "max_questions": 4,
+    "_what": "A debrief after every practical (debriefing d about 0.67; STCW A-I/12 names briefing and debriefing): every activity screen has \"debrief\": {\"questions\": [2-4 questions the instructor asks], \"minutes\": n}, its minutes inside the activity's own and fewer than them (content_script.py a_no_debrief, a must-fix); every practical in instructor_led.json has its debrief row in \"cycle\" and 2-4 questions in its \"debrief\" (\"questions\", or \"prompt_1\" and \"prompt_2\") - instructor_led.py check C23. The skeleton writes the empty slot with the cycle's debrief minutes."
+  },
 
   "recap": {
     "min_points": 3,

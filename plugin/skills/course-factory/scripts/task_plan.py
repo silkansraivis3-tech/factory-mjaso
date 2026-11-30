@@ -117,6 +117,37 @@ def plan(rows):
     return {"sub_ilos": out, "module_check": [slots[i] for i in order] if order else slots}
 
 
+# ------------------------------------------------------------------ spaced re-asking (theory-rules.json look_back)
+def look_back(module_no, earlier, n, used_m=None, used_f=None, avoid_basic=()):
+    """[{sid, from_module, level, task_type, mechanic}] - n questions on earlier modules' Sub-ILOs, one for each of the
+    module's sets (its self-checks, then the module check), from module look_back.from_module on; [] before it.
+    earlier: [{sid, module, level, task_type}] of the modules before this one, in course order. The set k asks the module
+    before this one when k is even and an older one when k is odd (where there is one), each pool taken in turn, so a
+    course re-asks every earlier module across its sets. avoid_basic: the set numbers whose mix has no room for a basic
+    question (theory-rules.json self_check basic_max)."""
+    if not earlier or n <= 0 or int(module_no or 0) < RULES["look_back"]["from_module"]:
+        return []
+    used_m, used_f = Counter(used_m or {}), Counter(used_f or {})
+    last = max(int(e["module"]) for e in earlier)
+    pools = [[e for e in earlier if int(e["module"]) == last], [e for e in earlier if int(e["module"]) < last]]
+    pools = [p for p in pools if p]
+    out = []
+    for k in range(n):
+        pool = pools[k % len(pools)]
+        e = pool[(k // len(pools) + int(module_no)) % len(pool)]
+        lv = int(e.get("level") or 2)
+        m = None
+        if k in avoid_basic:
+            m = _pick(lv, e.get("task_type") or "decision", used_m, used_f, rich=True)
+        m = m or _pick(lv, e.get("task_type") or "decision", used_m, used_f)
+        if m:
+            used_m[m] += 1
+            used_f[family(m)] += 1
+        out.append({"sid": str(e["sid"]), "from_module": int(e["module"]), "level": lv,
+                    "task_type": e.get("task_type") or "decision", "mechanic": m})
+    return out
+
+
 def report(tp):
     lines = ["  Questions - each Sub-ILO's \"mechanic\" (task_plan.py; another of the same family is fine):"]
     keep = lambda m: "  <- a challenge task: keep this mechanic" if (MEDIA.get(m) or {}).get("part") == "challenge" else ""

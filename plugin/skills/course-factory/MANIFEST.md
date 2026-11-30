@@ -7,6 +7,30 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.149.0 · Questions asked again later, at the outcome's level, written well; every wrong choice explained; a debrief after every practical (2026-11-30)
+
+`knowledge/theory-rules.json`: `look_back`, `level_match`, `choices`, `wrong_feedback`, `debrief` (the numbers and the
+evidence). `knowledge/bloom.json` mechanics: `"_reach"`, `"_situation_words"` (15), `"_scene_kinds"`; `"reach"` +
+`"reach_why"` on `single_choice`, `multi_select` (plain 2) and `hotspot` (situation 3; ceiling 3 -> 4).
+`scripts/bloom_map.py reach(q)` -> (level, plain / situation / situation_scene); `module_map` rows carry `"reach"` and
+`b_q_below` fires only when the reach is below too. `scripts/task_plan.py look_back(module, earlier, n, ...)`;
+`scripts/instructor_led.py earlier_rows(course, mid)`, `debrief_questions(entry, screen)`, `card_problems(entry, screen)`
+(C23: 2-4 debrief questions). `scripts/module_skeleton.py`: `_mechanic_q(..., from_module)` writes three options, A right,
+`"wrong"` slots (`{}` for a mechanic without options), the look-back questions after the hands-on fix (each set re-ordered
+by `task_plan.spread`), and an activity's `"debrief": {"questions": [], "minutes": <cycle debrief>}`.
+`scripts/content_script.py`: `look_back_check(script, earlier)`, `earlier_modules`, `choice_check`, `wrong_choices`,
+`wrong_entry`, `wrong_part`, `debrief_tags`, `wrong_findings`, `sub_ilo_levels`, `level_findings(course, script, levels)`,
+`final_cover_findings`, `debrief_check`, `assessment_findings` (in `all_findings`, `print_findings` "The questions check",
+the review page and the Word file); `to_write` lists `wrong` and `debrief.questions`; `theory_check` skips a look-back
+question for `t_not_taught` / `t_term_not_shown` / `t_no_worked_example`; `ilo_findings` checks a look-back's Sub-ILO
+against its own module. `compile/scripts/task_pages.py q_why`: `<ul class="wfb"><li data-for="<choice words>">` for a
+self-check or module-check question; `course-task-ux/assets/gb_answer.js wrongWhy` + `gb_answer.css .wfb`.
+`compile/scripts/additional_materials.py debrief_card(entry, code, screen)`: the practical's own questions ("Debrief
+question n"), else the defaults. Not covered yet: the interactive types of `gb_interact.js` mark their wrong choices
+their own way, so `wrongWhy` shows nothing there; `check_script_match` does not prove the `"wrong"` feedback words.
+Tests: new `scripts/test_assessment_rules.py` (58, one part in headless Chrome or Edge); fixtures of
+`test_content_script.py`, `test_instructor_led.py`, `test_module_skeleton.py` written to the new rules.
+
 ## 2.146.1 · A figure's words are proved in the sources like the script's (2026-11-30)
 
 `scripts/fact_check.py`: `figure_claims(course, module)` reads the build sheet (`script/MNN.build.json`) and each slide's

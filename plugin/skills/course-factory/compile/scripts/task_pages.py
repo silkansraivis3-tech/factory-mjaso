@@ -819,8 +819,14 @@ def what_to_do(q, w):
 def q_why(q):
     # 2.74.0 - "brief": the one short reason a wrong answer is given (never the right answer); the why is for a right one
     brief = (q.get("brief") or "").strip()
-    return ('    <div class="why"><b class="vd"></b><p data-script-field="feedback">%s</p>%s</div>'
-            % (e(q.get("feedback")), '<p class="brief" data-script-field="brief">%s</p>' % e(brief) if brief else ""))
+    # elaborated feedback (theory-rules.json wrong_feedback): each wrong choice's own reason, shown under the answer after
+    # Check for the wrong choices the trainee made (gb_answer.js), found by the words the choice shows
+    each = [(w, cs.wrong_part(cs.wrong_entry(q, k, w), "feedback")) for k, w in cs.wrong_choices(q)] \
+        if q.get("kind") in ("self-check", "module-check") else []
+    each = [(w, f) for w, f in each if f]
+    wfb = ('<ul class="wfb">%s</ul>' % "".join('<li data-for="%s">%s</li>' % (a(w), e(f)) for w, f in each)) if each else ""
+    return ('    <div class="why"><b class="vd"></b><p data-script-field="feedback">%s</p>%s%s</div>'
+            % (e(q.get("feedback")), '<p class="brief" data-script-field="brief">%s</p>' % e(brief) if brief else "", wfb))
 
 
 def q_sure(q, w):

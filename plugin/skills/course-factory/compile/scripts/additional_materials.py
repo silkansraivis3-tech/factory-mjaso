@@ -160,8 +160,8 @@ W = {
     "safety": "Safety rules", "stop_word": "Stop word", "stop_v": "{w}. Anyone says it, everyone stops and hands off.",
     "will_do": "What I will do",
     "debrief": "Debrief card", "debrief_sub": "{code} - {m} min, after the run", "stage": "Stage", "script": "Script",
-    "reactions": "Reactions (2 min)", "observe_items": "Must-observe items", "prompt_1": "Analysis prompt 1",
-    "prompt_2": "Analysis prompt 2", "feedback_form": "Feedback", "close": "Close",
+    "reactions": "Reactions (2 min)", "observe_items": "Must-observe items", "prompt_n": "Debrief question {n}",
+    "feedback_form": "Feedback", "close": "Close",
     "obs": "Observation card - filled by the observers, practice only", "obs_cols": ["Watch for", "Time / step", "What was said or done"],
     "form": "Assessment form", "form_sub": "{code} - one per candidate, filled by the assessor during the recorded run",
     "candidate": "Candidate", "assessor": "Assessor", "blank": "______________________________",
@@ -782,7 +782,7 @@ def kit(course, title, mods, days, root, probs):
             base = os.path.join(root, "practical-kit", "Day_%d" % day_of(days, m, t["start"]), t["stem"])
             code = "%s %s - %s" % (m["mid"], t["code"], t["title"])
             out += pair(base + "_PREBRIEF", "%s - %s" % (W["prebrief"], code), prebrief_card(entry, code))
-            out += pair(base + "_DEBRIEF", "%s - %s" % (W["debrief"], code), debrief_card(entry, code))
+            out += pair(base + "_DEBRIEF", "%s - %s" % (W["debrief"], code), debrief_card(entry, code, t["slide"]))
             if entry.get("recorded"):
                 out += pair(base + "_ASSESSMENT", "%s - %s" % (W["form"], code), assessment_form(entry, code))
     # 2.125.1 - a practical of the final module (an oral defence as the recorded run, PM FINAL.A04): the final is not among
@@ -796,7 +796,7 @@ def kit(course, title, mods, days, root, probs):
         base = os.path.join(root, "practical-kit", "Day_%d" % (len(days) or 1), "FINAL_%s_%s" % (sid, cm.slug(title_)))
         code = "FINAL %s - %s" % (sid, title_)
         out += pair(base + "_PREBRIEF", "%s - %s" % (W["prebrief"], code), prebrief_card(entry, code))
-        out += pair(base + "_DEBRIEF", "%s - %s" % (W["debrief"], code), debrief_card(entry, code))
+        out += pair(base + "_DEBRIEF", "%s - %s" % (W["debrief"], code), debrief_card(entry, code, s))
         if entry.get("recorded"):
             out += pair(base + "_ASSESSMENT", "%s - %s" % (W["form"], code), assessment_form(entry, code))
     emp = data.get("employer") or {}
@@ -822,13 +822,14 @@ def prebrief_card(entry, code):
             ("facts", facts)]
 
 
-def debrief_card(entry, code):
+def debrief_card(entry, code, screen=None):
     db = entry.get("debrief") or {}
     d = il.KNOW["cards"]["debrief_default"]
     items = [x for x in db.get("must_observe") or [] if str(x).strip()]
-    rows = [[W["reactions"], db.get("reactions") or d["reactions"]], [W["observe_items"], ["%d. %s" % (i, x) for i, x in enumerate(items, 1)]],
-            [W["prompt_1"], db.get("prompt_1") or d["prompt_1"]], [W["prompt_2"], db.get("prompt_2") or d["prompt_2"]],
-            [W["feedback_form"], db.get("feedback") or d["feedback"]], [W["close"], db.get("close") or d["close"]]]
+    asks = il.debrief_questions(entry, screen) or [d["prompt_1"], d["prompt_2"]]       # the practical's own questions first
+    rows = ([[W["reactions"], db.get("reactions") or d["reactions"]], [W["observe_items"], ["%d. %s" % (i, x) for i, x in enumerate(items, 1)]]]
+            + [[W["prompt_n"].format(n=i), x] for i, x in enumerate(asks, 1)]
+            + [[W["feedback_form"], db.get("feedback") or d["feedback"]], [W["close"], db.get("close") or d["close"]]])
     watch = [x for x in entry.get("observe") or items if str(x).strip()]
     return [("h1", W["debrief"]), ("p", b_(code)), ("p", W["debrief_sub"].format(code=code.split(" - ")[0], m=num(_rows_min(entry, "debrief")))),
             ("table", [W["stage"], W["script"]], rows),

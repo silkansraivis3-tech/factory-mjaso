@@ -574,6 +574,12 @@ body.handed .wrap{opacity:.55}
 /* wrong: "Not right." with the question's brief reason; the right answer waits for the debrief (data-reveal="debrief") */
 .why .brief{display:none;margin:0;font-size:17px;line-height:1.45}
 .why .later{margin:4px 0 0;font-size:15px;color:var(--dim-l)}
+/* each wrong choice the trainee made, with why it is wrong (the script's "wrong" feedback) */
+.why .wfb{display:none;margin:6px 0 0;padding:0 0 0 20px;font-size:17px;line-height:1.45}
+.why .wfb.on{display:block}
+.why .wfb li{display:none}
+.why .wfb li.on{display:list-item}
+.why .wfb b{font-weight:700}
 .gap.wrong{border:2px solid var(--warn);background:var(--warn-wash-l)}
 .res .fix .fx.brief{color:var(--ink)}
 .res .fix .fx.later{font-size:15px;color:var(--dim-l)}
