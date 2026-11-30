@@ -137,8 +137,17 @@ concept parts restated the slide's sentences in shapes. In n2d the writer writes
 lays them out in the box and works out what the picture shows. A spec over its form's capacity is refused, never
 shrunk. Code chooses the form from the slide's words (`scripts/figure_plan.py`). `SPEC.md` is the writer's reference,
 `demos.html` shows every form, and `scripts/test_n2d.py` walks them all. A highlight comes on with its motion and
-goes off at once - no ring fading, no lit line sliding back (2.146.2). Open: tap-to-explore figures, a time-line
-form, cycle as a form, the owner's review of the pictograms, and a real Yoga Tab 11 run of every form.
+goes off at once - no ring fading, no lit line sliding back (2.146.2).
+
+2.147.0 added eight forms, so a course with many visuals and little 3D (IT, project management) is not one path after
+another: `layers`, `timeline`, `cycle`, `tree`, `matrix`, `gantt`, `chart` (2-4 measured lines) and `screen` (a real
+screenshot with numbered callouts). Where the subject has numbers code works them out: the time between two events,
+a tree's totals, a gantt's dates, float and critical path, the gap between two lines. The path form's links that
+arrive at one point join before the thing with one arrowhead, and a cut's ✖ sits clear of every name. The check
+refuses steps that jump back through the figure (reading order) or light the slide's lines out of order, unless the
+step says why in `"back"`.
+Open: tap-to-explore figures, the owner's review of the pictograms, a real Yoga Tab 11 run of every form, and the
+compile refusing a `screen` whose picture is not in the module folder.
 
 ## The 2D kit (2.113.0)
 

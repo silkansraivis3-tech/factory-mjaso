@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """figure_plan.py - code chooses what a drawing slide gets, from the slide's own words, before the writer writes a figure:
-one of the 2D forms (path, zones, steps, options, amounts), a named scene, a real photo, the task screen, or no figure.
+one of the 2D forms (path, zones, steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen),
+a named scene, a real photo, the task screen, or no figure.
 The writer then fills in only what the chosen form asks for (SPEC.md). --init-build writes the starter it returns.
 
     python figure_plan.py <module script.json>        prints each slide's choice and why
@@ -20,6 +21,22 @@ WRITES = {
     "steps": "each action (2-7): a picture from the library, 4 words or less, and a reading when there is one",
     "options": "the options (2-3) with their pictures, and up to 3 qualities each rated 1-3 from the slide's own words",
     "amounts": "the measured points from the source and the axes' names and units; code works out every change",
+    "layers": "the layers (2-6) from the bottom up, each a name, a short real example and a picture, and for each step "
+              "what is built (show), what travels up or down (go) and what fails (fail)",
+    "timeline": "the events (2-8) in order, each when it happened (14:20, 2026-03-02, Day 3) and a name of 3 words or less, "
+                "and for each step how many are shown (upto) and which time between two to measure (gap)",
+    "cycle": "the stages (3-6) in order, each a picture and a name, what repeats in the centre, and for each step the "
+             "stage reached (at) or a whole round (round)",
+    "tree": "the whole (root) and its parts (2-5), each with up to 4 parts of its own, a value from the source where "
+            "the parts add up, and for each step how many levels show (show) and when code adds them up (sum)",
+    "matrix": "the rows and columns (2-5 each) and either the words in each cell or the items placed in a cell (at), "
+              "and for each step what appears (show), moves (move) or is lit (row, col, cell)",
+    "gantt": "the tasks (2-8), each with its days and what it comes after; code works out the dates, the float and "
+             "the critical path. For each step how many show (upto), the critical path (critical) and any delay",
+    "chart": "2-4 measured series from the source, the axes' names and units and any limit, and for each step how "
+             "many lines show (show) and which gap between two lines code measures (gap)",
+    "screen": "the real screenshot or screen photo (img, credit) and its callouts (1-6), each where it is on the picture "
+              "and a name, and for each step how many are lit (show)",
     "scene:pump_line": "the two tanks' names and levels, the parts on the line, and for each step whether the pump runs "
                        "and the valve is open",
     "scene:crossing": "the two ships' names and which step shows the bearing, the lights, the alteration",
@@ -44,6 +61,9 @@ def _choices(s, t):
            "The trainee drags and sorts on this slide: the task screen is the activity, and a drawing would give the answer away.")
     yield (bool(re.match(r"(true or false|who do you call|quiz|which one)", str(s.get("title") or ""), re.I)), "none",
            "A question slide: the vote and the reasons carry it. A drawing beside it would answer the question.")
+    yield (bool(re.search(r"screenshot|screen ?shot|screen photo|photo of the screen", str(s.get("visual") or ""), re.I))
+           or str(s.get("visual_kind") or "") in ("screenshot", "annotated_screen"), "screen",
+           "A program's screen the trainee will use: the real screenshot, its parts numbered and lit one by one.")
     yield (bool(re.match(r"(a )?real photograph", str(s.get("visual") or ""), re.I))
            or str(s.get("visual_kind") or "") in ("photo", "annotated_photo", "photo_to_take"), "photo",
            "The trainee must recognise real equipment: a real photograph shows it, a drawing would not.")
@@ -54,8 +74,24 @@ def _choices(s, t):
     yield (bool(re.search(r"worked example|procedure|entry steps", str(s.get("title") or ""), re.I))
            or sum(1 for x in L if " | " in x) >= 3, "steps",
            "An order of actions: one action at a time, each a picture, the done ones ticked.")
+    yield (bool(re.search(r"\bgantt|critical path|\bfloat\b|\bmilestones?\b", t)
+                or re.search(r"\bschedule\b", t) and re.search(r"\btasks?\b", t)), "gantt",
+           "Tasks over time and what waits for what: bars on a calendar; code works out the dates, the float and the critical path.")
+    yield (bool(re.search(r"earned value|s-curve|planned value|actual cost|planned (?:vs|versus|and) actual|\bbaseline\b", t)), "chart",
+           "Several measured lines over time compared: drawn to scale with a legend, and code measures the gap between two.")
+    yield (bool(re.search(r"timeline|chronolog|hour by hour|day by day|what happened when|history of", str(s.get("title") or ""), re.I))
+           or sum(1 for x in L if re.match(r"^(\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|(day|week|month) \d+|\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(19|20)\d\d)\b", x, re.I)) >= 3,
+           "timeline", "Events in time: marks on a time axis, shown one by one, and code measures the time between two.")
     m = re.findall(r"\b\d+(?:[.,]\d+)?\s?(?:hpa|bar|%|°c|kn|nm|m|t|h|kw|kv|v|a)\b", t)
     yield (len(m) >= 4, "amounts", "Numbers that change: drawn to scale, and code measures the change.")
+    yield (bool(re.search(r"\bmatrix|\braci\b|likelihood|heat ?map|access rights|who can (?:read|see|change|open)", t)), "matrix",
+           "Two scales crossed: a grid whose cells say where each thing stands, or who does what.")
+    yield (bool(re.search(r"\bcycle\b|life ?cycle|\bloop\b|\brepeats\b|plan[ ,-]+do[ ,-]+check|\bpdca\b|round again", t)), "cycle",
+           "Stages that come round again: a loop, walked one stage at a time.")
+    yield (bool(re.search(r"breakdown|\bwbs\b|hierarch|organi[sz]ation chart|\borg chart|\bfolders?\b|made up of|consists of|divided into|split into", t)),
+           "tree", "A whole and its parts: a tree of up to three levels, and code adds the parts up.")
+    yield (bool(re.search(r"\blayers?\b|\bstack\b|\bosi\b|tcp/ip|rests on|built on|on top of", t)), "layers",
+           "Things that rest on each other: a stack, where a fault below stops everything above.")
     yield (bool(re.search(r"apart|segregat|segment|separat|isolat", str(s.get("title") or ""), re.I)), "zones",
            "Things kept apart: the zones, the walls between them, and what a wall stops.")
     yield (_title_groups(s.get("title")), "zones",
@@ -102,12 +138,31 @@ def starter(s, choice=None):
         spec.update(options=[], qualities=[])
     elif form == "amounts":
         spec.update(x={"name": "", "unit": ""}, y={"name": "", "unit": ""}, series=[])
+    elif form == "chart":
+        spec.update(x={"name": "", "unit": ""}, y={"name": "", "unit": ""}, series=[])
+    elif form == "layers":
+        spec.update(layers=[])
+    elif form == "timeline":
+        spec.update(events=[])
+    elif form == "cycle":
+        spec.update(stages=[])
+    elif form == "tree":
+        spec.update(root={"name": "", "parts": []})
+    elif form == "matrix":
+        spec.update(rows=[], cols=[])
+    elif form == "gantt":
+        spec.update(tasks=[])
+    elif form == "screen":
+        spec.update(img="", credit="", callouts=[])
     elif form == "scene:pump_line":
         spec.update({"from": {"name": "", "level": 0.8}, "to": {"name": "", "level": 0.2}, "parts": ["pump", "gauge", "valve"]})
     elif form == "scene:crossing":
         spec.update(own={"name": "Own ship"}, other={"name": "Other ship"})
     spec["steps"] = steps
-    spec["_todo"] = c["writes"] + " - SPEC.md, then delete \"_todo\""
+    # one step a line, in the slide's order: the figure is walked in its reading order as the lines are read
+    spec["_todo"] = (c["writes"] + ". The steps walk the figure in its reading order (start to end, left to right, top to "
+                     "bottom) as the slide's lines are read; a step that goes back says why in \"back\" - SPEC.md, then "
+                     "delete \"_todo\"")
     return spec
 
 

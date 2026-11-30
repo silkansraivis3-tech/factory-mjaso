@@ -221,8 +221,9 @@ labels on the parts, steps the deck's Next walks - full screen, clickable labels
 come with it; never a hand-written three.js file per slide. **A 2D figure is an n2d spec**, `sNN.n2d.json`
 (`n2d/SPEC.md`; see `n2d/demos.html`): words and data only - real things (pictures from the library, never named
 boxes), how they connect, and what each step does - and code lays it out in its box. Code picks the form from the
-slide's words (`n2d/scripts/figure_plan.py`): a path, zones, steps, options, amounts or a scene (pump line,
-crossing), or else a photo, the task screen or no figure. A spec over its form's capacity is refused, never shrunk. Courses already built keep
+slide's words (`n2d/scripts/figure_plan.py`): a path, zones, steps, options, amounts, layers, timeline, cycle,
+tree, matrix, gantt, chart, screen (a real screenshot with numbered callouts) or a scene (pump line, crossing), or
+else a photo, the task screen or no figure. A spec over its form's capacity is refused, never shrunk. Courses already built keep
 their `.kit2d.json` figures (`kit2d/SPEC.md`). **Kit first, custom allowed:** when no kit part shows the idea well, a custom figure - a self-contained offline `.html` / `.svg`
 (`"custom_figure"` in the build sheet; steps Next drives; the same checks) - is allowed, and a good one is offered to the kit
 afterwards (`kit2d/SPEC.md`, "Custom figures"). **Every figure - kit, 3D or custom - carries `"why"` + `"why_text"`** (an n2d figure's form and its `"say"` are its reason): the reason it is

@@ -269,6 +269,18 @@ def main():
         check("... an option's rating and a tag on an option read whole; a chart's measured points are one line",
               "Type C - Secondary barrier: None" in opt and "Membrane: Hull carries the load" in opt
               and "Pressure by Time: 0 h 1013 hPa, 3 h 1009 hPa" in amt, (opt, amt))
+        tl = fc.n2d_lines({"form": "timeline", "events": [{"id": "a", "at": "08:10", "name": "Attachment opened"}],
+                           "steps": [{"line": 1, "tag": {"a": "Invoice e-mail"}}]})
+        gt = fc.n2d_lines({"form": "gantt", "tasks": [{"id": "d", "name": "Dock the ship", "days": 1},
+                                                      {"id": "p", "name": "Paint hull", "days": 4, "after": "d"}], "steps": []})
+        tr = fc.n2d_lines({"form": "tree", "unit": "days", "root": {"name": "Refit", "parts": [{"name": "Hull", "parts": [
+            {"name": "Paint hull", "value": 4}]}]}, "steps": []})
+        mx = fc.n2d_lines({"form": "matrix", "rows": ["Write the plan"], "cols": ["Project manager"], "cells": [["A"]],
+                           "items": [{"id": "ph", "name": "Phishing", "at": ["Severe", "Likely"]}], "steps": []})
+        check("... the new forms' facts are claims: an event's time, a task's days and order, a part's value, a cell, an item's place",
+              "08:10: Attachment opened" in tl and "Attachment opened: Invoice e-mail" in tl
+              and "Paint hull: 4 days, after Dock the ship" in gt and "Paint hull: 4 days" in tr
+              and "Write the plan - Project manager: A" in mx and "Phishing: Severe, Likely" in mx, (tl, gt, tr, mx))
         script = cs.load(cs.paths(c, 1)["script"])
         check("the script's approval is not held by the figures (the compile holds them)",
               "c_unchecked" not in [x["rule"] for x in cs.proof_findings(c, script)], cs.proof_findings(c, script))
