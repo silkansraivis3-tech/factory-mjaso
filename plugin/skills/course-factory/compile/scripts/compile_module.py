@@ -554,6 +554,26 @@ def photo_meta(mdir, rel):
         return {}
 
 
+def photo_topic_problems(script, s, b, mdir, where):
+    """2.148.0 (S2: a picture carries the slide's claim - a decorative one lowers learning) - the photograph's recorded
+    "shows" (_photo_meta.json) shares a key word with the slide's title and words, or with what the script says its picture
+    shows; the module's first slide with its own title or words. IT M01 s01 (2.146): a paper chart table opened a module
+    about information, data and computers, its record saying nothing of what it shows"""
+    rel = (b.get("figure") or "").replace("\\", "/")
+    first = next((x for x in script.get("screens", []) if x.get("kind") == "slide" and not x.get("recap")), {}).get("id") == s["id"]
+    meta = photo_meta(mdir, rel)
+    got = cs.slide_mix.photo_topic(meta, s.get("title"), s.get("text"), cs.picture_of(s)["shows"], first)
+    if got == "no_shows":
+        return ["%s: the photograph %s has no \"shows\" in its _photo_meta.json - write what it shows (its parts, the place), "
+                "so the check can see it carries the slide's topic%s (S2)"
+                % (where, rel, ": it opens the module" if first else "")]
+    if got == "off_topic":
+        return ["%s: the photograph %s shows \"%s\" - not a word of the slide%s; choose a photograph of the slide's topic, or "
+                "correct its \"shows\" (S2)" % (where, rel, meta.get("shows"), "'s title or its words - it opens the module"
+                                               if first else ", nor of what the script says its picture shows")]
+    return []
+
+
 def is_generated(meta):
     """a picture made by an image model (nano banana and the like) - its record says so. It carries no credit line
     (no third-party rights; operator 2026-10-15: no on-screen label) and is never an L57 thumbnail"""
@@ -2626,16 +2646,42 @@ def layout_key(slide):
     return (shape_of(t.group(1) if t else "", v.group(1) if v else "", left), ground)
 
 
+KEY_CLASS = {"picture-right": "words-beside-picture", "picture-left": "words-beside-picture",
+             "photo-framed": "words-beside-picture", "picture-top": "picture-stage", "photo-full": "picture-ground",
+             "text": "text", "table": "table"}
+
+
+def key_class(key):
+    """2.148.0 - the shape class (layout-templates.json "shapes") of a look (layout_key): picture-right and picture-left
+    are two ways of one shape"""
+    shape = (key or ("",))[0] or ""
+    if shape in KEY_CLASS:
+        return KEY_CLASS[shape]
+    if shape.startswith("drill "):
+        return cs.slide_mix.shape_class("drill", shape.split()[1])
+    return cs.slide_mix.template_class(shape) or shape
+
+
+def slide_class(slide):
+    """2.148.0 - the shape class of a built slide, from its data-template and data-variant ("" for a task screen)"""
+    t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', slide)
+    v = re.search(r'\bdata-variant="([\w-]+)"', slide)
+    return cs.slide_mix.shape_class(t.group(1), v.group(1) if v else "") if t else ""
+
+
 def template_mix(m, slides):
     """2.127.0 - "Templates in M02: 9 reading-with-figure, 4 photo-explain, ... (5 of 21 templates)": what the deck was built
     in, most used first. WHY: nobody saw that a course used a handful of the templates until the decks were counted by hand"""
-    n = {}
+    n, c = {}, {}
     for x in slides:
         t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', x)
         if t:
             n[t.group(1)] = n.get(t.group(1), 0) + 1
-    return "Templates in %s: %s (%d of %d templates)" % (
-        m, ", ".join("%d %s" % (k, t) for t, k in sorted(n.items(), key=lambda p: (-p[1], p[0]))) or "none", len(n), len(TEMPLATES))
+        k = slide_class(x)
+        if t and t.group(1) not in ("task-launch", "recap") and k:
+            c[k] = c.get(k, 0) + 1
+    most = lambda d: ", ".join("%d %s" % (k, t) for t, k in sorted(d.items(), key=lambda p: (-p[1], p[0]))) or "none"
+    return "Templates in %s: %s (%d of %d templates); shapes of its teaching slides: %s" % (m, most(n), len(n), len(TEMPLATES), most(c))
 
 
 LEFT = {"explain-figure": "figure-left", "reading-with-figure": "figure-left", "long-explanation": "figure-left",
@@ -2687,6 +2733,12 @@ def choose_layout(opts, recent, measured_out=(), prefer=None):
         p = next((o for o in opts if o["key"] == tuple(prefer)), None)
         if p and (not recent or p["key"] != recent[-1]):
             return p, p is not own
+    # 2.148.0: unlike the slide before in its shape class first - the picture on the other side is the same shape
+    last = key_class(recent[-1]) if recent else None
+    for avoid in (recent[-VARIETY_WINDOW:], recent[-1:]):
+        for o in opts:
+            if o["key"] not in avoid and key_class(o["key"]) != last:
+                return o, o is not own
     for avoid in (recent[-VARIETY_WINDOW:], recent[-1:]):
         for o in opts:
             if o["key"] not in avoid:
@@ -3429,6 +3481,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     # what picture was BUILT (2.54.0) - its own name: `kind` stays the slide's kind, which L61's dense rule below reads
     # (the merge of 2.52.0 and 2.54.0 had both under one name, so a dense slide with no picture went uncaught)
     vkind = built_kind(s, fig, is_photo, photo_meta(mdir, (b.get("figure") or "").replace("\\", "/")) if is_photo else None)
+    if kind == "slide" and is_photo and b.get("figure"):
+        probs += photo_topic_problems(script, s, b, mdir, where)
     shaped = kind == "slide" and shaped_template(s, b, lines)
     # what the cue asks the room to do on a slide of its own template (vote, pick, drag the line) is the template's to do
     if not str(b.get("cue_kept") or "").strip() and not shaped:       # the operator kept the cue as it is, with their reason
@@ -3693,6 +3747,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
                 % (attrs(d), head, h2, "\n    ".join(cols), credit_html))
     if comp == "stage":
         leg = b.get("legend")
+        if is_photo:     # a photograph across the slide fills its width (gb_layouts.css .lt-across), never drawn small to one side
+            box_of = lambda f, _b=box_of: _b(f).replace('class="fill fig', 'class="fill fig lt-across', 1)
         if isinstance(leg, list) and len(leg) == 2:
             # "legend": [2, 6] - lines 2-6 are the numbered row under the drawing; the lines before it go above,
             # the lines after it below
@@ -5442,10 +5498,12 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
         if chosen is not None and s["kind"] == "slide" and not s.get("recap"):    # 2.62.1: kept for the next compile
             chosen[s["id"]] = {"words": words_key(s, b), "key": list(layout_key(slides[-1]))}
     for a_, b_, s in zip(slides, slides[1:], screens[1:]):
-        if layout_key(a_) == layout_key(b_) and layout_key(b_)[0] not in ("task-launch", "recap", ""):
-            note_once("Note: %s: looks exactly like the slide before it (%s, %s ground) - a note only (2.116.0): the factory does not "
-                      "change a slide to avoid a repeat; ask for another template in the build sheet if you want one"
-                      % ((cs.place(script, s["id"]),) + layout_key(b_)))
+        # 2.148.0: by shape class (layout-templates.json "shapes") - two template names with one shape look the same
+        cls = slide_class(b_)
+        if cls and cls == slide_class(a_) and layout_key(b_)[0] not in ("task-launch", "recap", ""):
+            note_once("Note: %s: the same shape as the slide before it (%s) - a note only (2.116.0): the factory does not "
+                      "change a slide to avoid a repeat; the script check (t_shape_neighbours) names the template its words "
+                      "fit, or ask for another template in the build sheet" % (cs.place(script, s["id"]), cls))
     kit2d_variety(script, screens, slides, probs)
     note_once(template_mix(m, slides))             # 2.127.0: the templates this deck is built in, said on every build
     # 2.62.1 - 80 / 20 (owner, 2026-10-21): at least 80 % of the module's slides on the light ground. The rule is the

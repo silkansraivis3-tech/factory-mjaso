@@ -68,10 +68,13 @@ SCREENS = [
     {"id": "m01", "kind": "module-check", "set": "MC", "question": "Which space surrounds the tank valves?", "options": ["Tank connection space", "Galley"],
      "correct": "A", "feedback": "It holds every tank connection.", "mechanic": "single_choice"},
 ]
-SVG = '<?xml version="1.0"?>\n<svg viewBox="0 0 100 50" role="img" aria-label="Scale"><rect width="100" height="50"/><text x="5" y="20">60 °C</text></svg>\n'
+SVG = '<?xml version="1.0"?>\n<svg viewBox="0 0 100 50" role="img" aria-label="Scale"><rect width="100" height="50" fill="#E7EBF0"/><text x="5" y="20">60 °C</text></svg>\n'
 FRAGMENT = '<div class="fig-ga" data-stage><svg viewBox="0 0 10 10"><circle r="4" cx="5" cy="5"/></svg></div>'
 PHOTO_META = {"ship.jpg": {"source": "Wikimedia Commons", "author": "Jane Doe (Wikimedia Commons user), own work",
-                           "licence": "CC BY-SA 4.0", "attribution_required": True, "description": "A ship taking gas."}}
+                           "licence": "CC BY-SA 4.0", "attribution_required": True, "description": "A ship taking gas.",
+                           # 2.148.0: what it shows, in the fixture slides' own words (a photograph off its slide's topic
+                           # is a build problem)
+                           "shows": "ship, LNG, gas, fuel, tank, truck, valve, pump, engine, deck, bunkering"}}
 
 
 def check(name, ok, detail=""):
@@ -1574,7 +1577,8 @@ def variety_part(tmp):
     check("2.116.0 (operator, 2026-11-09): the factory does NOT flip a slide's layout to avoid a repeat - ten split slides in a row "
           "are built the way their templates say, no data-varied, and the repeats are a note only",
           code == 0 and 'data-varied="' not in page0 and any(a == b for a, b in zip(teach0, teach0[1:]))
-          and "Note: " in out and "looks exactly like the slide before it" in out and "a note only" in out, out[-700:])
+          and "Note: " in out and "the same shape as the slide before it (words-beside-picture)" in out and "a note only" in out,
+          out[-700:])
     out_first = out                           # the first build is the one that enlarges the small photographs (L62)
     os.environ["CF_LAYOUT_FLIP"] = "1"        # the old machinery, forced - what the factory's own tests of choose_layout still cover
     code, out = run(COMPILE, c, "--module", "1", "--force")
@@ -3838,7 +3842,8 @@ def main():
         take = os.path.join(c8, "working_claude", "PHOTOS_TO_TAKE.md")
         check("L57: a build with every drawn thing photographed says so in PHOTOS_TO_TAKE.md",
               os.path.isfile(take) and "every drawn thing has its photograph" in io.open(take, encoding="utf-8").read(), out)
-        cs.save(os.path.join(md8, "assets", "img", "_photo_meta.json"), PHOTO_META)
+        cs.save(os.path.join(md8, "assets", "img", "_photo_meta.json"),
+                {k: {f: x for f, x in v.items() if f != "shows"} for k, v in PHOTO_META.items()})
         io.open(take, "a", encoding="utf-8").write("- my own note\n")
         code, out = run(COMPILE, c8, "--module", "1", "--force")
         t = io.open(take, encoding="utf-8").read()
@@ -3846,6 +3851,15 @@ def main():
               "Gas safe machinery space · s04" in out and "- Gas safe machinery space · s04" in t and "- my own note" in t
               and t.count("## M01") == 1, t)
         check("L57: a photo without 'shows' is pointed out - no drawing can use it", 'without "shows"' in out and "ship.jpg" in out, out)
+        check("2.148.0 (S2): ... and the slide that shows it is a build problem, naming the slide",
+              code != 0 and 'has no "shows" in its _photo_meta.json' in out and "ship.jpg" in out, out[-900:])
+        cs.save(os.path.join(md8, "assets", "img", "_photo_meta.json"),
+                {"ship.jpg": dict(PHOTO_META["ship.jpg"], shows="harbour crane, container stack")})
+        code, out = run(COMPILE, c8, "--module", "1", "--force")
+        check("2.148.0 (S2): a photograph whose \"shows\" is no word of its slide is a build problem too",
+              code != 0 and 'shows "harbour crane, container stack" - not a word of the slide' in out, out[-900:])
+        cs.save(os.path.join(md8, "assets", "img", "_photo_meta.json"), PHOTO_META)
+        code, out = run(COMPILE, c8, "--module", "1", "--force")
         check("L57: the build is not blocked by a photo still to take (exit 0)", code == 0, out)
         os.makedirs(os.path.join(tmp, "i"))
         c9, md9 = new_course(os.path.join(tmp, "i"), script())

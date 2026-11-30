@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a picture that leaves an empty band beside it (audit_compose.js)</title>
+<style>
+  body{margin:0}
+  .slide{display:block;width:1200px;height:560px;position:relative}
+  .slide-body{position:absolute;left:24px;right:24px;top:20px;bottom:20px;display:flex;flex-direction:column}
+  .fill{flex:1;min-height:0;display:flex}
+  .fill img{width:100%;height:100%;object-fit:contain}
+  .half{width:50%}
+</style></head>
+<body>
+<!-- 1. IT M01 s01 (2.146): a 1.5 : 1 photograph drawn whole across the slide, pushed right by its focus point -->
+<section class="slide" id="pushed"><div class="slide-body stage"><div class="fill fig">
+  <img src="wide_photo.jpg" style="object-position:70% 35%" alt=""></div><p>Words under it.</p></div></section>
+<!-- 2. the same photograph filling the width (gb_layouts.css .lt-across) -->
+<section class="slide" id="across"><div class="slide-body stage"><div class="fill fig lt-across">
+  <img src="wide_photo.jpg" style="object-position:70% 35%;object-fit:cover" alt=""></div><p>Words under it.</p></div></section>
+<!-- 3. the photograph centred, drawn under 60 % of a box across the slide -->
+<section class="slide" id="centred"><div class="slide-body stage"><div class="fill fig" style="flex:0 0 300px">
+  <img src="wide_photo.jpg" alt=""></div><p>Words under it.</p></div></section>
+<!-- 4. a drawing centred in the same box: drawn so on purpose -->
+<section class="slide" id="drawing"><div class="slide-body stage"><div class="fill fig">
+  <img src="../scripts/fixtures/wide.png" style="height:60%" alt=""></div><p>Words under it.</p></div></section>
+<!-- 5. a photograph in its own column beside the words, filling it -->
+<section class="slide" id="column"><div class="slide-body two-col" style="flex-direction:row"><p class="half">Words beside it.</p>
+  <div class="fill fig half"><img src="wide_photo.jpg" style="object-fit:cover" alt=""></div></div></section>
+<pre id="out"></pre>
+<script src="../scripts/audit_compose.js"></script>
+<script>
+  window.addEventListener("load", function () {
+    var o = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".slide"), function (s) {
+      o[s.id] = AuditCompose.emptyBands(s, s.querySelector(".slide-body"));
+    });
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>

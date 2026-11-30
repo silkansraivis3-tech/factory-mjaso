@@ -1,10 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""run_audits - the four browser probes on a deck, in headless Chrome or Edge, with no browser pane.
+"""run_audits - the browser probes on a deck, in headless Chrome or Edge, with no browser pane.
 
     python run_audits.py <deck index.html | folder with one> [--viewport 1920x1080 ...] [--json out.json] [--quiet]
 
-Loads audit_deck.js, audit_collide.js, audit_compose.js and audit_motion.js (2.78.0, L65) into the deck, runs each one's `.all()` in turn at
+Loads audit_deck.js, audit_collide.js, audit_compose.js, audit_motion.js (2.78.0, L65) and audit_contrast.js (2.148.0)
+into the deck, runs each one's `.all()` in turn at
 1280x800 (and at every --viewport given), and prints one compact summary per probe and viewport:
 
     1280x800  deck     PASS   17 slides
@@ -46,7 +47,9 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 PROBES = (("deck", "audit_deck.js", "AuditDeck"), ("collide", "audit_collide.js", "AuditCollide"),
           ("compose", "audit_compose.js", "AuditCompose"),
           # 2.78.0 L65 - a drawing that moves for ever under a filter or a mask: it judders on the classroom tablets
-          ("motion", "audit_motion.js", "AuditMotion"))
+          ("motion", "audit_motion.js", "AuditMotion"),
+          # 2.148.0 S8 - every word, drawing label and mark against what is really behind it (WCAG 2.2: 4.5 / 3 / 3)
+          ("contrast", "audit_contrast.js", "AuditContrast"))
 
 RUN = """<script>
 (async function(){
@@ -212,6 +215,14 @@ def summarise(name, rec):
             if s.get("more"):
                 lines.append("%s: ... %d more" % (where(s), s["more"]))
         tail = "%s slides, %s moving drawing(s)" % (r.get("slidesTotal", "?"), r.get("movingDrawings", "?"))
+    elif name == "contrast":
+        for p in r.get("problems") or []:
+            s = {"slide": p.get("n"), "id": p.get("id")}
+            lines += ["%s, %s ground: %s %s%s %s on %s = %s : 1 (needs %s)" % (
+                where(s), p.get("ground"), x.get("what"), x.get("sel"), quote(x.get("txt"), 30), x.get("colour"),
+                x.get("ground"), x.get("ratio"), x.get("need")) for x in p.get("low") or []]
+        tail = "%s slides (%s)%s" % (r.get("slidesTotal", "?"), r.get("need", ""),
+                                     ", %d word(s) over a picture not judged" % r["onPicture"] if r.get("onPicture") else "")
     else:
         for p in r.get("problems") or []:
             lines.append("screen %s %s%s: %s" % (p.get("n"), p.get("verdict"), (" - " + p["title"]) if p.get("title") else "",
@@ -222,7 +233,7 @@ def summarise(name, rec):
     v = r.get("verdict")
     if ex and isinstance(v, str) and v.startswith("VERDICT:"):
         word = v.replace("VERDICT: ", "")
-    elif ex and name == "compose":
+    elif ex and name in ("compose", "contrast"):
         word = "FAIL " + str(v)
     return ("PASS" if ex == 0 else "FAIL"), "%s   %s" % (word, tail), lines
 
@@ -255,7 +266,7 @@ def slides_hit(res):
 
 
 def counted(res):
-    """how many slides each probe saw (the deck's and collide's slidesTotal, compose's screens)"""
+    """how many slides each probe saw (the deck's, collide's and contrast's slidesTotal, compose's screens)"""
     return {((res.get(n) or {}).get("res") or {}).get("slidesTotal" if n != "compose" else "screens") for n, _, _ in PROBES}
 
 

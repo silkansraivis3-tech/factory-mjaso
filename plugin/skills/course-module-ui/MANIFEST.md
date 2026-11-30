@@ -103,6 +103,17 @@ screenshots are identical pixel for pixel. A deliberate one-shade change to one 
 both (2) and (3). `test_design_system.py` now asserts the strict check passes on a freshly set-up
 module, so this cannot quietly return.
 
+## Shape classes from the grids — 2.148.0 (2026-11-30)
+
+`scripts/slide_mix.py`: a slide's shape class is worked out from its blueprint's grid in `knowledge/blueprints.json`
+(where the picture slots sit against the words; a mirror is its base's class), so two template names with one shape are
+one class - 19 of the 43 slide variants are `words-beside-picture`. It also gives each slide's kind of visual, judges a
+photograph's `"shows"` against its slide's words, and reads a module's mix. The rules and numbers are
+`knowledge/layout-templates.json` `"shapes"` (max_share 0.5, kinds_min 4 from kinds_from 8, the templates to promote) -
+convention, not evidence, so settings. `templates/gb_layouts.css`: a photograph across the slide (`.lt-across`) is
+`object-fit: cover` - drawn whole and moved by its focus point it left a 390 px empty band (IT M01 s01); a lead line over
+labelled lines spans the two columns of `figure-top`. Tested in `scripts/test_slide_mix.py`.
+
 ## The task slide's tablet and chips — 2.103.1 (2026-11-05)
 
 `templates/gb_upgrade.css`, the `task-launch` template: the row is the body's height (`grid-template-rows:minmax(0,1fr)`)
