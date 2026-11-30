@@ -136,7 +136,8 @@ repairs on kit2d (2.113-2.137) never satisfied the owner, because the writer pla
 concept parts restated the slide's sentences in shapes. In n2d the writer writes things, links and steps; code
 lays them out in the box and works out what the picture shows. A spec over its form's capacity is refused, never
 shrunk. Code chooses the form from the slide's words (`scripts/figure_plan.py`). `SPEC.md` is the writer's reference,
-`demos.html` shows every form, and `scripts/test_n2d.py` walks them all. Open: tap-to-explore figures, a time-line
+`demos.html` shows every form, and `scripts/test_n2d.py` walks them all. A highlight comes on with its motion and
+goes off at once - no ring fading, no lit line sliding back (2.146.2). Open: tap-to-explore figures, a time-line
 form, cycle as a form, the owner's review of the pictograms, and a real Yoga Tab 11 run of every form.
 
 ## The 2D kit (2.113.0)

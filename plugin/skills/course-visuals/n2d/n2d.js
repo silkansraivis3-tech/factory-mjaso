@@ -93,6 +93,8 @@
     return d + ' L' + f(pts[pts.length - 1]);
   }
   function instant(el, fn) { el.style.transition = 'none'; fn(); el.getBoundingClientRect(); el.style.transition = ''; }
+  // a highlight comes on with its motion and goes off at once - never shrinking or sliding away
+  function ring(el, w) { if (w) el.setAttribute('stroke-width', w); else instant(el, function () { el.setAttribute('stroke-width', 0); }); }
   function scaleShow(g, on) { g.style.transform = on ? 'scale(1)' : 'scale(0)'; g.style.opacity = on ? 1 : 0; }
 
   function checkName(P, where, s, max) {
@@ -343,7 +345,7 @@
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
             v.pic.style.opacity = f ? 0.32 : 1;
             v.disc.setAttribute('fill', f ? '#E6E9EE' : inf ? '#F8D7D1' : ls ? '#FBEAC4' : pale(v.tone, 0.86));
-            v.ring.setAttribute('stroke-width', st.mark[id] ? ew * 1.2 : 0);
+            ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
           });
           L.forEach(function (l) {
@@ -353,7 +355,8 @@
             v.base.setAttribute('stroke-dasharray', cut && !wr ? ew * 1.5 + ' ' + ew * 2 : 'none');
             v.head.setAttribute('fill', lit && !cut ? carry : C.line);
             v.lit.style.transitionDuration = '';
-            v.lit.style.strokeDashoffset = lit && !cut ? 0 : v.len;
+            if (lit && !cut) v.lit.style.strokeDashoffset = 0;
+            else instant(v.lit, function () { v.lit.style.strokeDashoffset = v.len; });
             v.lit.style.opacity = cut ? 0 : 1;
             scaleShow(v.cut, cut);
           });
@@ -461,7 +464,7 @@
           }
           Z.forEach(function (q) {
             var v = ZV[q.id], h = q.id in hit;
-            v.ring.setAttribute('stroke-width', st.mark[q.id] ? 6 : 0);
+            ring(v.ring, st.mark[q.id] ? 6 : 0);
             function on() { v.panel.setAttribute('fill', h ? '#F6D3CC' : pale(v.tone, 0.86)); scaleShow(v.bugB, h); }
             if (h && fwd) { v.panel.setAttribute('fill', pale(v.tone, 0.86)); scaleShow(v.bugB, false); timers.push(setTimeout(on, 250 + hit[q.id] * 650)); } else on();
           });
@@ -625,7 +628,7 @@
               }
             });
           });
-          PK.forEach(function (r2, i) { r2.setAttribute('stroke-width', st.pick === i ? 6 : 0); });
+          PK.forEach(function (r2, i) { ring(r2, st.pick === i ? 6 : 0); });
           Object.keys(st.tag).forEach(function (k) {
             var i = +k; if (!(i >= 0 && i < nO)) return;
             var pg = pill(tagG, colX[i], H - pad - base * 0.2, st.tag[k], base * 0.82, C.amber, C.amberInk, 'tz');

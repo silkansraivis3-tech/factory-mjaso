@@ -120,6 +120,24 @@ AUDIT = """async () => { const out = []; const F = window.__demos.figs();
       N2D.audit(f).forEach(x => out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 1) + ': ' + x)); } }
   return out; }"""
 
+# every step settled with no motion, then Next: a ring set to 0 or a lit line sent back to its full length must already
+# read so - a transition would still show the old value (a ring shrinking, a lit line sliding back along its path)
+HIGHLIGHT_OFF = """() => { const out = []; const F = window.__demos.figs(), calm = document.createElement('style');
+  calm.textContent = '.n2 *{transition:none!important}';
+  for (let i = 0; i < F.length; i++) { const f = F[i];
+    for (let n = 0; n < f.count - 1; n++) {
+      document.head.appendChild(calm); f.go(n, true); f.host.getBoundingClientRect(); calm.remove(); f.host.getBoundingClientRect();
+      f.go(n + 1);
+      f.host.querySelectorAll('circle.tc[fill="none"], rect.tc[fill="none"]').forEach(r => {
+        if (r.getAttribute('stroke-width') === '0' && parseFloat(getComputedStyle(r).strokeWidth) > 0.01)
+          out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 2) + ': a ring fades out'); });
+      f.host.querySelectorAll('path.td').forEach(p => {
+        const len = parseFloat(p.getAttribute('stroke-dasharray')), to = parseFloat(p.style.strokeDashoffset);
+        if (to && Math.abs(to - len) < 0.5 && Math.abs(parseFloat(getComputedStyle(p).strokeDashoffset) - to) > 0.5)
+          out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 2) + ': a lit line slides back'); });
+    } }
+  return out; }"""
+
 DECK = """<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <section class="slide" id="s01"><ul><li data-i="1">One</li><li data-i="2">Two</li></ul><div style="width:800px;height:500px" data-n2d="#n2-s01"></div>
 <script type="application/json" id="n2-s01">%s</script></section>
@@ -148,6 +166,9 @@ def test_browser():
             found = pg.evaluate(AUDIT)
             check("every demo figure clean at every step (%s box)" % ("tablet" if tablet else "projector"), not found, found[:8])
         check("no script errors on the demo page", not errs, errs[:3])
+        lingering = pg.evaluate(HIGHLIGHT_OFF)
+        check("a highlight a step turns off is gone at once (no ring shrinking, no lit line sliding back)", not lingering,
+              lingering[:6])
         spec = json.dumps(demos()[4]["spec"]).replace("</", "<\\/")
         tmp = KIT / "scripts" / "_deck_test.html"
         tmp.write_text(DECK % ((KIT / "n2d.css").as_uri(), spec, (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
