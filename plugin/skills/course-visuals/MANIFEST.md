@@ -147,7 +147,7 @@ arrive at one point join before the thing with one arrowhead, and a cut's ✖ si
 refuses steps that jump back through the figure (reading order) or light the slide's lines out of order, unless the
 step says why in `"back"`.
 
-2.148.0: a planned drawing no form fits is drawn as a custom figure instead of being dropped (`figure_plan.py` routes it to
+2.147.1: a planned drawing no form fits is drawn as a custom figure instead of being dropped (`figure_plan.py` routes it to
 `custom`), and two slides needing the same kind are flagged to become a new form.
 Open: tap-to-explore figures, the owner's review of the pictograms, a real Yoga Tab 11 run of every form, and the
 compile refusing a `screen` whose picture is not in the module folder.

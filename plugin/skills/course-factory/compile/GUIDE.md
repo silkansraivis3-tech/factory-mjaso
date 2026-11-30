@@ -696,7 +696,7 @@ A slide may have **no picture** at all when its words read on their own - there 
 - **fits and does not overflow** (fit gate, audits), **smooth motion** (`audit_motion.js`, L65), **full-screen zoom** (it sits in the
   slide's `.fill.fig` box, so the viewer opens it like any picture).
 A good custom figure is offered to the kit afterwards (`course-visuals/kit2d/SPEC.md`, "Custom figures").
-`figure_plan.py` routes a planned drawing that no n2d form or scene fits to `custom` (2.148.0): its `"_brief"` names the file,
+`figure_plan.py` routes a planned drawing that no n2d form or scene fits to `custom` (2.147.1): its `"_brief"` names the file,
 the likely reason and the steps, and the slide stays unbuilt until the figure is drawn. Its steps light the slide's lines
 in order, never back (it may start on a later line).
 
