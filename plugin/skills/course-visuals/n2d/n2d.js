@@ -93,7 +93,55 @@
     return d + ' L' + f(pts[pts.length - 1]);
   }
   function instant(el, fn) { el.style.transition = 'none'; fn(); el.getBoundingClientRect(); el.style.transition = ''; }
+  // a highlight comes on with its motion and goes off at once - never shrinking or sliding away
+  function ring(el, w) { if (w) el.setAttribute('stroke-width', w); else instant(el, function () { el.setAttribute('stroke-width', 0); }); }
   function scaleShow(g, on) { g.style.transform = on ? 'scale(1)' : 'scale(0)'; g.style.opacity = on ? 1 : 0; }
+  function fade(el, on) { if (on) el.style.opacity = 1; else instant(el, function () { el.style.opacity = 0; }); }
+  function overlap(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
+  function area(a, b) { return overlap(a, b) ? (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * (Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)) : 0; }
+  function box(x, y, w, h) { return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 }; }
+  // the first spot where a w x h box covers nothing taken, kept inside the figure; else the spot that covers least
+  function placeBox(cands, w, h, occ, W, H) {
+    var best = null, least = Infinity;
+    for (var i = 0; i < cands.length; i++) {
+      var x = clamp(cands[i][0], w / 2 + 16, W - w / 2 - 16), y = clamp(cands[i][1], h / 2 + 6, H - h / 2 - 6), b = box(x, y, w, h);
+      var a = occ.reduce(function (s2, o) { return s2 + area(b, o); }, 0);
+      if (a < least) { best = [x, y, b]; least = a; if (!a) break; }
+    }
+    return best;
+  }
+  // an arrowhead whose point touches `tip`, pointing along `ang`
+  function head(p, tip, ang, ah, fill) {
+    var z = [tip[0] - Math.cos(ang) * ah * 0.95, tip[1] - Math.sin(ang) * ah * 0.95], f = function (a) { return (z[0] + Math.cos(ang + a) * ah * 0.75).toFixed(1) + ' ' + (z[1] + Math.sin(ang + a) * ah * 0.75).toFixed(1); };
+    return E('path', { d: 'M' + tip[0].toFixed(1) + ' ' + tip[1].toFixed(1) + ' L' + f(2.3) + ' L' + f(-2.3) + ' Z', fill: fill, 'class': 'tc n2-head', 'data-tip': tip[0].toFixed(1) + ' ' + tip[1].toFixed(1) }, p);
+  }
+  // words on a rounded card, wrapped to two lines when one is too long
+  function chip(p, x, y, s, size, maxW, bg, fg, cls) {
+    var f = fit(s, size, size * 0.78, Math.max(20, maxW - size), 2, 800);
+    var w = Math.max.apply(null, f.lines.map(function (l) { return tw(l, f.size, 800); })) + f.size, h = f.lines.length * f.size * 1.13 + f.size * 0.55;
+    var pos = E('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' }, p);
+    var g = E('g', { 'class': cls || '', 'data-may-overlap': '' }, pos);
+    g.rect = E('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: Math.min(h / 2, size * 0.8), fill: bg, 'data-no-contain': '' }, g);
+    g.t = text(g, 0, -(f.lines.length - 1) * f.size * 0.565 + f.size * 0.36, f.lines, f.size, { fill: fg, wt: 800, halo: false });
+    g.w = w; g.h = h; g.pos = pos; return g;
+  }
+  function chipSize(s, size, maxW) {
+    var f = fit(s, size, size * 0.78, Math.max(20, maxW - size), 2, 800);
+    return { w: Math.max.apply(null, f.lines.map(function (l) { return tw(l, f.size, 800); })) + f.size, h: f.lines.length * f.size * 1.13 + f.size * 0.55 };
+  }
+  // an amber note for this step only: it comes on with its motion and goes with the step
+  function note(p, x, y, s, size, maxW, fwd, timers) {
+    var c = chip(p, x, y, s, size, maxW, C.amber, C.amberInk, 'tz');
+    scaleShow(c, false);
+    var t = setTimeout(function () { scaleShow(c, true); }, fwd ? 320 : 0);
+    if (timers) timers.push(t);
+    return c;
+  }
+  function textBox(x, y, lines, size, anchor) {
+    var w = Math.max.apply(null, lines.map(function (l) { return tw(l, size, 800); })), h = lines.length * size * 1.13;
+    var x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    return { x0: x0, y0: y - size * 0.85, x1: x0 + w, y1: y - size * 0.85 + h };
+  }
 
   function checkName(P, where, s, max) {
     max = max || LIMIT.name;
@@ -217,34 +265,67 @@
       var gl = E('g', null, svg), gt = E('g', null, svg), gtok = E('g', null, svg), gtag = E('g', null, svg);
       if (snake) [0, 1].forEach(function (row) { fills(gl, pad, pad + tagRoom + row * use.ch, W - 2 * pad, use.ch); });
       else cols.forEach(function (cc, ci) { fills(gl, pad + use.cw * ci, pad, use.cw, H - 2 * pad); });
-      var LV = {}, srcIdx = {};
+      var LV = {}, srcIdx = {}, ah = ew * 3, stop = r + ah * 0.95;      /* an arrowhead's point touches its target's circle */
       cols.forEach(function (cc) { cc.forEach(function (id, j) { srcIdx[id] = { k: j, n: cc.length }; }); });
+      var route = {};
       L.forEach(function (l) {
         var a = pos[l.a], b = pos[l.b], pts;
         if (snake && a.row === 0 && b.row === 1) {
           var yA = a.y + g / 2 + lab * 0.92, yM = (yA + b.y - r) / 2;
-          pts = [[a.x, yA], [a.x, yM], [b.x, yM], [b.x, b.y - r - ew * 2.6]];
+          pts = [[a.x, yA], [a.x, yM], [b.x, yM], [b.x, b.y - stop]];
         } else if (Math.abs(b.y - a.y) > g * 0.3 && b.x - a.x > g) {
           // the turn runs down the gap between two columns, clear of every name: names stay within their column
-          var si = srcIdx[l.a], x0 = a.x + r, x1 = b.x - r - ew * 2.6;
+          var si = srcIdx[l.a], x0 = a.x + r, x1 = b.x - stop;
           var xm = b.x - use.cw * 0.5 + (si.k - (si.n - 1) / 2) * Math.min(use.cw * 0.05, base * 0.5);
           pts = [[x0, a.y], [xm, a.y], [xm, b.y], [x1, b.y]];
         } else {
           var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
-          pts = [[a.x + ux * r, a.y + uy * r], [b.x - ux * (r + ew * 2.6), b.y - uy * (r + ew * 2.6)]];
+          pts = [[a.x + ux * r, a.y + uy * r], [b.x - ux * stop, b.y - uy * stop]];
         }
+        route[l.key] = pts;
+      });
+      // links that arrive at one point of a thing join before it: one line on from the join, one arrowhead
+      var joins = {};
+      L.forEach(function (l) { var z = route[l.key][route[l.key].length - 1], k = l.b + '@' + Math.round(z[0]) + ',' + Math.round(z[1]); (joins[k] = joins[k] || []).push(l); });
+      var trunks = [];
+      Object.keys(joins).forEach(function (k) {
+        var grp = joins[k]; if (grp.length < 2) return;
+        var b = pos[grp[0].b], z = route[grp[0].key][route[grp[0].key].length - 1];
+        if (Math.abs(z[1] - b.y) > 1) return;
+        // the join sits in the gap before the thing, right of every source's circle and name; in a narrow box the shared line is short
+        var lb = Math.max.apply(null, grp.map(function (l) {
+          var f = fit(byId[l.a].name || '', base, base * 0.82, Math.min(use.cw * 0.86, g * 2.2), 2, 800);
+          return pos[l.a].x + Math.max(r, Math.max.apply(null, f.lines.map(function (q) { return tw(q, f.size, 800); })) / 2) + ew + base * 0.6;
+        }));
+        var jx = Math.min(z[0], Math.max(lb, Math.min(b.x - use.cw * 0.5, z[0] - ew * 2.5)));
+        grp.forEach(function (l) {
+          var p0 = route[l.key];
+          route[l.key] = p0.length === 4 ? [p0[0], [jx, p0[1][1]], [jx, b.y], z] : [p0[0], [jx, b.y], z];
+          l.join = trunks.length;
+        });
+        trunks.push({ links: grp, pts: [[jx, b.y], z] });
+      });
+      L.forEach(function (l) {
+        var pts = route[l.key], own = l.join == null ? pts : pts.slice(0, -1);
         var dd = dPath(pts, base), len = plen(pts);
-        var v = { pts: pts, len: len };
+        var v = { pts: pts, own: own, len: len };
         v.g = E('g', { 'class': 'tc' }, gl);
-        v.base = E('path', { d: dd, fill: 'none', stroke: C.line, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'class': 'tc' }, v.g);
+        v.base = E('path', { d: dPath(own, base), fill: 'none', stroke: C.line, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'class': 'tc' }, v.g);
         v.lit = E('path', { d: dd, fill: 'none', stroke: carry, 'stroke-width': ew * 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': len.toFixed(1) + ' ' + (len + 10).toFixed(1), 'stroke-dashoffset': len.toFixed(1), 'class': 'td' }, v.g);
-        var z = pts[pts.length - 1], y0 = pts[pts.length - 2], ang = Math.atan2(z[1] - y0[1], z[0] - y0[0]), ah = ew * 3;
-        var tip = [z[0] + Math.cos(ang) * ah * 0.95, z[1] + Math.sin(ang) * ah * 0.95];
-        v.head = E('path', { d: 'M' + tip[0].toFixed(1) + ' ' + tip[1].toFixed(1) + ' L' + (z[0] + Math.cos(ang + 2.3) * ah * 0.75).toFixed(1) + ' ' + (z[1] + Math.sin(ang + 2.3) * ah * 0.75).toFixed(1) + ' L' + (z[0] + Math.cos(ang - 2.3) * ah * 0.75).toFixed(1) + ' ' + (z[1] + Math.sin(ang - 2.3) * ah * 0.75).toFixed(1) + ' Z', fill: C.line, 'class': 'tc' }, v.g);
-        var mid = along(pts, len / 2);
-        v.cut = badge(gtag, mid[0], mid[1], Math.max(base * 0.62, ew * 2.4), 'fail');
-        if (l.label) pill(v.g, mid[0], mid[1] - base * 0.1, l.label, base * 0.72, C.white, C.navy).querySelector('rect').setAttribute('stroke', C.line);
+        if (l.join == null) {
+          var z = pts[pts.length - 1], y0 = pts[pts.length - 2], ang = Math.atan2(z[1] - y0[1], z[0] - y0[0]);
+          v.head = head(v.g, [z[0] + Math.cos(ang) * ah * 0.95, z[1] + Math.sin(ang) * ah * 0.95], ang, ah, C.line);
+        }
+        v.cut = badge(gtag, 0, 0, Math.max(base * 0.62, ew * 2.4), 'fail');
+        v.cut.setAttribute('class', 'tz n2-cut');
+        if (l.label) { var mid = along(own, plen(own) / 2); v.lab = pill(v.g, mid[0], mid[1] - base * 0.1, l.label, base * 0.72, C.white, C.navy); v.lab.querySelector('rect').setAttribute('stroke', C.line); v.labBox = box(mid[0], mid[1] - base * 0.1, v.lab.w, v.lab.h); }
         LV[l.key] = v;
+      });
+      trunks.forEach(function (t) {
+        t.g = E('g', { 'class': 'tc' }); gl.insertBefore(t.g, gl.firstChild);     /* under the lit lines that run along it */
+        E('path', { d: dPath(t.pts, 0), fill: 'none', stroke: C.line, 'stroke-width': ew, 'stroke-linecap': 'round', 'class': 'tc' }, t.g);
+        var z = t.pts[1];
+        t.head = head(t.g, [z[0] + ah * 0.95, z[1]], 0, ah, C.line);
       });
       var TV = {};
       th.forEach(function (t, i) {
@@ -282,6 +363,16 @@
         v.b.alarm.parentNode.setAttribute('transform', 'translate(' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ')');
         v.b.fail.parentNode.setAttribute('transform', 'translate(' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ')');
         v.b.bug.parentNode.setAttribute('transform', 'translate(' + b2[0].toFixed(1) + ' ' + b2[1].toFixed(1) + ')');
+      });
+      // a cut mark sits on its own link, as near the middle as it can, clear of every thing, name and word
+      var cutR = Math.max(base * 0.62, ew * 2.4), occCut = [];
+      ids.forEach(function (q) { var u = TV[q]; occCut.push(box(u.p.x, u.p.y, 2 * r, 2 * r), { x0: u.p.x - u.labW / 2 - 4, y0: u.p.y + r, x1: u.p.x + u.labW / 2 + 4, y1: u.p.y + r + u.labH }); });
+      L.forEach(function (l) { if (LV[l.key].labBox) occCut.push(LV[l.key].labBox); });
+      L.forEach(function (l) {
+        var v = LV[l.key], len = plen(v.own);
+        var at = placeBox([0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75, 0.18, 0.82, 0.1, 0.9].map(function (k) { return along(v.own, len * k); }), cutR * 2.2, cutR * 2.2, occCut, W, H);
+        v.cut.parentNode.setAttribute('transform', 'translate(' + at[0].toFixed(1) + ' ' + at[1].toFixed(1) + ')');
+        occCut.push(at[2]);
       });
       function placeTag(id, s2, size, taken) {
         var v = TV[id], p = v.p, w = tw(s2, size, 800) + size * 1.2, h = size * 1.6;
@@ -343,7 +434,7 @@
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
             v.pic.style.opacity = f ? 0.32 : 1;
             v.disc.setAttribute('fill', f ? '#E6E9EE' : inf ? '#F8D7D1' : ls ? '#FBEAC4' : pale(v.tone, 0.86));
-            v.ring.setAttribute('stroke-width', st.mark[id] ? ew * 1.2 : 0);
+            ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
           });
           L.forEach(function (l) {
@@ -351,11 +442,18 @@
             v.g.style.opacity = on ? 1 : 0;
             v.base.setAttribute('stroke', wr ? C.warn : C.line);
             v.base.setAttribute('stroke-dasharray', cut && !wr ? ew * 1.5 + ' ' + ew * 2 : 'none');
-            v.head.setAttribute('fill', lit && !cut ? carry : C.line);
+            if (v.head) v.head.setAttribute('fill', lit && !cut ? carry : C.line);
             v.lit.style.transitionDuration = '';
-            v.lit.style.strokeDashoffset = lit && !cut ? 0 : v.len;
+            if (lit && !cut) v.lit.style.strokeDashoffset = 0;
+            else instant(v.lit, function () { v.lit.style.strokeDashoffset = v.len; });
             v.lit.style.opacity = cut ? 0 : 1;
             scaleShow(v.cut, cut);
+          });
+          trunks.forEach(function (t) {
+            var on = t.links.some(function (l) { return st.shown[l.a] && st.shown[l.b]; });
+            var lit = t.links.some(function (l) { return st.lit[l.key] && !st.cut[l.key] && !st.wrong[l.key]; });
+            t.g.style.opacity = on ? 1 : 0;
+            t.head.setAttribute('fill', lit ? carry : C.line);
           });
           if (fwd && st.go) {
             st.go.forEach(function (c2) { chainKeys(c2).forEach(function (kk) { var v = LV[kk]; if (v) instant(v.lit, function () { v.lit.style.strokeDashoffset = v.len; }); }); });
@@ -461,7 +559,7 @@
           }
           Z.forEach(function (q) {
             var v = ZV[q.id], h = q.id in hit;
-            v.ring.setAttribute('stroke-width', st.mark[q.id] ? 6 : 0);
+            ring(v.ring, st.mark[q.id] ? 6 : 0);
             function on() { v.panel.setAttribute('fill', h ? '#F6D3CC' : pale(v.tone, 0.86)); scaleShow(v.bugB, h); }
             if (h && fwd) { v.panel.setAttribute('fill', pale(v.tone, 0.86)); scaleShow(v.bugB, false); timers.push(setTimeout(on, 250 + hit[q.id] * 650)); } else on();
           });
@@ -625,7 +723,7 @@
               }
             });
           });
-          PK.forEach(function (r2, i) { r2.setAttribute('stroke-width', st.pick === i ? 6 : 0); });
+          PK.forEach(function (r2, i) { ring(r2, st.pick === i ? 6 : 0); });
           Object.keys(st.tag).forEach(function (k) {
             var i = +k; if (!(i >= 0 && i < nO)) return;
             var pg = pill(tagG, colX[i], H - pad - base * 0.2, st.tag[k], base * 0.82, C.amber, C.amberInk, 'tz');
@@ -956,7 +1054,943 @@
     }
   };
 
-  var FORMS = { path: PATH, zones: ZONES, steps: STEPS, options: OPTIONS, amounts: AMOUNTS };
+  /* ---------- shared by the forms below ---------- */
+  function refs(x) { return x == null ? [] : [].concat(x); }
+  function tagCheck(P, steps, ok) {
+    (steps || []).forEach(function (x, i) {
+      if (x.tag && typeof x.tag === 'object') Object.keys(x.tag).forEach(function (k) { checkName(P, 'step ' + (i + 1) + ' tag', x.tag[k], LIMIT.tag); if (ok && !ok[k]) P.push('step ' + (i + 1) + ' tag names "' + k + '", not drawn'); });
+      else if (x.tag) checkName(P, 'step ' + (i + 1) + ' tag', x.tag, LIMIT.tag);
+    });
+  }
+  function idCheck(P, steps, keys, ok) {
+    (steps || []).forEach(function (x, i) { keys.forEach(function (k) { refs(x[k]).forEach(function (id) { if (!ok[id]) P.push('step ' + (i + 1) + ' ' + k + ' names "' + id + '", not drawn'); }); }); });
+  }
+  // a count a step sets ("show", "upto"): before the first step that sets it, the figure shows that first count
+  function count(s, key, all) { for (var i = 0; i < s.steps.length; i++) if (s.steps[i][key] != null) return s.steps[i][key]; return all; }
+  function midText(p, x, y, f, o) { return text(p, x, y - (f.lines.length - 1) * f.size * 0.565 + f.size * 0.36, f.lines, f.size, o); }
+  function midBox(x, y, f, anchor) { return textBox(x, y - (f.lines.length - 1) * f.size * 0.565 + f.size * 0.36, f.lines, f.size, anchor); }
+  function hideNow(el) { instant(el, function () { el.style.opacity = 0; }); }
+  // a token travels along a list of drawn lines ({pts, lit, len}), lighting each as it reaches it
+  function journey(gtok, views, size, col, ew, W, H, fwd, runs) {
+    var pts = [], marks = [0];
+    views.forEach(function (v) { v.pts.forEach(function (q) { pts.push(q); }); marks.push(plen(pts)); });
+    if (!pts.length) return;
+    var tot = plen(pts), dur = fwd ? clamp(tot / (Math.max(W, H) / 1500), 900, 3200) : 0, reached = 0;
+    var tk = E('circle', { r: size, fill: col, stroke: C.white, 'stroke-width': ew * 0.8 }, gtok);
+    runs.push(tween(dur, function (k) {
+      var d = ease(k) * tot, q = along(pts, d);
+      tk.setAttribute('cx', q[0].toFixed(1)); tk.setAttribute('cy', q[1].toFixed(1));
+      while (reached < views.length && d >= marks[reached]) {
+        var v = views[reached];
+        v.lit.style.transitionDuration = dur ? ((marks[reached + 1] - marks[reached]) / tot * dur / 1000).toFixed(2) + 's' : '0s';
+        v.lit.style.strokeDashoffset = 0; reached++;
+      }
+    }, function () { tk.style.transition = 'opacity .6s'; tk.style.opacity = 0; }));
+  }
+  function litLine(p, pts, ew, col) {
+    var len = plen(pts), dd = dPath(pts, 0);
+    var v = { pts: pts, len: len };
+    v.base = E('path', { d: dd, fill: 'none', stroke: C.line, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p);
+    v.lit = E('path', { d: dd, fill: 'none', stroke: col, 'stroke-width': ew * 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': len.toFixed(1) + ' ' + (len + 10).toFixed(1), 'stroke-dashoffset': len.toFixed(1), 'class': 'td' }, p);
+    v.off = function () { v.lit.style.transitionDuration = ''; instant(v.lit, function () { v.lit.style.strokeDashoffset = len; }); };
+    v.on = function () { v.lit.style.transitionDuration = ''; v.lit.style.strokeDashoffset = 0; };
+    return v;
+  }
+
+  /* ---------- layers: things stacked, each resting on the one below ---------- */
+  var LAYERS = {
+    check: function (s) {
+      var P = [], Ls = s.layers || [], ok = {};
+      if (Ls.length < 2 || Ls.length > 6) P.push(Ls.length + ' layers; a stack holds 2 to 6 - show the layers this slide teaches');
+      Ls.forEach(function (q, i) { ok[q.id] = 1; checkName(P, 'layer ' + (q.id || i + 1), q.name); checkName(P, 'layer ' + (q.id || i + 1) + ' note', q.note, LIMIT.tag); if (q.is) checkThing(P, 'layer ' + (q.id || i + 1), q.is); });
+      idCheck(P, s.steps, ['fail', 'mark'], ok); tagCheck(P, s.steps, ok);
+      return P;
+    },
+    state: function (s, n) {
+      var st = { show: count(s, 'show', s.layers.length), fail: {}, mark: {}, tag: {}, go: null };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.show != null) st.show = x.show;
+        if (x.clear) st.fail = {};
+        refs(x.fail).forEach(function (id) { st.fail[id] = 1; });
+        if (i === n) { st.go = x.go || null; st.tag = x.tag || {}; refs(x.mark).forEach(function (id) { st.mark[id] = 1; }); }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, Ls = s.layers, n = Ls.length, pad = base * 0.8;
+      var tags = []; s.steps.forEach(function (x) { if (x.tag) Object.keys(x.tag).forEach(function (k) { tags.push(x.tag[k]); }); });
+      var tagW = tags.length ? Math.min(W * 0.28, Math.max.apply(null, tags.map(function (t) { return tw(t, base * 0.86, 800); })) + base * 1.2) : 0;
+      var goes = s.steps.some(function (x) { return x.go; }), railW = goes ? base * 1.6 : 0;
+      var x0 = pad + railW, x1 = W - pad - (tagW ? tagW + base * 0.5 : 0), bh = (H - 2 * pad) / n, gapB = Math.min(base * 0.4, bh * 0.12), hb = bh - gapB;
+      var carry = tone(s.tone || 'blue'), gz = Math.min(hb * 0.8, (x1 - x0) * 0.18);
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var gRail = E('g', null, svg), gB = E('g', null, svg), gTop = E('g', null, svg), LV = {};
+      Ls.forEach(function (q, i) {
+        var tn = tone(q.tone, i), yT = H - pad - (i + 1) * bh + gapB / 2, yc = yT + hb / 2, v = { tone: tn, yc: yc };
+        v.g = E('g', { 'class': 'tr' }, gB);
+        v.band = E('rect', { x: x0, y: yT, width: x1 - x0, height: hb, rx: base * 0.45, fill: pale(tn, 0.86), stroke: tn, 'stroke-width': 3, 'class': 'tc' }, v.g);
+        v.stripe = E('rect', { x: x0, y: yT, width: base * 0.42, height: hb, rx: base * 0.2, fill: carry, 'class': 'tc' }, v.g);
+        v.stripe.style.opacity = 0;
+        var px0 = x0 + base * 0.75, tx = px0;
+        if (q.is) {
+          v.pic = E('g', { transform: 'translate(' + (px0 + gz / 2).toFixed(1) + ' ' + yc.toFixed(1) + ')', 'class': 'tc' }, v.g);
+          E('circle', { r: gz / 2, fill: C.white }, v.pic); picture(v.pic, q.is, tn, gz * 0.8); tx = px0 + gz + base * 0.6;
+        }
+        var avail = x1 - base * 0.6 - tx, f = fit(q.name, base * 1.05, base * 0.8, q.note ? avail * 0.55 : avail, 2, 800);
+        midText(v.g, tx, yc, f, { anchor: 'start', fill: C.navy, wt: 800, halo: false });
+        if (q.note) { var fn = fit(q.note, base * 0.82, base * 0.66, avail * 0.41, 2, 700); midText(v.g, x1 - base * 0.6, yc, fn, { anchor: 'end', fill: C.sub, wt: 700, halo: false }); }
+        v.ring = E('rect', { x: x0 - 5, y: yT - 5, width: x1 - x0 + 10, height: hb + 10, rx: base * 0.55, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+        var br = Math.max(base * 0.5, Math.min(gz * 0.2, hb * 0.28)), bx = q.is ? px0 + gz * 0.86 : x0 + base * 0.15, by = q.is ? yc - gz * 0.36 : yT + base * 0.15;
+        v.b = { fail: badge(gTop, bx, by, br, 'fail'), alarm: badge(gTop, bx, by, br, 'alarm') };
+        LV[q.id] = v;
+      });
+      var rx = pad + railW * 0.4;
+      if (goes) E('path', { d: 'M' + rx + ' ' + LV[Ls[n - 1].id].yc + ' V' + LV[Ls[0].id].yc, stroke: C.ghost, 'stroke-width': base * 0.3, 'stroke-linecap': 'round' }, gRail);
+      var gTok = E('g', null, svg), gTag = E('g', null, svg), run = null, timers = [];
+      return {
+        show: function (st, fwd) {
+          if (run) run.stop(); run = null; timers.forEach(clearTimeout); timers = []; gTok.innerHTML = ''; gTag.innerHTML = '';
+          var low = Infinity;
+          Ls.forEach(function (q, i) { if (st.fail[q.id]) low = Math.min(low, i); });
+          Ls.forEach(function (q, i) {
+            var v = LV[q.id], on = i < st.show, f = !!st.fail[q.id], lost = i > low && !f;
+            if (on) { v.g.style.opacity = 1; v.g.style.transform = 'translateY(0px)'; }
+            else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(base * 1.5) + 'px)'; });
+            v.band.setAttribute('fill', f ? '#E6E9EE' : lost ? '#FBEAC4' : pale(v.tone, 0.86));
+            if (v.pic) v.pic.style.opacity = f ? 0.35 : 1;
+            ring(v.ring, on && st.mark[q.id] ? 6 : 0);
+            scaleShow(v.b.fail, on && f); scaleShow(v.b.alarm, on && lost);
+            fade(v.stripe, false);
+          });
+          var vis = Ls.filter(function (q, i) { return i < st.show; });
+          if (st.go && vis.length > 1) {
+            var order = st.go === 'down' ? vis.slice().reverse() : vis, ys = order.map(function (q) { return LV[q.id].yc; }), lit = 0;
+            var tk = E('circle', { cx: rx, cy: ys[0], r: base * 0.45, fill: carry, stroke: C.white, 'stroke-width': 3 }, gTok);
+            run = tween(fwd ? 700 * order.length : 0, function (k) {
+              var y = ys[0] + (ys[ys.length - 1] - ys[0]) * ease(k);
+              tk.setAttribute('cy', y.toFixed(1));
+              while (lit < order.length && Math.abs(y - ys[0]) >= Math.abs(ys[lit] - ys[0]) - 1) { fade(LV[order[lit].id].stripe, true); lit++; }
+            });
+          }
+          Object.keys(st.tag).forEach(function (id) { var v = LV[id]; if (v && tagW) note(gTag, x1 + base * 0.5 + tagW / 2, v.yc, st.tag[id], base * 0.86, tagW, fwd, timers); });
+        },
+        stop: function () { if (run) run.stop(); timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- timeline: events on a time axis, the time between them measured by code ---------- */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  // a time as written - 14:20, 2026-03-02, Day 3, Week 2 or a number - read onto one scale; null for plain words
+  function when(a) {
+    if (typeof a === 'number') return { k: 'n', v: a };
+    var s = String(a == null ? '' : a).trim(), m;
+    if ((m = /^(\d{1,2}):(\d{2})$/.exec(s))) return { k: 'min', v: +m[1] * 60 + +m[2] };
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s))) return { k: 'day', v: Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5, date: true };
+    if ((m = /^(day|week|month|year)\s+(\d+)$/i.exec(s))) return { k: m[1].toLowerCase(), v: +m[2] };
+    if (/^-?\d+(\.\d+)?$/.test(s)) return { k: 'n', v: +s };
+    return null;
+  }
+  function dateWords(v) { var d = new Date(Math.round(v) * 864e5); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
+  function spanWords(d, k, unit) {
+    d = Math.abs(d);
+    if (k === 'min') { var h = Math.floor(d / 60), m = Math.round(d % 60); return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m || !h ? m + ' min' : ''); }
+    if (k === 'n') return +d.toFixed(2) + (unit ? ' ' + unit : '');
+    return d + ' ' + k + (d === 1 ? '' : 's');
+  }
+  var TIMELINE = {
+    check: function (s) {
+      var P = [], Ev = s.events || [], ok = {}, ws = Ev.map(function (e) { return when(e.at); });
+      if (Ev.length < 2 || Ev.length > 8) P.push(Ev.length + ' events; a timeline holds 2 to 8 - show the ones this slide teaches');
+      Ev.forEach(function (e, i) {
+        ok[e.id] = 1; checkName(P, 'event ' + (e.id || i + 1), e.name); if (e.is) checkThing(P, 'event ' + (e.id || i + 1), e.is);
+        if (e.at == null || String(e.at).length > 12) P.push('event ' + (e.id || i + 1) + ': "at", when it happened, in 12 characters or less');
+      });
+      var same = ws.every(function (w) { return w && w.k === ws[0].k; });
+      if (same) for (var i = 1; i < ws.length; i++) if (ws[i].v < ws[i - 1].v) { P.push('the events are written in the order they happened'); break; }
+      idCheck(P, s.steps, ['mark', 'gap'], ok); tagCheck(P, s.steps, ok);
+      (s.steps || []).forEach(function (x, j) { if (x.gap && (refs(x.gap).length !== 2 || !same)) P.push('step ' + (j + 1) + ' gap: two events, with times code can read (14:20, 2026-03-02, Day 3, a number)'); });
+      return P;
+    },
+    state: function (s, n) {
+      var st = { upto: count(s, 'upto', s.events.length), mark: {}, tag: {}, gap: null };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.upto != null) st.upto = x.upto;
+        if (i === n) { st.tag = x.tag || {}; st.gap = x.gap || null; refs(x.mark).forEach(function (id) { st.mark[id] = 1; }); }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, Ev = s.events, n = Ev.length, pad = base * 0.8;
+      var ws = Ev.map(function (e) { return when(e.at); }), kind = ws.every(function (w) { return w && w.k === ws[0].k; }) ? ws[0].k : null;
+      // the last event leaves room for the axis's arrowhead after it
+      var labW = Math.min((W - 2 * pad) / (n + 0.05) * 1.05, W * 0.3), ax0 = pad + labW / 2, ax1 = W - pad - labW / 2 - base * 1.2, avg = (ax1 - ax0) / (n - 1);
+      var xs = Ev.map(function (e, i) { return ax0 + avg * i; }), idx = {};
+      Ev.forEach(function (e, i) { idx[e.id] = i; });
+      if (kind) {
+        // to scale; events too close in time are spread apart so their words never meet
+        var lo = ws[0].v, hi = ws[n - 1].v, dmin = avg * 0.8, i;
+        if (hi > lo) xs = ws.map(function (w) { return ax0 + (w.v - lo) / (hi - lo) * (ax1 - ax0); });
+        for (i = 1; i < n; i++) xs[i] = Math.max(xs[i], xs[i - 1] + dmin);
+        xs[n - 1] = Math.min(xs[n - 1], ax1);
+        for (i = n - 2; i >= 0; i--) xs[i] = Math.min(xs[i], xs[i + 1] - dmin);
+      }
+      var pics = Ev.some(function (e) { return e.is; }), gd = pics ? Math.min(avg * 0.66, H * 0.19, 130) : base * 0.84;
+      var ay = H / 2, tsz = base * 0.8, nsz = base * 0.95, carry = tone(s.tone || 'blue');
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var gAx = E('g', null, svg), gGap = E('g', null, svg), gE = E('g', null, svg), gTag = E('g', null, svg);     /* a measured gap runs behind the pictures */
+      E('path', { d: 'M' + pad + ' ' + ay + ' H' + (W - pad - base * 0.6), stroke: C.navy, 'stroke-width': 4, 'stroke-linecap': 'round' }, gAx);
+      head(gAx, [W - pad, ay], 0, base * 0.6, C.navy);
+      var plen0 = ax1 - ax0, prog = E('path', { d: 'M' + ax0 + ' ' + ay + ' H' + ax1, stroke: carry, 'stroke-width': base * 0.32, 'stroke-linecap': 'round', 'stroke-dasharray': plen0.toFixed(1) + ' ' + (plen0 + 10).toFixed(1), 'stroke-dashoffset': plen0.toFixed(1), 'class': 'td' }, gAx);
+      var EV = Ev.map(function (e, i) {
+        var tn = tone(e.tone, i), up = i % 2 === 0, x = xs[i], v = { x: x, boxes: [] };
+        var pos = E('g', { transform: 'translate(' + x.toFixed(1) + ' ' + ay + ')' }, gE);
+        v.dot = E('g', { 'class': 'tz' }, pos);
+        if (e.is) { E('circle', { r: gd / 2, fill: pale(tn, 0.86), stroke: tn, 'stroke-width': 3 }, v.dot); picture(v.dot, e.is, tn, gd * 0.74); }
+        else E('circle', { r: gd / 2, fill: tn, stroke: C.white, 'stroke-width': 3 }, v.dot);
+        v.ring = E('circle', { r: gd / 2 + 7, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, pos);
+        v.lab = E('g', { 'class': 'tc' }, gE);
+        var at = typeof e.at === 'number' ? e.at + (s.unit ? ' ' + s.unit : '') : ws[i] && ws[i].date ? dateWords(ws[i].v) : String(e.at);
+        var ft = fit(at, tsz, base * 0.62, labW * 0.96, 1, 800), ty = up ? ay - gd / 2 - base * 0.55 : ay + gd / 2 + base * 1.3;
+        text(v.lab, x, ty, ft.lines, ft.size, { fill: C.sub, wt: 800 }); v.boxes.push(textBox(x, ty, ft.lines, ft.size, 'middle'));
+        var fn = fit(e.name, nsz, base * 0.72, labW * 0.96, 3, 800), ny = up ? ay - gd / 2 - base * 1.8 - (fn.lines.length - 1) * fn.size * 1.13 : ay + gd / 2 + base * 2.6;
+        text(v.lab, x, ny, fn.lines, fn.size, { fill: C.navy, wt: 800 }); v.boxes.push(textBox(x, ny, fn.lines, fn.size, 'middle'));
+        v.out = up ? ny - fn.size * 0.85 : ny - fn.size * 0.85 + fn.lines.length * fn.size * 1.13;
+        v.up = up; v.disc = box(x, ay, gd, gd);
+        return v;
+      });
+      var timers = [];
+      return {
+        show: function (st, fwd) {
+          timers.forEach(clearTimeout); timers = []; gGap.innerHTML = ''; gTag.innerHTML = '';
+          var k = clamp(st.upto, 0, n);
+          EV.forEach(function (v, i) {
+            var on = i < k;
+            if (on) { scaleShow(v.dot, true); v.lab.style.opacity = 1; } else { instant(v.dot, function () { scaleShow(v.dot, false); }); hideNow(v.lab); }
+            ring(v.ring, on && st.mark[Ev[i].id] ? 5 : 0);
+          });
+          var off = k ? plen0 - (xs[k - 1] - ax0) : plen0;
+          if (fwd) prog.style.strokeDashoffset = off; else instant(prog, function () { prog.style.strokeDashoffset = off; });
+          var occ = [];
+          EV.forEach(function (v, i) { if (i < k) occ = occ.concat(v.boxes, [v.disc]); });
+          if (st.gap && kind) {
+            var a = idx[st.gap[0]], b = idx[st.gap[1]];
+            if (a != null && b != null) {
+              // the time between two events: the axis between them turns red, and the time sits where it covers nothing
+              var g2 = E('g', { 'class': 'tz' }, gGap), xa = Math.min(xs[a], xs[b]), xb = Math.max(xs[a], xs[b]), xm = (xa + xb) / 2;
+              E('path', { d: 'M' + (xa + gd / 2) + ' ' + ay + ' H' + (xb - gd / 2), stroke: C.warn, 'stroke-width': base * 0.42, 'stroke-linecap': 'round' }, g2);
+              var gw = spanWords(ws[b].v - ws[a].v, kind, s.unit), gsz = base * 0.86, pw = tw(gw, gsz, 800) + gsz * 1.2, ph = gsz * 1.6;
+              var gat = placeBox([[xm, ay], [xm, ay - gd / 2 - ph * 0.8], [xm, ay + gd / 2 + ph * 0.8], [xm, ay - gd / 2 - ph * 2.2], [xm, ay + gd / 2 + ph * 2.2]], pw, ph, occ, W, H);
+              occ.push(gat[2]);
+              pill(g2, gat[0], gat[1], gw, gsz, C.warn, C.white);
+              scaleShow(g2, false); timers.push(setTimeout(function () { scaleShow(g2, true); }, fwd ? 500 : 0));
+            }
+          }
+          Object.keys(st.tag).forEach(function (id) {
+            var v = EV[idx[id]]; if (!v) return;
+            var sz = chipSize(st.tag[id], base * 0.86, labW * 1.3), dy = sz.h / 2 + base * 0.3;
+            var at = placeBox([[v.x, v.up ? v.out - dy : v.out + dy], [v.x, v.up ? ay + gd / 2 + dy : ay - gd / 2 - dy]], sz.w, sz.h, occ, W, H);
+            occ.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.86, labW * 1.3, fwd, timers);
+          });
+        },
+        stop: function () { timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- cycle: stages in a loop that repeats ---------- */
+  var CYCLE = {
+    check: function (s) {
+      var P = [], S = s.stages || [], ok = {};
+      if (S.length < 3 || S.length > 6) P.push(S.length + ' stages; a cycle holds 3 to 6 - group the rest');
+      S.forEach(function (q, i) { ok[q.id] = 1; checkName(P, 'stage ' + (q.id || i + 1), q.name); checkThing(P, 'stage ' + (q.id || i + 1), q.is); });
+      checkName(P, 'centre', s.centre);
+      idCheck(P, s.steps, ['at', 'mark'], ok); tagCheck(P, s.steps, ok);
+      return P;
+    },
+    state: function (s, n) {
+      var st = { at: null, from: null, moved: false, round: false, mark: {}, tag: {} };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.at != null) { st.from = st.at; st.at = x.at; }
+        if (i === n) { st.moved = x.at != null; st.round = !!x.round; st.tag = x.tag || {}; refs(x.mark).forEach(function (id) { st.mark[id] = 1; }); }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, S = s.stages, n = S.length, pad = base * 0.8;
+      var labW = Math.min(W * 0.22, base * 7.5), labH = base * 2.5, k = Math.min(Math.sin(Math.PI / n) * 0.72, 0.3);
+      var R = Math.max(base * 3, Math.min(W / 2 - pad - labW - base * 0.5, H / 2 - pad - labH) / (1 + k)), r = R * k;
+      var ccx = W / 2, ccy = H / 2, ew = Math.max(5, r * 0.1), ah = ew * 3, carry = tone(s.tone || 'teal'), idx = {};
+      function P2(phi, rad) { return [ccx + (rad || R) * Math.sin(phi), ccy - (rad || R) * Math.cos(phi)]; }
+      var ang = S.map(function (q, i) { idx[q.id] = i; return 2 * Math.PI * i / n; });
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var gA = E('g', null, svg), gS = E('g', null, svg), gTok = E('g', null, svg), gTag = E('g', null, svg), occ = [];
+      if (s.centre) { var fc = fit(s.centre, base * 1.05, base * 0.8, (R - r) * 1.5, 2, 800); midText(svg, ccx, ccy, fc, { fill: C.sub, wt: 800 }); occ.push(midBox(ccx, ccy, fc, 'middle')); }
+      var ARC = S.map(function (q, i) {
+        var a0 = ang[i] + 2 * Math.asin(Math.min(1, (r + ew) / (2 * R))), tipA = ang[i] + 2 * Math.PI / n - 2 * Math.asin(Math.min(1, r / (2 * R))), a1 = tipA - ah * 0.95 / R, pts = [];
+        for (var j = 0; j <= 24; j++) pts.push(P2(a0 + (a1 - a0) * j / 24));
+        var v = litLine(gA, pts, ew, carry), tip = P2(tipA), z = pts[pts.length - 1];
+        v.head = head(gA, tip, Math.atan2(tip[1] - z[1], tip[0] - z[0]), ah, C.line);
+        return v;
+      });
+      var SV = S.map(function (q, i) {
+        var tn = tone(q.tone, i), p = P2(ang[i]), v = { p: p };
+        var pos = E('g', { transform: 'translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')' }, gS);
+        v.ring = E('circle', { r: r + ew * 0.9, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, pos);
+        E('circle', { r: r, fill: pale(tn, 0.86) }, pos); picture(pos, q.is, tn, r * 1.5);
+        var sx = Math.sin(ang[i]), cy = -Math.cos(ang[i]), f, x, y, anchor;
+        if (Math.abs(sx) < 0.35) {
+          f = fit(q.name, base, base * 0.8, labW * 1.3, 2, 800); anchor = 'middle'; x = p[0];
+          y = cy < 0 ? p[1] - r - base * 0.4 - (f.lines.length - 1) * f.size * 1.13 : p[1] + r + f.size * 1.05;
+          text(svg, x, y, f.lines, f.size, { wt: 800 });
+        } else {
+          anchor = sx > 0 ? 'start' : 'end'; x = p[0] + (sx > 0 ? 1 : -1) * (r + base * 0.4);
+          f = fit(q.name, base, base * 0.8, Math.min(labW, sx > 0 ? W - pad - x : x - pad), 2, 800);
+          y = p[1] - (f.lines.length - 1) * f.size * 0.565 + f.size * 0.36;
+          text(svg, x, y, f.lines, f.size, { wt: 800, anchor: anchor });
+        }
+        v.lab = textBox(x, y, f.lines, f.size, anchor); v.out = [sx, cy];
+        occ.push(box(p[0], p[1], 2 * r, 2 * r), v.lab);
+        return v;
+      });
+      var runs = [], timers = [];
+      return {
+        show: function (st, fwd) {
+          runs.forEach(function (q) { q.stop(); }); runs = []; timers.forEach(clearTimeout); timers = []; gTok.innerHTML = ''; gTag.innerHTML = '';
+          S.forEach(function (q, i) { ring(SV[i].ring, st.at === q.id || st.mark[q.id] ? ew * 1.2 : 0); });
+          var a = idx[st.at], f0 = st.from != null ? idx[st.from] : null, path = [];
+          if (st.round && a != null) for (var j = 0; j < n; j++) path.push(ARC[(a + j) % n]);
+          else if (st.round) path = ARC.slice();
+          else if (st.moved && a != null && f0 != null && f0 !== a) for (j = f0; j !== a; j = (j + 1) % n) path.push(ARC[j]);
+          ARC.forEach(function (v) { v.off(); v.head.setAttribute('fill', C.line); });
+          if (path.length) {
+            if (fwd) journey(gTok, path, r * 0.2, carry, ew, W, H, true, runs);
+            else path.forEach(function (v) { instant(v.lit, function () { v.lit.style.strokeDashoffset = 0; }); });
+            path.forEach(function (v) { v.head.setAttribute('fill', carry); });
+          }
+          var taken = occ.slice();
+          Object.keys(st.tag).forEach(function (id) {
+            var v = SV[idx[id]]; if (!v) return;
+            var sz = chipSize(st.tag[id], base * 0.86, labW * 1.2), p = v.p, u = v.out, dIn = r + sz.h / 2 + base * 0.3;
+            var at = placeBox([[p[0] - u[0] * dIn * 1.2, p[1] - u[1] * dIn], [p[0], p[1] + (u[1] < 0 ? -1 : 1) * (r + sz.h / 2 + base * 2.6)], [p[0] + (u[0] < 0 ? -1 : 1) * (r + sz.w / 2 + base * 0.4), p[1] + r]], sz.w, sz.h, taken, W, H);
+            taken.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.86, labW * 1.2, fwd, timers);
+          });
+        },
+        stop: function () { runs.forEach(function (q) { q.stop(); }); timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- tree: a whole broken into its parts, and theirs ---------- */
+  function treeNodes(s) {
+    var out = [];
+    (function walk(nd, lv, par) {
+      var o = { nd: nd, id: nd.id || nd.name, lv: lv, par: par, kids: [] };
+      out.push(o); if (par) par.kids.push(o);
+      (nd.parts || []).forEach(function (c) { walk(c, lv + 1, o); });
+    })(s.root || {}, 0, null);
+    return out;
+  }
+  function total(o) { return o.kids.length ? o.kids.reduce(function (a, k) { return a + total(k); }, 0) : (+o.nd.value || 0); }
+  var TREE = {
+    check: function (s) {
+      var P = [], N = treeNodes(s), ok = {}, top = N.filter(function (o) { return o.lv === 1; });
+      if (!s.root || !s.root.name) P.push('"root": the whole, with its name and its "parts"');
+      if (top.length < 2 || top.length > 5) P.push(top.length + ' parts under the whole; a tree shows 2 to 5 - group the rest');
+      top.forEach(function (o) { if (o.kids.length > 4) P.push('"' + o.nd.name + '" has ' + o.kids.length + ' parts; at most 4 under one part'); });
+      if (N.some(function (o) { return o.lv > 2; })) P.push('a tree is 3 levels at most: the whole, its parts and theirs');
+      N.forEach(function (o) {
+        if (ok[o.id]) P.push('two parts are called "' + o.id + '" - give one an "id"');
+        ok[o.id] = 1; checkName(P, 'part ' + o.id, o.nd.name); if (o.nd.is) checkThing(P, 'part ' + o.id, o.nd.is);
+        if (o.nd.value != null && !(typeof o.nd.value === 'number' && o.nd.value >= 0)) P.push('part ' + o.id + ': a value is a number from the source');
+      });
+      idCheck(P, s.steps, ['mark'], ok); tagCheck(P, s.steps, ok);
+      return P;
+    },
+    state: function (s, n) {
+      var st = { show: count(s, 'show', 3), sum: false, mark: {}, tag: {} };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.show != null) st.show = x.show;
+        if (x.sum != null) st.sum = !!x.sum;
+        if (i === n) { st.tag = x.tag || {}; refs(x.mark).forEach(function (id) { st.mark[id] = 1; }); }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, N = treeNodes(s), root = N[0], top = root.kids, n1 = top.length, pad = base * 0.8;
+      var colW = (W - 2 * pad) / n1, maxK = Math.max.apply(null, [0].concat(top.map(function (o) { return o.kids.length; })));
+      var hasVal = N.some(function (o) { return o.nd.value != null; }), NV = {}, lw = Math.max(3, base * 0.14);
+      function amount(v) { var u = s.unit ? ' ' + s.unit : ''; return v + (v === 1 && /[^s]s$/.test(u) ? u.slice(0, -1) : u); }     /* 1 day, 3 days */
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var gL = E('g', null, svg), gN = E('g', null, svg), gTop = E('g', null, svg), gTag = E('g', null, svg);
+      function lines(p, d) { return E('path', { d: d, fill: 'none', stroke: C.line, 'stroke-width': lw, 'stroke-linejoin': 'round' }, p); }
+      // the whole: its picture with its name beside it, its total beside the name
+      var gR = Math.min(H * 0.14, 100), ry = pad + gR / 2, rf = fit(root.nd.name, base * 1.15, base * 0.85, W * 0.42, 2, 800);
+      var rW = Math.max.apply(null, rf.lines.map(function (l) { return tw(l, rf.size, 800); }));
+      var rv = NV[root.id] = { g: E('g', { 'class': 'tr' }, gN), o: root }, rx = W / 2 - (gR + base * 0.5 + rW) / 2 + gR / 2;
+      if (!root.nd.is) rx = W / 2 - rW / 2 - base * 0.6;
+      if (root.nd.is) { var rp = E('g', { transform: 'translate(' + rx.toFixed(1) + ' ' + ry.toFixed(1) + ')' }, rv.g); E('circle', { r: gR / 2, fill: pale(tone('navy'), 0.86) }, rp); picture(rp, root.nd.is, C.navy, gR * 0.8); }
+      var rnx = root.nd.is ? rx + gR / 2 + base * 0.5 : W / 2 - rW / 2;
+      midText(rv.g, rnx, ry, rf, { anchor: 'start', fill: C.navy, wt: 900 });
+      rv.box = root.nd.is ? { x0: rx - gR / 2, y0: ry - gR / 2, x1: rnx + rW, y1: ry + gR / 2 } : midBox(rnx, ry, rf, 'start');
+      rv.ring = E('rect', { x: rv.box.x0 - 8, y: rv.box.y0 - 6, width: rv.box.x1 - rv.box.x0 + 16, height: rv.box.y1 - rv.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+      rv.sumAt = [rnx + rW + base * 0.6, ry];
+      // the parts: a row of pictures (or named cards) on a bus line under the whole
+      var busY = pad + gR + base * 0.6, anyPic = top.some(function (o) { return o.nd.is; });
+      var g1 = anyPic ? Math.min(colW * 0.5, H * 0.13, 110) : base * 2.2, y1 = busY + base * 0.6 + g1 / 2, nameH = 0;
+      var fx = top.map(function (o) { return anyPic ? fit(o.nd.name, base * 0.95, base * 0.75, colW * 0.92, 2, 800) : null; });
+      fx.forEach(function (f) { if (f) nameH = Math.max(nameH, f.lines.length * f.size * 1.13); });
+      var sumY = y1 + g1 / 2 + nameH + base * 0.85, spineTop = sumY + (hasVal ? base * 1.0 : -base * 0.5) + base * 0.4;
+      var busG = E('g', { 'class': 'tr' }, gL), x1s = top.map(function (o, i) { return pad + colW * (i + 0.5); });
+      lines(busG, 'M' + W / 2 + ' ' + (pad + gR) + ' V' + busY + (n1 > 1 ? ' M' + x1s[0] + ' ' + busY + ' H' + x1s[n1 - 1] : '') + x1s.map(function (x) { return ' M' + x + ' ' + busY + ' V' + (y1 - g1 / 2); }).join(''));
+      var cardTop = spineTop + base * 0.3, gapC = base * 0.3, ch = maxK ? Math.min(base * 2.7, (H - pad - cardTop) / maxK - gapC) : 0;
+      top.forEach(function (o, i) {
+        var x = x1s[i], tn = tone(o.nd.tone, i), v = NV[o.id] = { g: E('g', { 'class': 'tr' }, gN), o: o, tone: tn };
+        if (anyPic) {
+          var pp = E('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y1.toFixed(1) + ')' }, v.g);
+          E('circle', { r: g1 / 2, fill: pale(tn, 0.86) }, pp); if (o.nd.is) picture(pp, o.nd.is, tn, g1 * 0.8);
+          text(v.g, x, y1 + g1 / 2 + fx[i].size * 1.05, fx[i].lines, fx[i].size, { wt: 800 });
+          v.box = { x0: x - g1 / 2, y0: y1 - g1 / 2, x1: x + g1 / 2, y1: y1 + g1 / 2 + nameH + base * 0.2 };
+          var nw = Math.max.apply(null, fx[i].lines.map(function (l) { return tw(l, fx[i].size, 800); }));
+          v.box.x0 = Math.min(v.box.x0, x - nw / 2); v.box.x1 = Math.max(v.box.x1, x + nw / 2);
+        } else {
+          var c = chip(v.g, x, y1, o.nd.name, base * 0.95, colW * 0.92, tn, C.white);
+          v.box = box(x, y1, c.w, c.h);
+        }
+        v.ring = E('rect', { x: v.box.x0 - 6, y: v.box.y0 - 6, width: v.box.x1 - v.box.x0 + 12, height: v.box.y1 - v.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+        v.sumAt = [x, sumY];
+        if (!o.kids.length && o.nd.value != null) text(v.g, x, sumY + base * 0.3, amount(o.nd.value), base * 0.85, { fill: C.sub, wt: 800 });
+        // its own parts: cards down a spine on the left of the column
+        if (!o.kids.length) return;
+        var c0 = pad + colW * i, sx = c0 + colW * 0.07, kx0 = c0 + colW * 0.15, kx1 = c0 + colW * 0.96, kg = E('g', { 'class': 'tr' }, gL);
+        var lastY = cardTop + (o.kids.length - 0.5) * (ch + gapC);
+        lines(kg, 'M' + x + ' ' + (spineTop - base * 0.4) + ' V' + spineTop + ' H' + sx + ' V' + lastY + o.kids.map(function (k, j) { var yy = cardTop + (j + 0.5) * (ch + gapC); return ' M' + sx + ' ' + yy + ' H' + kx0; }).join(''));
+        v.kidLines = kg;
+        o.kids.forEach(function (k, j) {
+          var yy = cardTop + (j + 0.5) * (ch + gapC), kv = NV[k.id] = { g: E('g', { 'class': 'tr' }, gN), o: k };
+          E('rect', { x: kx0, y: yy - ch / 2, width: kx1 - kx0, height: ch, rx: base * 0.35, fill: pale(tn, 0.9), stroke: tn, 'stroke-width': 2 }, kv.g);
+          var vw = k.nd.value != null ? tw(amount(k.nd.value), base * 0.8, 800) + base * 0.5 : 0, tx = kx0 + base * 0.4, gk = k.nd.is ? Math.min(ch * 0.8, base * 1.8) : 0;
+          if (gk) { var kp = E('g', { transform: 'translate(' + (tx + gk / 2).toFixed(1) + ' ' + yy.toFixed(1) + ')' }, kv.g); picture(kp, k.nd.is, tn, gk); tx += gk + base * 0.3; }
+          var kf = fit(k.nd.name, base * 0.86, base * 0.66, kx1 - tx - vw - base * 0.3, 2, 800);
+          midText(kv.g, tx, yy, kf, { anchor: 'start', fill: C.ink, wt: 800, halo: false });
+          if (vw) text(kv.g, kx1 - base * 0.35, yy + base * 0.28, amount(k.nd.value), base * 0.8, { anchor: 'end', fill: C.sub, wt: 800, halo: false });
+          kv.box = { x0: kx0, y0: yy - ch / 2, x1: kx1, y1: yy + ch / 2 };
+          kv.ring = E('rect', { x: kx0 - 5, y: yy - ch / 2 - 5, width: kx1 - kx0 + 10, height: ch + 10, rx: base * 0.45, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+          kv.right = [kx1, yy];
+        });
+      });
+      var timers = [], gSum = E('g', null, svg);
+      function showG(g, on) { if (on) { g.style.opacity = 1; g.style.transform = 'translateY(0px)'; } else instant(g, function () { g.style.opacity = 0; g.style.transform = 'translateY(-' + Math.round(base) + 'px)'; }); }
+      return {
+        show: function (st, fwd) {
+          timers.forEach(clearTimeout); timers = []; gSum.innerHTML = ''; gTag.innerHTML = '';
+          var occ = [];
+          N.forEach(function (o) {
+            var v = NV[o.id], on = o.lv < st.show;
+            showG(v.g, on); if (v.kidLines) showG(v.kidLines, st.show > 2);
+            ring(v.ring, on && st.mark[o.id] ? 5 : 0);
+            if (on) occ.push(v.box);
+          });
+          showG(busG, st.show > 1);
+          if (st.sum && hasVal) {
+            [root].concat(top).forEach(function (o) {
+              var v = NV[o.id]; if (!o.kids.length || o.lv >= st.show) return;
+              var words = (o === root ? 'Total ' : '') + amount(total(o)), sz = base * 0.82, w = tw(words, sz, 800) + sz * 1.2;
+              var pg = pill(gSum, o === root ? Math.min(v.sumAt[0] + w / 2, W - pad - w / 2) : v.sumAt[0], v.sumAt[1], words, sz, C.navy, C.white, 'tz');
+              occ.push(box(o === root ? Math.min(v.sumAt[0] + w / 2, W - pad - w / 2) : v.sumAt[0], v.sumAt[1], w, sz * 1.6));
+              scaleShow(pg, false); timers.push(setTimeout(function () { scaleShow(pg, true); }, fwd ? 300 : 0));
+            });
+          }
+          Object.keys(st.tag).forEach(function (id) {
+            var v = NV[id]; if (!v) return;
+            var tmw = Math.max(colW * 0.5 - base * 0.3, base * 3.5), sz = chipSize(st.tag[id], base * 0.86, tmw), b = v.box, cyy = (b.y0 + b.y1) / 2, cxx = (b.x0 + b.x1) / 2;
+            var at = placeBox([[b.x1 + sz.w / 2 + base * 0.3, cyy], [b.x0 - sz.w / 2 - base * 0.3, cyy], [cxx, b.y0 - sz.h / 2 - base * 0.3], [cxx, b.y1 + sz.h / 2 + base * 0.3],
+              [b.x1 + sz.w / 2 + base * 0.3, b.y0 - sz.h / 2], [b.x0 - sz.w / 2 - base * 0.3, b.y0 - sz.h / 2]], sz.w, sz.h, occ, W, H);
+            occ.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.86, tmw, fwd, timers);
+          });
+        },
+        stop: function () { timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- matrix: a grid of two scales, cells marked or things placed in them ---------- */
+  function cellOf(at, rows, cols) {
+    if (!at || at.length !== 2) return null;
+    function one(v, list) { if (typeof v === 'number') return v >= 1 && v <= list.length ? v - 1 : -1; var k = list.map(function (q) { return String(q).toLowerCase(); }).indexOf(String(v).toLowerCase()); return k; }
+    var c = one(at[0], cols), r = one(at[1], rows);
+    return c < 0 || r < 0 ? null : [c, r];
+  }
+  var MATRIX = {
+    check: function (s) {
+      var P = [], R = s.rows || [], Cc = s.cols || [], I = s.items || [], ok = {}, cells = s.cells || [];
+      if (R.length < 2 || R.length > 5) P.push(R.length + ' rows; a matrix has 2 to 5');
+      if (Cc.length < 2 || Cc.length > 5) P.push(Cc.length + ' columns; a matrix has 2 to 5');
+      R.forEach(function (q) { checkName(P, 'row', q); }); Cc.forEach(function (q) { checkName(P, 'column', q); });
+      checkName(P, 'x', s.x); checkName(P, 'y', s.y);
+      if (cells.length && cells.length !== R.length) P.push('"cells": one list for each row');
+      cells.forEach(function (row, r) { if ((row || []).length !== Cc.length) P.push('cells row ' + (r + 1) + ': one entry for each column'); (row || []).forEach(function (w) { if (w && (nwords(w) > 2 || String(w).length > 12)) P.push('cell "' + w + '": at most 2 short words'); }); });
+      if (I.length > 8) P.push(I.length + ' items; a matrix holds at most 8 - show the ones this slide teaches');
+      var pos = {};
+      I.forEach(function (it, i) {
+        ok[it.id] = 1; checkName(P, 'item ' + (it.id || i + 1), it.name);
+        var c = cellOf(it.at, R, Cc); if (!c) P.push('item ' + (it.id || i + 1) + ': "at" is [column, row], by name or by number from 1');
+        else { pos[it.id] = c; if (cells[c[1]] && cells[c[1]][c[0]]) P.push('item ' + it.id + ' sits on the words of a cell'); }
+      });
+      (s.steps || []).forEach(function (x, j) {
+        if (x.move) Object.keys(x.move).forEach(function (id) { var c = cellOf(x.move[id], R, Cc); if (!ok[id]) P.push('step ' + (j + 1) + ' move names "' + id + '", not drawn'); else if (!c) P.push('step ' + (j + 1) + ' move: [column, row] in the grid'); else pos[id] = c; });
+        var per = {}; Object.keys(pos).forEach(function (id) { var k = pos[id].join(','); per[k] = (per[k] || 0) + 1; if (per[k] === 3) P.push('step ' + (j + 1) + ': three items in one cell; at most 2'); });
+        if (x.row != null && !(x.row >= 1 && x.row <= R.length)) P.push('step ' + (j + 1) + ' row: a number from 1 to ' + R.length);
+        if (x.col != null && !(x.col >= 1 && x.col <= Cc.length)) P.push('step ' + (j + 1) + ' col: a number from 1 to ' + Cc.length);
+        if (x.cell != null && !cellOf(x.cell, R, Cc)) P.push('step ' + (j + 1) + ' cell: [column, row] in the grid');
+      });
+      idCheck(P, s.steps, ['show', 'mark'], ok); tagCheck(P, s.steps, ok);
+      return P;
+    },
+    state: function (s, n) {
+      var I = s.items || [], st = { shown: {}, at: {}, row: null, col: null, cell: null, mark: {}, tag: {} };
+      var gated = (s.steps || []).some(function (x) { return x.show != null; });
+      I.forEach(function (it) { st.at[it.id] = cellOf(it.at, s.rows, s.cols); if (!gated) st.shown[it.id] = 1; });
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        refs(x.show).forEach(function (id) { st.shown[id] = 1; });
+        if (x.move) Object.keys(x.move).forEach(function (id) { st.at[id] = cellOf(x.move[id], s.rows, s.cols); });
+        if (i === n) { st.row = x.row || null; st.col = x.col || null; st.cell = x.cell ? cellOf(x.cell, s.rows, s.cols) : null; st.tag = x.tag || {}; refs(x.mark).forEach(function (id) { st.mark[id] = 1; }); }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, R = s.rows, Cc = s.cols, nR = R.length, nC = Cc.length, I = s.items || [], pad = base * 0.8;
+      var topY = pad + (s.x ? base * 1.3 : 0), hh = base * 2.5, hs = base * 0.86;
+      var rw = Math.min(W * 0.26, Math.max.apply(null, R.concat(s.y ? [s.y] : []).map(function (q) { return Math.min(tw(q, hs, 800), W * 0.24); })) + base * 0.9);
+      var gx0 = pad + rw, gx1 = W - pad, gy0 = topY + hh, gy1 = H - pad, cw = (gx1 - gx0) / nC, chh = (gy1 - gy0) / nR;
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var gG = E('g', null, svg), gRing = E('g', null, svg), gI = E('g', null, svg), gTag = E('g', null, svg), occ = [];
+      if (s.x) { var fxn = fit(s.x, base * 0.86, base * 0.7, gx1 - gx0, 1, 800); text(gG, (gx0 + gx1) / 2, topY - base * 0.45, fxn.lines, fxn.size, { fill: C.sub }); occ.push(textBox((gx0 + gx1) / 2, topY - base * 0.45, fxn.lines, fxn.size, 'middle')); }
+      if (s.y) { var fyn = fit(s.y, base * 0.86, base * 0.7, rw - base * 0.5, 2, 800); text(gG, gx0 - base * 0.4, gy0 - base * 0.45 - (fyn.lines.length - 1) * fyn.size * 1.13, fyn.lines, fyn.size, { fill: C.sub, anchor: 'end' }); }
+      var heatC = ['#D5EEDC', '#FBE7BA', '#F5CFC7'];
+      for (var r = 0; r < nR; r++) for (var c = 0; c < nC; c++) {
+        var score = (nR - r) * (c + 1) / (nR * nC), fill = s.heat ? heatC[score <= 0.25 ? 0 : score <= 0.5 ? 1 : 2] : '#F3F6FA';
+        E('rect', { x: gx0 + c * cw + 2, y: gy0 + r * chh + 2, width: cw - 4, height: chh - 4, rx: base * 0.3, fill: fill }, gG);
+        var w = s.cells && s.cells[r] && s.cells[r][c];
+        if (w) { var fw = fit(w, base * 1.0, base * 0.7, cw * 0.86, 1, 800); midText(gG, gx0 + (c + 0.5) * cw, gy0 + (r + 0.5) * chh, fw, { fill: C.navy, wt: 900, halo: false }); }
+      }
+      R.forEach(function (q, i) { var f = fit(q, hs, base * 0.7, rw - base * 0.5, 2, 800); midText(gG, gx0 - base * 0.4, gy0 + (i + 0.5) * chh, f, { anchor: 'end', fill: C.navy }); occ.push(midBox(gx0 - base * 0.4, gy0 + (i + 0.5) * chh, f, 'end')); });
+      Cc.forEach(function (q, i) { var f = fit(q, hs, base * 0.7, cw * 0.94, 2, 800), y = gy0 - base * 0.45 - (f.lines.length - 1) * f.size * 1.13; text(gG, gx0 + (i + 0.5) * cw, y, f.lines, f.size, { fill: C.navy }); occ.push(textBox(gx0 + (i + 0.5) * cw, y, f.lines, f.size, 'middle')); });
+      var rowRing = E('rect', { x: pad, y: 0, width: gx1 - pad, height: chh, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gRing);
+      var colRing = E('rect', { x: 0, y: topY - base * 0.2, width: cw, height: gy1 - topY + base * 0.2, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gRing);
+      var cellRing = E('rect', { x: 0, y: 0, width: cw, height: chh, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gRing);
+      var IV = {};
+      I.forEach(function (it, i) {
+        var v = IV[it.id] = { g: E('g', { 'class': 'tr' }, gI) };
+        v.c = chip(v.g, 0, 0, it.name, base * 0.8, cw * 0.92, tone(it.tone, i), C.white);
+        v.ring = E('rect', { x: -v.c.w / 2 - 5, y: -v.c.h / 2 - 5, width: v.c.w + 10, height: v.c.h + 10, rx: Math.min(v.c.h / 2 + 5, base), fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, v.g);
+      });
+      var timers = [];
+      return {
+        show: function (st, fwd) {
+          timers.forEach(clearTimeout); timers = []; gTag.innerHTML = '';
+          if (st.row) rowRing.setAttribute('y', gy0 + (st.row - 1) * chh);
+          if (st.col) colRing.setAttribute('x', gx0 + (st.col - 1) * cw);
+          if (st.cell) { cellRing.setAttribute('x', gx0 + st.cell[0] * cw); cellRing.setAttribute('y', gy0 + st.cell[1] * chh); }
+          ring(rowRing, st.row ? 5 : 0); ring(colRing, st.col ? 5 : 0); ring(cellRing, st.cell ? 5 : 0);
+          var per = {}, boxes = occ.slice();
+          I.forEach(function (it) { if (st.shown[it.id] && st.at[it.id]) { var k = st.at[it.id].join(','); (per[k] = per[k] || []).push(it.id); } });
+          I.forEach(function (it) {
+            var v = IV[it.id], on = !!st.shown[it.id] && !!st.at[it.id];
+            ring(v.ring, on && st.mark[it.id] ? 5 : 0);
+            if (!on) { hideNow(v.g); return; }
+            var a = st.at[it.id], grp = per[a.join(',')], j = grp.indexOf(it.id), y = gy0 + (a[1] + 0.5) * chh, x = gx0 + (a[0] + 0.5) * cw;
+            if (grp.length === 2) { var h0 = IV[grp[0]].c.h, h1 = IV[grp[1]].c.h, gap = base * 0.2; y += j ? (h0 + gap) / 2 : -(h1 + gap) / 2; }
+            var was = v.g.style.opacity === '1';
+            if (fwd && was) v.g.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+            else instant(v.g, function () { v.g.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; });
+            v.g.style.opacity = 1; v.x = x; v.y = y;
+            boxes.push(box(x, y, v.c.w, v.c.h));
+          });
+          Object.keys(st.tag).forEach(function (id) {
+            var v = IV[id]; if (!v || !st.shown[id]) return;
+            var sz = chipSize(st.tag[id], base * 0.86, Math.max(cw * 1.4, base * 6)), dx = v.c.w / 2 + sz.w / 2 + base * 0.3, dy = v.c.h / 2 + sz.h / 2 + base * 0.25;
+            var at = placeBox([[v.x, v.y - dy], [v.x, v.y + dy], [v.x + dx, v.y], [v.x - dx, v.y]], sz.w, sz.h, boxes, W, H);
+            boxes.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.86, Math.max(cw * 1.4, base * 6), fwd, timers);
+          });
+        },
+        stop: function () { timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- gantt: tasks on a calendar; code works out the dates, the float and the critical path ---------- */
+  function schedule(s, delay) {
+    var T = s.tasks || [], by = {}, succ = {}, es = {}, lf = {}, busy = {}, out = {};
+    T.forEach(function (t) { by[t.id] = t; succ[t.id] = []; });
+    T.forEach(function (t) { refs(t.after).forEach(function (p) { if (succ[p]) succ[p].push(t.id); }); });
+    function dur(t) { return t.milestone ? 0 : (+t.days || 0) + ((delay && delay[t.id]) || 0); }
+    function ES(id) {
+      if (id in es) return es[id]; if (busy[id]) return 0; busy[id] = 1;
+      var v = +by[id].from || 0; refs(by[id].after).forEach(function (p) { if (by[p]) v = Math.max(v, ES(p) + dur(by[p])); });
+      return (es[id] = v);
+    }
+    T.forEach(function (t) { ES(t.id); });
+    var end = Math.max.apply(null, [0].concat(T.map(function (t) { return es[t.id] + dur(t); }))); busy = {};
+    function LF(id) {
+      if (id in lf) return lf[id]; if (busy[id]) return end; busy[id] = 1;
+      var v = end; succ[id].forEach(function (q) { v = Math.min(v, LF(q) - dur(by[q])); });
+      return (lf[id] = v);
+    }
+    T.forEach(function (t) { var d = dur(t), f = LF(t.id) - es[t.id] - d; out[t.id] = { s: es[t.id], d: d, f: Math.max(0, f), crit: f < 1e-9 }; });
+    out._end = end;
+    return out;
+  }
+  var GANTT = {
+    check: function (s) {
+      var P = [], T = s.tasks || [], ok = {};
+      if (T.length < 2 || T.length > 8) P.push(T.length + ' tasks; a gantt shows 2 to 8 - group the rest');
+      T.forEach(function (t, i) { ok[t.id] = 1; checkName(P, 'task ' + (t.id || i + 1), t.name); if (!t.milestone && !(t.days > 0)) P.push('task ' + (t.id || i + 1) + ': "days", how long it takes'); });
+      T.forEach(function (t) { refs(t.after).forEach(function (p) { if (!ok[p]) P.push('task ' + t.id + ' comes after "' + p + '", not drawn'); }); });
+      idCheck(P, s.steps, ['mark'], ok); tagCheck(P, s.steps, ok);
+      return P;
+    },
+    state: function (s, n) {
+      var st = { upto: count(s, 'upto', s.tasks.length), crit: false, delay: {}, mark: {}, tag: {} };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.upto != null) st.upto = x.upto;
+        if (x.critical != null) st.crit = !!x.critical;
+        if (x.delay) Object.keys(x.delay).forEach(function (id) { st.delay[id] = (st.delay[id] || 0) + x.delay[id]; });
+        if (i === n) { st.tag = x.tag || {}; refs(x.mark).forEach(function (id) { st.mark[id] = 1; }); }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, T = s.tasks, n = T.length, pad = base * 0.8, week = s.unit === 'week', ab = week ? 'wk' : 'd';
+      // the scale holds every step's plan, so it never jumps while the steps are walked
+      var acc = {}, plan0 = schedule(s, {}), span = plan0._end;
+      s.steps.forEach(function (x) { if (x.delay) { Object.keys(x.delay).forEach(function (k) { acc[k] = (acc[k] || 0) + x.delay[k]; }); span = Math.max(span, schedule(s, acc)._end); } });
+      span = Math.max(1, span);
+      var d0 = s.start ? when(s.start) : null; if (d0 && !d0.date) d0 = null;
+      var hs = base * 0.72, nameW = Math.min(W * 0.3, Math.max.apply(null, T.map(function (t) { return tw(t.name, base * 0.9, 800); })) + base * 1.1);
+      // a milestone's diamond and the arrow into its side stay inside the box
+      var gx0 = pad + nameW, gx1 = W - pad - (T.some(function (t) { return t.milestone; }) ? base * 2.2 : base * 0.3), dw = (gx1 - gx0) / span;
+      var topY = pad, daily = d0 && !week, hh = daily ? base * 2.3 : base * 1.5, rowsY = topY + hh, endRoom = base * 2.3;
+      var rh = Math.min((H - pad - rowsY - endRoom) / n, base * 2.9), bh = rh * 0.56, rowsEnd = rowsY + n * rh;
+      function X(u) { return gx0 + u * dw; }
+      function dayOf(u) { return d0 ? d0.v + u * (week ? 7 : 1) : 0; }
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var gGrid = E('g', null, svg), gBars = E('g', null, svg), gLinks = E('g', null, svg), gTop = E('g', null, svg), gTag = E('g', null, svg), occ = [];
+      // the calendar head: dates (and weekdays, weekends shaded) when a start date is given, else Day / Week numbers
+      var lbl = function (u) { return d0 ? (daily ? String(new Date(dayOf(u) * 864e5).getUTCDate()) : dateWords(dayOf(u))) : String(u + 1); };
+      var step = [1, 2, 3, 5, 7, 14, 28].filter(function (k) { return k * dw >= Math.max.apply(null, [0, 1, span - 1].map(function (u) { return tw(lbl(u), hs, 700); })) + 8; })[0] || 28;
+      if (daily) for (var u = 0; u < span; u++) { var wd = new Date(dayOf(u) * 864e5).getUTCDay(); if (wd === 0 || wd === 6) E('rect', { x: X(u), y: rowsY - base * 0.2, width: dw, height: rowsEnd - rowsY + base * 0.2, fill: '#EEF1F6' }, gGrid); }
+      for (u = 0; u <= span; u++) if (dw >= 6 || u % step === 0) E('path', { d: 'M' + X(u).toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + rowsEnd, stroke: C.ghost, 'stroke-width': 1.5 }, gGrid);
+      for (u = 0; u < span; u += step) {
+        text(gGrid, X(u + (step === 1 ? 0.5 : 0)), rowsY - base * 0.45, lbl(u), hs, { fill: C.sub, wt: 700, anchor: step === 1 ? 'middle' : 'start' });
+        if (daily && step === 1 && dw >= tw('W', hs, 700) + 4) text(gGrid, X(u + 0.5), rowsY - base * 1.45, WD[new Date(dayOf(u) * 864e5).getUTCDay()], hs, { fill: C.sub, wt: 700 });
+      }
+      var headWord = d0 ? (daily ? MON[new Date(d0.v * 864e5).getUTCMonth()] + ' ' + new Date(d0.v * 864e5).getUTCFullYear() : 'Week of') : week ? 'Week' : 'Day';
+      text(gGrid, pad, rowsY - base * 0.45, headWord, hs, { fill: C.sub, wt: 800, anchor: 'start' });
+      occ.push({ x0: pad, y0: topY, x1: W - pad, y1: rowsY });
+      var TV = {}, carry = tone(s.tone || 'blue');
+      T.forEach(function (t, i) {
+        var y = rowsY + (i + 0.5) * rh, v = TV[t.id] = { y: y, t: t };
+        E('path', { d: 'M' + pad + ' ' + (rowsY + (i + 1) * rh).toFixed(1) + ' H' + gx1, stroke: C.ghost, 'stroke-width': 1.5 }, gGrid);
+        var f = fit(t.name, base * 0.9, base * 0.7, nameW - base * 0.5, 2, 800);
+        midText(gGrid, pad, y, f, { anchor: 'start', fill: C.ink, wt: 800 });
+        occ.push(midBox(pad, y, f, 'start'));
+        v.g = E('g', null, gBars);
+        v.fl = E('rect', { y: y - bh * 0.42, height: bh * 0.84, rx: 3, fill: pale(carry, 0.82), stroke: C.sub, 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }, v.g);
+        if (t.milestone) v.bar = E('path', { fill: C.navy, 'class': 'tc' }, v.g);
+        else { v.bar = E('rect', { y: y - bh / 2, height: bh, rx: Math.min(6, bh * 0.2), fill: carry, 'class': 'tc' }, v.g); v.txt = text(v.g, 0, y + hs * 0.36, '', hs, { fill: C.white, wt: 800, halo: false }); }
+        v.ring = E('rect', { y: y - bh / 2 - 6, height: bh + 12, rx: base * 0.4, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gTop);
+      });
+      var endG = E('g', { 'class': 'tc' }, gTop), endLine = E('path', { stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, endG), endT = text(endG, 0, rowsEnd + base * 1.35, '', base * 0.82, { fill: C.navy, wt: 800 });
+      var legend = E('g', { 'class': 'tc' }, gTop);
+      E('rect', { x: pad, y: rowsEnd + base * 0.75, width: base * 0.9, height: base * 0.6, rx: 3, fill: C.warn }, legend);
+      text(legend, pad + base * 1.2, rowsEnd + base * 1.3, 'Critical path', base * 0.72, { anchor: 'start', fill: C.warn, wt: 800 });
+      var cur = null, run = null, timers = [];
+      function place(geo, st) {
+        T.forEach(function (t, i) {
+          var v = TV[t.id], p = geo[t.id], on = i < st.upto, x = X(p.s), w = p.d * dw * (p.grow == null ? 1 : p.grow);
+          v.g.style.opacity = on ? 1 : 0;
+          if (t.milestone) { var q = bh * 0.55; v.bar.setAttribute('d', 'M' + x + ' ' + (v.y - q) + ' l' + q + ' ' + q + ' l' + (-q) + ' ' + q + ' l' + (-q) + ' ' + (-q) + ' Z'); }
+          else {
+            v.bar.setAttribute('x', x.toFixed(1)); v.bar.setAttribute('width', Math.max(0, w).toFixed(1));
+            var words = p.d + ' ' + ab, fits = tw(words, hs, 800) + 10 < w;
+            v.txt.setAttribute('x', (x + w / 2).toFixed(1)); v.txt.querySelector('tspan').setAttribute('x', (x + w / 2).toFixed(1)); setText(v.txt, fits ? words : '');
+          }
+        });
+      }
+      function links(plan, st) {
+        gLinks.innerHTML = '';
+        var arrive = {}, lw = Math.max(2.5, base * 0.1), ah = Math.max(base * 0.42, 8);
+        T.forEach(function (t, i) {
+          if (i >= st.upto) return;
+          refs(t.after).forEach(function (pid) {
+            var pi = T.indexOf(TV[pid].t); if (pi >= st.upto) return;
+            var a = plan[pid], b = plan[t.id], xe = X(a.s + a.d), y1 = TV[pid].y, y2 = TV[t.id].y, xb = X(b.s), xj = xe + Math.min(base * 0.5, dw * 0.45), down = y2 > y1 ? 1 : -1, pts, tip, ang;
+            var q = bh * 0.55;
+            if (t.milestone && xb - q < xj + base * 0.5) {
+              // into a milestone just after its task: round the diamond and in at its right point
+              var xr = xb + q + base * 0.8;
+              pts = [[xe, y1], [xr, y1], [xr, y2], [xb + q + ah * 0.95, y2]]; tip = [xb + q, y2]; ang = Math.PI;
+            } else if (t.milestone) { pts = [[xe, y1], [xj, y1], [xj, y2], [xb - q - ah * 0.95, y2]]; tip = [xb - q, y2]; ang = 0; }
+            else if (xb >= xj + base * 0.5) { pts = [[xe, y1], [xj, y1], [xj, y2], [xb - ah * 0.95, y2]]; tip = [xb, y2]; ang = 0; }
+            else { var yt = y2 - down * (t.milestone ? bh * 0.55 : bh / 2); pts = [[xe, y1], [xj, y1], [xj, yt - down * ah * 0.95]]; tip = [xj, yt]; ang = down > 0 ? Math.PI / 2 : -Math.PI / 2; }
+            E('path', { d: dPath(pts, 0), fill: 'none', stroke: C.ink, 'stroke-width': lw, 'stroke-linejoin': 'round' }, gLinks);
+            arrive[tip[0].toFixed(0) + ',' + tip[1].toFixed(0)] = [tip, ang];        /* two links into one point share one arrowhead */
+          });
+        });
+        Object.keys(arrive).forEach(function (k) { head(gLinks, arrive[k][0], arrive[k][1], ah, C.ink); });
+      }
+      return {
+        show: function (st, fwd) {
+          if (run) run.stop(); run = null; timers.forEach(clearTimeout); timers = []; gTag.innerHTML = '';
+          var plan = schedule(s, st.delay), from = cur || plan;
+          var growing = T.filter(function (t, i) { return i < st.upto && (!cur || cur._upto <= i); });
+          hideNow(gLinks);
+          function frame(k) {
+            var geo = {};
+            T.forEach(function (t) { var a = from[t.id], b = plan[t.id]; geo[t.id] = { s: a.s + (b.s - a.s) * k, d: a.d + (b.d - a.d) * k, grow: fwd && growing.indexOf(t) >= 0 ? k : 1 }; });
+            place(geo, st);
+          }
+          var done = function () {
+            links(plan, st); gLinks.style.opacity = 1;
+            var all = st.upto >= n, taken = occ.slice();
+            T.forEach(function (t, i) {
+              var v = TV[t.id], p = plan[t.id], on = i < st.upto, crit = st.crit && p.crit;
+              v.bar.setAttribute('fill', crit ? C.warn : t.milestone ? C.navy : carry);
+              v.fl.setAttribute('x', X(p.s + p.d).toFixed(1)); v.fl.setAttribute('width', (p.f * dw).toFixed(1));
+              if (st.crit && on && p.f > 0) fade(v.fl, true); else hideNow(v.fl);
+              var x0 = X(p.s) - (t.milestone ? bh * 0.55 : 0), x1 = X(p.s + p.d) + (t.milestone ? bh * 0.55 : 0);
+              v.ring.setAttribute('x', (x0 - 6).toFixed(1)); v.ring.setAttribute('width', (x1 - x0 + 12).toFixed(1));
+              ring(v.ring, on && st.mark[t.id] ? 5 : 0);
+              if (on) taken.push({ x0: x0, y0: v.y - bh / 2, x1: x1 + (st.crit ? p.f * dw : 0), y1: v.y + bh / 2 });
+            });
+            if (all) {
+              var ex = X(plan._end), late = plan._end - plan0._end;
+              endLine.setAttribute('d', 'M' + ex.toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + (rowsEnd + base * 0.3));
+              var words = d0 ? 'Ends ' + (week ? 'week of ' + dateWords(dayOf(plan._end - 1)) : dateWords(dayOf(plan._end - 1))) : 'Ends ' + (week ? 'week ' : 'day ') + plan._end;
+              if (late > 0) words += ' (+' + late + ' ' + ab + ')';
+              var ew2 = tw(words, base * 0.82, 800), lx = clamp(ex, gx0 + ew2 / 2 + (st.crit ? base * 6 : 0), W - pad - ew2 / 2);
+              endT.setAttribute('x', lx.toFixed(1)); endT.querySelector('tspan').setAttribute('x', lx.toFixed(1)); setText(endT, words);
+              taken.push(box(lx, rowsEnd + base * 1.1, ew2, base));
+            }
+            fade(endG, all); fade(legend, st.crit);
+            if (st.crit) taken.push({ x0: pad, y0: rowsEnd + base * 0.6, x1: pad + base * 6, y1: rowsEnd + base * 1.6 });
+            Object.keys(st.tag).forEach(function (id) {
+              var v = TV[id]; if (!v || T.indexOf(v.t) >= st.upto) return;
+              var p = plan[id], sz = chipSize(st.tag[id], base * 0.82, W * 0.3), xr = X(p.s + p.d + (st.crit ? p.f : 0)), xl = X(p.s);
+              var at = placeBox([[xr + sz.w / 2 + base * 0.4, v.y], [xl - sz.w / 2 - base * 0.4, v.y], [(xl + xr) / 2, v.y - rh / 2 - sz.h / 2 + bh * 0.2], [(xl + xr) / 2, v.y + rh / 2 + sz.h / 2 - bh * 0.2]], sz.w, sz.h, taken, W, H);
+              taken.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.82, W * 0.3, fwd, timers);
+            });
+          };
+          run = tween(fwd ? 1100 : 0, function (k) { frame(ease(k)); }, done);
+          cur = plan; cur._upto = st.upto;
+        },
+        stop: function () { if (run) run.stop(); timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- chart: 2 to 4 measured lines over time, a limit, a legend; the gap between two lines measured by code ---------- */
+  var DASH = ['none', '14 9', '4 8', '18 7 4 7'], LINE_TONES = ['blue', 'orange', 'teal', 'rose'];
+  function yOf(pts, x) { for (var i = 1; i < pts.length; i++) if (x <= pts[i][0]) { var k = (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0] || 1); return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * clamp(k, 0, 1); } return pts[pts.length - 1][1]; }
+  var CHART = {
+    check: function (s) {
+      var P = [], S = s.series || [], ok = {};
+      if (S.length === 1) P.push('1 series: one measured line is the amounts form');
+      else if (S.length < 2 || S.length > 4) P.push(S.length + ' series; a chart shows 2 to 4');
+      S.forEach(function (q, i) { ok[q.id] = 1; checkName(P, 'series ' + (q.id || i + 1), q.name); if ((q.pts || []).length < 2 || q.pts.length > 24) P.push('series ' + q.name + ': 2 to 24 points'); });
+      if (s.limit) checkName(P, 'limit', s.limit.name, LIMIT.tag);
+      (s.steps || []).forEach(function (x, j) { if (x.gap && (x.gap.length !== 3 || !ok[x.gap[0]] || !ok[x.gap[1]])) P.push('step ' + (j + 1) + ' gap: [series, series, x]'); });
+      tagCheck(P, s.steps);
+      return P;
+    },
+    state: function (s, n) {
+      var xs = []; s.series.forEach(function (q) { q.pts.forEach(function (p) { xs.push(p[0]); }); });
+      var st = { show: count(s, 'show', s.series.length), upto: Math.max.apply(null, xs), gap: null, tag: null };
+      for (var i = 0; i <= n && i < s.steps.length; i++) { var x = s.steps[i]; if (x.show != null) st.show = x.show; if (x.upto != null) st.upto = x.upto; if (i === n) { st.gap = x.gap || null; st.tag = x.tag || null; } }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, S = s.series, pad = base * 0.8, dec = s.y && s.y.decimals || 0, unit = s.y && s.y.unit ? ' ' + s.y.unit : '';
+      var xs = [], ys = []; S.forEach(function (q) { q.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+      if (s.limit) ys.push(s.limit.value);
+      var X0 = Math.min.apply(null, xs), X1 = Math.max.apply(null, xs), Y = nice(Math.min.apply(null, ys), Math.max.apply(null, ys), 5), tick = base * 0.8;
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      // the legend: each line's colour and dash with its name, in rows across the top
+      var gLeg = E('g', null, svg), lx = pad, ly = pad + base * 0.7, sw = base * 1.6, LG = [], occ = [];
+      S.forEach(function (q, i) {
+        var nm = q.name, w = sw + base * 0.35 + tw(nm, base * 0.8, 800);
+        if (lx + w > W - pad && lx > pad) { lx = pad; ly += base * 1.35; }
+        var g = E('g', { 'class': 'tc' }, gLeg), col = tone(q.tone || LINE_TONES[i]);
+        E('path', { d: 'M' + lx + ' ' + (ly - base * 0.28) + ' h' + sw, stroke: col, 'stroke-width': Math.max(4, base * 0.2), 'stroke-dasharray': DASH[i], 'stroke-linecap': 'butt' }, g);
+        text(g, lx + sw + base * 0.35, ly, nm, base * 0.8, { anchor: 'start', wt: 800 });
+        occ.push({ x0: lx, y0: ly - base * 0.8, x1: lx + w, y1: ly + base * 0.3 });
+        LG.push(g); lx += w + base * 0.9;
+      });
+      var yl = Math.max.apply(null, Y.ticks.map(function (v) { return tw(v.toFixed(dec), tick, 700); }));
+      var top = ly + base * 2.0, left = pad + yl + base * 0.6, right = W - pad - base * 1.3, bottom = H - pad - base * 2.5;
+      function px(x) { return left + (x - X0) / (X1 - X0 || 1) * (right - left); }
+      function py(y) { return bottom - (y - Y.lo) / (Y.hi - Y.lo || 1) * (bottom - top); }
+      var gGrid = E('g', null, svg);
+      if (s.y && s.y.name) { text(gGrid, pad, ly + base * 1.3, s.y.name + (s.y.unit ? ' (' + s.y.unit + ')' : ''), base * 0.78, { anchor: 'start', fill: C.sub }); occ.push(textBox(pad, ly + base * 1.3, [s.y.name + (s.y.unit ? ' (' + s.y.unit + ')' : '')], base * 0.78, 'start')); }
+      Y.ticks.forEach(function (v) { E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 0.4, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
+      nice(X0, X1, 6).ticks.filter(function (v) { return v >= X0 && v <= X1; }).forEach(function (v) { text(gGrid, px(v), bottom + tick * 1.35, String(v), tick, { fill: C.sub, wt: 700 }); });
+      E('path', { d: 'M' + left + ' ' + top + ' V' + bottom + ' H' + right, stroke: C.navy, 'stroke-width': 3, fill: 'none' }, gGrid);
+      if (s.x && s.x.name) text(gGrid, (left + right) / 2, H - pad, s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : ''), base * 0.8, { fill: C.sub, wt: 700 });
+      occ.push({ x0: left - yl - base, y0: top - base, x1: left, y1: bottom + base * 0.5 }, { x0: left, y0: bottom, x1: right, y1: H - pad });
+      // each line, sampled: words placed later (the limit's name, a measured gap, a note) never lie on a line
+      var trace = [];
+      S.forEach(function (q) {
+        for (var k = 1; k < q.pts.length; k++) for (var j = 0; j <= 8; j++) {
+          var x = q.pts[k - 1][0] + (q.pts[k][0] - q.pts[k - 1][0]) * j / 8, y = q.pts[k - 1][1] + (q.pts[k][1] - q.pts[k - 1][1]) * j / 8;
+          trace.push(box(px(x), py(y), base * 0.4, base * 0.4));
+        }
+      });
+      if (s.limit) {
+        var ly2 = py(s.limit.value);
+        E('path', { d: 'M' + left + ' ' + ly2.toFixed(1) + ' H' + right, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, gGrid);
+        var lw2 = tw(s.limit.name, base * 0.78, 800), lh2 = base * 0.95;
+        var lat = placeBox([[right - lw2 / 2, ly2 - base * 0.7], [left + lw2 / 2 + base * 0.5, ly2 - base * 0.7], [right - lw2 / 2, ly2 + base * 0.75], [left + lw2 / 2 + base * 0.5, ly2 + base * 0.75],
+          [(left + right) / 2, ly2 - base * 0.7]], lw2, lh2, trace.concat(occ), W, H);
+        text(gGrid, lat[0], lat[1] + base * 0.3, s.limit.name, base * 0.78, { fill: C.warn, wt: 800 });
+        occ.push(lat[2]);
+      }
+      occ = occ.concat(trace);
+      var clipId = 'n2c' + Math.random().toString(36).slice(2, 8), cp = E('clipPath', { id: clipId }, E('defs', null, svg));
+      var clipR = E('rect', { x: 0, y: 0, width: px(X1) + base, height: H }, cp), gS = E('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+      var SV = S.map(function (q, i) {
+        var col = tone(q.tone || LINE_TONES[i]), g = E('g', { 'class': 'tc' }, gS);
+        E('path', { d: dPath(q.pts.map(function (p) { return [px(p[0]), py(p[1])]; }), 0), fill: 'none', stroke: col, 'stroke-width': Math.max(5, base * 0.22), 'stroke-dasharray': DASH[i], 'stroke-linejoin': 'round', 'stroke-linecap': DASH[i] === 'none' ? 'round' : 'butt' }, g);
+        q.pts.forEach(function (p) { E('circle', { cx: px(p[0]), cy: py(p[1]), r: Math.max(3.5, base * 0.17), fill: col, stroke: C.white, 'stroke-width': 1.5 }, g); });
+        return { g: g, col: col };
+      });
+      var gGap = E('g', null, svg), cur = null, run = null, timers = [];
+      return {
+        show: function (st, fwd) {
+          if (run) run.stop(); timers.forEach(clearTimeout); timers = []; gGap.innerHTML = '';
+          S.forEach(function (q, i) { var on = i < st.show; if (on) SV[i].g.style.opacity = 1; else hideNow(SV[i].g); LG[i].style.opacity = on ? 1 : 0.35; });
+          var from = cur == null || !fwd ? st.upto : cur; cur = st.upto;
+          run = tween(fwd && from < st.upto ? 1500 : 0, function (k) { clipR.setAttribute('width', Math.max(0, px(from + (st.upto - from) * ease(k)) + base * 0.3).toFixed(1)); }, function () {
+            var taken = occ.slice(), byId = {};
+            S.forEach(function (q, i) { byId[q.id] = i; });
+            if (st.gap) {
+              var a = byId[st.gap[0]], b = byId[st.gap[1]], x = st.gap[2], va = yOf(S[a].pts, x), vb = yOf(S[b].pts, x), d = va - vb, xx = px(x);
+              var g2 = E('g', { 'class': 'tz' }, gGap), y0 = py(va), y1 = py(vb);
+              E('path', { d: 'M' + xx + ' ' + y0 + ' V' + y1 + ' M' + (xx - base * 0.4) + ' ' + y0 + ' h' + base * 0.8 + ' M' + (xx - base * 0.4) + ' ' + y1 + ' h' + base * 0.8, stroke: C.warn, 'stroke-width': base * 0.2, 'stroke-linecap': 'round' }, g2);
+              var words = (S[a].short || S[a].name) + ' − ' + (S[b].short || S[b].name) + ' = ' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(dec) + unit;
+              var sz = base * 0.9, w = tw(words, sz, 900) + sz * 1.2, h = sz * 1.6, ym = (y0 + y1) / 2;
+              var at = placeBox([[xx + w / 2 + base * 0.6, ym], [xx - w / 2 - base * 0.6, ym], [xx + w / 2 + base * 0.6, ym + h * 1.4], [xx - w / 2 - base * 0.6, ym + h * 1.4],
+                [xx + w / 2 + base * 0.6, ym - h * 1.4], [xx - w / 2 - base * 0.6, ym - h * 1.4], [xx, Math.min(y0, y1) - h], [xx, Math.max(y0, y1) + h]], w, h, taken, W, H);
+              taken.push(at[2]); pill(g2, at[0], at[1], words, sz, C.warn, C.white);
+              scaleShow(g2, false); timers.push(setTimeout(function () { scaleShow(g2, true); }, 30));
+            }
+            if (st.tag) {
+              var sz2 = chipSize(st.tag, base * 0.86, W * 0.4), m = S[Math.max(0, Math.min(st.show, S.length) - 1)], tx = px(st.upto), ty = py(yOf(m.pts, st.upto));
+              var at2 = placeBox([[tx - sz2.w / 2, ty - sz2.h - base * 0.4], [tx - sz2.w / 2, ty + sz2.h + base * 0.4], [left + sz2.w / 2 + base * 0.5, top + sz2.h], [right - sz2.w / 2, bottom - sz2.h]], sz2.w, sz2.h, taken, W, H);
+              note(gGap, at2[0], at2[1], st.tag, base * 0.86, W * 0.4, fwd, timers);
+            }
+          });
+        },
+        stop: function () { if (run) run.stop(); timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  /* ---------- screen: a real screenshot or screen photo, its parts numbered and lit one by one ---------- */
+  var RATIO = {};
+  var SCREEN = {
+    check: function (s) {
+      var P = [], K = s.callouts || [];
+      if (!s.img) P.push('"img": the real screenshot or screen photo, a file in the module\'s assets');
+      if (K.length < 1 || K.length > 6) P.push(K.length + ' callouts; a screen has 1 to 6 - one for each thing the slide names');
+      K.forEach(function (k, i) {
+        checkName(P, 'callout ' + (i + 1), k.name); checkName(P, 'callout ' + (i + 1) + ' note', k.note, LIMIT.tag);
+        if (!k.at || !(k.at[0] >= 0 && k.at[0] <= 1 && k.at[1] >= 0 && k.at[1] <= 1)) P.push('callout ' + (i + 1) + ': "at" is [across, down] on the picture, each 0 to 1');
+        for (var j = 0; j < i; j++) if (k.at && K[j].at && Math.abs(k.at[0] - K[j].at[0]) < 0.1 && Math.abs(k.at[1] - K[j].at[1]) < 0.1) P.push('callouts ' + (j + 1) + ' and ' + (i + 1) + ' are on one spot; one callout a place');
+      });
+      return P;
+    },
+    state: function (s, n) {
+      var K = s.callouts, st = { show: count(s, 'show', K.length), cur: null, tag: null };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.show != null) st.show = x.show;
+        if (i === n) { st.cur = x.mark != null ? x.mark - 1 : x.show != null && x.show > 0 ? x.show - 1 : null; st.tag = x.tag || null; }
+      }
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, K = s.callouts, n = K.length, pad = base * 0.8, ratio = RATIO[s.img];
+      if (!ratio) { var im = new Image(); im.onload = function () { RATIO[s.img] = im.naturalWidth / im.naturalHeight || 1.5; cx.relayout(); }; im.src = s.img; ratio = 1.5; }
+      var rowH = K.some(function (k) { return k.note; }) ? base * 2.6 : base * 1.7, credH = s.credit ? base * 1.0 : 0, tagH = s.steps.some(function (x) { return x.tag; }) ? base * 2.4 : 0;
+      var sideW = Math.min(W * 0.34, Math.max.apply(null, K.map(function (k) { return Math.max(tw(k.name, base * 0.9, 800), k.note ? tw(k.note, base * 0.72, 700) : 0); })) + base * 2.6);
+      // the list beside the picture or under it (two columns): whichever leaves the larger picture
+      function lay(side) {
+        var lw = side ? sideW : (W - 2 * pad) / 2, lh = side ? H - 2 * pad : Math.ceil(n / 2) * rowH + tagH;
+        var aw = side ? W - 2 * pad - lw - base * 0.6 : W - 2 * pad, ah = (side ? H - 2 * pad : H - 2 * pad - lh - base * 0.4) - credH;
+        var iw = Math.min(aw, ah * ratio);
+        return { side: side, lw: lw, lh: lh, aw: aw, ah: ah, iw: iw, ih: iw / ratio };
+      }
+      var A = lay(true), B = lay(false), Lb = A.iw * A.ih >= B.iw * B.ih ? A : B, side = Lb.side, lw = Lb.lw, lh = Lb.lh, aw = Lb.aw, ah = Lb.ah;
+      var ax = pad, ay = pad, iw = Lb.iw, ih = Lb.ih, ix = ax + (aw - iw) / 2, iy = ay + (side ? (ah - ih) / 2 : 0);
+      if (!side) lh = H - pad - (iy + ih + credH + base * 0.4);
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      E('image', { href: s.img, x: ix, y: iy, width: iw, height: ih, preserveAspectRatio: 'xMidYMid slice' }, svg);
+      E('rect', { x: ix, y: iy, width: iw, height: ih, rx: 4, fill: 'none', stroke: C.ghost, 'stroke-width': 2 }, svg);
+      if (s.credit) { var fc = fit(s.credit, base * 0.55, base * 0.45, iw, 1, 600); text(svg, ix, iy + ih + base * 0.75, fc.lines, fc.size, { anchor: 'start', fill: C.sub, wt: 600 }); }
+      var pr = clamp(Math.min(iw, ih) * 0.045, base * 0.5, base * 0.78), gB = E('g', null, svg), gP = E('g', null, svg), gL = E('g', null, svg), gTag = E('g', null, svg);
+      var listH = (side ? n : Math.ceil(n / 2)) * rowH, ly0 = side ? pad + (lh - listH - tagH) / 2 : H - pad - lh + (lh - listH - tagH) / 2, lx0 = side ? W - pad - lw : pad;
+      var tagAt = [side ? lx0 + lw / 2 : W / 2, ly0 + listH + tagH / 2];
+      var KV = K.map(function (k, i) {
+        var v = {}, px2 = clamp(ix + k.at[0] * iw, ix + pr, ix + iw - pr), py2 = clamp(iy + k.at[1] * ih, iy + pr, iy + ih - pr);
+        if (k.box) v.box = E('rect', { x: ix + k.box[0] * iw, y: iy + k.box[1] * ih, width: (k.box[2] - k.box[0]) * iw, height: (k.box[3] - k.box[1]) * ih, rx: base * 0.3, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, gB);
+        var pos = E('g', { transform: 'translate(' + px2.toFixed(1) + ' ' + py2.toFixed(1) + ')' }, gP);
+        v.ring = E('circle', { r: pr + 6, fill: 'none', stroke: C.amber, 'stroke-width': 0, 'class': 'tc' }, pos);
+        v.pin = E('g', { 'class': 'tz' }, pos);
+        v.dot = E('circle', { r: pr, fill: C.navy, stroke: C.white, 'stroke-width': 3, 'class': 'tc' }, v.pin);
+        text(v.pin, 0, pr * 0.4, String(i + 1), pr * 1.15, { fill: C.white, wt: 900, halo: false });
+        var col = side ? 0 : i % 2, row = side ? i : Math.floor(i / 2), rx2 = lx0 + col * lw, ry2 = ly0 + row * rowH;
+        v.row = E('g', { 'class': 'tc' }, gL);
+        v.bg = E('rect', { x: rx2, y: ry2 + 2, width: lw - base * 0.3, height: rowH - 4, rx: base * 0.4, fill: '#FCEFD2', 'class': 'tc' }, v.row);
+        v.bg.style.opacity = 0;
+        var dr = base * 0.6, dcx = rx2 + base * 0.3 + dr, dcy = ry2 + rowH / 2;
+        v.num = E('circle', { cx: dcx, cy: dcy, r: dr, fill: C.navy, 'class': 'tc' }, v.row);
+        text(v.row, dcx, dcy + dr * 0.42, String(i + 1), dr * 1.15, { fill: C.white, wt: 900, halo: false });
+        var tx = dcx + dr + base * 0.4, tw2 = rx2 + lw - base * 0.5 - tx, fn = fit(k.name, base * 0.9, base * 0.7, tw2, 1, 800);
+        if (k.note) {
+          text(v.row, tx, dcy - base * 0.15, fn.lines, fn.size, { anchor: 'start', fill: C.navy, wt: 800, halo: false });
+          var fo = fit(k.note, base * 0.72, base * 0.6, tw2, 1, 700); text(v.row, tx, dcy + base * 0.85, fo.lines, fo.size, { anchor: 'start', fill: C.sub, wt: 700, halo: false });
+        } else text(v.row, tx, dcy + fn.size * 0.36, fn.lines, fn.size, { anchor: 'start', fill: C.navy, wt: 800, halo: false });
+        v.p = [px2, py2];
+        return v;
+      });
+      var timers = [];
+      return {
+        show: function (st, fwd) {
+          timers.forEach(clearTimeout); timers = []; gTag.innerHTML = '';
+          KV.forEach(function (v, i) {
+            var on = i < st.show, cur = i === st.cur;
+            if (on) { scaleShow(v.pin, true); v.row.style.opacity = 1; } else { instant(v.pin, function () { scaleShow(v.pin, false); }); hideNow(v.row); }
+            v.dot.setAttribute('fill', cur ? C.amber : C.navy); v.num.setAttribute('fill', cur ? C.amber : C.navy);
+            ring(v.ring, on && cur ? 5 : 0); if (v.box) ring(v.box, on && cur ? 4 : 0);
+            fade(v.bg, on && cur);
+          });
+          // a note goes under the list, never over the screen it explains
+          if (st.tag && tagH) note(gTag, tagAt[0], tagAt[1], st.tag, base * 0.86, side ? lw - base * 0.3 : W * 0.6, fwd, timers);
+        },
+        stop: function () { timers.forEach(clearTimeout); }
+      };
+    }
+  };
+
+  var FORMS = { path: PATH, zones: ZONES, steps: STEPS, options: OPTIONS, amounts: AMOUNTS, layers: LAYERS, timeline: TIMELINE, cycle: CYCLE,
+    tree: TREE, matrix: MATRIX, gantt: GANTT, chart: CHART, screen: SCREEN };
   function formOf(spec) { return spec.form === 'scene' ? SCENES[spec.scene] : FORMS[spec.form]; }
 
   function check(spec) {
@@ -984,7 +2018,7 @@
       host.innerHTML = '';
       var svg = E('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': spec.say || '' });
       host.appendChild(svg);
-      view = f.build({ W: W, H: H, base: typeSize(W, H), svg: svg }, spec);
+      view = f.build({ W: W, H: H, base: typeSize(W, H), svg: svg, relayout: function () { fig.relayout(); } }, spec);
       view.show(f.state(spec, fig.n), false);
     }
     fig.go = function (n, still) {

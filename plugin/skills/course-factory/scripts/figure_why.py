@@ -135,6 +135,11 @@ def custom_problems(html, sid, why_known=True):
         out.append("a custom figure declares its steps (<script type=\"application/json\" data-custom-steps>[{\"line\": 2}, ...] "
                    "</script>) and registers GB_HOOKS.%s = {enter, leave, step(dir)} so the deck's Next drives it - or it is "
                    "\"why\": \"still\"" % sid)
+    # its steps light the slide's lines in their order, like an n2d figure's (course-visuals/n2d/SPEC.md)
+    import os
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "course-visuals", "n2d", "scripts"))
+    import n2d_check
+    out += n2d_check.check_lines(custom_steps(html) or [], first=False)
     return out
 
 

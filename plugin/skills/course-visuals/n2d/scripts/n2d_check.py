@@ -7,15 +7,17 @@ refused with the reason; nothing is shrunk to fit. The same rules as check() in 
 """
 from __future__ import annotations
 
+import datetime
 import io
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 THINGS = json.load(io.open(os.path.join(HERE, "..", "things.json"), encoding="utf-8"))
 LIMIT = {"name": 3, "chars": 24, "tag": 4, "act": 4, "read": 14, "words": 2}
-FORMS = ("path", "zones", "steps", "options", "amounts")
+FORMS = ("path", "zones", "steps", "options", "amounts", "layers", "timeline", "cycle", "tree", "matrix", "gantt", "chart", "screen")
 SCENES = {"pump_line": ("filter", "pump", "gauge", "valve"), "crossing": ()}
 WORLDS_FILE = "worlds.n2d.json"
 
@@ -164,6 +166,332 @@ def check_amounts(spec):
     return P
 
 
+def _refs(x):
+    return [] if x is None else list(x) if isinstance(x, list) else [x]
+
+
+def _ids(P, steps, keys, ok):
+    for i, x in enumerate(steps or [], 1):
+        for k in keys:
+            for r in _refs(x.get(k)):
+                if r not in ok:
+                    P.append('step %d %s names "%s", not drawn' % (i, k, r))
+
+
+def _tag_ids(P, steps, ok):
+    for i, x in enumerate(steps or [], 1):
+        if isinstance(x.get("tag"), dict):
+            P += ['step %d tag names "%s", not drawn' % (i, k) for k in x["tag"] if k not in ok]
+
+
+def check_layers(spec):
+    P, L = [], spec.get("layers") or []
+    if not 2 <= len(L) <= 6:
+        P.append("%d layers; a stack holds 2 to 6 - show the layers this slide teaches" % len(L))
+    for i, q in enumerate(L, 1):
+        _name(P, "layer %s" % q.get("id", i), q.get("name"))
+        _name(P, "layer %s note" % q.get("id", i), q.get("note"), LIMIT["tag"])
+        if q.get("is"):
+            _thing(P, "layer %s" % q.get("id", i), q.get("is"))
+    ok = {q.get("id") for q in L}
+    _ids(P, spec.get("steps"), ("fail", "mark"), ok)
+    _tag_ids(P, spec.get("steps"), ok)
+    for i, x in enumerate(spec.get("steps") or [], 1):
+        if x.get("go") not in (None, "up", "down"):
+            P.append('step %d go: "up" or "down"' % i)
+    return P
+
+
+def when(a):
+    """a time as written - 14:20, 2026-03-02, Day 3, Week 2 or a number - as (kind, value) on one scale; None for words"""
+    if isinstance(a, (int, float)) and not isinstance(a, bool):
+        return ("n", a)
+    s = str(a if a is not None else "").strip()
+    m = re.match(r"^(\d{1,2}):(\d{2})$", s)
+    if m:
+        return ("min", int(m.group(1)) * 60 + int(m.group(2)))
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", s)
+    if m:
+        try:
+            return ("day", (datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))) - datetime.date(1970, 1, 1)).days)
+        except ValueError:
+            return None
+    m = re.match(r"^(day|week|month|year)\s+(\d+)$", s, re.I)
+    if m:
+        return (m.group(1).lower(), int(m.group(2)))
+    if re.match(r"^-?\d+(\.\d+)?$", s):
+        return ("n", float(s))
+    return None
+
+
+def check_timeline(spec):
+    P, Ev = [], spec.get("events") or []
+    if not 2 <= len(Ev) <= 8:
+        P.append("%d events; a timeline holds 2 to 8 - show the ones this slide teaches" % len(Ev))
+    for i, e in enumerate(Ev, 1):
+        _name(P, "event %s" % e.get("id", i), e.get("name"))
+        if e.get("is"):
+            _thing(P, "event %s" % e.get("id", i), e.get("is"))
+        if e.get("at") is None or len(str(e.get("at"))) > 12:
+            P.append('event %s: "at", when it happened, in 12 characters or less' % e.get("id", i))
+    ws = [when(e.get("at")) for e in Ev]
+    same = bool(ws) and all(w and w[0] == ws[0][0] for w in ws)
+    if same and any(b[1] < a[1] for a, b in zip(ws, ws[1:])):
+        P.append("the events are written in the order they happened")
+    ok = {e.get("id") for e in Ev}
+    _ids(P, spec.get("steps"), ("mark", "gap"), ok)
+    _tag_ids(P, spec.get("steps"), ok)
+    for i, x in enumerate(spec.get("steps") or [], 1):
+        if x.get("gap") is not None and (len(_refs(x["gap"])) != 2 or not same):
+            P.append("step %d gap: two events, with times code can read (14:20, 2026-03-02, Day 3, a number)" % i)
+    return P
+
+
+def check_cycle(spec):
+    P, S = [], spec.get("stages") or []
+    if not 3 <= len(S) <= 6:
+        P.append("%d stages; a cycle holds 3 to 6 - group the rest" % len(S))
+    for i, q in enumerate(S, 1):
+        _name(P, "stage %s" % q.get("id", i), q.get("name"))
+        _thing(P, "stage %s" % q.get("id", i), q.get("is"))
+    _name(P, "centre", spec.get("centre"))
+    ok = {q.get("id") for q in S}
+    _ids(P, spec.get("steps"), ("at", "mark"), ok)
+    _tag_ids(P, spec.get("steps"), ok)
+    return P
+
+
+def tree_nodes(spec):
+    out = []
+
+    def walk(nd, lv, par):
+        o = {"nd": nd, "id": nd.get("id") or nd.get("name"), "lv": lv, "kids": []}
+        out.append(o)
+        if par:
+            par["kids"].append(o)
+        for c in nd.get("parts") or []:
+            walk(c if isinstance(c, dict) else {"name": str(c)}, lv + 1, o)
+    walk(spec.get("root") or {}, 0, None)
+    return out
+
+
+def check_tree(spec):
+    P, N = [], tree_nodes(spec)
+    if not (spec.get("root") or {}).get("name"):
+        P.append('"root": the whole, with its name and its "parts"')
+    top = [o for o in N if o["lv"] == 1]
+    if not 2 <= len(top) <= 5:
+        P.append("%d parts under the whole; a tree shows 2 to 5 - group the rest" % len(top))
+    for o in top:
+        if len(o["kids"]) > 4:
+            P.append('"%s" has %d parts; at most 4 under one part' % (o["nd"].get("name"), len(o["kids"])))
+    if any(o["lv"] > 2 for o in N):
+        P.append("a tree is 3 levels at most: the whole, its parts and theirs")
+    seen = set()
+    for o in N:
+        if o["id"] in seen:
+            P.append('two parts are called "%s" - give one an "id"' % o["id"])
+        seen.add(o["id"])
+        _name(P, "part %s" % o["id"], o["nd"].get("name"))
+        if o["nd"].get("is"):
+            _thing(P, "part %s" % o["id"], o["nd"]["is"])
+        v = o["nd"].get("value")
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0):
+            P.append("part %s: a value is a number from the source" % o["id"])
+    _name(P, "unit", spec.get("unit"), 1)
+    _ids(P, spec.get("steps"), ("mark",), seen)
+    _tag_ids(P, spec.get("steps"), seen)
+    return P
+
+
+def cell_of(at, rows, cols):
+    if not isinstance(at, (list, tuple)) or len(at) != 2:
+        return None
+
+    def one(v, names):
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return int(v) - 1 if 1 <= v <= len(names) else None
+        low = [str(n).lower() for n in names]
+        return low.index(str(v).lower()) if str(v).lower() in low else None
+    c, r = one(at[0], cols), one(at[1], rows)
+    return None if c is None or r is None else (c, r)
+
+
+def check_matrix(spec):
+    P, R, Cc, I, cells = [], spec.get("rows") or [], spec.get("cols") or [], spec.get("items") or [], spec.get("cells") or []
+    if not 2 <= len(R) <= 5:
+        P.append("%d rows; a matrix has 2 to 5" % len(R))
+    if not 2 <= len(Cc) <= 5:
+        P.append("%d columns; a matrix has 2 to 5" % len(Cc))
+    for q in R:
+        _name(P, "row", q)
+    for q in Cc:
+        _name(P, "column", q)
+    _name(P, "x", spec.get("x"))
+    _name(P, "y", spec.get("y"))
+    if cells and len(cells) != len(R):
+        P.append('"cells": one list for each row')
+    for r, row in enumerate(cells, 1):
+        if len(row or []) != len(Cc):
+            P.append("cells row %d: one entry for each column" % r)
+        for w in row or []:
+            if w and (nwords(w) > 2 or len(str(w)) > 12):
+                P.append('cell "%s": at most 2 short words' % w)
+    if len(I) > 8:
+        P.append("%d items; a matrix holds at most 8 - show the ones this slide teaches" % len(I))
+    pos, ok = {}, set()
+    for i, it in enumerate(I, 1):
+        ok.add(it.get("id"))
+        _name(P, "item %s" % it.get("id", i), it.get("name"))
+        c = cell_of(it.get("at"), R, Cc)
+        if c is None:
+            P.append('item %s: "at" is [column, row], by name or by number from 1' % it.get("id", i))
+        else:
+            pos[it.get("id")] = c
+            if c[1] < len(cells) and c[0] < len(cells[c[1]] or []) and cells[c[1]][c[0]]:
+                P.append("item %s sits on the words of a cell" % it.get("id"))
+    for i, x in enumerate(spec.get("steps") or [], 1):
+        for k, at in (x.get("move") or {}).items():
+            c = cell_of(at, R, Cc)
+            if k not in ok:
+                P.append('step %d move names "%s", not drawn' % (i, k))
+            elif c is None:
+                P.append("step %d move: [column, row] in the grid" % i)
+            else:
+                pos[k] = c
+        per = {}
+        for c in pos.values():
+            per[c] = per.get(c, 0) + 1
+        if any(n > 2 for n in per.values()):
+            P.append("step %d: three items in one cell; at most 2" % i)
+        if x.get("row") is not None and not (isinstance(x["row"], int) and 1 <= x["row"] <= len(R)):
+            P.append("step %d row: a number from 1 to %d" % (i, len(R)))
+        if x.get("col") is not None and not (isinstance(x["col"], int) and 1 <= x["col"] <= len(Cc)):
+            P.append("step %d col: a number from 1 to %d" % (i, len(Cc)))
+        if x.get("cell") is not None and cell_of(x["cell"], R, Cc) is None:
+            P.append("step %d cell: [column, row] in the grid" % i)
+    _ids(P, spec.get("steps"), ("show", "mark"), ok)
+    _tag_ids(P, spec.get("steps"), ok)
+    return P
+
+
+def schedule(spec, delay=None):
+    """each task's start and length, and the end, worked out from the durations and the order (as n2d.js does)"""
+    T = spec.get("tasks") or []
+    by = {t.get("id"): t for t in T}
+    dur = {k: (0 if t.get("milestone") else (t.get("days") or 0) + (delay or {}).get(k, 0)) for k, t in by.items()}
+    es, busy = {}, set()
+
+    def ES(k):
+        if k in es:
+            return es[k]
+        if k in busy:
+            raise ValueError("loop")
+        busy.add(k)
+        v = by[k].get("from") or 0
+        for p in _refs(by[k].get("after")):
+            if p in by:
+                v = max(v, ES(p) + dur[p])
+        es[k] = v
+        return v
+    for k in by:
+        ES(k)
+    return {k: (es[k], dur[k]) for k in by}, max([es[k] + dur[k] for k in by] or [0])
+
+
+def check_gantt(spec):
+    P, T = [], spec.get("tasks") or []
+    if not 2 <= len(T) <= 8:
+        P.append("%d tasks; a gantt shows 2 to 8 - group the rest" % len(T))
+    ok = {t.get("id") for t in T}
+    for i, t in enumerate(T, 1):
+        _name(P, "task %s" % t.get("id", i), t.get("name"))
+        d = t.get("days")
+        if not t.get("milestone") and not (isinstance(d, (int, float)) and not isinstance(d, bool) and d > 0):
+            P.append('task %s: "days", how long it takes' % t.get("id", i))
+        for p in _refs(t.get("after")):
+            if p not in ok:
+                P.append('task %s comes after "%s", not drawn' % (t.get("id"), p))
+    if spec.get("start") is not None and (when(spec["start"]) or ("",))[0] != "day":
+        P.append('"start": the first day as 2026-03-02')
+    if spec.get("unit") not in (None, "day", "week"):
+        P.append('"unit": day or week')
+    if P:
+        return P
+    delay = {}
+    try:
+        _, end = schedule(spec)
+        for i, x in enumerate(spec.get("steps") or [], 1):
+            for k, v in (x.get("delay") or {}).items():
+                if k not in ok or not isinstance(v, (int, float)) or v <= 0:
+                    P.append("step %d delay: a task drawn, and how much longer it takes" % i)
+                else:
+                    delay[k] = delay.get(k, 0) + v
+            end = max(end, schedule(spec, delay)[1])
+    except ValueError:
+        return P + ["the tasks' order runs in a circle - a task cannot come after itself"]
+    if end > 42:
+        P.append("the plan runs %g %ss; a gantt shows at most 42 - show weeks, or the part this slide teaches" % (end, spec.get("unit") or "day"))
+    _ids(P, spec.get("steps"), ("mark",), ok)
+    _tag_ids(P, spec.get("steps"), ok)
+    return P
+
+
+def check_chart(spec):
+    P, S = [], spec.get("series") or []
+    if len(S) == 1:
+        P.append("1 series: one measured line is the amounts form")
+    elif not 2 <= len(S) <= 4:
+        P.append("%d series; a chart shows 2 to 4" % len(S))
+    ok = {q.get("id") for q in S}
+    for q in S:
+        _name(P, "series %s" % q.get("id"), q.get("name"))
+        _name(P, "series %s short" % q.get("id"), q.get("short"), 1)
+        pts = q.get("pts") or []
+        if not 2 <= len(pts) <= 24:
+            P.append("series %s: 2 to 24 points" % q.get("name"))
+        if any(not isinstance(p, (list, tuple)) or len(p) != 2 for p in pts):
+            P.append("series %s: each point is [x, y], measured values from the source" % q.get("name"))
+    if spec.get("limit"):
+        _name(P, "limit", spec["limit"].get("name"), LIMIT["tag"])
+    for i, x in enumerate(spec.get("steps") or [], 1):
+        g = x.get("gap")
+        if g is not None and (not isinstance(g, list) or len(g) != 3 or g[0] not in ok or g[1] not in ok):
+            P.append("step %d gap: [series, series, x]" % i)
+        if x.get("show") is not None and not (isinstance(x["show"], int) and 0 <= x["show"] <= len(S)):
+            P.append("step %d show: how many series, 0 to %d" % (i, len(S)))
+    return P
+
+
+IMAGE = re.compile(r"\.(jpe?g|png|webp)$", re.I)
+
+
+def check_screen(spec):
+    P, K = [], spec.get("callouts") or []
+    if not spec.get("img") or not IMAGE.search(str(spec["img"])):
+        P.append('"img": the real screenshot or screen photo, a .jpg, .png or .webp in the module\'s assets')
+    if not 1 <= len(K) <= 6:
+        P.append("%d callouts; a screen has 1 to 6 - one for each thing the slide names" % len(K))
+    for i, k in enumerate(K, 1):
+        _name(P, "callout %d" % i, k.get("name"))
+        _name(P, "callout %d note" % i, k.get("note"), LIMIT["tag"])
+        at = k.get("at")
+        if not (isinstance(at, list) and len(at) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in at)):
+            P.append('callout %d: "at" is [across, down] on the picture, each 0 to 1' % i)
+            continue
+        for j, o in enumerate(K[:i - 1], 1):
+            oa = o.get("at")
+            if isinstance(oa, list) and len(oa) == 2 and abs(at[0] - oa[0]) < 0.1 and abs(at[1] - oa[1]) < 0.1:
+                P.append("callouts %d and %d are on one spot; one callout a place" % (j, i))
+    if spec.get("credit") and len(str(spec["credit"])) > 70:
+        P.append('"credit": the photo\'s credit line in 70 characters or less')
+    for i, x in enumerate(spec.get("steps") or [], 1):
+        for k in ("show", "mark"):
+            if x.get(k) is not None and not (isinstance(x[k], int) and 0 <= x[k] <= len(K)):
+                P.append("step %d %s: a callout number, 1 to %d" % (i, k, len(K)))
+    return P
+
+
 def check_scene(spec):
     P, name = [], spec.get("scene")
     if name not in SCENES:
@@ -179,6 +507,145 @@ def check_scene(spec):
             _name(P, k, (spec.get(k) or {}).get("name"))
         P += ["step %d: crossing shows start, bearing, lights or alter" % i for i, x in enumerate(spec.get("steps") or [], 1)
               if (x.get("show") or "start") not in ("start", "bearing", "lights", "alter")]
+    return P
+
+
+def _line_nums(x):
+    ln = x.get("line")
+    return [v for v in (ln if isinstance(ln, list) else [ln]) if isinstance(v, int) and not isinstance(v, bool)]
+
+
+def check_lines(steps, first=True):
+    """the slide's lines are lit step by step in their order: line 1 first (an n2d figure arrives with the slide), then
+    onward, never back. A custom figure may start on a later line, never going back either (first=False)."""
+    P, top = [], None
+    for i, x in enumerate(steps or [], 1):
+        L = _line_nums(x)
+        if not L:
+            continue
+        if top is None and first and min(L) != 1:
+            P.append("step %d lights line %d first: the first step lights line 1" % (i, min(L)))
+        elif top is not None and min(L) < top:
+            P.append("step %d lights line %d after line %d: the slide's lines are lit in their order, never back - "
+                     "the narration follows the slide" % (i, min(L), top))
+        top = max(L) if top is None else max(top, max(L))
+    return P
+
+
+ORDER_WORDS = {"path": "from the start of the path to its end", "zones": "left to right", "layers": "from the bottom up",
+               "timeline": "in time order", "cycle": "stage by stage round the loop", "tree": "the whole, then each part left to right",
+               "matrix": "row by row, top to bottom, left to right", "gantt": "task by task, top to bottom",
+               "screen": "callout by callout", "chart": "left to right along time", "amounts": "left to right along time",
+               "options": "quality by quality", "scene": "in the scene's order"}
+
+
+def _focus(spec):
+    """-> (step -> [(position, what)], counts that only grow) for the form: where in the figure's reading order each step
+    looks. A step's furthest place must not come before the furthest place of the step before it."""
+    form, steps = spec.get("form"), spec.get("steps") or []
+
+    def keys(x, names):
+        out = []
+        for k in names:
+            v = x.get(k)
+            out += list(v.keys()) if isinstance(v, dict) else _refs(v)
+        return out
+    tags = lambda x: list(x["tag"].keys()) if isinstance(x.get("tag"), dict) else []  # noqa: E731
+    if form == "path":
+        th, L = spec.get("things") or [], links(spec)
+        rank = {t.get("id"): 0 for t in th}
+        for _ in th:
+            for a, b in L:
+                if a in rank and b in rank and rank[b] < rank[a] + 1:
+                    rank[b] = rank[a] + 1
+        def f(x):
+            ids = []
+            for k in ("go", "bug", "fail", "cut", "wrong", "mark", "add"):
+                for c in _refs(x.get(k)):
+                    ids += _chain(c)
+            return [((rank[i],), i) for i in ids + tags(x) if i in rank]
+        return f, ()
+    if form in ("zones", "layers", "timeline", "cycle", "gantt"):
+        lst = spec.get({"zones": "zones", "layers": "layers", "timeline": "events", "cycle": "stages", "gantt": "tasks"}[form]) or []
+        idx = {q.get("id"): i for i, q in enumerate(lst)}
+        names = {"zones": ("bug", "mark"), "layers": ("fail", "mark"), "timeline": ("mark", "gap"), "cycle": ("at", "mark"),
+                 "gantt": ("mark", "delay")}[form]
+        return (lambda x: [((idx[i],), i) for i in keys(x, names) + tags(x) if i in idx]), \
+            {"layers": ("show",), "timeline": ("upto",), "gantt": ("upto",)}.get(form, ())
+    if form == "tree":
+        pos = {}
+        root = spec.get("root") or {}
+        pos[root.get("id") or root.get("name")] = (-1,)
+        for i, p in enumerate(root.get("parts") or []):
+            if isinstance(p, dict):
+                pos[p.get("id") or p.get("name")] = (i, 0, 0)
+                for j, k in enumerate(p.get("parts") or []):
+                    if isinstance(k, dict):
+                        pos[k.get("id") or k.get("name")] = (i, 1, j)
+        return (lambda x: [(pos[i], i) for i in keys(x, ("mark",)) + tags(x) if i in pos]), ("show",)
+    if form == "matrix":
+        R, Cc = spec.get("rows") or [], spec.get("cols") or []
+        at = {it.get("id"): cell_of(it.get("at"), R, Cc) for it in spec.get("items") or []}
+
+        def f(x):
+            out = []
+            for k, v in (x.get("move") or {}).items():
+                at[k] = cell_of(v, R, Cc)
+            for i in keys(x, ("show", "mark", "move")) + tags(x):
+                if at.get(i):
+                    out.append(((at[i][1], at[i][0]), i))
+            if isinstance(x.get("row"), int):
+                out.append(((x["row"] - 1, 0), "row %d" % x["row"]))
+            if isinstance(x.get("col"), int):
+                out.append(((0, x["col"] - 1), "column %d" % x["col"]))
+            c = cell_of(x.get("cell"), R, Cc)
+            if c:
+                out.append(((c[1], c[0]), "that cell"))
+            return out
+        return f, ()
+    if form == "screen":
+        return (lambda x: [((x["mark"],), "callout %d" % x["mark"])] if isinstance(x.get("mark"), int) else []), ("show",)
+    if form == "chart":
+        return (lambda x: [((x["gap"][2],), "the gap at %s" % x["gap"][2])] if isinstance(x.get("gap"), list) and len(x["gap"]) == 3 else []), ("show", "upto")
+    if form == "amounts":
+        return (lambda x: [((x["span"][0],), "the change from %s" % x["span"][0])] if isinstance(x.get("span"), list) else []), ("upto",)
+    if form == "options":
+        return (lambda x: []), ("show",)
+    if form == "scene" and spec.get("scene") == "crossing":
+        ph = {"start": 0, "bearing": 1, "lights": 2, "alter": 3}
+        return (lambda x: [((ph.get(x.get("show") or "start", 0),), x.get("show") or "start")]), ()
+    return (lambda x: []), ()
+
+
+def check_order(spec):
+    """a figure's steps walk it in its reading order; a step that goes back says why in "back" """
+    P, steps, form = [], spec.get("steps") or [], spec.get("form")
+    focus, counts = _focus(spec)
+    far, far_what, cnt = None, None, {}
+    n = len(spec.get("stages") or [])
+    for i, x in enumerate(steps, 1):
+        back = isinstance(x.get("back"), str) and x["back"].strip()
+        if x.get("back") is not None and not back:
+            P.append('step %d "back": why this step goes back, in a few words' % i)
+        if back:
+            _name(P, "step %d back" % i, x["back"], 10)
+        for k in counts:
+            v = x.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                if k in cnt and v < cnt[k] and not back:
+                    P.append('step %d: "%s" %g after %g goes back - a figure is walked %s; put this step in order, or say '
+                             'why in "back"' % (i, k, v, cnt[k], ORDER_WORDS.get(form, "in order")))
+                cnt[k] = v
+        here = focus(x)
+        if not here:
+            continue
+        pos, what = max(here)
+        wrap = form == "cycle" and x.get("at") is not None and far is not None and pos == (0,) and far == (n - 1,)
+        if far is not None and min(p for p, _ in here) < far and pos < far and not back and not wrap:
+            P.append('step %d goes back to "%s" after "%s" - a figure is walked %s; put this step in order, or say why '
+                     'in "back"' % (i, what, far_what, ORDER_WORDS.get(form, "in order")))
+        if back or wrap or far is None or pos >= far:
+            far, far_what = pos, what
     return P
 
 
@@ -217,8 +684,10 @@ def check(spec, worlds=None, n_lines=None):
                 P.append("step %d: line %s is not one of the slide's lines" % (i, ln))
     _tags(P, steps)
     P += {"path": check_path, "zones": check_zones, "steps": check_steps, "options": check_options,
-          "amounts": check_amounts, "scene": check_scene}[form](spec)
-    return P
+          "amounts": check_amounts, "layers": check_layers, "timeline": check_timeline, "cycle": check_cycle,
+          "tree": check_tree, "matrix": check_matrix, "gantt": check_gantt, "chart": check_chart,
+          "screen": check_screen, "scene": check_scene}[form](spec)
+    return P + check_lines(steps) + check_order(spec)
 
 
 def load_worlds(figdir):

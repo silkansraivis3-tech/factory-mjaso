@@ -95,7 +95,7 @@ window.N2D_DEMOS = [
    "A permit is signed before anyone goes in.",
    "The space is isolated and ventilated.",
    "The air is tested before entry and while inside.",
-   "An attendant stays at the entrance throughout."
+   "An attendant stays at the entrance throughout, and the air is tested again inside."
   ],
   "spec": {
    "form": "steps",
@@ -129,7 +129,7 @@ window.N2D_DEMOS = [
      "do": "Attendant at the entrance"
     },
     {
-     "line": 3,
+     "line": 4,
      "is": "manhole",
      "do": "Enter, keep testing"
     }
@@ -260,6 +260,7 @@ window.N2D_DEMOS = [
     {
      "line": 4,
      "mark": "f",
+     "back": "The way out is a way in",
      "tag": {
       "f": "Also a way in"
      }
@@ -376,6 +377,7 @@ window.N2D_DEMOS = [
      "line": 3,
      "clear": true,
      "go": "r>m>d>s",
+     "back": "The other branch",
      "tag": {
       "s": "Big change"
      }
@@ -732,6 +734,7 @@ window.N2D_DEMOS = [
     {
      "line": 4,
      "mark": "ot",
+     "back": "OT is where safety is at risk",
      "tag": {
       "ot": "Safety at risk"
      }
@@ -792,6 +795,7 @@ window.N2D_DEMOS = [
      "line": 2,
      "wrong": "so>sw",
      "mark": "sw",
+     "back": "Where the fault is",
      "tag": {
       "sw": "Two zones, one switch"
      }
@@ -841,6 +845,7 @@ window.N2D_DEMOS = [
     {
      "line": 4,
      "mark": "gy",
+     "back": "One sensor feeds them all",
      "tag": {
       "gy": "One feeds four"
      }
@@ -917,6 +922,7 @@ window.N2D_DEMOS = [
     {
      "line": 2,
      "fail": "gy",
+     "back": "The source fails",
      "tag": {
       "gy": "Stops sending"
      }
@@ -1145,6 +1151,250 @@ window.N2D_DEMOS = [
      "is": "document",
      "do": "Log it, tell shore"
     }
+   ]
+  }
+ },
+ {
+  "topic": "IT course - layers",
+  "title": "Everything rests on the layer below",
+  "lines": [
+   "A report is the top of a stack: hardware, the operating system, the program, the data.",
+   "A request goes down the stack and the answer comes back up.",
+   "If the operating system fails, nothing above it works - however good the program is."
+  ],
+  "spec": {
+   "form": "layers",
+   "say": "Each layer works only while the one below it works.",
+   "layers": [
+    {"id": "hw", "is": "server", "name": "Hardware", "note": "Server, disks"},
+    {"id": "os", "is": "pc", "name": "Operating system", "note": "Windows, Linux"},
+    {"id": "app", "is": "screen", "name": "Program", "note": "Maintenance system"},
+    {"id": "rep", "is": "document", "name": "Report", "note": "Monthly running hours"}
+   ],
+   "steps": [
+    {"line": 1, "show": 1},
+    {"line": 1, "show": 4},
+    {"line": 2, "go": "down"},
+    {"line": 3, "fail": "os", "tag": {"os": "Update failed"}}
+   ]
+  }
+ },
+ {
+  "topic": "IT course - timeline",
+  "title": "A ransomware morning, hour by hour",
+  "lines": [
+   "08:10 - an officer opens an invoice e-mail and its attachment.",
+   "09:30 - files on the shared drive start to change their names.",
+   "10:05 - the alarm is raised; the PC is unplugged from the network.",
+   "14:00 - the files are restored from the offline backup."
+  ],
+  "spec": {
+   "form": "timeline",
+   "say": "The malware ran unseen for almost two hours; unplugging and the backup ended it.",
+   "events": [
+    {"id": "open", "at": "08:10", "is": "document", "name": "Attachment opened"},
+    {"id": "enc", "at": "09:30", "is": "malware", "name": "Files encrypted"},
+    {"id": "alarm", "at": "10:05", "is": "screen", "name": "Alarm raised"},
+    {"id": "plug", "at": "10:20", "is": "cable", "name": "PC unplugged"},
+    {"id": "back", "at": "14:00", "is": "server", "name": "Restored from backup"}
+   ],
+   "steps": [
+    {"line": 1, "upto": 1},
+    {"line": 2, "upto": 2},
+    {"line": 3, "upto": 4, "gap": ["open", "alarm"]},
+    {"line": 4, "upto": 5, "mark": "back", "tag": {"back": "Offline copy"}}
+   ]
+  }
+ },
+ {
+  "topic": "Project management - cycle",
+  "title": "Plan, do, check, act",
+  "lines": [
+   "Plan the change and how you will measure it.",
+   "Do it on a small scale first.",
+   "Check the results against the plan.",
+   "Act: keep what worked, then plan the next round."
+  ],
+  "spec": {
+   "form": "cycle",
+   "say": "Improvement is a loop: plan, do, check, act, and round again.",
+   "centre": "Every month",
+   "stages": [
+    {"id": "plan", "is": "plan", "name": "Plan"},
+    {"id": "do", "is": "person", "name": "Do"},
+    {"id": "check", "is": "check", "name": "Check"},
+    {"id": "act", "is": "change", "name": "Act"}
+   ],
+   "steps": [
+    {"line": 1, "at": "plan"},
+    {"line": 2, "at": "do"},
+    {"line": 3, "at": "check", "tag": {"check": "Against the plan"}},
+    {"line": 4, "at": "act"},
+    {"line": 4, "round": true}
+   ]
+  }
+ },
+ {
+  "topic": "Project management - tree",
+  "title": "Breaking down a dry-dock refit",
+  "lines": [
+   "The whole project is one refit.",
+   "It breaks into hull, engine and safety work.",
+   "Each breaks into work packages someone can own.",
+   "Adding up the packages gives the effort for each part and the whole."
+  ],
+  "spec": {
+   "form": "tree",
+   "say": "A work breakdown splits the whole into parts, and parts into packages that add up.",
+   "unit": "days",
+   "root": {"name": "Dry-dock refit", "is": "ship", "parts": [
+    {"id": "hull", "name": "Hull", "is": "tank", "parts": [{"name": "Blast hull", "value": 3}, {"name": "Paint hull", "value": 4}]},
+    {"id": "eng", "name": "Engine", "is": "engine", "parts": [{"name": "Overhaul", "value": 6}, {"name": "Test run", "value": 1}, {"name": "Change filters", "value": 1}]},
+    {"id": "safe", "name": "Safety", "is": "padlock", "parts": [{"name": "Service liferafts", "value": 1}, {"name": "Fire system check", "value": 2}]}
+   ]},
+   "steps": [
+    {"line": 1, "show": 1},
+    {"line": 2, "show": 2},
+    {"line": 3, "show": 3, "mark": "eng"},
+    {"line": 4, "sum": true, "tag": {"eng": "Largest part"}}
+   ]
+  }
+ },
+ {
+  "topic": "IT security - matrix",
+  "title": "Rating the risks",
+  "lines": [
+   "Each risk is rated by how likely it is and how bad it would be.",
+   "A phishing e-mail is likely, and its harm can be severe.",
+   "A stolen laptop and a failed disk sit lower.",
+   "After crew training, phishing becomes less likely."
+  ],
+  "spec": {
+   "form": "matrix",
+   "say": "Likelihood times impact places each risk; a control moves it to a safer cell.",
+   "x": "Impact",
+   "y": "Likelihood",
+   "heat": true,
+   "cols": ["Minor", "Serious", "Severe"],
+   "rows": ["Likely", "Possible", "Rare"],
+   "items": [
+    {"id": "ph", "name": "Phishing", "at": ["Severe", "Likely"]},
+    {"id": "lap", "name": "Stolen laptop", "at": ["Serious", "Possible"]},
+    {"id": "disk", "name": "Failed disk", "at": ["Serious", "Rare"]}
+   ],
+   "steps": [
+    {"line": 1},
+    {"line": 2, "show": "ph", "cell": ["Severe", "Likely"]},
+    {"line": 3, "show": ["lap", "disk"]},
+    {"line": 4, "move": {"ph": ["Severe", "Rare"]}, "tag": {"ph": "After training"}}
+   ]
+  }
+ },
+ {
+  "topic": "Project management - matrix",
+  "title": "Who does what: a RACI chart",
+  "lines": [
+   "R does the work, A answers for it, C is asked, I is told.",
+   "The project manager answers for the plan.",
+   "Every task has exactly one A."
+  ],
+  "spec": {
+   "form": "matrix",
+   "say": "A RACI chart names who does, who answers, who is asked and who is told for each task.",
+   "x": "Role",
+   "y": "Task",
+   "cols": ["Sponsor", "Project manager", "Chief engineer", "Crew"],
+   "rows": ["Approve budget", "Write the plan", "Overhaul engine", "Safety briefing"],
+   "cells": [["A", "R", "C", "I"], ["C", "A", "R", "I"], ["I", "A", "R", "C"], ["I", "A", "C", "R"]],
+   "steps": [
+    {"line": 1},
+    {"line": 2, "col": 2},
+    {"line": 3, "row": 3}
+   ]
+  }
+ },
+ {
+  "topic": "Project management - gantt",
+  "title": "A refit schedule and its critical path",
+  "lines": [
+   "Dock the ship, then blast and paint the hull; the valves are overhauled at the same time.",
+   "Sea trials start when both are finished.",
+   "The longest chain of tasks is the critical path; the valves have float.",
+   "Spare parts arrive five days late: the valves use up their float and the end moves two days."
+  ],
+  "spec": {
+   "form": "gantt",
+   "say": "Code works out each task's dates, its float and the critical path from the durations and the order.",
+   "start": "2026-03-02",
+   "tasks": [
+    {"id": "dock", "name": "Dock the ship", "days": 1},
+    {"id": "blast", "name": "Blast hull", "days": 2, "after": "dock"},
+    {"id": "paint", "name": "Paint hull", "days": 4, "after": "blast"},
+    {"id": "valve", "name": "Overhaul valves", "days": 3, "after": "dock"},
+    {"id": "trial", "name": "Sea trials", "milestone": true, "after": ["paint", "valve"]}
+   ],
+   "steps": [
+    {"line": 1, "upto": 4},
+    {"line": 2, "upto": 5},
+    {"line": 3, "critical": true},
+    {"line": 4, "delay": {"valve": 5}, "tag": {"valve": "Parts late"}}
+   ]
+  }
+ },
+ {
+  "topic": "Project management - chart",
+  "title": "Earned value: planned, earned, spent",
+  "lines": [
+   "The plan says how much work should be done each week, in money.",
+   "Earned value is the work actually done, priced at the plan.",
+   "Actual cost is what was spent; spent above earned means over budget.",
+   "At this rate the project will finish above its budget."
+  ],
+  "spec": {
+   "form": "chart",
+   "say": "Comparing planned value, earned value and actual cost shows a project behind and over budget.",
+   "x": {"name": "Week"},
+   "y": {"name": "Cost", "unit": "k€"},
+   "limit": {"value": 100, "name": "Budget"},
+   "series": [
+    {"id": "pv", "name": "Planned value", "short": "PV", "pts": [[0, 0], [1, 8], [2, 18], [3, 32], [4, 48], [5, 62], [6, 76], [7, 88], [8, 100]]},
+    {"id": "ev", "name": "Earned value", "short": "EV", "pts": [[0, 0], [1, 6], [2, 14], [3, 25], [4, 37], [5, 48]]},
+    {"id": "ac", "name": "Actual cost", "short": "AC", "pts": [[0, 0], [1, 7], [2, 17], [3, 31], [4, 45], [5, 58]]},
+    {"id": "eac", "name": "Forecast", "short": "EAC", "pts": [[5, 58], [6, 72], [7, 87], [8, 104], [9, 121]]}
+   ],
+   "steps": [
+    {"line": 1, "show": 1},
+    {"line": 2, "show": 2},
+    {"line": 3, "show": 3, "gap": ["ev", "ac", 5]},
+    {"line": 4, "show": 4, "tag": "Over budget"}
+   ]
+  }
+ },
+ {
+  "topic": "Navigation - screen",
+  "title": "The bridge console",
+  "lines": [
+   "The radar shows the ships and the coast around you.",
+   "The ECDIS shows your position on the electronic chart.",
+   "Each screen has its own keypad and trackball.",
+   "A second radar stands by for when the first one fails."
+  ],
+  "spec": {
+   "form": "screen",
+   "say": "A bridge console: two radars, the ECDIS between them, a keypad and trackball under each.",
+   "img": "demo-img/ecdis_bridge.jpg",
+   "credit": "Michael Krahe, CC BY-SA 4.0, Wikimedia Commons",
+   "callouts": [
+    {"at": [0.3, 0.38], "name": "Radar", "note": "Ships and coast"},
+    {"at": [0.57, 0.3], "name": "ECDIS", "note": "Position on the chart", "box": [0.47, 0.17, 0.68, 0.43]},
+    {"at": [0.46, 0.62], "name": "Keypad and trackball"},
+    {"at": [0.75, 0.25], "name": "Second radar", "note": "Stands by"}
+   ],
+   "steps": [
+    {"line": 1, "show": 1},
+    {"line": 2, "show": 2},
+    {"line": 3, "show": 3},
+    {"line": 4, "show": 4, "tag": "Stand-by"}
    ]
   }
  }

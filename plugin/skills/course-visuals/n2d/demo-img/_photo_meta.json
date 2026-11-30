@@ -1,0 +1,14 @@
+{
+ "ecdis_bridge.jpg": {
+  "title": "ECDIS on a ship's bridge",
+  "description": "a ship's bridge console: a radar, an ECDIS showing a harbour chart in the middle, and a second radar",
+  "used_in": "n2d demos.html, the screen form",
+  "width": 1200,
+  "height": 800,
+  "rights_state": "ATTRIBUTION_REQUIRED",
+  "credit": "Michael Krahe, CC BY-SA 4.0, Wikimedia Commons",
+  "source": "https://commons.wikimedia.org/wiki/File:Cap_San_Diego_Br%C3%BCcke_Radar_ECDIS.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Michael Krahe"
+ }
+}

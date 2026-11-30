@@ -346,7 +346,8 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   and never a question to the operator. The course's own small pictures are reused, enlarged by the build (Real-ESRGAN).
 - **A 2D figure - written as words and data (n2d, 2.146.0).** Code picks what a chart, comparison, animation or
   interactive-diagram slide gets (`course-visuals\n2d\scripts\figure_plan.py`, run by `--init-build`). The result is a path, zones,
-  steps, options, amounts or a named scene, or else a real photo, the task screen or no figure, and the build sheet's
+  steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen (2.147.0) or a named scene, or
+  else a real photo, the task screen or no figure, and the build sheet's
   `"_brief"` says which and why. For a figure it writes the starter `working_claude\figures\MNN\sNN.n2d.json`, with one
   step a line and `"_todo"` naming what to fill in: the things (pictures from the library), their short names, and what
   each step does. Never positions or sizes: the figure lays itself out in its box (`course-visuals\n2d\SPEC.md`;
@@ -709,6 +710,9 @@ A slide may have **no picture** at all when its words read on their own - there 
 - **fits and does not overflow** (fit gate, audits), **smooth motion** (`audit_motion.js`, L65), **full-screen zoom** (it sits in the
   slide's `.fill.fig` box, so the viewer opens it like any picture).
 A good custom figure is offered to the kit afterwards (`course-visuals/kit2d/SPEC.md`, "Custom figures").
+`figure_plan.py` routes a planned drawing that no n2d form or scene fits to `custom` (2.147.1): its `"_brief"` names the file,
+the likely reason and the steps, and the slide stays unbuilt until the figure is drawn. Its steps light the slide's lines
+in order, never back (it may start on a later line).
 
 **The walk review - "walk it like a trainee" (the module is not done without it).** `build_module.py` walks the deck at 1280x800
 (`fit_gate.py --walk-dir`: every Start and every Next, a ~480 px picture of each stop, `working_claude\_build\walk\MNN\walk.json`)

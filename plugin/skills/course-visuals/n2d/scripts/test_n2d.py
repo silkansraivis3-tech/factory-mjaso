@@ -65,7 +65,62 @@ def test_checks():
     check("a line past the slide's refused", any("line 5" in p for p in n2d_check.check(dict(base, steps=[{"line": 5}]), n_lines=3)))
     check("a step naming a thing not drawn refused", any('"x"' in p for p in n2d_check.check(dict(base, steps=[{"line": 1, "go": "s>x"}]))))
     check("no say refused", any('"say"' in p for p in n2d_check.check(dict(base, say=""))))
-    check("an unknown form refused", n2d_check.check(dict(base, form="matrix")) != [])
+    check("an unknown form refused", n2d_check.check(dict(base, form="hologram")) != [])
+    # the new forms: what each cannot hold is refused with the reason
+    def refused(what, spec, words):
+        P = n2d_check.check(dict({"say": "x.", "steps": [{"line": 1}]}, **spec))
+        check(what, any(words in p for p in P), P)
+    lay = [{"id": "l%d" % i, "name": "Layer %d" % i} for i in range(7)]
+    refused("7 layers refused", {"form": "layers", "layers": lay}, "2 to 6")
+    refused("a layer failing that is not drawn refused", {"form": "layers", "layers": lay[:3], "steps": [{"line": 1, "fail": "zz"}]}, '"zz"')
+    ev = [{"id": "e%d" % i, "at": "%02d:00" % (8 + i), "name": "Event %d" % i} for i in range(9)]
+    refused("9 events refused", {"form": "timeline", "events": ev}, "2 to 8")
+    refused("events out of time order refused", {"form": "timeline", "events": [ev[2], ev[1]]}, "order they happened")
+    refused("a gap between words code cannot read refused", {"form": "timeline", "events": [dict(ev[0], at="Morning"), dict(ev[1], at="Noon")],
+                                                            "steps": [{"line": 1, "gap": ["e0", "e1"]}]}, "times code can read")
+    st = [{"id": "s%d" % i, "is": "check", "name": "Stage %d" % i} for i in range(7)]
+    refused("7 stages refused", {"form": "cycle", "stages": st}, "3 to 6")
+    refused("a stage with no picture refused", {"form": "cycle", "stages": [dict(x, **{"is": "unicorn"}) for x in st[:3]]}, "no picture")
+    deep = {"name": "Whole", "parts": [{"name": "A", "parts": [{"name": "A1", "parts": [{"name": "A1a"}]}]}, {"name": "B"}]}
+    refused("a 4-level tree refused", {"form": "tree", "root": deep}, "3 levels")
+    refused("6 parts under the whole refused", {"form": "tree", "root": {"name": "Whole", "parts": [{"name": "P%d" % i} for i in range(6)]}}, "2 to 5")
+    refused("5 parts under one part refused", {"form": "tree", "root": {"name": "Whole", "parts": [{"name": "A", "parts": [{"name": "a%d" % i} for i in range(5)]}, {"name": "B"}]}}, "at most 4")
+    mx = {"form": "matrix", "rows": ["High", "Low"], "cols": ["Small", "Big"]}
+    refused("6 columns refused", dict(mx, cols=["c%d" % i for i in range(6)]), "2 to 5")
+    refused("three items in one cell refused", dict(mx, items=[{"id": "i%d" % i, "name": "Item %d" % i, "at": [1, 1]} for i in range(3)]), "at most 2")
+    refused("an item outside the grid refused", dict(mx, items=[{"id": "a", "name": "A", "at": ["Huge", "High"]}]), '"at"')
+    refused("a long cell refused", dict(mx, cells=[["Responsible and accountable", ""], ["", ""]]), "2 short words")
+    tk = [{"id": "t%d" % i, "name": "Task %d" % i, "days": 2} for i in range(9)]
+    refused("9 tasks refused", {"form": "gantt", "tasks": tk}, "2 to 8")
+    refused("tasks in a circle refused", {"form": "gantt", "tasks": [dict(tk[0], after="t1"), dict(tk[1], after="t0")]}, "circle")
+    refused("a task after one not drawn refused", {"form": "gantt", "tasks": [tk[0], dict(tk[1], after="zz")]}, '"zz"')
+    refused("a plan longer than 42 days refused", {"form": "gantt", "tasks": [dict(tk[0], days=30), dict(tk[1], days=20, after="t0")]}, "at most 42")
+    pts = [[0, 1], [1, 2], [2, 3]]
+    refused("1 series in a chart refused (amounts)", {"form": "chart", "series": [{"id": "a", "name": "A", "pts": pts}]}, "amounts form")
+    refused("5 series refused", {"form": "chart", "series": [{"id": "s%d" % i, "name": "S %d" % i, "pts": pts} for i in range(5)]}, "2 to 4")
+    co = [{"at": [0.1 + 0.15 * i, 0.5], "name": "Part %d" % i} for i in range(7)]
+    refused("7 callouts refused", {"form": "screen", "img": "assets/img/x.jpg", "callouts": co}, "1 to 6")
+    refused("two callouts on one spot refused", {"form": "screen", "img": "assets/img/x.jpg", "callouts": [co[0], dict(co[1], at=[0.14, 0.52])]}, "one spot")
+    refused("a screen with no picture refused", {"form": "screen", "callouts": co[:2]}, '"img"')
+    # the steps walk the figure in its reading order, and light the slide's lines in their order
+    net = {"form": "path", "things": [{"id": "pc", "is": "pc", "name": "Office PC"}, {"id": "fw", "is": "firewall", "name": "Firewall"},
+           {"id": "v", "is": "vsat", "name": "Link to shore"}], "links": ["pc>fw>v"]}
+    jump = dict(net, steps=[{"line": 1, "mark": "fw"}, {"line": 2, "mark": "pc"}, {"line": 3, "go": "fw>v"}])
+    refused("a step going back along the path (firewall, then the PC) refused", jump, 'goes back to "pc" after "fw"')
+    ok = dict(net, steps=[{"line": 1, "mark": "fw"}, {"line": 2, "mark": "pc", "back": "Where it starts"}, {"line": 3, "go": "fw>v"}])
+    check("... passes when the step says why in \"back\"", not n2d_check.check(dict(ok, say="x.")), n2d_check.check(dict(ok, say="x.")))
+    fwd = dict(net, steps=[{"line": 1, "mark": "pc"}, {"line": 2, "go": "pc>fw"}, {"line": 3, "go": "fw>v"}])
+    check("a walk from the start to the end passes", not n2d_check.check(dict(fwd, say="x.")), n2d_check.check(dict(fwd, say="x.")))
+    refused('an empty "back" refused', dict(ok, steps=[{"line": 1, "mark": "fw"}, {"line": 2, "mark": "pc", "back": ""}]), '"back"')
+    refused("lines lit out of order refused", dict(fwd, steps=[{"line": 1}, {"line": 3}, {"line": 2}]), "never back")
+    refused("a first step not on line 1 refused", dict(fwd, steps=[{"line": 2}, {"line": 3}]), "first step lights line 1")
+    check("two steps on one line pass", not n2d_check.check(dict(fwd, say="x.", steps=[{"line": 1}, {"line": 1, "go": "pc>fw"}, {"line": 2}])))
+    zn = {"form": "zones", "zones": [{"id": "a", "name": "IT", "things": [{"is": "pc", "name": "PC"}]}, {"id": "b", "name": "OT", "things": [{"is": "engine", "name": "Engine"}]}]}
+    refused("zones walked right to left refused", dict(zn, steps=[{"line": 1, "mark": "b"}, {"line": 2, "mark": "a"}]), "left to right")
+    cy = {"form": "cycle", "stages": st[:4]}
+    check("a cycle that comes round to its first stage passes", not n2d_check.check(dict(cy, say="x.", steps=[{"line": i + 1, "at": "s%d" % i} for i in range(4)] + [{"line": 4, "at": "s0"}])))
+    refused("a cycle skipping back refused", dict(cy, steps=[{"line": 1, "at": "s2"}, {"line": 2, "at": "s1"}]), "round the loop")
+    refused("a timeline shown backwards refused", {"form": "timeline", "events": ev[:3], "steps": [{"line": 1, "upto": 3}, {"line": 2, "upto": 1}]}, '"upto" 1 after 3')
     world = {"bridge": {"things": [{"id": "g", "is": "gyro", "name": "Gyro"}, {"id": "r", "is": "radar", "name": "Radar"}], "links": ["g>r"]}}
     w = {"form": "path", "world": "bridge", "say": "The gyro feeds the radar.", "steps": [{"line": 1, "fail": "g"}]}
     check("a world is joined in", not n2d_check.check(w, world), n2d_check.check(w, world))
@@ -103,10 +158,37 @@ def test_plan():
         ({"title": "Starting the pump", "text": "Start the pump against the shut discharge valve: pressure builds.\nOpen it: oil flows."}, "scene:pump_line"),
         ({"title": "Crossing", "text": "The other ship is on your starboard side: you give way."}, "scene:crossing"),
         ({"title": "A falling barometer", "text": "1013 hPa at 00:00, 1012 hPa at 03:00.\n1009 hPa at 06:00, 1003 hPa at 09:00."}, "amounts"),
+        ({"title": "Everything rests on the layer below", "text": "The program runs on the operating system.\nThe operating system runs on the hardware."}, "layers"),
+        ({"title": "The network stack", "text": "Cables carry signals.\nAddresses find the ship."}, "layers"),
+        ({"title": "A ransomware morning", "text": "08:10 an attachment is opened.\n09:30 files are encrypted.\n10:05 the alarm is raised."}, "timeline"),
+        ({"title": "Timeline of the incident", "text": "The e-mail came first.\nThe files changed later."}, "timeline"),
+        ({"title": "Plan, do, check, act", "text": "Plan the change.\nDo it small.\nCheck it.\nAct on it, then round again."}, "cycle"),
+        ({"title": "The patch cycle", "text": "Updates are tested, installed and checked every month."}, "cycle"),
+        ({"title": "Work breakdown structure", "text": "The refit breaks into hull, engine and safety work."}, "tree"),
+        ({"title": "Folders on the shared drive", "text": "Each department has a folder with its own subfolders."}, "tree"),
+        ({"title": "Rating the risks", "text": "Each risk is rated by likelihood and impact."}, "matrix"),
+        ({"title": "Who does what", "text": "A RACI chart names who is responsible and who is accountable."}, "matrix"),
+        ({"title": "The refit schedule", "text": "Each task has a duration.\nThe critical path decides the end date."}, "gantt"),
+        ({"title": "Earned value", "text": "Planned value, earned value and actual cost compared week by week."}, "chart"),
+        ({"title": "The ECDIS screen", "text": "The chart, the own ship and the alarm panel.", "visual": "A screenshot of the ECDIS with its parts numbered."}, "screen"),
     ]
+    hull = {"id": "s05", "title": "The hull's double bottom", "text": "The inner bottom sits above the outer one.\nThe space between holds ballast water.",
+            "visual_kind": "cutaway", "visual": "A cutaway of the double bottom. Water between the two skins."}
+    cases += [(hull, "custom"), (dict(hull, visual_kind="none"), "none")]
     for s, want in cases:
         got = figure_plan.choose(s)["form"]
         check("%s -> %s" % (s["title"], want), got == want, got)
+    c = figure_plan.choose(hull)
+    check("a planned drawing no form fits is drawn as a custom figure, its brief naming the file, the reason and the steps",
+          "custom_figure" in c["writes"] and '"mechanism"' in c["why"] and "cutaway" in c["why"] and figure_plan.starter(hull) is None, c)
+    two = figure_plan.kit_candidates([hull, dict(hull, id="s09"), dict(hull, id="s11", visual_kind="none")])
+    check("two slides needing the same kind of custom figure are flagged to become a new n2d form", two == {"cutaway": ["s05", "s09"]}, two)
+    sys.path.insert(0, str(SKILLS / "course-factory" / "scripts"))
+    import figure_why
+    page = '<script type="application/json" data-custom-steps>%s</script><script>GB_HOOKS.s05 = {}</script>'
+    back = figure_why.custom_problems(page % '[{"line": 3}, {"line": 2}]', "s05")
+    check("a custom figure's steps light the slide's lines in order too (it may start on a later line)",
+          any("never back" in p for p in back) and not figure_why.custom_problems(page % '[{"line": 2}, {"line": 3}]', "s05"), back)
     st = figure_plan.starter(cases[0][0])
     check("the starter: the form, one step a line, and what the writer writes in _todo",
           st["form"] == "path" and len(st["steps"]) == 2 and "things" in st["_todo"], st)
@@ -119,6 +201,43 @@ AUDIT = """async () => { const out = []; const F = window.__demos.figs();
     for (let n = 0; n < f.count; n++) { f.go(n, true); await new Promise(r => setTimeout(r, 40));
       N2D.audit(f).forEach(x => out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 1) + ': ' + x)); } }
   return out; }"""
+
+# every step settled with no motion, then Next: a ring set to 0 or a lit line sent back to its full length must already
+# read so - a transition would still show the old value (a ring shrinking, a lit line sliding back along its path)
+HIGHLIGHT_OFF = """() => { const out = []; const F = window.__demos.figs(), calm = document.createElement('style');
+  calm.textContent = '.n2 *{transition:none!important}';
+  for (let i = 0; i < F.length; i++) { const f = F[i];
+    for (let n = 0; n < f.count - 1; n++) {
+      document.head.appendChild(calm); f.go(n, true); f.host.getBoundingClientRect(); calm.remove(); f.host.getBoundingClientRect();
+      f.go(n + 1);
+      f.host.querySelectorAll('circle.tc[fill="none"], rect.tc[fill="none"]').forEach(r => {
+        if (r.getAttribute('stroke-width') === '0' && parseFloat(getComputedStyle(r).strokeWidth) > 0.01)
+          out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 2) + ': a ring fades out'); });
+      f.host.querySelectorAll('path.td').forEach(p => {
+        const len = parseFloat(p.getAttribute('stroke-dasharray')), to = parseFloat(p.style.strokeDashoffset);
+        if (to && Math.abs(to - len) < 0.5 && Math.abs(parseFloat(getComputedStyle(p).strokeDashoffset) - to) > 0.5)
+          out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 2) + ': a lit line slides back'); });
+    } }
+  return out; }"""
+
+# the path form's two layout faults: a cut mark on a thing's name, and two arrowheads meeting at one point (links that
+# join before a thing share one line and one arrowhead) - checked on every demo at every step, with no motion
+MARKS = """() => { const out = []; const F = window.__demos.figs(), calm = document.createElement('style');
+  calm.textContent = '.n2 *{transition:none!important}'; document.head.appendChild(calm);
+  const seen = (e, host) => { let o = 1; for (let x = e; x && x !== host; x = x.parentNode) { const cs = getComputedStyle(x);
+    if (cs.display === 'none') return 0; o *= +cs.opacity; if (/^matrix\\(0,/.test(cs.transform)) return 0; } return o; };
+  for (let i = 0; i < F.length; i++) { const f = F[i];
+    for (let n = 0; n < f.count; n++) { f.go(n, true); f.host.getBoundingClientRect();
+      const words = [...f.host.querySelectorAll('text')].filter(t => t.textContent.trim() && !t.closest('.n2-pic') && seen(t, f.host) > 0.5)
+        .map(t => { const r = t.getBoundingClientRect(), ih = r.height * 0.18; return {w: t.textContent.trim().slice(0, 24), x: r.left, y: r.top + ih, x2: r.right, y2: r.bottom - ih}; });
+      f.host.querySelectorAll('.n2-cut').forEach(c => { if (seen(c, f.host) < 0.5) return; const r = c.getBoundingClientRect();
+        words.forEach(w => { if (Math.min(r.right, w.x2) - Math.max(r.left, w.x) > 1 && Math.min(r.bottom, w.y2) - Math.max(r.top, w.y) > 1)
+          out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 1) + ': a cut mark on "' + w.w + '"'); }); });
+      const tips = [...f.host.querySelectorAll('.n2-head')].filter(h => seen(h, f.host) > 0.5).map(h => h.getAttribute('data-tip').split(' ').map(Number));
+      for (let a = 0; a < tips.length; a++) for (let b = a + 1; b < tips.length; b++)
+        if (Math.hypot(tips[a][0] - tips[b][0], tips[a][1] - tips[b][1]) < 3) out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 1) + ': two arrowheads at one point');
+    } }
+  calm.remove(); return out; }"""
 
 DECK = """<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <section class="slide" id="s01"><ul><li data-i="1">One</li><li data-i="2">Two</li></ul><div style="width:800px;height:500px" data-n2d="#n2-s01"></div>
@@ -148,6 +267,17 @@ def test_browser():
             found = pg.evaluate(AUDIT)
             check("every demo figure clean at every step (%s box)" % ("tablet" if tablet else "projector"), not found, found[:8])
         check("no script errors on the demo page", not errs, errs[:3])
+        for tablet in (False, True):
+            pg.evaluate("window.__demos.size(%s)" % ("true" if tablet else "false"))
+            pg.wait_for_function("window.__demos.figs().length > 0")
+            marks = pg.evaluate(MARKS)
+            check("no cut mark on a name, no two arrowheads at one point (%s box)" % ("tablet" if tablet else "projector"), not marks, marks[:6])
+        forms = set(pg.evaluate("N2D.forms"))
+        shown = {d["spec"]["form"] for d in demos()}
+        check("every form has a demo card", forms <= shown, forms - shown)
+        lingering = pg.evaluate(HIGHLIGHT_OFF)
+        check("a highlight a step turns off is gone at once (no ring shrinking, no lit line sliding back)", not lingering,
+              lingering[:6])
         spec = json.dumps(demos()[4]["spec"]).replace("</", "<\\/")
         tmp = KIT / "scripts" / "_deck_test.html"
         tmp.write_text(DECK % ((KIT / "n2d.css").as_uri(), spec, (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")

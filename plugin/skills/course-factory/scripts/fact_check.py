@@ -166,6 +166,41 @@ def n2d_lines(spec):
         names[t.get("id")] = t.get("name")
     for z in spec.get("zones") or []:
         names[z.get("id")] = z.get("name")
+    for key in ("layers", "events", "stages", "tasks", "items"):
+        for t in spec.get(key) or []:
+            names[t.get("id")] = t.get("name")
+    for q in spec.get("layers") or []:
+        if q.get("note"):
+            out.append("%s: %s" % (q.get("name"), q["note"]))
+    for e in spec.get("events") or []:
+        out.append("%s: %s" % (e.get("at"), e.get("name")))
+    unit = " %s" % spec["unit"] if spec.get("unit") and spec.get("form") == "tree" else ""
+
+    def parts(nd):
+        names[nd.get("id") or nd.get("name")] = nd.get("name")
+        if nd.get("value") is not None:
+            out.append("%s: %s%s" % (nd.get("name"), _num(nd["value"]), unit))
+        for c in nd.get("parts") or []:
+            if isinstance(c, dict):
+                parts(c)
+    if isinstance(spec.get("root"), dict):
+        parts(spec["root"])
+    rows, cols = spec.get("rows") or [], spec.get("cols") or []
+    for r, row in enumerate(spec.get("cells") or []):
+        for c, w in enumerate(row or []):
+            if w and r < len(rows) and c < len(cols):
+                out.append("%s - %s: %s" % (rows[r], cols[c], w))
+    for it in spec.get("items") or []:
+        if isinstance(it.get("at"), list):
+            out.append("%s: %s" % (it.get("name"), ", ".join(str(a) for a in it["at"])))
+    tname = {t.get("id"): t.get("name") for t in spec.get("tasks") or []}
+    for t in spec.get("tasks") or []:
+        after = [tname.get(a, a) for a in ([t["after"]] if isinstance(t.get("after"), str) else t.get("after") or [])]
+        what = "a milestone" if t.get("milestone") else "%s %s" % (_num(t.get("days")), "weeks" if spec.get("unit") == "week" else "days")
+        out.append("%s: %s%s" % (t.get("name"), what, ", after " + " and ".join(after) if after else ""))
+    for k in spec.get("callouts") or []:
+        if k.get("note"):
+            out.append("%s: %s" % (k.get("name"), k["note"]))
     opts = [o.get("name") for o in spec.get("options") or []]
     for q in spec.get("qualities") or []:
         for i, w in enumerate(q.get("words") or []):
