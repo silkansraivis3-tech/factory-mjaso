@@ -73,6 +73,7 @@ The answer lists only what fails (the full log's path is its last line - open it
 | `COMPILE ... nothing built: ... starter's blanks` | fill exactly what it names in the build sheet (or `compile_module.py ... --fill-slots`: placeholders, 2.73.0) |
 | `PHASE A CLEAN MNN ... picture slot(s) still hold Phase A's stand-ins` | fill each from the needs file (above), then ONE build |
 | `COMPILE ... the words say X, the drawing's readout shows Y` | make the step's readout agree (`play`), or `"numbers_differ": "<why>"` |
+| `COMPILE ... line(s) the module's figures draw are not judged` / `its figure draws "X" - judged not found` | not judged: run the fact-checker on the module once more (`agents/fact-checker.md`); it judges only the figure lines. Judged: change the figure's spec as `fact_check.py fixes` lists it (cut the words, or the source's own words) |
 | `COMPILE ... the photo ... is "not a X" by its own record` | a picture of the thing itself, or `"photo_ok": "<why>"` |
 | `COMPILE ... the real photograph ... could carry` a question | use the line it gives (areas in % of the photo), or `"photo_declined": "<why>"` |
 | `AUDITS ... scrolls / over-filled` | the factory never pages the words: a smaller picture beside them, the words' column wider, or `"parts"` in the build sheet - try it with `--slides` (seconds), then build |

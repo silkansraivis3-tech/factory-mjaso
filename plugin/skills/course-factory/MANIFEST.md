@@ -7,6 +7,20 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.146.1 · A figure's words are proved in the sources like the script's (2026-11-30)
+
+`scripts/fact_check.py`: `figure_claims(course, module)` reads the build sheet (`script/MNN.build.json`) and each slide's
+`.n2d.json`, `.kit2d.json` or `.kit.json` figure in `figures/MNN/`. `n2d_lines` gives an n2d figure's `say`, each action
+with its reading, each option's rating ("Type C - Secondary barrier: None"), each tag on the thing or option it names, a
+chart's series as one line with units, its limit and its scale; `kit_lines` gives a 2D kit spec's printed strings
+(`FIGURE_SKIP` leaves out ids, parts and path data). A line of four words or a number is a claim, field `figure`.
+`prepare`, `next` (now with `field`) and `status` include them; `status(..., which)` takes "script", "figures" or "all".
+`fixes` lists an unproven figure line with the questions, for the builder to change the spec - never a script change.
+`content_script.py proof_findings` reads the script only: the figures are made after the script is approved.
+`compile/scripts/compile_module.py figure_proof_problems`: in a course with a knowledge base, the compile reports figure
+lines not judged (run the fact-checker again after the figures are written) and lines judged not found or partly still
+drawn. Tests: `test_fact_check.py` "a figure's words are claims too".
+
 ## 2.145.0 · The module's skeleton made by code; the writer writes only words (2026-11-27)
 
 `scripts/module_skeleton.py` (new): `make <course> --module N` writes `working_claude/script/MNN.json` before a word is

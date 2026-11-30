@@ -240,6 +240,61 @@ def main():
         check("... no change is proposed for it, and the line is still unproven",
               not any(line in str(x.get("new")) for x in changes)
               and any(t == line for _, t, _ in fc.status(c, 1)["unproven"]), (changes, fc.status(c, 1)["unproven"]))
+
+        print("\n-- a figure's words are claims too (n2d, 2D kit)")
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "compile", "scripts"))
+        import compile_module as cm
+        figdir = fc.workspace.claude_path(c, "figures", cs.mid(1))
+        os.makedirs(figdir, exist_ok=True)
+        io.open(os.path.join(figdir, "s01.n2d.json"), "w", encoding="utf-8").write(json.dumps({
+            "form": "steps", "say": "Type C tanks need no secondary barrier.",
+            "steps": [{"line": 1, "is": "tank", "do": "Pressure vessel", "read": "18 bar"},
+                      {"line": 2, "is": "valve", "do": "Open the valve", "tag": "Painted green on every ship"}]}))
+        io.open(os.path.join(figdir, "s02.kit2d.json"), "w", encoding="utf-8").write(json.dumps({
+            "parts": [{"id": "t1", "type": "tank", "label": "Cargo tank"}],
+            "captions": [{"for": "t1", "text": "Ammonia attacks copper and zinc fittings"}]}))
+        cs.save(os.path.join(cs.paths(c, 1)["dir"], "M01.build.json"),
+                {"screens": {"s01": {"figure": "s01.n2d.json"}, "s02": {"figure": "s02.kit2d.json"}}})
+        figs = [(sid, t) for _, sid, _, _, t in fc.figure_claims(c, 1)]
+        check("an n2d figure's point, an action with its reading and a tag are claims; a short label is not",
+              ("s01", "Type C tanks need no secondary barrier.") in figs and ("s01", "Pressure vessel - 18 bar") in figs
+              and ("s01", "Painted green on every ship") in figs and not any("Open the valve" in t for _, t in figs), figs)
+        check("... a 2D kit figure's caption is one; its part label is not",
+              ("s02", "Ammonia attacks copper and zinc fittings") in figs and not any(t == "Cargo tank" for _, t in figs), figs)
+        opt = fc.n2d_lines({"form": "options", "options": [{"name": "Type C"}, {"name": "Membrane"}],
+                            "qualities": [{"name": "Secondary barrier", "values": [0, 3], "words": ["None", "Full"]}],
+                            "x": {}, "steps": [{"line": 1, "tag": {"1": "Hull carries the load"}}]})
+        amt = fc.n2d_lines({"form": "amounts", "x": {"name": "Time", "unit": "h"}, "y": {"name": "Pressure", "unit": "hPa"},
+                            "series": [{"name": "Pressure", "pts": [[0, 1013], [3, 1009]]}], "steps": []})
+        check("... an option's rating and a tag on an option read whole; a chart's measured points are one line",
+              "Type C - Secondary barrier: None" in opt and "Membrane: Hull carries the load" in opt
+              and "Pressure by Time: 0 h 1013 hPa, 3 h 1009 hPa" in amt, (opt, amt))
+        script = cs.load(cs.paths(c, 1)["script"])
+        check("the script's approval is not held by the figures (the compile holds them)",
+              "c_unchecked" not in [x["rule"] for x in cs.proof_findings(c, script)], cs.proof_findings(c, script))
+        p = cm.figure_proof_problems(c, 1, script)
+        check("the compile reports figure lines not judged", len(p) == 1 and "not judged" in p[0], p)
+        st, _, _ = fc.prepare(c, 1)
+        ids = {r["text"]: cid for cid, r in st["claims"].items() if r["field"] == "figure"}
+        done, probs = fc.judge(c, 1, [
+            {"id": ids["Type C tanks need no secondary barrier."], "verdict": "found", "quote": "They need no secondary barrier",
+             "source": "Handout.pdf p.5"},
+            {"id": ids["Pressure vessel - 18 bar"], "verdict": "found", "quote": "designed for about 18 bar gauge", "source": "Handout.pdf p.5"},
+            {"id": ids["Ammonia attacks copper and zinc fittings"], "verdict": "found", "quote": "Ammonia attacks copper and zinc",
+             "source": "Guide.pdf p.40"},
+            {"id": ids["Painted green on every ship"], "verdict": "not_found", "fix": "cut"}])
+        p = cm.figure_proof_problems(c, 1, script)
+        check("a figure line found in no source is reported by the compile until the spec changes",
+              not probs and len(p) == 1 and "Painted green on every ship" in p[0] and "not found" in p[0], (probs, p))
+        changes, asks = fc.fixes(c, 1)
+        check("... fixes lists it for the builder and proposes no script change for it",
+              any(r["field"] == "figure" and r["screen"] == "s01" for r in asks) and not any(x["screen"] == "s01" and x["field"] == "figure"
+                                                                                           for x in changes), (changes, asks))
+        spec = json.load(io.open(os.path.join(figdir, "s01.n2d.json"), encoding="utf-8"))
+        del spec["steps"][1]["tag"]
+        io.open(os.path.join(figdir, "s01.n2d.json"), "w", encoding="utf-8").write(json.dumps(spec))
+        check("... and once the spec no longer draws it, nothing is reported", cm.figure_proof_problems(c, 1, script) == [],
+              cm.figure_proof_problems(c, 1, script))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

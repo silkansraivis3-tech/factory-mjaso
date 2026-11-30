@@ -1914,6 +1914,27 @@ def unsupported_facts(script, build, figdir, mdir, course):
     return found
 
 
+def figure_proof_problems(course, module, script):
+    """L4 for the drawing: in a course with a knowledge base, every claim a figure draws (its point, a reading, a rating, a
+    tag, a chart's points) is judged by the fact-checker, and none judged not found or partly is still drawn"""
+    if not course or str(module).lower() == "final":
+        return []
+    import fact_check
+    if not fact_check.course_kbs(course):
+        return []
+    st, probs = fact_check.status(course, module, script, "figures"), []
+    fc = "python %s" % os.path.join(os.path.dirname(cs.__file__), "fact_check.py")
+    if st["unchecked"]:
+        probs.append("%d line(s) the module's figures draw are not judged against the course's sources (L4), e.g. \"%s\". Run "
+                     "the fact-checker on them (agents/fact-checker.md): %s prepare <course> --module %s, then next / judge / "
+                     "fixes" % (len(st["unchecked"]), st["unchecked"][0][:80], fc, module))
+    for sid, text, verdict in st["unproven"]:
+        probs.append("%s: its figure draws \"%s\" - judged %s in the course's sources. Change the figure's spec as the "
+                     "fact-checker's fix says (%s fixes <course> --module %s lists it)"
+                     % (cs.place(script, sid), text[:100], verdict.replace("_", " "), fc, module))
+    return probs
+
+
 # ------------------------------------------------------------------ 2.115.0: the drawing agrees with the answer
 # PM M02 s13: the approved answer said "Yard labour 25 %" and no crew line; the drawing said "Yard labour 20 %" and "Crew 5 %".
 # Every check passed: unsupported_facts() only asks that a number appear SOMEWHERE in the course's sources (20 % did). Here a
@@ -6152,6 +6173,7 @@ def main(argv=None):
                          "retrieval packs, fact sheets, text extracts). Take it off the drawing, put it in the script "
                          "(content_script.py propose), or name where it is from in the build sheet: \"facts\": {\"%s\": "
                          "\"<source, page>\"}" % (where, rel, shown, shown))
+        probs += figure_proof_problems(o.course, o.module, script)
         # 2.115.0 - the drawing moves, agrees with the answer, and Next walks the lines once (PM M02 s12, s13, M03 s02)
         for sid, drawn, said in figure_answer_mismatches(script, build, figdir, mdir):
             probs.append("slide %s (%s): the drawing says \"%s\" but %s. Make the drawing say what the approved "

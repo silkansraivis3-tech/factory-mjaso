@@ -2304,7 +2304,7 @@ def proof_findings(course, script):
     import fact_check
     if not fact_check.course_kbs(course):
         return []
-    st = fact_check.status(course, script.get("module"), script)
+    st = fact_check.status(course, script.get("module"), script, "script")      # the figures are held by the compile
     found = []
     if st["unchecked"]:
         found.append({"where": T(script, "s_the_module"), "screen": "", "field": "", "level": FAIL, "rule": "c_unchecked",

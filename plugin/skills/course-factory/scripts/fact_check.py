@@ -21,6 +21,9 @@ WHAT A CLAIM IS
 A line a slide shows (its text or its points, the answer it reveals), a line of the instructor's notes that holds a
 number, and the right answer and feedback of a question. Lines of fewer than four words with no number, and questions,
 are not claims. A claim is known by its words: an unchanged line keeps its verdict, a changed one is judged again.
+A slide's figure (the build sheet's n2d or 2D kit spec) is held to the same: what it says, an action with its reading,
+an option's rating, a tag, a chart's measured points. Its unproven lines are listed for the builder, who changes the
+figure's spec; the compile reports a figure line not judged or not proved.
 
 The verdicts are in working_claude/fact_check/MNN.json. content_script.py's check refuses the approval while a claim of
 a course with a knowledge base is not judged, or one judged not found or partly is still in the script. Exit 0, 1
@@ -145,6 +148,98 @@ def claims_of(script):
     return out
 
 
+FIGURE_SPECS = (".n2d.json", ".kit2d.json", ".kit.json")
+FIGURE_SKIP = {"id", "is", "type", "d", "fluid", "kind", "dir", "captionAt", "class", "from", "fromIn", "src", "look", "mat",
+               "shade", "fill", "tone", "side", "anchor", "path", "ease", "mode", "why", "why_text", "_todo", "_brief", "form",
+               "scene", "world", "links", "go", "fail", "cut", "wrong", "bug", "mark", "on", "at", "to", "for"}
+
+
+def _num(x):
+    return ("%g" % x) if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x)
+
+
+def n2d_lines(spec):
+    """the lines an n2d figure states: its point, each action with its reading, each option's rating, each tag on the thing
+    it names, a chart's measured points, its limit and its scale"""
+    out, names = [spec.get("say")], {}
+    for t in spec.get("things") or []:
+        names[t.get("id")] = t.get("name")
+    for z in spec.get("zones") or []:
+        names[z.get("id")] = z.get("name")
+    opts = [o.get("name") for o in spec.get("options") or []]
+    for q in spec.get("qualities") or []:
+        for i, w in enumerate(q.get("words") or []):
+            if i < len(opts):
+                out.append("%s - %s: %s" % (opts[i], q.get("name"), w))
+    x, y = spec.get("x") or {}, spec.get("y") or {}
+    for s in spec.get("series") or []:
+        pts = ", ".join("%s %s %s %s" % (_num(p[0]), x.get("unit", ""), _num(p[1]), y.get("unit", ""))
+                        for p in s.get("pts") or [] if isinstance(p, list) and len(p) == 2)
+        out.append(re.sub(r"\s+", " ", "%s by %s: %s" % (s.get("name") or y.get("name"), x.get("name"), pts)))
+    lim = spec.get("limit") or {}
+    if lim.get("value") is not None:
+        out.append("%s: %s %s" % (lim.get("name") or "Limit", _num(lim["value"]), y.get("unit", "")))
+    sc = spec.get("scale") or {}
+    if sc.get("bands"):
+        out.append("%s: %s" % (sc.get("name"), ", ".join("%s up to %s %s" % (b.get("name"), _num(b.get("to")), y.get("unit", ""))
+                                                        for b in sc["bands"] if (b.get("to") or 0) < 99)))
+    for st in spec.get("steps") or []:
+        if spec.get("form") == "steps":
+            out.append("%s - %s" % (st.get("do"), st["read"]) if st.get("read") else st.get("do"))
+        tag = st.get("tag")
+        if isinstance(tag, dict):
+            for k, v in tag.items():
+                who = names.get(k) or (opts[int(k)] if str(k).isdigit() and int(k) < len(opts) else k)
+                out.append("%s: %s" % (who, v))
+        elif tag:
+            out.append(tag)
+    return [str(x).strip() for x in out if x]
+
+
+def kit_lines(spec):
+    """the words a 2D kit spec prints (not its ids, parts or path data)"""
+    out = []
+
+    def walk(x, key=None):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k not in FIGURE_SKIP:
+                    walk(v, k)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v, key)
+        elif isinstance(x, str) and key not in FIGURE_SKIP:
+            out.append(x)
+    walk(spec)
+    return out
+
+
+def figure_claims(course, module):
+    """[(id, screen, "figure", line number, words)] - every claim the module's figures draw (the build sheet's specs)"""
+    if not course:
+        return []
+    m = cs.mid(module)
+    try:
+        build = cs.load(os.path.join(cs.paths(course, module)["dir"], m + ".build.json"))
+    except (OSError, ValueError):
+        return []
+    figdir, out = workspace.claude_path(course, "figures", m), []
+    for sid, b in sorted((build.get("screens") or {}).items()):
+        rel = str((b or {}).get("figure") or "").replace("\\", "/")
+        if not rel.lower().endswith(FIGURE_SPECS):
+            continue
+        try:
+            spec = json.load(io.open(os.path.join(figdir, rel), encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        lines = n2d_lines(spec) if rel.lower().endswith(".n2d.json") else kit_lines(spec)
+        for n, x in enumerate(lines, 1):
+            x = re.sub(r"\s+", " ", x).strip()        # an action drawn is no instruction to the room: four words or a number
+            if x and not x.endswith("?") and (len(x.split()) >= 4 or NUM.search(x)):
+                out.append((claim_id(sid, "figure", x), sid, "figure", n, x))
+    return out
+
+
 class Index:
     """the knowledge bases' BM25 indexes, loaded once"""
 
@@ -222,7 +317,7 @@ def prepare(course, module, index=None):
         return st, 0, 0
     index = index or Index(kbs)
     old, st["claims"], new, auto = st.get("claims") or {}, {}, 0, 0
-    for cid, sid, field, n, text in claims_of(script):
+    for cid, sid, field, n, text in claims_of(script) + figure_claims(course, module):
         if cid in old:
             st["claims"][cid] = dict(old[cid], line=n)
             continue
@@ -300,13 +395,14 @@ def same_words(fix, text):
 
 def fixes(course, module):
     """the change list for content_script.py propose: a line judged not found is cut, one judged partly (or not found
-    with sourced words) gets its corrected words. Questions are listed for the person - an answer is never changed here"""
+    with sourced words) gets its corrected words. Questions are listed for the person - an answer is never changed here -
+    and figure lines for the builder, who changes the figure's spec"""
     script = cs.load(cs.paths(course, module)["script"])
     st = load_store(course, module)
     by_field, asks = {}, []
     for row in st["claims"].values():
         if row.get("verdict") in ("partly", "not_found") and row.get("fix"):
-            if row["field"] in ("answer", "feedback"):
+            if row["field"] in ("answer", "feedback", "figure"):
                 asks.append(row)
             else:
                 by_field.setdefault((row["screen"], row["field"]), []).append(row)
@@ -334,14 +430,16 @@ def fixes(course, module):
     return changes, asks
 
 
-def status(course, module, script=None):
+def status(course, module, script=None, which="all"):
     """{"claims", "judged", "unchecked": [claim texts], "unproven": [(screen, text, verdict)], "set_aside": [(screen, text,
-    why)]} for the script as it is now - a line set aside as no claim is listed for the person, never held"""
+    why)]} for the script ("script"), its figures ("figures") or both as they are now - a line set aside as no claim is
+    listed for the person, never held"""
     script = script or cs.load(cs.paths(course, module)["script"])
     st = load_store(course, module)
     have = st.get("claims") or {}
     out = {"claims": 0, "judged": 0, "unchecked": [], "unproven": [], "set_aside": []}
-    for cid, sid, field, n, text in claims_of(script):
+    rows = (claims_of(script) if which != "figures" else []) + (figure_claims(course, module) if which != "script" else [])
+    for cid, sid, field, n, text in rows:
         out["claims"] += 1
         row = have.get(cid)
         if not row or not row.get("verdict"):
@@ -381,7 +479,7 @@ def main(argv=None):
         return 1 if left else 0
     if a.cmd == "next":
         st, _, _ = prepare(course, a.module)            # a line changed since: judged again
-        rows = [dict(id=cid, screen=r["screen"], claim=r["text"], passages=r.get("passages") or [])
+        rows = [dict(id=cid, screen=r["screen"], field=r["field"], claim=r["text"], passages=r.get("passages") or [])
                 for cid, r in st["claims"].items() if not r.get("verdict")][:a.n]
         print(json.dumps(rows, ensure_ascii=False, indent=1) if rows else "[] - every claim is judged: run fixes")
         return 0
@@ -422,7 +520,10 @@ def main(argv=None):
         print("%d slide field(s) to correct - shown to the operator first:\n    python %s propose %s --module %s --changes \"%s\" "
               "--proposed-by \"fact-checker\"" % (len(changes), os.path.join(HERE, "content_script.py"), a.course, a.module, p))
         for r in asks:
-            print("  question %s - for the person, never changed here: \"%s\" -> %s" % (r["screen"], r["text"], r["fix"]))
+            if r["field"] == "figure":
+                print("  figure %s - for the builder, in the figure's spec: \"%s\" -> %s" % (r["screen"], r["text"], r["fix"]))
+            else:
+                print("  question %s - for the person, never changed here: \"%s\" -> %s" % (r["screen"], r["text"], r["fix"]))
         return 0
     s = status(course, a.module)
     print("Module %s: %d claim(s), %d judged, %d not judged yet, %d not proved (found in no source, or only partly)."

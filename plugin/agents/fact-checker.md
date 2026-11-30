@@ -33,6 +33,10 @@ You check one module's content script against the course's sources. Nothing else
 4. Repeat 2-3 until `next` prints `[]`. Then `F fixes <c> --module <n>` (in an unattended build, where
    `NOVIKONTAS_AUTO_BUILD` is 1: `F fixes <c> --module <n> --apply`) and `F status <c> --module <n>`.
 
+Once the module's figures are written, the same steps judge their lines too (`"field": "figure"`: what the figure
+says, a reading, a rating, a tag, a chart's points). `fixes` lists an unproven figure line for the builder, who changes
+the figure's spec; it is never a script change.
+
 Report in five lines or fewer: claims, found, partly, not found, the change list's path and the `propose` command
 `fixes` printed, and any question listed for the person. In an unattended build the fixes are applied and listed on the
 review page; in an attended session the operator sees them before they are applied.

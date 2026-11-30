@@ -249,7 +249,8 @@ the words into it and keeps the structure (`script/GUIDE.md` §1). Fix rounds us
 written; empty fields are one must-fix, *words still to write*, and the checks that read them wait); `render` once, for
 the operator.
 
-- **Proved (L4):** one `fact-checker` agent per module; approval is refused while a claim is unjudged or unproved.
+- **Proved (L4):** one `fact-checker` agent per module; approval is refused while a claim is unjudged or unproved. Once
+  the figures are written it runs again: the compile reports a figure's line that is unjudged or unproved.
 - **Read cold:** one `task-readiness` agent per module (Haiku) answers each question from the slides before it only;
   what it cannot answer, or where it would not know what to do, is a must-fix until cleared (`script/GUIDE.md` §2).
 - **Checked:** the theory, slide-text, pictures-and-tasks and ILO-map checks head the review page; a must-fix blocks
