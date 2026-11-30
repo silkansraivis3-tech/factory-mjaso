@@ -172,9 +172,23 @@ def test_plan():
         ({"title": "Earned value", "text": "Planned value, earned value and actual cost compared week by week."}, "chart"),
         ({"title": "The ECDIS screen", "text": "The chart, the own ship and the alarm panel.", "visual": "A screenshot of the ECDIS with its parts numbered."}, "screen"),
     ]
+    hull = {"id": "s05", "title": "The hull's double bottom", "text": "The inner bottom sits above the outer one.\nThe space between holds ballast water.",
+            "visual_kind": "cutaway", "visual": "A cutaway of the double bottom. Water between the two skins."}
+    cases += [(hull, "custom"), (dict(hull, visual_kind="none"), "none")]
     for s, want in cases:
         got = figure_plan.choose(s)["form"]
         check("%s -> %s" % (s["title"], want), got == want, got)
+    c = figure_plan.choose(hull)
+    check("a planned drawing no form fits is drawn as a custom figure, its brief naming the file, the reason and the steps",
+          "custom_figure" in c["writes"] and '"mechanism"' in c["why"] and "cutaway" in c["why"] and figure_plan.starter(hull) is None, c)
+    two = figure_plan.kit_candidates([hull, dict(hull, id="s09"), dict(hull, id="s11", visual_kind="none")])
+    check("two slides needing the same kind of custom figure are flagged to become a new n2d form", two == {"cutaway": ["s05", "s09"]}, two)
+    sys.path.insert(0, str(SKILLS / "course-factory" / "scripts"))
+    import figure_why
+    page = '<script type="application/json" data-custom-steps>%s</script><script>GB_HOOKS.s05 = {}</script>'
+    back = figure_why.custom_problems(page % '[{"line": 3}, {"line": 2}]', "s05")
+    check("a custom figure's steps light the slide's lines in order too (it may start on a later line)",
+          any("never back" in p for p in back) and not figure_why.custom_problems(page % '[{"line": 2}, {"line": 3}]', "s05"), back)
     st = figure_plan.starter(cases[0][0])
     check("the starter: the form, one step a line, and what the writer writes in _todo",
           st["form"] == "path" and len(st["steps"]) == 2 and "things" in st["_todo"], st)

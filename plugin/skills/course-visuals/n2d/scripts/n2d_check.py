@@ -515,14 +515,15 @@ def _line_nums(x):
     return [v for v in (ln if isinstance(ln, list) else [ln]) if isinstance(v, int) and not isinstance(v, bool)]
 
 
-def check_lines(steps):
-    """the slide's lines are lit step by step in their order: line 1 first, then onward, never back"""
+def check_lines(steps, first=True):
+    """the slide's lines are lit step by step in their order: line 1 first (an n2d figure arrives with the slide), then
+    onward, never back. A custom figure may start on a later line, never going back either (first=False)."""
     P, top = [], None
     for i, x in enumerate(steps or [], 1):
         L = _line_nums(x)
         if not L:
             continue
-        if top is None and min(L) != 1:
+        if top is None and first and min(L) != 1:
             P.append("step %d lights line %d first: the first step lights line 1" % (i, min(L)))
         elif top is not None and min(L) < top:
             P.append("step %d lights line %d after line %d: the slide's lines are lit in their order, never back - "

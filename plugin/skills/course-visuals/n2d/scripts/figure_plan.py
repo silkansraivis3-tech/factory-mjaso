@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """figure_plan.py - code chooses what a drawing slide gets, from the slide's own words, before the writer writes a figure:
 one of the 2D forms (path, zones, steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen),
-a named scene, a real photo, the task screen, or no figure.
+a named scene, a custom figure (a planned drawing no form or scene fits: the factory draws it), a real photo, the task
+screen, or no figure.
 The writer then fills in only what the chosen form asks for (SPEC.md). --init-build writes the starter it returns.
 
     python figure_plan.py <module script.json>        prints each slide's choice and why
@@ -40,6 +41,11 @@ WRITES = {
     "scene:pump_line": "the two tanks' names and levels, the parts on the line, and for each step whether the pump runs "
                        "and the valve is open",
     "scene:crossing": "the two ships' names and which step shows the bearing, the lights, the alteration",
+    "custom": "a custom figure for this slide (compile/GUIDE.md \"Custom figures\"): one self-contained offline file, "
+              "working_claude\\figures\\MNN\\assets\\figures\\<slide>.html, named in the build sheet as \"custom_figure\" with "
+              "\"why\" and \"why_text\"; its steps (data-custom-steps) light the slide's lines in their order and walk the "
+              "drawing in its reading order; real things are pictures, never named boxes. A good one is offered to the kit "
+              "as a new n2d form",
     "photo": "nothing: a real photograph shows it - the photo search takes it",
     "task": "nothing: the task screen is the activity",
     "none": "nothing: the slide's words carry it",
@@ -107,13 +113,40 @@ def _choices(s, t):
            "Something travels between real things: the path shows each thing and what moves along.")
 
 
+# the planned visuals that ask for a drawing: when no form or scene fits one, the factory draws it as a custom figure
+DRAWN = {"technical_drawing": "mechanism", "schematic": "mechanism", "cutaway": "mechanism", "interactive_diagram": "mechanism",
+         "chart": "quantity-change", "comparison": "comparison", "step_animation": "sequence", "flow_animation": "sequence",
+         "process_animation": "sequence"}
+
+
+def kind_of(s):
+    m = re.match(r"\s*([a-z0-9_]+)", str(s.get("visual_kind") or "").lower())
+    return m.group(1) if m else ""
+
+
 def choose(s):
     """-> {"form", "why", "writes"} for one script screen"""
     t = " ".join(str(s.get(k) or "") for k in ("title", "text", "visual")).lower()
     for hit, form, why in _choices(s, t):
         if hit:
             return {"form": form, "why": why, "writes": WRITES[form]}
+    k = kind_of(s)
+    if k in DRAWN:
+        what = str(s.get("visual") or "").split(". ")[0].strip().rstrip(".")
+        return {"form": "custom", "writes": WRITES["custom"],
+                "why": "The slide plans a %s%s and no n2d form or scene fits it, so the factory draws it: a custom figure "
+                       "whose reason is likely \"%s\"." % (k.replace("_", " "), (" (" + what + ")") if what else "", DRAWN[k])}
     return {"form": "none", "why": "The slide's words carry it: no figure teaches more here.", "writes": WRITES["none"]}
+
+
+def kit_candidates(screens):
+    """-> {visual kind: [slide ids]} where two or more slides need a custom figure of one kind: drawn the same way twice,
+    it should be made once as a new n2d form (SPEC.md) and every course can use it"""
+    out = {}
+    for s in screens:
+        if s.get("kind", "slide") == "slide" and choose(s)["form"] == "custom":
+            out.setdefault(kind_of(s), []).append(s.get("id"))
+    return {k: v for k, v in out.items() if len(v) >= 2}
 
 
 def starter(s, choice=None):
@@ -121,7 +154,7 @@ def starter(s, choice=None):
     named in "_todo" (the compile refuses the figure until it is gone). None for a photo, a task or no figure."""
     c = choice or choose(s)
     form = c["form"]
-    if form in ("photo", "task", "none"):
+    if form in ("photo", "task", "none", "custom"):
         return None
     say = str(s.get("visual") or s.get("title") or "").split(". ")[0].strip().rstrip(".") + "."
     steps = [{"line": i} for i in range(1, len(lines_of(s)) + 1)] or [{"line": 1}]
@@ -175,6 +208,9 @@ def main(argv):
         if s.get("kind") == "slide" and (s.get("visual_kind") or "none") != "none":
             c = choose(s)
             print("%-5s %-16s %s" % (s.get("id"), c["form"], c["why"]))
+    for k, ids in kit_candidates(script.get("screens", [])).items():
+        print("NEW FORM? %d slides need a custom %s figure (%s): if they draw the same kind of thing, make it once as a new "
+              "n2d form (SPEC.md) instead of %d custom figures" % (len(ids), k.replace("_", " "), ", ".join(ids), len(ids)))
     return 0
 
 

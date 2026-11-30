@@ -268,6 +268,16 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 A slide whose subject needs a scene the kit lacks gets a new scene, made once in `n2d.js` with a card in `demos.html`,
 the same way a thing is added to the library.
 
+## When no form fits - a custom figure
+
+A slide that plans a drawing (a schematic, cutaway, technical drawing, chart, comparison, an animation or an
+interactive diagram) that no form or scene fits is not left without one: code routes it to `custom` and the factory
+draws a custom figure for it (`compile/GUIDE.md`, "Custom figures") - one offline file whose steps light the slide's
+lines in their order and walk the drawing in its reading order, with `"why"` and `"why_text"`, real things as
+pictures. The brief names the likely reason (a cutaway: mechanism; an animation: sequence; a chart: quantity-change).
+When two slides need the same kind of custom figure, `figure_plan.py` says so ("NEW FORM?"): drawn twice, it is made
+once as a new form here, and every course can then use it.
+
 ## A module's systems, drawn once
 
 A module that shows the same system on several slides draws it once, in `working_claude\figures\MNN\worlds.n2d.json`:
