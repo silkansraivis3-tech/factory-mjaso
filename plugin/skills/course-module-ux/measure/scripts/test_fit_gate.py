@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -140,6 +142,16 @@ def main():
     check("a worked example's figure that never changes is named (k2), the one that moves is not (k1)",
           any(x.strip().startswith("k2 ") and "does not change on any Next" in x for x in out.splitlines())
           and not any(x.strip().startswith("k1 ") for x in out.splitlines()), out)
+    wdir = Path(tempfile.mkdtemp(prefix="walkdir_"))
+    try:
+        (wdir / "k1_k9.png").write_bytes(b"old")          # a stop the slide no longer has
+        (wdir / "q01_keep.png").write_bytes(b"task")     # not a slide's stop picture: left alone
+        cli(str(KDECK), "--viewport", "1280x800", "--walk-dir", str(wdir))
+        check("the walk clears a slide's old stop pictures before it shoots (IGF M01 s06_k5 was judged from an old build)",
+              not (wdir / "k1_k9.png").exists() and (wdir / "q01_keep.png").exists() and (wdir / "k1_k1.png").exists(),
+              sorted(p.name for p in wdir.iterdir()))
+    finally:
+        shutil.rmtree(wdir, ignore_errors=True)
     print("-- three slides of IGF Basic M01 on the shipped CSS and gb_steps.js (fixtures/deck_layouts_real.html)")
     LDECK = HERE / "fixtures" / "deck_layouts_real.html"
     code, out = cli(str(LDECK))
@@ -158,7 +170,6 @@ def main():
           state["step_opacity"] == "1" and state["step_ratio"] >= 4.5, state)
     print("-- the walk review's input (2.116.0): every stop saved at 1280x800 only")
     import json
-    import tempfile
     wd = tempfile.mkdtemp(prefix="walk_")
     code, out = cli(str(KDECK), "--viewport", "1280x800", "--viewport", "1024x768", "--walk-dir", wd)
     wj = json.loads(Path(wd, "walk.json").read_text(encoding="utf-8")) if Path(wd, "walk.json").is_file() else {}
