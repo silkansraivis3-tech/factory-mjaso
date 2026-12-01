@@ -88,6 +88,11 @@ def escape_text(script, rid):
     return str((script or {}).get(f) or "").strip() if f else ""
 
 
+def family(name):
+    """[rule id] of one family ("variety": what keeps a module from looking and feeling the same)"""
+    return [k for k, r in RULES.items() if r.get("family") == name]
+
+
 def gold_items():
     """[(item id, its entry)] of the gold standard in the order the scorecard prints them"""
     g = _file("gold-standard.json")["items"]

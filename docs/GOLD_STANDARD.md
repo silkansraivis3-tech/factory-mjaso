@@ -10,7 +10,7 @@ policy. `knowledge/gold-standard.json` only says which rules make each item. `sc
 a view of those rules' results: an item is met in a module when none of its rules has a finding there, and the findings
 come from the same checks the writer and the build get - the script check (`content_script.py`) for the questions and
 activities, the deck check (`check_slide_mix.py`, worded and levelled by the same function as the script check) for the
-built slides. A judge never keeps a number or a verdict of its own (`test_rule_registry.py` proves the three agree, slide
+built slides and the built task pages. A judge never keeps a number or a verdict of its own (`test_rule_registry.py` proves the three agree, slide
 for slide). The research behind every item, with sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md`
 (2026-11-30); its check ids (S1, A7 ...) are named below.
 
@@ -32,6 +32,8 @@ for slide). The research behind every item, with sources and effect sizes, is `d
 | Item | Rules | Target | Basis |
 |---|---|---|---|
 | Families | `t_few_families` | A set of 4+ questions uses at least three task families | convention (L38; A4) |
+| Ways of answering | `m_module_mechanics`, `m_mix`, `m_too_much_choice`, `m_no_hands_on` | 2+ ways per self-check, 3+ in the module check, 4+ across a module of 8+ questions, tap-to-choose at most 40 %, one hands-on question - read from the built task pages | law (L38) + convention (the module-wide 4) |
+| Task runs | `m_same_in_a_row`, `t_family_run` | Never three questions in a row answered the same way across the module, nor two of one family side by side in a set - read from the built task pages | convention (L38) |
 | Basic questions | `t_sc_mix` | At most two basic questions (choose, arrange) in a self-check, the rest rich | convention (L38; A3) |
 | Level | `t_level_below` | A question reaches the Bloom level its outcome asks; a level the writer only states is the course expert's to sign off | evidence (Agarwal 2019; A2) |
 | Re-asking | `t_no_look_back` | From Module 2 on, every set asks at least one question on an earlier module, tagged `from_module` | evidence (spaced retrieval, about d 0.5; A6) |
@@ -45,6 +47,39 @@ for slide). The research behind every item, with sources and effect sizes, is `d
 |---|---|---|---|
 | Active time | `g_active_share` (scorecard only) | Trainees are doing something for at least two-thirds of class time (the factory aims at 80 %) | evidence (L1 of the research) |
 | Debrief | `a_no_debrief` | Every practical activity ends with a debrief of 2-4 questions inside its own minutes | evidence + standard (debriefing d about 0.67; STCW A-I/12; L5) |
+| Simulator tasks | `t_no_sim_task` | In a course with a simulator, a module with practical activities runs one on the simulator | law (L66) |
+
+## Variety: one family of rules
+
+The owner's first complaint about factory courses is that the slides look the same and the tasks feel the same. Every
+rule that guards against it carries `"family": "variety"` in `rules.json` (`rules.family("variety")`), and each is
+measured by one function the script check, the deck check and the scorecard all call: the slide shapes and kinds of
+visual (`slide_mix.mix`, on the planned module and on the built deck), the ways of answering (`content_script.task_mix`
+and `variety_check`, on the script and on the built task pages), simulator tasks (`sim_findings`), the share of one 2D
+figure form. Two rules of the family are guards, not counts: a teaching slide keeps its picture (`t_text_only_share`,
+`t_text_only_pair`, `t_picture_removed`) - variety is never bought by taking a picture away.
+
+### Too small to vary
+
+What the factory's own sets give a writer to vary with (counted from the blueprints and `media-and-tasks.json`):
+
+- **Slide shapes with a picture: 5 classes, and one of them takes 12 templates.** `words-beside-picture` is the shape of
+  content-in-parts, drill, explain-figure, long-explanation, name-parts, photo-explain, procedure, reading-with-figure,
+  scenario, true-false, worked-example and the task launch. The other picture-carrying classes have one to three
+  templates each and need a content shape of their own: `blocks-beside-picture` only three-content-blocks (three headed
+  groups), `picture-stage` only figure-stage, `pair` before-after / compare-two (two things), `picture-ground` opening /
+  photo-explain / drill (a photograph). **Missing:** a table, cards or steps layout that keeps a picture (`table`, `cards`
+  and `steps` have no picture-carrying variant, so using them counts against the text-only share), and a second
+  general-purpose picture-first layout for a plain explanation besides figure-stage.
+- **Ways of answering: 33 mechanics, 21 hands-on - but 11 of the hands-on ones are equipment tasks** (task_plan
+  `equipment_mechanics`), planned only where a Sub-ILO is done with the hands. An office or management course has about
+  ten hands-on ways (scenario, compare, predict, hotspot, label_diagram, spot_the_hazard, calculate, find_the_fault,
+  spot_the_error, explore, investigate). **Missing:** the `build` family has two mechanics (build_the_plan, fill_matrix)
+  and neither is hands-on; `choose` and `arrange` have no hands-on mechanic.
+- **Simulator tasks have no field of their own.** An activity counts as on the simulator by its words (the printed
+  exercises' `classify`, SIM_WORDS) or the build sheet's `paper_tasks` override; there is no tablet mechanic for a
+  simulator task and no `"where": "simulator"` in the script. **Missing:** a script field that says where an activity
+  runs, so the rule does not depend on wording.
 
 ## Checked elsewhere, not in the registry yet
 

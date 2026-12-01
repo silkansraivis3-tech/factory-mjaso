@@ -1192,8 +1192,8 @@ def main():
             q.pop("answer", None)
         rs = mrules(boring)
         check("a module of nothing but 'choose one answer' is found - too much choosing, one way per task, nothing hands-on",
-              {"m_too_much_choice", "m_mix", "m_no_hands_on"} <= set(rs)
-              and "t_family_run" in [f["rule"] for f in cs.theory_findings(boring)[0]], rs)    # m_same_in_a_row merged into t_family_run
+              {"m_too_much_choice", "m_mix", "m_no_hands_on", "m_same_in_a_row", "m_module_mechanics"} <= set(rs)
+              and "t_family_run" in [f["rule"] for f in cs.theory_findings(boring)[0]], rs)    # the variety family: module-wide runs and ways
         bad_ans = copy.deepcopy(SCRIPT)
         screen(bad_ans, "m03")["answer"] = "Type A full\nType B = partial"
         screen(bad_ans, "m05")["answer"] = "LNG\nPropane"

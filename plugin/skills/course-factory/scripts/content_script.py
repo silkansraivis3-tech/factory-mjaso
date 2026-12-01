@@ -1076,7 +1076,7 @@ def same_sub_ilo(a, b):
 # the task rules that are about a set or a module's questions as a trainee goes through them: with groups, each group's
 # path (the questions for everyone and the group's own) must meet them, never the mix of all groups no trainee sees
 GROUP_RULES = ("t_sc_small", "t_sc_big", "t_sc_mix", "t_no_challenge", "t_ab_order", "t_not_spaced", "t_mc_small", "m_mix",
-               "m_too_much_choice", "m_no_hands_on", "t_family_run", "t_family_share", "t_few_families",
+               "m_too_much_choice", "m_no_hands_on", "m_same_in_a_row", "m_module_mechanics", "t_family_run", "t_family_share", "t_few_families",
                "t_no_challenge_task")
 
 
@@ -2283,22 +2283,83 @@ def media_check(script):
         for sid, words, rule in propose_ai(teach, kinds, declined.get("ai") or {}):
             add(sid, "visual_kind", RULED, rule, words=", ".join(words))
 
-    slide_no, sets, set_of = plan_of(script)
+    return found + task_verdicts(script, task_mix(plan_of(script)[1], final)) + recap_findings(script) + picture_findings(script)
+
+
+# ------------------------------------------------------------------ what the trainee does: the module's task mix
+def task_mix(sets, final=False):
+    """the one measure of the module's task variety (knowledge/rules.json, family "variety"), for the script check and the
+    built task pages alike (check_slide_mix.py reads the built ones into the same sets). sets: plan_of's sets in order,
+    each {"id", "kind", "questions": [{"id", "mechanic" ...}], "opened_by"}. -> {"few": [(set, ways, lo)], "choice_share":
+    share when over, "hands_on": count, "runs": [(question, n, mechanic)], "ways": (n, lo) when too few, "n": questions}"""
     qs = [q for st in sets if st["kind"] != "final" for q in st["questions"]]
+    out = {"few": [], "choice_share": None, "hands_on": None, "runs": [], "ways": None, "n": len(qs)}
+    if final:
+        return out
     for st in sets:
         if st["kind"] == "final":
             continue
         ms = {mech(q) for q in st["questions"]}
-        lo = F["self_check_min_mechanics"] if st["kind"] == "self-check" else F["module_check_min_mechanics"]
+        lo = rules.limit("m_mix", "self_check" if st["kind"] == "self-check" else "module_check")
         if len(st["questions"]) >= lo and len(ms) < lo:
-            add(st["opened_by"], "", RULED, "m_mix", set=set_name(script, st), n=len(ms), lo=lo)
-    if qs and not final:
-        share = sum(1 for q in qs if mech(q) == "single_choice") / float(len(qs))
-        if share > F["single_choice_max_share"]:
-            add(None, "", RULED, "m_too_much_choice", pct="%.0f" % (100 * share), max="%.0f" % (100 * F["single_choice_max_share"]))
-        if sum(1 for q in qs if MEDIA["mechanics"].get(mech(q), {}).get("hands_on")) < F["hands_on_min_per_module"]:
-            add(None, "", RULED, "m_no_hands_on")
-    return found + recap_findings(script) + picture_findings(script)
+            out["few"].append((st, len(ms), lo))
+    if not qs:
+        return out
+    share = sum(1 for q in qs if mech(q) == "single_choice") / float(len(qs))
+    if share > rules.limit("m_too_much_choice", "max_share"):
+        out["choice_share"] = share
+    out["hands_on"] = sum(1 for q in qs if MEDIA["mechanics"].get(mech(q), {}).get("hands_on"))
+    run, most = 1, rules.limit("m_same_in_a_row", "max")
+    for a, b in zip(qs, qs[1:]):
+        run = run + 1 if mech(a) == mech(b) else 1
+        if run == most + 1:
+            out["runs"].append((b, run, mech(b)))
+    ways, W = len({mech(q) for q in qs}), rules.limit("m_module_mechanics", "min")
+    if len(qs) >= rules.limit("m_module_mechanics", "from_questions") and ways < W:
+        out["ways"] = (ways, W)
+    return out
+
+
+def task_verdicts(script, got):
+    """the findings of the module's task mix (task_mix), worded and levelled the same for the script and the built pages"""
+    lang = script.get("operator_language", "en")
+    found = [finding(script, st["opened_by"], "", RULED, "m_mix", set=set_name(script, st), n=n, lo=lo) for st, n, lo in got["few"]]
+    if got["choice_share"] is not None:
+        found.append(finding(script, None, "", RULED, "m_too_much_choice", pct="%.0f" % (100 * got["choice_share"]),
+                             max="%.0f" % (100 * rules.limit("m_too_much_choice", "max_share"))))
+    if got["hands_on"] is not None and got["hands_on"] < MEDIA["floors"]["hands_on_min_per_module"]:
+        found.append(finding(script, None, "", RULED, "m_no_hands_on"))
+    for q, n, m in got["runs"]:
+        found.append(finding(script, q.get("id"), "", RULED, "m_same_in_a_row", n=n, how=mech_label(m, lang)))
+    if got["ways"]:
+        found.append(finding(script, None, "", RULED, "m_module_mechanics", n=got["ways"][0], lo=got["ways"][1], q=got["n"]))
+    return found
+
+
+def sim_findings(course, script, build=None):
+    """a course with a simulator (coverage sim_coverage.needed, L66): a module with practical activities runs at least one
+    of them on the simulator (t_no_sim_task) - read as the printed exercises read it (additional_materials.classify)"""
+    if not course or str(script.get("module")).lower() == "final":
+        return []
+    acts = [s for s in script.get("screens", []) if s.get("kind") == "activity"]
+    if not acts:
+        return []
+    try:
+        sys.path.insert(0, os.path.join(SKILL, "coverage", "scripts"))
+        import sim_coverage
+        need = sim_coverage.needed(course)
+    except Exception:                       # a course the coverage step cannot read: no simulator known
+        return []
+    if not need.get("needed"):
+        return []
+    sys.path.insert(0, os.path.join(SKILL, "compile", "scripts"))
+    import additional_materials as am      # here, not at the top: it imports the compiler, which imports this file
+    over = (build or {}).get("paper_tasks") or {}
+    on_sim = [s for s in acts if am.classify(" ".join(str(s.get(f) or "") for f in ("title", "text")),
+                                             over.get("%s.%s" % (mid(script.get("module")), s["id"].upper()))) == "simulator"]
+    if on_sim:
+        return []
+    return [finding(script, None, "", RULED, "t_no_sim_task", n=len(acts), sims=", ".join(need.get("codes") or []) or "-")]
 
 
 # 2.73.0 - every slide's picture SLOT is fixed in the script: its kind (photo, figure, 3d, none), its shape and what it must
@@ -3126,7 +3187,7 @@ def activity_findings(course, script):
         have = ", ".join(sorted({af.label(f) for f in pool})) or "none"
         picks = "; ".join("[%s] %s" % (k, af.label(k)) for k in p["picks"] if af.FORMATS[k]["drafts"] != "feature")
         add(FAIL, "a_type_unserved", sid=p["sid"], tt=tt, src=p["source"], have=have, picks=picks)
-    return found
+    return found + sim_findings(course, script)
 
 
 def blocking(findings):

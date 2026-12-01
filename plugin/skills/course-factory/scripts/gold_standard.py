@@ -119,17 +119,31 @@ def module_no(m):
 
 
 # ------------------------------------------------------------------ the rule results
-def script_findings(course, script):
-    """the script check's findings on the module's questions and activities: the theory check (with the task variety,
-    choices, debriefs), the wrong choices' feedback and the look back"""
+VARIETY_TASKS = ("m_mix", "m_too_much_choice", "m_no_hands_on", "m_same_in_a_row", "m_module_mechanics", "t_family_run",
+                 "t_family_share", "t_few_families")
+
+
+def script_findings(course, script, built=None, build=None):
+    """the script check's findings on the module's questions and activities: the theory check (choices, debriefs), the
+    wrong choices' feedback, the look back and the simulator tasks; the task variety from the built task pages when the
+    module has them (built: check_slide_mix.built_script), else from the script - the deck check's own reading"""
     if not script.get("screens"):
         return []
-    found = cs.theory_findings(script)[0] + cs.wrong_findings(course, script)
+    found = [f for f in cs.theory_findings(script)[0] if f["rule"] not in VARIETY_TASKS] + cs.wrong_findings(course, script)
     try:
         earlier = cs.earlier_modules(course, script)
     except Exception:                       # a course the ILO map cannot be read from: the module's number decides
         earlier = None
-    return found + cs.look_back_check(script, earlier)
+    return found + cs.look_back_check(script, earlier) + csm.task_checks(built or script) + cs.sim_findings(course, script, build)
+
+
+def sim_course(course):
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "coverage", "scripts"))
+        import sim_coverage
+        return bool(sim_coverage.needed(course).get("needed"))
+    except Exception:
+        return False
 
 
 def scorecard_findings(slides, course, label):
@@ -159,8 +173,13 @@ def scorecard_findings(slides, course, label):
     return out
 
 
-def applies(item, slides, script):
+def applies(item, slides, script, course=None):
     """"" when a gold item has something to judge in this module, else why not - the item's scope, never its verdict"""
+    if item == "simulator_tasks":
+        if not any(s.get("kind") == "activity" for s in script.get("screens", [])):
+            return "no activity screens"
+        if not sim_course(course):
+            return "the course has no simulator"
     teach = teaching(slides)
     qs = [s for s in script.get("screens", []) if s.get("kind") in QUESTION_KINDS]
     me = module_no(script.get("module"))
@@ -168,7 +187,7 @@ def applies(item, slides, script):
         return "no teaching slides"
     if item == "visual_kinds" and len(teach) < rules.limit("t_visual_mix", "from"):
         return "fewer than %d teaching slides" % rules.limit("t_visual_mix", "from")
-    if item in ("families_per_set", "basic_per_self_check", "feedback_every_wrong_option") and not qs:
+    if item in ("families_per_set", "basic_per_self_check", "feedback_every_wrong_option", "ways_of_answering", "task_runs") and not qs:
         return "no trainee questions in this module"
     if item == "reask_earlier_module" and not (qs and me and me >= rules.limit("t_no_look_back", "from_module")):
         return "the first module" if qs else "no trainee questions in this module"
@@ -183,14 +202,14 @@ def item(key, met, says, detail):
     return {"item": key, "met": met, "says": says, "detail": detail}
 
 
-def items_of(parts, slides, script, found, only_g):
+def items_of(parts, slides, script, found, only_g, course=None):
     """the gold items of these parts, each met when none of its rules has a finding (an expert's exception is still a
     miss: the standard is not met, the expert accepted it)"""
     out = []
     for key, g in rules.gold_items():
         if g["part"] not in parts:
             continue
-        why = applies(key, slides, script)
+        why = applies(key, slides, script, course)
         g_rules = [r for r in g["rules"] if r in only_g]
         if g_rules:
             ok, broken, detail = only_g[g_rules[0]]
@@ -235,14 +254,15 @@ def score(course, only=None):
         seq = csm.deck_seq(io.open(deck, encoding="utf-8").read(), csm.Path(deck))
         slides = [dict(x, template=x["tid"]) for x in seq]
         only_g = scorecard_findings(slides, course, label)
-        found = script_findings(course, script)
+        built = csm.built_script(os.path.dirname(os.path.dirname(deck)), script) if script else None
+        found = script_findings(course, script, built, build)
         no = gate(course, label)
         if no:                           # slides and visuals are scored only on a passed, reviewed build
             looks = [item("slides", None, "not scored: " + no, "not scored: " + no)]
         else:
             looks = items_of(("slides",), slides, script, csm.deck_findings(script, build.get("screens") or {}, seq), only_g)
         res.append({"module": label, "scored": not no,
-                    "items": looks + items_of(("tasks", "class"), slides, script, found, only_g)})
+                    "items": looks + items_of(("tasks", "class"), slides, script, found, only_g, course)})
     return res
 
 

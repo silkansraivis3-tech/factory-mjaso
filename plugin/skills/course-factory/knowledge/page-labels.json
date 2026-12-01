@@ -364,6 +364,8 @@
     "m_too_much_choice": "{pct} % of the questions are 'choose one answer' - at most {max} %. Turn some into ordering, matching, locating, reading, setting or a scenario.",
     "m_no_hands_on": "no hands-on question - add at least one where the trainee taps the place, reads the instrument, sets the value, operates the panel or works through a scenario.",
     "m_same_in_a_row": "{n} questions in a row answered the same way ({how}) - mix them.",
+    "m_module_mechanics": "The module's {q} questions use only {n} way(s) of answering - use at least {lo} across its self-checks and module check, so the tasks do not all feel the same.",
+    "t_no_sim_task": "This course has a simulator ({sims}), and none of the module's {n} practical activities is run on it - run one on the simulator where the module's practical hours allow (L66).",
     "mm_reason": "Then the reason:",
     "mm_order": "The right order (the tablet shuffles it; the trainee drags):",
     "mm_match": "The pairs (the tablet shuffles the right side; the trainee drags):",

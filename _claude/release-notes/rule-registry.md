@@ -43,13 +43,34 @@ bump here (the merging session records the release).
   Caps kept because they are the real rule: the on-screen words a trainee reads while listening (`t_long_slide`,
   redundancy), an answer's length (`t_long_answer`), notes (`t_thin_notes`, `t_long_notes`).
 
+## Variety, a rule family (owner, 2026-12-01: "slides look the same, tasks are the same")
+
+- 19 rules carry `"family": "variety"` (`rules.family("variety")`): slide shapes, kinds of visual and figure forms; the
+  picture guards (`t_text_only_share`, `t_text_only_pair`, `t_picture_removed`); the ways of answering (`m_mix`,
+  `m_too_much_choice`, `m_no_hands_on`, `m_same_in_a_row`, `m_module_mechanics`, `t_family_run`, `t_family_share`,
+  `t_few_families`, `t_sc_mix`); simulator tasks (`t_no_sim_task`).
+- One measure each at all three times: `content_script.task_mix` (new) + `variety_check` judge the script and the built
+  task pages alike - `check_slide_mix.built_script` reads tasks\*.html and assessment\check.html (each question's
+  `data-mech`, in page order) into the same sets; the scorecard scores task variety from the built pages when they exist.
+- New: `m_module_mechanics` (must-fix, convention: 4+ ways of answering across a module of 8+ questions);
+  `m_same_in_a_row` restored as a module-wide must-fix (never 3 questions in a row answered the same way, across sets -
+  it was a note; the first round wrongly merged it into the per-set `t_family_run`); `t_no_sim_task` (note, L66: a module
+  with practical activities in a simulator course runs one on the simulator, read as the printed exercises read it).
+- Scorecard items added: `ways_of_answering`, `task_runs`, `simulator_tasks`.
+- Too small to vary (the gaps, in `docs/GOLD_STANDARD.md` "Too small to vary"): 12 templates share the
+  words-beside-picture shape and the other picture classes have 1-3 templates each; table, cards and steps have no
+  picture-carrying variant; the `build` family has two mechanics and no hands-on one, `choose` and `arrange` none either;
+  an office course has about ten hands-on ways (the other 11 are equipment tasks); a simulator task has no script field.
+- Open for the owner: `t_family_run`, `t_family_share`, `t_few_families` (per set) stay notes; make them must-fixes too?
+
 ## Rules before and after
 
 Before: 67 `t_*`/`v_*` rules (82 codes, 15 of them message pieces), 4 `m_*`, `a_no_debrief`, 14 gold-standard items
 with their own numbers and own measures, and two uncoded checks (the deck's photo topic, the change list's picture
-gate) - 88 judged rules across three judges. After: **68** (61 `t_`/`v_`, 3 `m_`, 1 `a_`, 3 `g_`).
+gate) - 88 judged rules across three judges. After: **71** (62 `t_`/`v_`, 5 `m_`, 1 `a_`, 3 `g_`; 3 of them new for
+variety, 1 for the deck's photo topic, 1 for the picture gate).
 
-**Merged (6 codes + 11 gold items)**
+**Merged (5 codes + 11 gold items)**
 
 | Gone | Into | Why |
 |---|---|---|
@@ -57,7 +78,6 @@ gate) - 88 judged rules across three judges. After: **68** (61 `t_`/`v_`, 3 `m_`
 | t_overfull_steps | t_overfull | one case of "the words beside the picture do not fit"; both measured by fill_estimate |
 | t_level_stated | t_level_below | a stated level is the writer's exception to the rule; now its expert form |
 | v_few_kinds | t_visual_mix | the same rule judged twice with other numbers (3 from 6 note; 4 from 8 must-fix; the scorecard 4 from 8 with its own kind table) |
-| m_same_in_a_row | t_family_run | same mechanic means same family; t_family_run already names the pair |
 | v_none | t_text_only_share | a note per slide beside the must-fix that names the same slides |
 | gold shape_share, picture_share, same_shape_neighbours, visual_kinds, same_kind_form_neighbours | t_shape_cap, t_text_only_share / t_text_only_pair / t_refers_to_picture, t_shape_neighbours, t_visual_mix, t_visual_neighbours | the scorecard's own numbers and measures for the deck check's rules |
 | gold families_per_set, basic_per_self_check, reask_earlier_module, choice_options, feedback_every_wrong_option, debrief_every_activity | t_few_families, t_sc_mix, t_no_look_back, t_option_count / t_above, t_no_wrong_feedback / t_no_brief, a_no_debrief | the scorecard's looser copies of the script check's rules (another basic list, "debrief" anywhere in the notes, a Sub-ILO id of another module as a look back, any feedback list) |
@@ -79,7 +99,10 @@ gate) - 88 judged rules across three judges. After: **68** (61 `t_`/`v_`, 3 `m_`
   **Parity:** four decks (nine of one shape; varied; pictures traded for variety; one kind in alternating shapes), each
   with and without the writer's reasons, built as a script + build sheet + deck from the same slides: the script check
   and the deck check find the same rules at the same level for all 7 shared deck rules, and the scorecard misses exactly
-  the items whose rules they found. The 8 task/class rules the scorecard shares are the script check's own findings.
+  the items whose rules they found. Task variety: three modules (all tap-to-choose; varied; varied in the script but
+  built as tap-to-choose) - the built task pages are judged by the script check's own rules on what was built, and the
+  scorecard misses exactly `ways_of_answering` / `task_runs` where those rules fire. Simulator: a simulator course with
+  only a room activity gets `t_no_sim_task`, one with a simulator activity does not, a course without one is n/a.
 - Suites (each changed test has a one-line reason beside it): test_content_script 387/0, test_gold_standard all pass,
   test_assessment_rules 61/0, test_slide_mix 16/0, test_check_slide_mix 8/0, test_fill_estimate 9/0 (3 new),
   test_compile_module 633/0, test_old_course_kept 27/0, test_module_skeleton pass, test_rule_registry all pass.
@@ -111,7 +134,7 @@ order and one highlight (S10), motion (S9).
 - The fill model's beside-picture shares are fitted to the measured budgets, not yet measured on a built deck's columns
   (a browser run of measure_word_budgets per layout would confirm them).
 - Dead words in page-labels.json (en/lv/ru) for the deleted rules (v_none, v_no_motion, v_few_kinds, v_3d_none_built,
-  s_3d_title, m_same_in_a_row, t_template_mix*, t_shape_cap_kept, t_kept) are left for the merge, to keep the diff of a
+  s_3d_title, t_template_mix*, t_shape_cap_kept, t_kept) are left for the merge, to keep the diff of a
   file other sessions edit small.
 - Release records (`plugin.json`, `00_READ_ME_FIRST.md`, `_claude/CONTEXT.md`, MANIFEST.md, which still describes
   `t_overfull` against `beside_picture`) are the merging session's.

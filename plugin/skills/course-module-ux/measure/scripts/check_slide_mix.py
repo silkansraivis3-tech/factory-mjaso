@@ -16,6 +16,8 @@ and the recap):
               words, or what the script says its picture shows; the module's first slide with its own title or words
   pictures    no picture on at most "shapes" text_only_max_share of them, never two in a row, and none whose words point
               at a picture ("look at", "the photograph") without one
+  tasks       the built task pages (tasks\\*.html, assessment\\check.html): the ways of answering they build, in their
+              order - the same task-variety rules as the script check (content_script.task_mix, variety_check)
 Every rule, its number and its severity is the rule registry's (course-factory knowledge/rules.json), worded as the
 script check words it (content_script.mix_verdicts). A writer's reason in the script ("shape_why", "visuals_why") does
 not clear a rule: it is printed as EXPERT, for the course expert's sign-off. Exit code 1 when a must-fix is found, 0 when
@@ -142,10 +144,45 @@ def deck_findings(script, sheet, seq):
     return found
 
 
+TASK_SCREEN = re.compile(r'<section\b[^>]*?\bdata-script="([^"]+)"[^>]*?\bdata-mech="([^"]+)"')
+PAGE_CODE = re.compile(r'\bdata-code="([^"]+)"')
+CODE_KIND = (("SC", "self-check"), ("TT", "self-check"), ("MC", "module-check"), ("FA", "final"))
+
+
+def built_script(mdir, script):
+    """the module's script with its questions as the built task pages show them - in their order, with the way of
+    answering each page builds (tasks\\*.html, then assessment\\check.html) - or None when no task page was built"""
+    pages = sorted(glob.glob(str(Path(mdir) / "tasks" / "*.html"))) + sorted(glob.glob(str(Path(mdir) / "assessment" / "*.html")))
+    by = {s.get("id"): s for s in script.get("screens", [])}
+    sets = {st["id"]: st["kind"] for st in cs.plan_of(script)[1]}
+    qs = []
+    for p in pages:
+        page = io.open(p, encoding="utf-8").read()
+        code = PAGE_CODE.search(page)
+        code = code.group(1) if code else Path(p).stem.split("_")[0].upper()
+        kind = sets.get(code) or next((k for pre, k in CODE_KIND if code.upper().startswith(pre)), "self-check")
+        for qid, m in TASK_SCREEN.findall(page):
+            qs.append(dict(by.get(qid) or {"id": qid}, id=qid, kind=kind, set=code, mechanic=m))
+    if not qs:
+        return None
+    return dict(script, screens=[s for s in script.get("screens", []) if s.get("kind") not in cs.TASKS] + qs)
+
+
+def task_checks(script):
+    """the task-variety rules (knowledge/rules.json family "variety") on a script - the planned one or the built one -
+    counted per group version as the script check counts them"""
+    final = str(script.get("module")).lower() == "final"
+    check = lambda sc: cs.task_verdicts(sc, cs.task_mix(cs.plan_of(sc)[1], final)) + cs.variety_check(sc)
+    return cs.by_group(script, check(script), check)
+
+
 def check_deck(deck):
     script, build = course_files(deck)
     seq = deck_seq(io.open(deck, encoding="utf-8").read(), deck)
     found = deck_findings(script, build.get("screens") or {}, seq)
+    built = built_script(deck.parent.parent, script) if script else None
+    if built:
+        found += task_checks(built)
     out = {"deck": str(deck), "module": cs.mid(script["module"]) if script.get("module") else deck.parent.parent.name,
            "teaching": sum(1 for x in seq if x["teach"]), "shapes": {}, "kinds": {}, "findings": found,
            "mustfix": [f["detail"] for f in found if f["level"] == cs.FAIL],

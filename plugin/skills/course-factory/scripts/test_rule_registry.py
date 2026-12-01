@@ -179,10 +179,90 @@ def test_parity():
           and "content_script" in SRC["gold_standard.py"] and "def per_option_feedback" not in SRC["gold_standard.py"])
 
 
+def task_course(root, qs, built_mechs=None, sim=False, acts=()):
+    """a course with one built module: its script's question sets and the task pages built from them (built_mechs: the
+    way of answering each page builds, where the build differs from the script)"""
+    c = os.path.join(root, "course")
+    md = os.path.join(c, "modules", "module02")
+    for d in ("tasks", "assessment", "presentation"):
+        os.makedirs(os.path.join(md, d))
+    sd = os.path.join(c, "working_claude", "script")
+    os.makedirs(sd)
+    screens = [{"id": "s01", "kind": "slide", "title": "T", "text": "The pump moves the fuel.", "minutes": 2, "notes": "- Say it."},
+               {"id": "t01", "kind": "task-slide", "opens": "SC1", "title": "Self-check", "text": "Your turn.", "minutes": 1},
+               {"id": "t02", "kind": "task-slide", "opens": "MC", "title": "Module check", "text": "Your turn.", "minutes": 1}]
+    screens += [{"id": a, "kind": "activity", "title": t, "text": t, "minutes": 20,
+                 "debrief": {"questions": ["What went well?", "What next?"], "minutes": 5}} for a, t in acts]
+    screens += [{"id": i, "kind": k, "set": st, "mechanic": m, "question": "Which one?"} for i, k, st, m in qs]
+    script = {"module": 2, "screens": screens}
+    json.dump(script, io.open(os.path.join(sd, "M02.json"), "w", encoding="utf-8"))
+    io.open(os.path.join(md, "presentation", "index.html"), "w", encoding="utf-8").write("")
+    for code, path in (("SC1", os.path.join(md, "tasks", "sc1_check.html")), ("MC", os.path.join(md, "assessment", "check.html"))):
+        io.open(path, "w", encoding="utf-8").write('<main data-code="%s">%s</main>' % (code, "".join(
+            '<section class="scr" data-script="%s" data-mech="%s"></section>' % (i, (built_mechs or {}).get(i, m))
+            for i, k, st, m in qs if st == code)))
+    if sim:
+        os.makedirs(os.path.join(c, "working_claude"), exist_ok=True)
+        json.dump({"simulators": ["LNG"]}, io.open(os.path.join(c, "working_claude", "intake.json"), "w", encoding="utf-8"))
+    return c, script
+
+
+VARIETY = rules.family("variety")
+
+
+def test_task_variety():
+    print("the ways of answering are one family of rules, judged the same on the script, the built task pages and the scorecard")
+    sc = lambda ms: [("q%02d" % i, "self-check", "SC1", m) for i, m in enumerate(ms, 1)]
+    mc = lambda ms: [("m%02d" % i, "module-check", "MC", m) for i, m in enumerate(ms, 1)]
+    cases = {
+        "all tap-to-choose": (sc(["single_choice"] * 4) + mc(["single_choice"] * 5), None),
+        "varied": (sc(["hotspot", "single_choice", "order", "scenario"]) + mc(["calculate", "match", "spot_the_error", "single_choice", "categorise"]), None),
+        "varied in the script, built as tap-to-choose": (
+            sc(["hotspot", "single_choice", "order", "scenario"]) + mc(["calculate", "match", "spot_the_error", "single_choice", "categorise"]),
+            {"q01": "single_choice", "q03": "single_choice", "q04": "single_choice", "m01": "single_choice"}),
+    }
+    rule_of = lambda fs: sorted({(f["rule"], f["level"]) for f in fs if f["rule"] in VARIETY})
+    for name, (qs, built) in cases.items():
+        root = tempfile.mkdtemp()
+        try:
+            c, script = task_course(root, qs, built)
+            deck = os.path.join(c, "modules", "module02", "presentation", "index.html")
+            plan = rule_of(csm.task_checks(script))
+            got = rule_of(csm.check_deck(csm.Path(deck))["findings"])
+            want = rule_of(csm.task_checks(dict(script, screens=[dict(s, mechanic=(built or {}).get(s["id"], s.get("mechanic")))
+                                                                for s in script["screens"]])))
+            check("%s: the built pages are judged by the script check's own rules %s" % (name, [r for r, _ in got] or "(none)"),
+                  got == want and (built or got == plan), (plan, got, want))
+            items = {it["item"]: it for it in gs.score(c)[0]["items"]}
+            hit = {r for r, _ in got}
+            off = [k for k in ("ways_of_answering", "task_runs") if items[k]["met"] == bool(hit & set(dict(rules.gold_items())[k]["rules"]))]
+            check("%s: the scorecard misses exactly the task items whose rules the built pages break" % name, not off, (off, hit))
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+    print("simulator tasks where the course has a simulator")
+    qs = sc(["hotspot", "order", "scenario"]) + mc(["calculate", "match", "spot_the_error"])
+    for sim, acts, want in ((True, [("a01", "Discuss the bunkering case in teams")], True),
+                            (True, [("a01", "Bunkering on the LNG simulator: line up and cool down")], False),
+                            (False, [("a01", "Discuss the bunkering case in teams")], False)):
+        root = tempfile.mkdtemp()
+        try:
+            c, script = task_course(root, qs, sim=sim, acts=acts)
+            got = [f["rule"] for f in cs.sim_findings(c, script)]
+            item = {it["item"]: it for it in gs.score(c)[0]["items"]}["simulator_tasks"]
+            check("%s, %r: %s" % ("a simulator course" if sim else "no simulator", acts[0][1], "t_no_sim_task" if want else "nothing"),
+                  (got == ["t_no_sim_task"]) == want and item["met"] is ({True: False, False: True}[want] if sim else None), (got, item))
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+    check("the variety family holds the slide, picture, task and simulator rules",
+          {"t_shape_cap", "t_visual_mix", "t_text_only_share", "t_picture_removed", "m_same_in_a_row", "m_module_mechanics",
+           "t_few_families", "t_no_sim_task"} <= set(VARIETY), VARIETY)
+
+
 def main():
     test_registry()
     test_levels()
     test_parity()
+    test_task_variety()
     print("\n%s" % ("ALL PASS" if not FAILS else "FAILED: %d - %s" % (len(FAILS), "; ".join(FAILS))))
     return 1 if FAILS else 0
 
