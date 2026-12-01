@@ -1651,7 +1651,8 @@ PATTERN_DECK = r"""
           var s = g.closest('.slide');
           [].forEach.call(document.querySelectorAll('.slide'), function (x) { x.classList.remove('active'); });
           s.classList.add('active'); void s.offsetHeight;
-          out.recap = {grid: R(g), items: [].map.call(g.querySelectorAll('.rc-item'), R)};
+          out.recap = {grid: R(g), items: [].map.call(g.querySelectorAll('.rc-item'), function (x) {
+            var o = R(x), cs = getComputedStyle(x); o.sh = cs.boxShadow; o.rad = cs.borderTopLeftRadius; return o; }), vh: innerHeight};
         }
         var lines = [].slice.call(document.querySelectorAll('.copy [data-i]'));
         out.lit = lines.map(pads);
@@ -1733,15 +1734,14 @@ def patterns_part(exe, tmp):
         rc = r.get("recap") or {}
         it, gd = rc.get("items") or [], rc.get("grid") or {}
         if len(it) == 5:
-            top1 = [x["t"] for x in it[:3]]
-            top2 = [x["t"] for x in it[3:]]
-            mid = ((min(x["l"] for x in it[3:]) + max(x["r"] for x in it[3:])) / 2.0, (gd["l"] + gd["r"]) / 2.0)
             ws = [x["r"] - x["l"] for x in it]
-            check("d) %s: five recap cards sit 3 + 2 - the last two centred under the three, every card the same width, no empty cell" % tag,
-                  max(top1) - min(top1) < 1 and max(top2) - min(top2) < 1 and min(top2) > max(x["b"] for x in it[:3]) - 1
-                  and abs(mid[0] - mid[1]) <= 2 and max(ws) - min(ws) <= 1, rc)
+            check("d) %s: the five recap rows are a flat list - one under the other, each fully visible, the same width, no card or shadow, clear of the chrome" % tag,
+                  all(it[i + 1]["t"] >= it[i]["b"] - 1 for i in range(4)) and max(ws) - min(ws) <= 1
+                  and all(x["l"] >= gd["l"] - 1 and x["r"] <= gd["r"] + 1 and x["t"] >= 0 for x in it)
+                  and all(x["sh"] == "none" and x["rad"] in ("0px", "0") for x in it)
+                  and it[-1]["b"] <= rc.get("vh", 800) - 48, rc)
         else:
-            check("d) %s: the five-card recap is on the slide" % tag, False, rc)
+            check("d) %s: the five-row recap is on the slide" % tag, False, rc)
         lit, tight = r.get("lit") or [], r.get("tight") or []
         plain = [x for x in lit if not x["box"] and x["tag"] != "li"]
         check("e) %s: a line a figure lights has 10 px inside on both sides (at rest) - and a bullet line 10 px on the right" % tag,
