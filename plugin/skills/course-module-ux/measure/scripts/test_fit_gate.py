@@ -95,7 +95,7 @@ def layouts_state(deck):
         go("s07", lambda g: g[2])
         out["step_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s07 .lt-work li.lit')).opacity")
         out["step_ratio"] = page.evaluate("""(lum => { const s = document.querySelector('#s07 .lt-work li.lit div > span'), li = s.closest('li');
-          const L = c => { const f = %s; return f(c); }; const a = L(getComputedStyle(s).color), b = L(getComputedStyle(li).backgroundColor);
+          const L = c => { const f = %s; return f(c); }; const a = L(getComputedStyle(s).color), b = L((() => { for (let e = li; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(.*, 0\)$|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; })());
           return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); })()""" % LUM)
     return out
 
