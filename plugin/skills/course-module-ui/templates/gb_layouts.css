@@ -530,7 +530,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* name the parts on a framed picture: its numbers stay on, the picture holds still so they stay on their parts */
 .lt-pic .lt-spots{position:absolute;inset:0;pointer-events:none}
 .slide[data-template^="name-parts."] .lt-spot i{transform:scale(1);width:3.4vmin;height:3.4vmin;left:-1.7vmin;top:-1.7vmin;display:grid;place-items:center;
-  font-style:normal;font-weight:800;font-size:clamp(12px,1.9vmin,20px);color:var(--lt-white)}
+  font-style:normal;font-weight:800;font-size:clamp(12px,1.9vmin,20px);color:var(--lt-navy)}
 .slide[data-template^="name-parts."] .lt-spot i::after{display:none}
 /* a carousel of photographs: stacked in the frame, the line's photo fades in (opacity only, L65); the one showing opens
    full screen on a tap (gb_zoom), the others do not take the tap. They hold still: the breathing photograph is not for them */
