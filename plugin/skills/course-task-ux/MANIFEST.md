@@ -16,6 +16,13 @@ square. One white surface per page; `task_pages.py` builds Navy only for `"theme
 Navy button. Taps 44 px, the picture yields to the choices, the figure and its words agree. Test:
 `scripts/test_no_slop.py` (each rule with a probe that proves it fires). Notes: `_claude/release-notes/tasks-figures.md`.
 
+Simulator tasks: `assets/gb_sim.js` and `gb_sim.css` - a trainee page of four screens in a row (briefing with nothing to
+answer; a step checklist, each step "Done" or "Could not do it", with a clock that says "Over time"; a report of
+readings with units, choices and times, graded by hidden keys and shown to no one until the debrief; handed in). The
+compiler (`course-factory/compile/scripts/sim_tasks.py`) builds it and the instructor grading sheet from a
+`"simulator"` block on an activity screen. `review_sheets.mjs` skips simulator pages for now; the Trainer app does not
+yet show the run record. Notes: `_claude/release-notes/sim-tasks.md`.
+
 ## 2.103.0 · Which group are you in? (2026-11-05)
 
 `assets/gb_answer.js` and `gb_answer.css`: a set page with grouped questions opens on `#grpScr` (one `.grp-pick` button
