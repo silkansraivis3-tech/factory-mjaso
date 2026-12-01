@@ -265,9 +265,9 @@ def viewbox(svg):
         return None
 
 
-def element(svg, eid):
-    """the markup of the element with this id - a whole <g> with what is in it"""
-    m = re.search(r'<(\w+)\b[^>]*\bid="%s"[^>]*?(/?)>' % re.escape(eid), svg)
+def element(svg, eid, key="id"):
+    """the markup of the element with this id - a whole <g> with what is in it (key: the attribute that names it)"""
+    m = re.search(r'<(\w+)\b[^>]*(?<![\w-])%s="%s"[^>]*?(/?)>' % (key, re.escape(eid)), svg)
     if not m:
         return None
     if m.group(2) == "/" or m.group(1) != "g":
@@ -508,6 +508,18 @@ def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0):
     return fig
 
 
+def task_svg(body, shared=None):
+    """the drawing's <svg> as a task figure: class taskfig (joined to a class the drawing has - one attribute, not two) and,
+    for a figure shared with the deck, its data-fig"""
+    def tag(m):
+        t, extra = m.group(0), ' data-fig="%s"' % a(shared) if shared else ""
+        if re.search(r'(?<![\w-])class="', t):
+            t = re.sub(r'(?<![\w-])class="([^"]*)"', lambda c: 'class="taskfig %s"' % c.group(1).strip(), t, count=1)
+            return t[:4] + extra + t[4:]
+        return '<svg class="taskfig"' + extra + t[4:]
+    return re.sub(r"<svg\b[^>]*>", tag, body, count=1)
+
+
 def svg_fig(body, name, vb, where, rel, probs, bands, side=0.0):
     raw = None
     if not vb:
@@ -517,8 +529,7 @@ def svg_fig(body, name, vb, where, rel, probs, bands, side=0.0):
         body, vb = with_bands(body, vb, side)
         if side:                                       # rows past the drawing: another drawing than the one shared
             name += "-w%d" % round(side)
-    fig = Fig("svg", name, vb, lambda shared, uid: re.sub(r"<svg\b", '<svg class="taskfig"' + (' data-fig="%s"' % a(name) if shared else ""),
-                                                         body, count=1), svg=body)
+    fig = Fig("svg", name, vb, lambda shared, uid: task_svg(body, name if shared else None), svg=body)
     fig.raw_vb = raw
     return fig
 
