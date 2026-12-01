@@ -6,6 +6,15 @@ Maintainer file. **Never read at runtime.** It exists so a session six months fr
 with no memory of why any of this is the way it is — can pick the skill up cold.
 
 ## 0 · What changed in v2, and why
+## 2.152.0 · Flat results; task pictures from authored drawings (2026-12-01)
+
+The result screen lists each answer as a sentence with a glyph and a word, the debrief line once; status marks are a
+plain glyph and word; feedback keeps clear of the last choice; a full-width tap-the-place drawing leaves the title in
+view; tap-area dashes are hidden. `task_pages.py`: `"unlabel"` works on an authored .svg (the word and its box), one
+class attribute on the picture, ids only from `id=`. The simulator page's code is the slide's activity code and it
+links from content-in-parts. Checks in `review_sheets.mjs` / `test_no_slop.py`: pill badges, glyphs on filled discs,
+a choice covered by the feedback, a leaked answer on a debrief page, a hotspot title under the bar.
+
 ## 2.151.0 · No AI slop; state is a glyph and a word (2026-12-01)
 
 The owner: "NO AI SLOP ... the left sided pill coloring". No side stripe, soft shadow, glass, glow or gradient anywhere

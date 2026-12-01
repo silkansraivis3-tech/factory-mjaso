@@ -7,6 +7,17 @@ measured to justify it.
 
 ---
 
+## 2.152.0 · Authored drawings beside the kit; labels at 18 px (2026-12-01)
+
+The owner chose authored SVG drawings (a builder writes the .svg; parts carry `data-k` and light with the step) over kit
+figures for IGF Basic M01 after two reviews found the kit's equipment drawings unreadable. The kit contrast audit reads
+kit.css through `@import ... layer()` again and judges a part over another part by its outline only; the gauge's tick
+numbers stand outside the needle's sweep; an engine grown for its words stays in its room. `gb_fit.js` no longer widens
+an authored drawing's frame. Every label of a figure on a slide needs 18 px at 1280x800. The comparison of figure
+styles the owner saw is in `_claude/kit-alternatives/`.
+
+---
+
 ## Why it exists
 
 The four migrated skills cover whether a screen **works** (`course-module-ux`), whether it **looks

@@ -7,6 +7,15 @@ this bundle up cold, including a session with no memory of why any of it is the 
 
 ---
 
+## 2.152.0 · The figure follows the line; checks judge what the room sees (2026-12-01)
+
+`gb_steps.js`: a stop slide's figure (points, worked example, 3D) steps with each Next, and photo spots are placed when
+their slide gets a size. `audit_drawing.js` judges a picture where it comes to rest, finishing the slide's entrance
+first. `gb_fit.js` names a shape past an authored drawing's frame instead of widening it. `build_module.py`: `--slides`
+runs the drawing check, `--full` always runs the task walk, temp pages are swept from the master folder's `course\`.
+`fit_gate.py` clears a slide's old stop pictures before the walk shoots. `walk_review.py walk-tasks`. Tests:
+`test_step_figure.py`, `deck_entrance.html`, `deck_layouts_real.html`.
+
 ## 2.151.0 · Fast to fail, honest drafts, walk faults by machine (2026-12-01)
 
 `build_module.py`: a failed figure or compile stops before audits, fit walks, task pages and package (`NOT RUN: ...`;
