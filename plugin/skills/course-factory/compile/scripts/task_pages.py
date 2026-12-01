@@ -508,7 +508,10 @@ def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0):
     return fig
 
 
-SVG_TEXT = re.compile(r"<text\b[^>]*?(?:/>|>.*?</text>)", re.S)
+# a word on a drawing with the box drawn right behind it (a numbered tag, a name plate): both go, or the box is left as a
+# bare shape. The box is a <rect> or <circle> just before the word, marked data-label or classed tag/label/badge/plate.
+LABEL_BOX = r'(?:<(?:rect|circle|ellipse)\b(?=[^>]*(?:data-label=|class="[^"]*(?:tag|label|lbl|badge|plate)))[^>]*/>\s*)?'
+SVG_TEXT = re.compile(LABEL_BOX + r"<text\b[^>]*?(?:/>|>.*?</text>)", re.S)
 
 
 def svg_unlabel(body, b, probs, where, rel):
@@ -534,9 +537,12 @@ def svg_unlabel(body, b, probs, where, rel):
             bare = SVG_TEXT.sub("", part)
             gone += part != bare
             body = body.replace(part, bare, 1)
-        marked = re.compile(r'<text\b[^>]*(?<![\w-])data-label="%s"[^>]*?(?:/>|>.*?</text>)' % re.escape(pid), re.S)
+        marked = re.compile(LABEL_BOX + r'<text\b[^>]*(?<![\w-])data-label="%s"[^>]*?(?:/>|>.*?</text>)' % re.escape(pid), re.S)
         gone += len(marked.findall(body))
         body = marked.sub("", body)
+        shapes = re.compile(r'<(?:rect|circle|ellipse)\b[^>]*(?<![\w-])data-label="%s"[^>]*/>\s*' % re.escape(pid))
+        gone += len(shapes.findall(body))
+        body = shapes.sub("", body)
     if not gone:
         probs.append("%s: \"unlabel\" takes no words off %s - no <text> in the parts %s, and no <text data-label=\"...\"> for them"
                      % (where, rel, ", ".join(hide) or "(none named)"))

@@ -62,6 +62,15 @@ warn = []
 tp.svg_unlabel(DRAW, {"unlabel": ["nope"]}, warn, "q01", "d.svg")
 check("an unlabel that takes nothing off says so", len(warn) == 1 and "takes no words off" in warn[0], warn)
 
+# the box behind a removed word goes with it - no bare rect left where a label was
+TAG = ('<svg viewBox="0 0 10 10"><g id="p1" class="pt"><rect class="hit" x="1" y="1" width="3" height="3"/>'
+       '<rect class="tagr" x="1" y="1" width="4" height="4"/><text class="tagn">1</text></g>'
+       '<rect data-label="p2" x="5" y="5" width="2" height="2"/><text data-label="p2">Relief</text></svg>')
+bare = tp.svg_unlabel(TAG, {"unlabel": ["p1", "p2"]}, [], "q01", "d.svg")
+check("unlabel takes the tag box off with its number, and keeps the part's own shapes",
+      "tagr" not in bare and "<text" not in bare and 'class="hit"' in bare and "data-label" not in bare, bare)
+check("\"all\" takes the tag boxes off too", "tagr" not in tp.svg_unlabel(TAG, {"unlabel": "all"}, [], "q01", "d.svg"))
+
 # "panel": "light" on an authored drawing in a template of its own (worked-example)
 import compile_module as cm  # noqa: E402
 
