@@ -254,6 +254,18 @@ def feedback_part(md, tmp):
     code, out, man, sheets, took = review(bad, os.path.join(tmp, "debrief_out"), "--grade-only")
     check("a page under the debrief rule is not asked to show it (the owner's rule: the right answer waits for the debrief)",
           "right answer is not marked" not in out, out[-300:])
+    check("... and its own engine marks no right answer the trainee did not choose",
+          "did not choose as right" not in out, out[-300:])
+    leak = os.path.join(tmp, "leak_module")
+    shutil.copytree(bad, leak)
+    eng = os.path.join(leak, "assets", "gb_answer.js")
+    src = io.open(eng, encoding="utf-8").read()
+    leaky = src.replace("if (LATER && !ok) {                                  /* 2.74.0", "if (false) {                                  /* 2.74.0", 1)
+    check("(the test's debrief-leak edit took)", leaky != src)
+    io.open(eng, "w", encoding="utf-8").write(leaky)
+    code, out, man, sheets, took = review(leak, os.path.join(tmp, "leak_out"), "--grade-only")
+    check("... and an engine that marks the right answer on a debrief page is named",
+          code == 1 and "did not choose as right" in out, (code, out[-400:]))
 
 
 def main():

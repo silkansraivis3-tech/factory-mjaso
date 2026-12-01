@@ -648,6 +648,9 @@ window.__rv = (function(){
       return { debrief: document.body.getAttribute('data-reveal') === 'debrief',
         brief: br ? (br.textContent || '').replace(/\\s+/g, ' ').trim() : '',
         wrong: $$('.wrong, .no', sec).length,
+        /* a mark of the right answer on something the trainee did not choose, or a card moved to its place */
+        leaked: $$('.opt.right, .hot.right', sec).filter(function(e){ return !e.classList.contains('sel'); }).concat($$('.missed, .fixed', sec))
+          .filter(function(e){ return e.getClientRects().length; }).length,
         right: $$(rightMark, sec).filter(function(e){ return e.getClientRects().length; }).length };
     },
     /* on a question with a picture: every choice and the question's own words above the Check bar, at the window's size
@@ -666,6 +669,17 @@ window.__rv = (function(){
         if (r.bottom > top + 1 && r.top < vh) out.push('"' + t + '" is under the Check bar at ' + window.innerWidth + ' x ' + vh + ' (its foot ' + Math.round(r.bottom) + ' px, the bar starts at ' + Math.round(top) + ' px)');
         else if (r.top >= vh) out.push('"' + t + '" is below the screen at ' + window.innerWidth + ' x ' + vh + ' (starts at ' + Math.round(r.top) + ' px)');
       });
+      return out;
+    },
+    /* the question's own title, after the answer is checked and the page has settled: not under the sticky top bar, not scrolled
+       off the screen (a tall drawing pushed the title up to bring the verdict into view) */
+    titleClear: function(){
+      var sec = document.querySelector('.scr.on[data-script]'), bar = document.querySelector('.state'), out = [];
+      /* a full-width tap-the-place drawing is sized to leave room for its verdict; other tall pages scroll by design */
+      if (!sec || sec.getAttribute('data-mech') !== 'hotspot' || sec.hasAttribute('data-pic')) return out;
+      var h = sec.querySelector('.q'); if (!h || !h.getClientRects().length) return out;
+      var r = h.getBoundingClientRect(), under = bar ? bar.getBoundingClientRect().bottom : 0;
+      if (r.top < under - 1) out.push('the question title is under the top bar after Check at ' + window.innerWidth + ' x ' + window.innerHeight + ' (its top ' + Math.round(r.top) + ' px, the bar ends at ' + Math.round(under) + ' px)');
       return out;
     },
     /* a choice or card marked right, wrong or moved says so with a glyph AND a word after it (not colour alone); a label box on a
@@ -916,6 +930,7 @@ async function tasks(tiles, failures) {
           if (!good) await evaluate('__rv.overlay(true)');      // the tap areas and drop zones, outlined on the wrong-answer screen
           if (mine && !r.error && !blind) {
             for (const x of await evaluate(`__rv.feedback(${JSON.stringify(good ? 'right' : 'wrong')})`)) failures.push(`${name} ${q}: ${x}`);
+            for (const x of await evaluate('__rv.titleClear()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             for (const x of await evaluate('__rv.words()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             for (const x of await evaluate('__rv.badges()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
@@ -925,6 +940,8 @@ async function tasks(tiles, failures) {
               if (!m.debrief && m.right === 0) failures.push(`${name} ${q}: after a WRONG answer the right answer is not marked on its place`);
               /* a page under the debrief rule keeps the right answer off the tablet: its wrong-answer feedback must still say what
                  to look at again - the question's brief reason, shown and more than a word or two (its colour and size are judged above) */
+              if (m.debrief && m.leaked > 0)
+                failures.push(`${name} ${q}: after a WRONG answer the page keeps the right answer for the debrief, but marks ${m.leaked} thing(s) the trainee did not choose as right (only the trainee's own choices may be marked)`);
               if (m.debrief && m.brief.split(' ').filter(Boolean).length < 4)
                 failures.push(`${name} ${q}: after a WRONG answer the page keeps the right answer for the debrief, but shows no reason saying what to look at again (the brief reason is ${m.brief ? 'only "' + m.brief + '"' : 'missing'})`);
             }
