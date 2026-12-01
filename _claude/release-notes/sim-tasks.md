@@ -53,8 +53,15 @@ The deck's activity slide gets `data-task-href` to the trainee page, so the clas
 - `check_task_pages.py` on the trainee page: all checks pass (syntax, dead markup, numbers, floor, kbd, states).
 - `test_sim_tasks.py` 60/0, including a hidden-browser run (right run 4/4; reading off tolerance 3/4; step states, times,
   report values in `gb-task-done`).
-- `test_no_slop.py` 7/0 (gb_sim.css included). Other suites: see "Suites" below.
-- Visual QA at 1280x800 in a subagent: see "Visual QA" below.
+- `test_no_slop.py` 7/0 (gb_sim.css included).
+- Suites: test_compile_module 633/0, test_compile_course 53/0, test_review_sheets 30/0, test_task_pages_walk,
+  test_module_plan, test_additional_materials, test_sim_coverage, test_publisher, test_check_task_pages all exit 0.
+  test_task_engine 250/4 and test_design_system 94/1: the same failures on the base tasks-figures 41dc588 (the m02/m03/m05
+  photo-and-recap fixture, one strip contrast caption; the design-system history), none from this change.
+- Visual QA at 1280x800 in a subagent: the grading sheet passed. The trainee page had a time field that collapsed and
+  scrolled the page sideways, a Done word at 4.41:1, tinted rows, and text at 15-16 px. All four are fixed: the row stays
+  white and its frame changes with the glyph and the word; green #0E6B49; 17 px minimum. test_sim_tasks now checks that
+  the report has no sideways scroll at 1280 px.
 
 ## For the IGF Basic M01 rebuild
 
