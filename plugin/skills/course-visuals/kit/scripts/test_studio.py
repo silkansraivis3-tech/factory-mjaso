@@ -371,7 +371,23 @@ def task_page_part():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def imports_part():
+    """studio.py imports compile_module inside each function that uses it; one that forgets raises NameError only on a
+    real course (build_module's figure pre-check then skips itself)"""
+    import ast
+    tree = ast.parse(io.open(studio.__file__, encoding="utf-8").read())
+    bad = []
+    for f in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+        uses = any(isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "cm"
+                   for n in ast.walk(f))
+        has = any(a.asname == "cm" for n in ast.walk(f) if isinstance(n, ast.Import) for a in n.names)
+        if uses and not has:
+            bad.append(f.name)
+    check("every studio.py function that uses cm imports compile_module as cm", not bad, bad)
+
+
 def main():
+    imports_part()
     judged_part()
     if not studio.find_browser():
         print("SKIP - no Chrome or Edge (set CF_BROWSER)")
