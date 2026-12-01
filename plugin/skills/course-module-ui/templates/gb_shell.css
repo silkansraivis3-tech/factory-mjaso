@@ -1,6 +1,6 @@
 /* ==========================================================================
    gb_shell.css — the canonical NOVIKONTAS module shell
-   Extracted from GAS BASIC Module_01 on 2026-09-11 and generalised.
+   Extracted from GAS BASIC Module_01 and generalised.
 
    This is the PRODUCT FOUNDATION: the branded landing, the full-screen stage,
    the header band, the footer strip, the progress bar, the touch chrome, the
@@ -24,7 +24,12 @@
                course-module-ui/templates/gb_shell.html   (markup skeleton)
 
    LOAD ORDER  gb_tokens.css -> gb_shell.css -> gb_compose.css
+   LAYERS      the shell is `base`; its state looks (.on, .cur, the slide on screen) are in `state` at the end
+               of this file, so a later file can never out-rank them (gb_tokens.css)
    ========================================================================== */
+@layer tokens, base, components, templates, state, motion;
+
+@layer base{
 
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;
@@ -35,10 +40,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
    A module supplies it by setting --na-mark to a data: URI; if it does not,
    the watermark simply does not paint. */
 :root{--na-mark:none;
-  /* Phase 5 step 11c (2.11.2): every colour this file paints with, named. Values are the
-     exact text that used to be written inline, so nothing renders differently. Names that
-     equal a canonical token follow it, with the old value as fallback so the file still
-     works on its own. */
+  /* every colour this file paints with that is not a canonical token, named */
   --shl-black-36: rgba(0,0,0,.36);
   --shl-blue-07: rgba(46,182,248,.07);
   --shl-deep-82: rgba(10,24,46,.82);
@@ -113,12 +115,6 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
   display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 .landing-links a{color:var(--blue);text-decoration:none;border-bottom:1px solid var(--line-d);
   min-height:44px;display:inline-flex;align-items:center}
-.landing-note{
-  margin:3.4vmin auto 0;max-width:640px;border:1px solid var(--line-d);border-radius:var(--r-m);
-  padding:1.1em 1.3em;color:var(--faint-d);font-size:clamp(12.5px,1.42vmin,18.1px);line-height:1.55;
-  text-align:left;background:var(--shl-white-02);
-}
-.landing-note b{color:var(--dim-d)}
 
 /* ==========================================================================
    STAGE / CHROME
@@ -172,7 +168,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   position:fixed;inset:0;z-index:55;background:var(--shl-night-96);display:none;
   padding:34px 26px;overflow:auto;backdrop-filter:blur(4px);color:var(--txt-d);
 }
-#overview.on{display:block}
 .ov-head{display:flex;align-items:baseline;gap:16px;margin-bottom:20px;color:var(--dim-d);
   flex-wrap:wrap}
 .ov-head b{color:var(--white);font-size:19px}
@@ -182,7 +177,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   background:var(--shl-white-035);text-align:left;color:var(--dim-d);transition:all .14s ease;
   min-height:76px;display:flex;flex-direction:column;gap:5px;font-family:var(--font);
 }
-.ov-item.cur{background:var(--deep-3);border-color:var(--blue);color:var(--white)}
 .ov-item .n{font-size:12.5px;color:var(--blue);font-weight:700;letter-spacing:.12em}
 .ov-item .t{font-size:13.5px;font-weight:600;line-height:1.3}
 .ov-item .k{font-size:12.5px;color:var(--faint-d);text-transform:uppercase;letter-spacing:.1em}
@@ -195,7 +189,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   border-top:2px solid var(--amber);padding:13px 90px 13px 22px;display:none;
   font-size:14.5px;line-height:1.5;color:var(--on-navy);backdrop-filter:blur(6px);
 }
-#cue.on{display:block}
 #cue .tag{color:var(--amber);font-weight:700;letter-spacing:.16em;text-transform:uppercase;
   font-size:12.5px;margin-right:10px}
 
@@ -214,7 +207,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   overflow:hidden;
   animation:slideIn .38s cubic-bezier(.22,.7,.28,1);
 }
-.slide.active{display:flex}
 @keyframes slideIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
 .slide.dark,.slide.photo{background:var(--deep);color:var(--txt-d)}
 .slide.dark::before{
@@ -312,7 +304,7 @@ a.gbt-topback{display:inline-flex;align-items:center;gap:8px;min-height:48px;pad
   background:var(--navy);color:var(--white);font:700 15px/1 var(--font);text-decoration:none}
 
 /* ==========================================================================
-   A 3D SCENE FULL SCREEN, ITS LABELS AS CONTROLS (2.63.2, gb_deck.js)
+   A 3D SCENE FULL SCREEN, ITS LABELS AS CONTROLS (gb_deck.js)
    The scene's own box goes full screen; its stage fills it and the renderer
    follows. The button is 44 px, in the corner the engine finds free. A label
    is a button for its part: a 44 px tap area around it, the words unchanged.
@@ -334,7 +326,22 @@ html.gb-fs3d-faked .gb-fs3d.gb-fs3d-on{position:fixed;inset:0;z-index:1000}
 .gb3d-lbl.gb3d-on{outline:2px solid var(--blue);outline-offset:2px}
 .gb3d-lbl:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
+}
+
+/* ==========================================================================
+   STATE - the slide on screen, the overview and cue when open, the current
+   screen in the overview
+   ========================================================================== */
+@layer state{
+.slide.active{display:flex}
+#overview.on{display:block}
+.ov-item.cur{background:var(--deep-3);border-color:var(--blue);color:var(--white)}
+#cue.on{display:block}
+}
+
+@layer motion{
 @media (prefers-reduced-motion: reduce){
   .slide{animation:none}
   #landing,#progress,#chrome{transition:none}
+}
 }

@@ -147,6 +147,22 @@ def audit(path, canon, aliases):
 LINK = re.compile(r"<link\b[^>]*>", re.I)
 IS_SHEET = re.compile(r"rel\s*=\s*[\"']?stylesheet", re.I)
 HREF = re.compile(r"href\s*=\s*[\"']([^\"']+)[\"']", re.I)
+IMPORT = re.compile(r"@import\s+url\(\s*[\"']?([^\"')]+)[\"']?\s*\)", re.I)
+
+
+def page_css(html_path, raw):
+    """the CSS a page loads: its <style> blocks, its linked sheets, and the sheets a <style> block imports into a
+    cascade layer (a deck's kit and module sheets: @import url(...) layer(...))"""
+    css = "".join(STYLE_BLOCK.findall(raw))
+    hrefs = [m.group(1) for tag in LINK.findall(raw) if IS_SHEET.search(tag) for m in [HREF.search(tag)] if m]
+    for href in hrefs + IMPORT.findall(css):
+        href = href.split("?")[0].split("#")[0]
+        if "://" in href:
+            continue  # a remote sheet cannot be read here, and the tablet is offline anyway
+        f = (html_path.parent / href).resolve()
+        if f.exists():
+            css += "\n" + f.read_text(encoding="utf-8", errors="replace")
+    return css
 STYLE_BLOCK = re.compile(r"<style[^>]*>(.*?)</style>", re.S | re.I)
 CLASS_ATTR = re.compile(r"class\s*=\s*[\"']([^\"']*)[\"']", re.I)
 CLASS_RULE = re.compile(r"\.(-?[A-Za-z_][\w-]*)")
@@ -211,20 +227,7 @@ def page_classes(html_path):
     if "<!doctype" not in head and "<html" not in head and "<body" not in head:
         return None  # a fragment is pasted into a page and loads no CSS of its own
 
-    css = "".join(STYLE_BLOCK.findall(raw))
-    for tag in LINK.findall(raw):
-        if not IS_SHEET.search(tag):
-            continue
-        m = HREF.search(tag)
-        if not m:
-            continue
-        href = m.group(1).split("?")[0].split("#")[0]
-        if "://" in href:
-            continue  # a remote sheet cannot be read here, and the tablet is offline anyway
-        f = (html_path.parent / href).resolve()
-        if f.exists():
-            css += "\n" + f.read_text(encoding="utf-8", errors="replace")
-
+    css = page_css(html_path, raw)
     defined = set(CLASS_RULE.findall(mask_comments(css)))
 
     used, on_svg, on_normal = set(), set(), set()
@@ -275,17 +278,7 @@ def page_shrunk_type(html_path):
     if not used:
         return []
 
-    css = "".join(STYLE_BLOCK.findall(raw))
-    for tag in LINK.findall(raw):
-        if not IS_SHEET.search(tag):
-            continue
-        m = HREF.search(tag)
-        if not m or "://" in m.group(1):
-            continue
-        f = (html_path.parent / m.group(1).split("?")[0].split("#")[0]).resolve()
-        if f.exists():
-            css += chr(10) + f.read_text(encoding="utf-8", errors="replace")
-    css = mask_comments(css)
+    css = mask_comments(page_css(html_path, raw))
     sized = set()
     for m in CSS_RULE.finditer(css):
         if "font-size" not in m.group(2) and "font:" not in m.group(2):
@@ -315,16 +308,7 @@ def page_dead_vars(html_path, canon):
         return None
 
     defined = set(canon)
-    css_local = "".join(STYLE_BLOCK.findall(raw))
-    for tag in LINK.findall(raw):
-        if not IS_SHEET.search(tag):
-            continue
-        m = HREF.search(tag)
-        if not m or "://" in m.group(1):
-            continue
-        f = (html_path.parent / m.group(1).split("?")[0].split("#")[0]).resolve()
-        if f.exists():
-            css_local += "\n" + f.read_text(encoding="utf-8", errors="replace")
+    css_local = page_css(html_path, raw)
     defined |= set(VAR_DEF.findall(css_local))
 
     used = set(VAR_USE.findall(mask_comments(css_local)))

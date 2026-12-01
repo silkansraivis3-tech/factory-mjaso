@@ -14,6 +14,15 @@ class; do not read it whole), or when adding something genuinely new — and the
 Values (the exact colours, sizes, radii) live in `knowledge/tokens.json` and the measured geometry in
 `references/anatomy.md`. Neither is needed to build an ordinary screen.
 
+**The cascade.** The four deck files put every rule in a CSS layer, declared once in `gb_tokens.css` and at the top of
+each file: tokens → base (`gb_shell.css`) → components (`gb_compose.css`) → templates (`gb_layouts.css`) → state →
+motion. A later layer wins whatever the earlier selector's specificity, so a state look - the step, line or card the room
+is on (`.cur`), the ones done (`.lit`), what is shown (`.on`, `.open`), what was picked (`.picked`), the answer revealed
+on the last stop (`[data-last]`), the slide on screen (`.active`) - always shows; each file keeps its state rules in an
+`@layer state` block at its end. The deck imports the zoom viewer's and the kits' sheets into `components` and a
+module's own sheets into `templates` (`@import url(...) layer(...)`), so none of them can hide a state either. No position selector (`:first-child`, `:nth-child` ...) paints a line, card or block:
+place lays things out, a state marks where we are. There is no `!important`. `test_design_system.py` pins all three.
+
 ---
 
 ## 0 · The owner's layout templates — every compiled slide is one (L61, `gb_layouts.css`)
@@ -43,7 +52,7 @@ choose the picture's side (`fig-first`), the ground (`dark`), and for a photogra
 `figure-top` (the photograph across the slide, the words in two columns under it) or `photo-explain` `split`. The official logo is drawn larger, its own clear space running into
 the margin; a light panel stays white with dark words on a dark slide.
 
-## 0b · The upgraded templates (owner, 2026-11-03, 2.88.0, `gb_upgrade.css` + `gb_steps.js` + `gb_scene.js`)
+## 0b · The template bodies (`gb_layouts.css` + `gb_steps.js` + `gb_scene.js`)
 
 The same frame as §0 - top line, logo, title, bottom line, type - with a better body. The reference is
 `design/slide-templates/` (28 live slides, open `presentation/index.html`). A picture is a figure drawn **with a reason**
@@ -56,15 +65,14 @@ the ones before `.lit`; the slide gets `data-at`, `data-last`, and `data-stops` 
 |---|---|
 | `.lt-in` (its place in the order set on it) | a part that rises into place when the slide comes up, in reading order |
 | `.stage.lt-duo` > `.lt-col` > `figure` + `.copy` (the build sheet's `figure_b`) | large figure in two columns: a visual on top of each, its words in a boxed card under it |
-| `.lt-steps` · `.lt-row` · `.lt-step` · `.lt-ill` · `.lt-b` · `.lt-track` | sequence of actions as step boxes; the line under them fills |
-| `.lt-blocks` · `.lt-show.lt-3d` · `.lt-list` · `.lt-blk` · `.lt-read` (its state `.ok` `.alarm` `.vent`; a tag `.leak`) | three blocks beside one live scene with its reading |
-| `.lt-split` (its columns set on it) · `.lt-points` · `.lt-rail` (`.tight`) · `.lt-ask` | words beside a picture box: short numbered points, or a rail of stops (3D fly-through, predict then play) |
+| `.lt-steps` · `.lt-row` · `.lt-step` · `.lt-b` · `.lt-track` | sequence of actions as step boxes; the line under them fills |
+| `.lt-split` (its columns set on it) · `.lt-points` · `.lt-ask` | words beside a picture box: short numbered points |
 | `.lt-3dbox` (`data-lt-scene`) · `.lt-tag` (`data-tag`, `data-at`, `.ok` `.hz` `.big` `.r` `.num`) | a live 3D scene box and the name tags that follow its parts |
 | `.lt-link` · `.spot` · `.hs` | reading with figure: a line and its part light together |
 | `.lt-spots` · `.lt-spot` (`data-x`, `data-y` in the photo's pixels; `data-px-w` on the photo: the width they were given in, before it was enlarged) | a photo's parts light up one a stop - also on a framed picture (`.lt-pic`) |
 | `.lt-zoom` · `.lt-ring` (lines carry `data-z`, `data-x`, `data-y`) | a split photo zooms to the part each line names |
-| `.lt-qa` · `.lt-qcol` · `.lt-think` · `.lt-ans` · `.lt-qfig` | opening question: think first, then the answer opens beside it |
-| `.lt-pts` · `.lt-pt` · `.lt-ptabs` | words in parts, each part a tab that names it |
+| `.lt-qa` (`.open`) | opening question: think first, then the answer opens beside it |
+| `.lt-pt` · `.lt-ptabs` | words in parts, each part a tab that names it |
 | `.lt-boxes` | short boxes under a card's picture, lit with the part now |
 | `.lt-task2` · `.lt-tcopy` · `.lt-tab3d` (`.lt-photo`) · `.lt-tabimg` · `.lt-chips` | task opening: the words left with time, questions and alone / in teams as chips; on the right the exercise's photograph or the tablet render |
 | `.lt-path` | module check opening: the module's topics tick off towards the check |
@@ -79,7 +87,7 @@ the ones before `.lit`; the slide gets `data-at`, `data-last`, and `data-stops` 
 | `.lt-nbody` · `.lt-nums` | numbers to remember: the number first, then what it means |
 | `.lt-ba` (`data-x`) · `.lt-diff` | spot the difference: a slider between two static 3D pictures |
 | `.lt-drill` · `.lt-timer` (`data-secs`, `data-run`) · `.lt-acts` · `.lt-qf` · `.lt-find` | quick drills before the module check: the clock runs, and at zero the answer shows by itself |
-| inner parts | `.lt-canvas` (the scene's canvas) · `.lt-no3d` · `.lt-cmp` · `.lt-concl` (a table's conclusion) · `.lt-tcopy` · `.lt-sit` · `.lt-scol` (a scenario's picture with its situation under it) · `.lt-do` · `.lt-dcopy` · `.lt-alarm` · `.lt-trow` · `.lt-hint` · `.lt-ask2` · `.lt-qf-dots` · `.lt-qf-list` · `.lt-diff-h` · `.lt-edge` · `.lt-pill` · `.lt-t` · `.kind` - and inside them `.ac` `.an` `.ask` `.bc` `.blank` `.clear` `.dev` `.done` `.drag` `.fc` `.fl` `.ic` `.ln` `.low` `.mc` `.nn` `.open` `.picked` `.pr` `.rd` `.ring` `.scale` `.scr` `.side` `.sm` `.st` `.stamp` `.tf` `.ticks` `.you`; `.kit3d-fig` / `.kit3d-stage` are the 3D kit's own, sized inside `.lt-split`. Set on an element by the compiler or gb_steps.js: the entry order, the split's columns, the slider's place |
+| inner parts | `.lt-canvas` (the scene's canvas) · `.lt-cmp` · `.lt-tcopy` · `.lt-sit` · `.lt-scol` (a scenario's picture with its situation under it) · `.lt-do` · `.lt-dcopy` · `.lt-trow` · `.lt-hint` · `.lt-ask2` · `.lt-qf-dots` · `.lt-qf-list` · `.lt-diff-h` · `.lt-t` · `.kind` - and inside them `.an` `.ask` `.bc` `.blank` `.clear` `.done` `.drag` `.fc` `.low` `.mc` `.nn` `.open` `.picked` `.pr` `.rd` `.ring` `.scale` `.scr` `.side` `.sm` `.st` `.stamp` `.tf` `.ticks` `.you`; `.kit3d-fig` / `.kit3d-stage` are the 3D kit's own, sized inside `.lt-split`. Set on an element by the compiler or gb_steps.js: the entry order, the split's columns, the slider's place |
 
 ## 1 · Screen compositions — put ONE on `.slide-body` (`gb_compose.css`)
 
@@ -91,8 +99,8 @@ Pick the composition the **content** needs. The same one three screens running o
 | *(none — ordinary flow)* | lead → cards → takeaway. Three times running is a note to reconsider | `.lead`, `.cards`, blocks from §3 |
 | `two-col` (+ `wide-left` / `wide-right`) | an explanation beside a visual — the most useful one | text column, and `.fill` holding the `svg` / `img` / `canvas` |
 | `stage` | one dominant teaching visual, as large as the screen allows | the figure (`svg`, `.fill`, or `[data-stage]`), a `.cap`, a `.mediabar` |
-| `activity` (slide is `.slide.dark.activity`) | announcing a task, drill or practical — **nothing clickable** | `.act-code` (the code, huge), `.act-title`, `.act-inst`, `.act-steps` of `.act-step` (with `.s` label), `.act-note`, `.act-now` (the "open task N on your tablet" line, `code` for the code) |
-| `checkbody` | a knowledge check or debrief question | `h2.bigcall`, `.bigq`, or a `.quiz` (§4), or an `.ans-grid` of `.ans` (`.ans.key` for the key answer) |
+| `activity` (slide is `.slide.dark.activity`) | announcing a task, drill or practical — **nothing clickable** | `.act-code` (the code, huge), `.act-title`, `.act-inst`, `.act-steps` of `.act-step` (with `.s` label), `.act-now` (the "open task N on your tablet" line, `code` for the code) |
+| `checkbody` | a knowledge check or debrief question | the question, then `.ans` cards (`.ans.key` for the key answer) |
 | `sum` | the closing grid, one column per block | `.item` each with `.k` (block code/number), `h3`, `p` |
 | `recap` (slide is `.slide.dark.recap`, `data-kind="Summary"`) | **the module's closing slide, every module, the same (L51)** - "what to take away", straight before the module-check slide. Animated: the boxes rise in one by one, a blue-to-amber rule draws across each, then the "next" strip | `ol.rc-grid` with `data-n` = the number of points (3-6), each `li.rc-item` (`data-script-field="text"`) holding `b.rc-t` (short title), `span.rc-sep` (" - ", hidden, keeps the approved words whole) and `span.rc-d` (the sentence); then `p.rc-next` (`data-script-ignore`). Numbers come from CSS. Full markup: `gb_compose.css` section 15 |
 
@@ -122,7 +130,7 @@ Compiled slides (2.25.1, §13b — written by `course-factory/compile/`, usable 
 | `.act-photo` | (2.63.0) the exercise's real photograph on its task slide, in place of the sign (build sheet `"photo"`); opens full screen with its record |
 | `.aside` | small drawings that belong with the words (mini figures on a photo slide) - compact, never pushing the words off the screen |
 | `.fig` · `.fig-wide` · `.fig-first` · `.dom-fig` · `.own-numbers` · `.split` | the modifiers above, named on their own for the vocabulary check |
-| `.cur` · `.lit` on a `[data-i]` line | **set by a figure that steps** — the line it is on (amber wash, amber ring and bar; it out-ranks every card look) and the lines already shown (blue). Amber on a line means "here now" only: no card at rest is amber. `audit_deck.js` fails a selected line that looks like itself or another line at rest |
+| `.cur` · `.lit` on a `[data-i]` line | **set by a figure that steps** — the line it is on (the whole line washed and ringed in amber, never a side stripe; in the state layer, so no card or template look can hide it) and the lines already shown (blue). Amber on a line means "here now" only: no card at rest is amber. `audit_deck.js` fails a selected line that looks like itself or another line at rest |
 
 ## 2 · Photographs (`gb_compose.css`)
 
@@ -133,8 +141,7 @@ Compiled slides (2.25.1, §13b — written by `course-factory/compile/`, usable 
 | `.photo-scrim` (+ `right`) | the dark gradient the copy sits on; `right` when the copy is on the right |
 | `.photo-copy` (+ `right`) | the text over the photo: `h2`, `.lead` |
 | `.support.seq` (an `ol`) · `.n` · `.lead.step` in `.photo-copy` | steps the script numbers itself (`1 …`, `2 …`, from 1 in order): one list, every step the same size, the step's own number in a navy disc (blue on dark) as its marker - never step 1 as a headline and the rest as squares. The number stays in the words (`.n`) for the match check. Set by the compiler |
-| `.lead.head` · `.lead.sub` in `.photo-copy` | words with points over a photo: `.head` is a line that heads its points (bold, white, a step larger — as a text slide marks its opening line), `.sub` is a point under it (the `.support` list's blue square). **One bullet look in every deck**: no amber rule on a heading line — amber rule means a takeaway or a law. The compiler sets both from the script's `•` lines |
-| `.photo-badge` | the small amber label above the copy |
+| `.lead.head` · `.lead.sub` in `.photo-copy` | words with points over a photo: `.head` is a line that heads its points (bold, white, a step larger — as a text slide marks its opening line), `.sub` is a point under it (the `.support` list's blue square). **One bullet look in every deck**: a heading line is marked by its type, never by a rule beside it. The compiler sets both from the script's `•` lines |
 | `.credit` | the licence / credit line — required on the page for any photo that needs attribution |
 
 ## 3 · Content blocks — usable in any composition (`gb_compose.css`)
@@ -144,9 +151,8 @@ Compiled slides (2.25.1, §13b — written by `course-factory/compile/`, usable 
 | `.lead` | the opening sentence or paragraph of a screen |
 | `.cards` + `c2` / `c3` / `c4` | two, three or four cards — **never one, never five** (one is a paragraph with a border; five is a table) |
 | `.card` | one card: `.n` (number chip), `.tag` (small caps label), `h3`/`h4`, `p`, lists |
-| `.card.key` · `.card.step` · `.card.warn` · `.card.good` | blue rule = key point · amber rule = a step · red rule = caution · green rule = correct / safe |
+| `.card.key` · `.card.step` · `.card.warn` · `.card.good` | the card's outline in its colour: blue = key point · amber = a step · red = caution · green = correct / safe (never a stripe down one side) |
 | `.law` with `p` + `.ref` | a quoted regulation or rule, with its reference line |
-| `.warnbox` | a warning — red. Only for real hazards and cautions, never "important" |
 | `.fin` | a finding or a correct conclusion — green |
 | `.meta` (of `span`s) | small facts in a row: duration, group size, equipment |
 | `.steps` (an `ol`, `strong` for the step name) | a numbered procedure |
@@ -154,18 +160,17 @@ Compiled slides (2.25.1, §13b — written by `course-factory/compile/`, usable 
 | `.tbl` / `table` (inside `.scroll` on a task or document page only) | a table; on a task or document page `.scroll` lets a wide table scroll in its own box. On a slide a wide table is laid out again - fewer columns, a split, or the rest in the notes (no scrollbar on a slide) |
 | `svg.fig` | a framed inline drawing |
 | `.cap` | a caption under a figure |
-| `.src` / `.srcline` | the source line — small, faint, at the bottom |
+| `.src` | the source line — small, faint, at the bottom |
 | `.takeaway` with `.tk` label | the one line the room should leave with, pinned above the chrome. **One per screen at most** |
 | `.frag` (+ `on`) | a fragment revealed on a step — the engine adds `on` |
 
-## 4 · Controls and the in-deck quiz (`gb_compose.css`)
+## 4 · Controls (`gb_compose.css`)
 
 | Class | Use it for |
 |---|---|
 | `.mediabar` of `.fbtn` (+ `primary`) | the button bar under a figure that steps an animation — centred, ≥ 44 px, never hover-only |
 | `.dots` (of `i`, engine adds `on`) | the step indicator beside a mediabar |
 | `.caption` | the centred explanation line under a figure and its controls |
-| `.quiz` → `.q-head` (`.qn` label) → `.q-text` → `.q-opts` of `.q-opt` (`.mk` letter) → `.q-why` | a question asked to the room on the deck. The engine marks `.q-opt.right` / `.q-opt.wrong` and shows `.q-why` with `on` |
 
 ## 5 · The deck frame — already in the starter deck (`gb_shell.css`, `gb_shell.html`)
 
@@ -177,7 +182,7 @@ there before the first screen. Write screens inside it; do not rebuild it.
 | `.slide` (+ `dark`, `photo`) | one screen. Light by default; `dark` or `photo` chosen per screen, never as a theme |
 | `.slide-kind` | the navy header band — says what KIND of screen this is, not the module name |
 | `.slide-body` | the content area — carries the composition class from §1 |
-| `.landing-card`, `.landing-title`, `.landing-mod`, `.landing-note`, `.landing-hint`, `.landing-links`, `.landing-rule`, `.brand-chip` | the start (landing) screen before Start is pressed |
+| `.landing-card`, `.landing-title`, `.landing-mod`, `.landing-hint`, `.landing-links`, `.landing-rule`, `.brand-chip` | the start (landing) screen before Start is pressed |
 | `.ov-grid`, `.ov-head`, `.ov-item` | the overview of all screens |
 | `.chip`, `.cbtn`, `.btn-label`, `.fbtn`, `.tag`, `.t`, `.k`, `.n` | the chrome's own buttons, labels and counters |
 | `.gbt-topback` | the hidden Back link the Android hardware Back button clicks — every page needs one |
@@ -239,6 +244,11 @@ light surface and the `-d` variant on a dark one.**
 | text on a filled surface | `--on-blue` `--on-navy` |
 | shape | `--r-l` (panels, photo frames) `--r-m` (default) `--r-s` (pills, chips) · `--sh` `--sh-d` (shadows) |
 | type | `--font` (Raleway stack) · `--mono` (figures, codes) |
+| the templates' brandbook colours | `--lt-navy` `--lt-blue` `--lt-black` `--lt-steel` `--lt-grey` `--lt-white` · grounds `--lt-paper` `--lt-panel` `--lt-panel-glow` `--lt-deep` `--lt-wash` `--lt-soft` `--lt-pale` `--lt-box` · lines `--lt-line` `--lt-line-d` `--lt-ring` · text `--lt-dim-d` `--lt-on-photo` · the photo corner `--lt-corner` `--lt-corner-mid` · `--lt-shadow` |
+| the templates' sizes | `--lt-text` (the words' share of a split slide, %) `--lt-gap` `--lt-pad-x` `--lt-top` · body type `--lt-fs` `--lt-fs-lead` |
+| a brand colour at an opacity | `--lt-blue-0` `--lt-blue-06` `--lt-blue-08` `--lt-blue-12` `--lt-blue-16` `--lt-blue-18` `--lt-blue-20` `--lt-blue-22` `--lt-blue-25` `--lt-blue-30` `--lt-blue-35` `--lt-blue-60` `--lt-blue-70` `--lt-blue-80` · `--lt-navy-18` `--lt-navy-28` `--lt-navy-35` `--lt-navy-40` `--lt-navy-45` `--lt-navy-50` `--lt-navy-55` `--lt-navy-82` `--lt-navy-86` · `--lt-black-28` `--lt-black-55` · `--lt-white-04` `--lt-white-05` `--lt-white-06` `--lt-white-10` `--lt-white-12` `--lt-white-40` · `--lt-dark-40` `--lt-dark-45` `--lt-dark-50` `--lt-dark-60` · `--lt-edge-35` `--lt-edge-55` (the dark edge round the photo marker) |
+| the templates' meanings | right `--lt-green-ink` `--lt-green-line` `--lt-green-pale` `--lt-green-wash` `--lt-green-88` `--lt-green-90` `--lt-good-12` `--lt-good-14` `--lt-good-50` · wrong `--lt-red-ink` `--lt-red-deep` `--lt-red-88` `--lt-red-90` `--lt-coral` `--lt-coral-25` `--lt-coral-pale` `--lt-stamp` · alarm `--lt-alarm` · the photo marker `--lt-marker` `--lt-marker-55` · a detector's display `--lt-meter-ink` `--lt-meter-wash` `--lt-meter-digit` |
+| the figure kit's own alarm amber | `--kit-alarm` `--kit-alarm-ink` `--kit-alarm-wash-d` `--kit-alarm-wash-l` (inside `.kit-screen` only, where it is a meaning) |
 
 A raw colour on `fill` / `stroke` **inside a diagram** is content and stays raw. There are no hazard
 colours in the set; adding one is an owner decision (`knowledge/tokens.json` § open_questions).
@@ -272,6 +282,5 @@ colours in the set; adding one is an owner decision (`knowledge/tokens.json` § 
 | `novikontas_logo_white.svg` | the same official logo, its one colour switched to white: the top right of every dark (blue) or photo slide, no plate (owner, 2026-10-21) |
 | `task_tablet.png` | a task slide's picture when the exercise has no photograph: the tablet in 3D with an empty task screen, no words (2.89.0) |
 | `na_pattern_on_light.svg` · `na_pattern_on_navy.svg` | the brandbook's NA pattern, only where nobody reads: the opening, task, check and summary slides, the start screen (2.88.0), the right edge of a task screen |
-| `gb_upgrade.css` | the upgraded templates' bodies (§0b), after `gb_layouts.css` - loaded by every compiled deck |
 | `gb_steps.js` | Next walks an upgraded slide's stops and drives its scene, photo, meter, slider or clock (§0b) - before `gb_deck.js` in every compiled deck |
 | `gb_scene.js` | a picture box's live 3D scene (three.js r128): one shared canvas, draws only while its slide is up, still for reduced motion; the scenes are the course's own file (`course-visuals/scene/examples/m01_scenes.js` is the reference) |

@@ -452,8 +452,11 @@ def page_html(spec, ctx, panel, parts_js, shot, only=None):
         if not real:
             print("  (drawn in a generic frame: %s)" % why)
     if real:
-        head = "".join('<link rel="stylesheet" href="../assets/%s">' % x for x in real["styles"])
-        head += "".join('<link rel="stylesheet" href="%s">' % x for x in real["extra"])
+        # the deck's cascade (gb_tokens.css): its own sheets linked, the zoom viewer and the kit in `components`, the
+        # module's own sheets in `templates` - as compile_module.py writes the deck's head
+        head = "".join('<link rel="stylesheet" href="../assets/%s">' % x for x in real["styles"] if x in cm.STYLES)
+        head += "".join('<style>@import url("../assets/%s") layer(components);</style>' % x for x in real["styles"] if x not in cm.STYLES)
+        head += "".join('<style>@import url("%s") layer(templates);</style>' % x for x in real["extra"])
         try:                                     # 2.63.3: the course's projector floor for deck figures, as the deck has it
             fl = float(ctx["build"].get("deck_label_px") or 0)
         except (TypeError, ValueError):
@@ -466,7 +469,7 @@ def page_html(spec, ctx, panel, parts_js, shot, only=None):
             scripts.append(uri(parts_js) if parts_js else "../assets/kit_parts.js")
         scripts += ["../" + x for x in ctx["build"].get("scripts", [])]
         # the factory's current kit, not the module's copy: the studio is where a kit change is tried first
-        head = head.replace('href="../assets/kit.css"', 'href="%s"' % uri(os.path.join(KIT, "kit.css")))
+        head = head.replace('url("../assets/kit.css")', 'url("%s")' % uri(os.path.join(KIT, "kit.css")))
         body = ('%s<main id="stage">%s</main>%s<script>GBDeck.init({ hooks: window.GB_HOOKS || {} });</script>'
                 % (real["chrome"], real["slide"], "".join('<script src="%s"></script>' % s for s in scripts)))
         doc = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="%s/">'
