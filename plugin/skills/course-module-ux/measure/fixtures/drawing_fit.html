@@ -3,20 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>gb_fit fixture</title>
-<!-- test_audit_drawing.py: gb_fit.js must widen the frame of a drawing that reaches past it, leave a drawing
-     that fits alone, and leave data-fit="off" alone. -->
+<!-- test_audit_drawing.py: gb_fit.js must NOT widen the frame of an authored drawing that reaches past it (it names the
+     shape in data-fit-past, and the drawing check finds it cut off), leave a drawing that fits alone, leave
+     data-fit="off" alone, and widen only a drawing that asks with data-fit="grow". -->
 <style>body{margin:0;padding:20px}svg{display:block;width:400px;height:auto}</style>
 </head>
 <body>
-<svg id="spills" viewBox="0 0 100 60"><rect x="10" y="10" width="40" height="40" fill="#eef"/><circle cx="96" cy="-4" r="12" fill="#f90"/></svg>
+<svg id="spills" viewBox="0 0 100 60"><rect x="10" y="10" width="40" height="40" fill="#eef"/><circle id="sun" cx="96" cy="-4" r="12" fill="#f90"/></svg>
+<svg id="grows" viewBox="0 0 100 60" data-fit="grow"><rect x="10" y="10" width="40" height="40" fill="#eef"/><circle cx="96" cy="-4" r="12" fill="#f90"/></svg>
 <svg id="fits" viewBox="0 0 100 60"><rect x="10" y="10" width="40" height="40" fill="#eef"/></svg>
 <svg id="off" viewBox="0 0 100 60" data-fit="off"><circle cx="96" cy="30" r="12" fill="#f90"/></svg>
 <pre id="out"></pre>
 <script src="../../assets/gb_fit.js"></script>
+<script src="../scripts/audit_drawing.js"></script>
 <script>
   setTimeout(function () {
     var o = {};
-    ["spills", "fits", "off"].forEach(function (id) { o[id] = document.getElementById(id).getAttribute("viewBox"); });
+    ["spills", "grows", "fits", "off"].forEach(function (id) { o[id] = document.getElementById(id).getAttribute("viewBox"); });
+    o.past = document.getElementById("spills").getAttribute("data-fit-past");
+    o.fitsPast = document.getElementById("fits").getAttribute("data-fit-past");
+    try { o.cut = AuditDrawing.page().findings.filter(function (f) { return /cut off/.test(f.check) && /spills|#sun|circle/.test(f.where + f.part); }).length; } catch (e) { o.cut = String(e); }
     document.getElementById("out").textContent = JSON.stringify(o);
   }, 300);
 </script>

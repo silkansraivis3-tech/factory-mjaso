@@ -11,13 +11,14 @@
    WHAT IT DOES
      When a slide comes up (and when a stepping figure changes step), every
      <svg> on it that has a viewBox is measured: if its drawing reaches past
-     the frame, the frame is widened just enough to hold it, plus a small
-     margin. It only ever GROWS the frame - never crops, never moves a part -
-     and logs a console warning naming the drawing, so the drawing itself is
-     fixed at the source. A page with no slides (a task page, a figure) is
-     fitted once on load.
+     the frame, the frame is NOT widened (widening shrinks every label of the
+     drawing). The shape that stands furthest past is named in a console
+     warning and in data-fit-past, and the drawing check fails the build, so
+     the drawing itself is fixed at the source. A page with no slides (a task
+     page, a figure) is measured once on load.
 
-     data-fit="off" on an <svg> leaves it alone (a drawing that crops on purpose).
+     data-fit="off" on an <svg> leaves it alone (a drawing that crops on purpose);
+     data-fit="grow" asks for the old behaviour: the frame widened just enough.
 
    Loaded by every compiled deck (course-factory compile/). ES5, no dependencies.
    ========================================================================== */
@@ -30,8 +31,8 @@
   /* what the drawing really paints, in its own units: every shape's box PLUS half its line - getBBox() leaves
      the line out, and getBBox({stroke:true}) is not in Chrome. A shape faded out for a later step counts;
      one inside a clip-path does not (it is cut to its clip). */
-  function extent(svg) {
-    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  function extent(svg, frame) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, worst = null, over = 0;
     Array.prototype.forEach.call(svg.querySelectorAll(SHAPES), function (el) {
       if (el.closest(NOT_DRAWN) || el.closest("[clip-path]")) { return; }
       /* 2.135.1 - a passing effect (the 2D kit's ring where something just changed) is never part of the drawing: counted,
@@ -50,9 +51,13 @@
       [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].forEach(function (c) {
         var px = to.a * c[0] + to.c * c[1] + to.e, py = to.b * c[0] + to.d * c[1] + to.f;
         x0 = Math.min(x0, px - hx); y0 = Math.min(y0, py - hy); x1 = Math.max(x1, px + hx); y1 = Math.max(y1, py + hy);
+        if (frame) {            /* the shape that stands furthest past the frame, to name it */
+          var o = Math.max(frame[0] - (px - hx), frame[1] - (py - hy), (px + hx) - (frame[0] + frame[2]), (py + hy) - (frame[1] + frame[3]));
+          if (o > over) { over = o; worst = el; }
+        }
       });
     });
-    return x1 > x0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
+    return x1 > x0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0, worst: worst, over: over } : null;
   }
 
   function fit(svg) {
@@ -61,11 +66,25 @@
     if (!vb.width || !vb.height) { return; }
     var cs = w.getComputedStyle(svg);
     if (cs.display === "none") { return; }
-    var b = extent(svg);
-    if (!b) { return; }
     var orig = svg.getAttribute("data-fit-orig");
     if (!orig) { orig = vb.x + " " + vb.y + " " + vb.width + " " + vb.height; }
     var o = orig.split(/[\s,]+/).map(parseFloat);
+    var b = extent(svg, o);
+    if (!b) { return; }
+    /* an authored drawing's frame is its own: widened, every label of it shrinks with the whole drawing (IGF Basic M01,
+       labels drawn at 18 px shown at 12). What stands past the frame is named instead, and the drawing check fails it. */
+    if (svg.getAttribute("data-fit") !== "grow") {
+      var past = b.worst && b.over > 0.25;
+      if (past) {
+        var nm = b.worst.id ? "#" + b.worst.id : b.worst.tagName + (b.worst.textContent && b.worst.tagName === "text" ? " '" + b.worst.textContent.trim().slice(0, 24) + "'" : "");
+        svg.setAttribute("data-fit-past", nm + " by " + Math.round(b.over * 10) / 10);
+        if (w.console && console.warn) {
+          console.warn("gb_fit: " + nm + " stands " + Math.round(b.over * 10) / 10 + " units past the frame of " +
+                       (svg.id ? "#" + svg.id : (svg.getAttribute("class") || "svg")) + " (" + orig + ") - move it into the frame; the frame is not widened");
+        }
+      } else { svg.removeAttribute("data-fit-past"); }
+      return;
+    }
     var m = Math.max(3, MARGIN * Math.max(o[2], o[3])), p = 0.25;
     /* room is added only on the side that overflows - the other sides keep the drawing's own frame */
     var x0 = b.x < o[0] - p ? b.x - m : o[0], y0 = b.y < o[1] - p ? b.y - m : o[1];

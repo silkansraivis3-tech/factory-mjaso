@@ -11,7 +11,8 @@ Pinned:
   * a label printed over a line, and a label touching its own box's edge, are found;
   * a clean drawing - a room along the slope, a marked pipe through a bulkhead, a roof overhanging its deckhouse,
     liquid clipped to its tank, a label with its clearance - is silent;
-  * gb_fit.js widens the frame of a drawing that reaches past it, leaves one that fits, and leaves data-fit="off".
+  * gb_fit.js names what reaches past a drawing's frame and does not widen it (only data-fit="grow" does), leaves one
+    that fits, and leaves data-fit="off".
   * a drawing that moves (a running engine, a vent's puffs) gets one verdict whatever frame it is caught at, and the
     kit's own engine never conflicts with itself (2.50.6).
 """
@@ -221,8 +222,12 @@ def main():
               "%d findings on 8 pages" % n, not diffs and n >= 20, diffs)
 
         fit = page_out(exe, FIX / "drawing_fit.html", prof) or {}
-        sp = [float(v) for v in (fit.get("spills") or "0 0 0 0").split()]
-        check("gb_fit widens a frame a drawing reaches past (up and right)", sp[1] < -16 and sp[0] + sp[2] > 108, fit)
+        sp = [float(v) for v in (fit.get("grows") or "0 0 0 0").split()]
+        check("gb_fit does not widen an authored drawing's frame; it names the shape past it (data-fit-past)",
+              fit.get("spills") == "0 0 100 60" and "sun" in (fit.get("past") or ""), fit)
+        check("the drawing check finds the shape gb_fit left past the frame (cut off)", (fit.get("cut") or 0) >= 1, fit)
+        check("gb_fit names nothing on a drawing that fits", not fit.get("fitsPast"), fit)
+        check("gb_fit widens a frame only for data-fit=\"grow\" (up and right)", sp[1] < -16 and sp[0] + sp[2] > 108, fit)
         check("gb_fit leaves a drawing that fits", fit.get("fits") == "0 0 100 60", fit)
         check("gb_fit leaves data-fit=\"off\" alone", fit.get("off") == "0 0 100 60", fit)
     finally:
