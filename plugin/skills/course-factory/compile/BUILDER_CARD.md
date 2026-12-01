@@ -23,20 +23,12 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
 - **Iterate narrow, finish whole.** `--slides s05,s10` is the iteration path: the deck laid out in memory as the next build
   lays it out, those slides audited at 1280 x 800 and 1024 x 768, their neighbours compared (L62), what the build's layout
   solver would settle - nothing built, nothing written, seconds. Use it after every change to a slide's layout or words'
-  room (a "split", "parts", a template, a picture), and only then build. WHY: most of the 2.72.5 run's 53 builds were one
-  layout tried by hand, 60-180 s a try. The whole build is what ends the work: PASS and MODULE CLEAN need every slide at
-  1280 x 800, 1024 x 768 and 1280 x 720.
-- **A build stops where it fails.** The figures or the compile failed: the answer has them and the words check only, and
-  says `NOT RUN: the audits, the fit walk ...` - fix them, build again. The audits and the fit walk run at 1280 x 800
-  first; 1024 x 768 and 1280 x 720 run once 1280 x 800 is clean (the answer says `were not run` until then), or all at
-  once with `--full`. Do not read a missing size as a clean one: only PASS is.
-- **`--draft`** (the script is not approved yet): `the script is not approved` and what follows from it - the words check,
-  the course pages, the package's `draft - not packaged` - are expected and never count toward `SAME FINDING 3 BUILDS`.
-  The deck and the task pages are walked too: a draft whose only fails are those ends with `DRAFT CLEAN`, and
-  `walk_review.py prepare <course> --module N` works on it. A draft is never packaged or uploaded, and never PASS.
-- **`WALK FAULTS`** in the answer are measured on the walk's pictures by a machine and are must-fix: a stop whose picture
-  is the one before it (Next changes nothing), a figure panel with nothing drawn in it at a stop. Take the stop out, or
-  give each stop something to show. The reviewers' brief lists them as already found.
+  room (a "split", "parts", a template, a picture), and only then build. The whole build ends the work: PASS and MODULE
+  CLEAN need every slide at 1280 x 800, 1024 x 768 and 1280 x 720.
+- **A build stops where it fails.** Failed figures or compile: `NOT RUN: the audits, the fit walk ...` - fix, build
+  again. The other sizes run once 1280 x 800 is clean, or at once with `--full`; a size not run is not clean.
+- **`--draft`** (script not approved): the approval's findings are expected, never count toward `SAME FINDING 3 BUILDS`;
+  deck and task pages are walked, only those left ends `DRAFT CLEAN`, `walk_review.py prepare` works. Never PASS or packaged.
 - `--init-build` writes the build sheet and starters. Screens marked `"_seeded"` start from a hand-fixed predecessor's
   drawing or photo: build them AS THEY ARE, change only what the build reports. (2.72.3) It also fills what the module's
   own files decide - a photo slide's photograph (its record's `used_in`, or its description), a question "on the GA from
