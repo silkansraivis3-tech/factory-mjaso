@@ -238,6 +238,10 @@ SHAPED_SCREENS = [
     {"id": "s36", "kind": "slide", "title": "Spot the difference", "visual_kind": "photo", "visual": "A ship taking gas.",
      "text": "Gas safe | ESD-protected\nThe gas pipe | inside an outer pipe | a single wall\nA leak | is held in the outer pipe | reaches the room",
      "notes": "- Drag the line.", "minutes": 2},
+    {"id": "s44", "kind": "slide", "title": "True or false, then why?", "visual_kind": "none",
+     "claim": "A closed valve is always gas-tight.", "claim_is": "false", "text": "A valve can leak past its seat.",
+     "ask": "In pairs: how would you prove it?", "reveal": "Pressure-test it.\nWatch the gauge for a drop.",
+     "notes": "- Pairs first.", "minutes": 2},
     {"id": "s41", "kind": "slide", "title": "Before the entry", "visual_kind": "photo", "visual": "A gas detector.",
      "active": "scenario", "text": "Tank 2 is gas-freed. Two crew will enter it.", "ask": "Which instrument first?",
      "choices": "The oxygen analyser.\nThe personal monitor.", "why": "Yes - oxygen first.\nNo - it is for the people inside.",
@@ -316,6 +320,10 @@ def shapes_part(tmp):
     check("... beside a picture, why opens over the picture's column, not under the vote (the factory trial: M01 s04's why cut)",
           re.search(r'<div class="lt-in fill fig[^"]*"[^>]*>.*<div class="lt-why" data-k="1">', t, re.S) is not None
           and '<div class="copy lt-tf">' in t and t.split('<div class="copy lt-tf">', 1)[1].split("</div>\n")[0].count("lt-why") == 0, t[:1400])
+    tf = section(page, "s44")
+    check("true or false with an ask and a reveal: the claim's slide keeps the ask and every reveal line (they were dropped)",
+          tpl("s44") and tpl("s44").group(1) == "true-false" and 'data-script-field="ask">In pairs: how would you prove it?' in tf
+          and tf.count('data-script-field="reveal"') == 2 and 'data-script-field="reveal">Watch the gauge' in tf, tf[:1600])
     k = section(page, "s31")
     check("numbers to remember: the number first (outside the words), the card says the approved line",
           k.count('<div class="fc" data-alt-face data-script-ignore>') == 3 and k.count('<div class="bc" data-alt-face') == 3 and

@@ -3152,6 +3152,10 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
         vote = "".join('<button type="button" data-v="%s"%s>%s</button>' % (v, ' class="ok"' if v == right else "", e(w[k]))
                        for v, k in (("t", "true"), ("f", "false")))
         variant = "picture" if fig else "text-only"
+        # a claim that also has an "ask" and a "reveal": the ask is the question under the claim, the reveal opens with why
+        ask = '\n      <p class="lt-ask lt-in" style="--i:1" data-script-field="ask">%s</p>' % e(s.get("ask")) if s.get("ask") and s.get("reveal") else ""
+        if ask:
+            why += "".join('<p class="ans" data-script-field="reveal">%s</p>' % e(x) for x in lt("reveal"))
         why_box = ('<div class="lt-why" data-k="1"><span class="stamp" data-script-ignore>%s</span><div>%s</div></div>'
                    % (e(w["true" if right == "t" else "false"]), why))
         tfk = ""
@@ -3167,8 +3171,8 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
             i = side.rfind("</")
             side, why_box = side[:i] + why_box + side[i:], ""
         body = ('<div class="slide-body lt-split" style="--cols:%s"><div class="copy lt-tf%s">\n      <p class="lt-claim lt-in" style="--i:1" '
-                'data-script-field="claim">%s</p>\n      <div class="lt-vote lt-in" style="--i:2">%s</div>\n      %s</div>%s</div>'
-                % (("54fr 46fr" if tfk else "48fr 52fr") if fig else "1fr", tfk, e(s.get("claim")), vote, why_box, "\n    " + side if fig else ""))
+                'data-script-field="claim">%s</p>%s\n      <div class="lt-vote lt-in" style="--i:2">%s</div>\n      %s</div>%s</div>'
+                % (("54fr 46fr" if tfk else "48fr 52fr") if fig else "1fr", tfk, e(s.get("claim")), ask, vote, why_box, "\n    " + side if fig else ""))
 
     elif tid == "scenario":
         # the situation and the question, the choices the room picks from; Next shows why each, the right one green
