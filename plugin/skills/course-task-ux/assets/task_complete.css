@@ -62,9 +62,9 @@
 
 .taskdone-card{
   width:100%; max-width:520px;
-  background:var(--task-surface); border-radius:20px;
+  background:var(--task-surface); border-radius:10px;
   padding:30px 26px 24px;
-  box-shadow:0 24px 60px var(--task-ink-34);
+  border:2px solid var(--task-ink-34);
   text-align:center;
   max-height:100%; overflow-y:auto;
   animation:taskdoneCard .24s cubic-bezier(.2,.7,.3,1);

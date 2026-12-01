@@ -112,9 +112,9 @@ def convert_css(css, theme):
     return re.sub(r"\{([^{}]*)\}", lambda b: "{" + DECL.sub(fix_decl, b.group(1)) + "}", css)
 
 # the big button: one solid brand colour, never a gradient
-GO = {"dark": ".tl-eye{color:#53A7DB!important}.tl-go{background:#53A7DB!important;color:#0A2463!important;box-shadow:0 14px 30px -14px rgba(83,167,219,.6)!important}"
+GO = {"dark": ".tl-eye{color:#53A7DB!important}.tl-go{background:#53A7DB!important;color:#0A2463!important}"
               ".tl-go::after{display:none}",
-      "light": ".tl-eye{color:#415C8F!important}.tl-go{background:#0A2463!important;color:#fff!important;box-shadow:0 14px 30px -14px rgba(10,36,99,.55)!important}"
+      "light": ".tl-eye{color:#415C8F!important}.tl-go{background:#0A2463!important;color:#fff!important}"
                ".tl-go::after{display:none}"}
 # white theme: the picture boxes stay Navy - the simulator screen, the 3D stage and whatever is drawn on them
 KEEP_DARK = (".hm,.tl-stage,.tl-stage *,canvas{color-scheme:dark}"

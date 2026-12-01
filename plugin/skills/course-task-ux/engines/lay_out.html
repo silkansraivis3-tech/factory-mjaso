@@ -37,7 +37,7 @@
   .lo-tok.lo-on {
     width: 56px; height: 56px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; z-index: 3;
     background: rgba(3,10,22,.82); border: 2px solid var(--tl-accent, #2EB6F8);
-    box-shadow: 0 6px 16px rgba(0,0,0,.5), 0 0 18px rgba(46,182,248,.35);
+    box-shadow: 0 0 0 2px var(--tl-accent, #2EB6F8);
   }
   .lo-on .lo-ab { width: 48px; height: 48px; line-height: 48px; font-size: 14px; box-shadow: none; background: transparent; }
   .lo-on .lo-n { display: none; }
@@ -46,8 +46,8 @@
     font: 700 16px/1.2 var(--tl-font, sans-serif); color: var(--tl-text, #F2F7FD);
     background: rgba(3,10,22,.78); padding: 3px 9px; border-radius: 8px;
   }
-  .lo-on.lo-ok { border-color: var(--tl-good, #3DDC97); box-shadow: 0 0 0 3px rgba(61,220,151,.3), 0 0 22px rgba(61,220,151,.5); }
-  .lo-on.lo-no { border-color: var(--tl-bad, #FF6B5E); box-shadow: 0 0 0 3px rgba(255,107,94,.3), 0 0 22px rgba(255,107,94,.5); }
+  .lo-on.lo-ok { border-color: var(--tl-good, #3DDC97); box-shadow: 0 0 0 3px rgba(61,220,151,.3); }
+  .lo-on.lo-no { border-color: var(--tl-bad, #FF6B5E); box-shadow: 0 0 0 3px rgba(255,107,94,.3); }
   .lo-on.lo-ok::after, .lo-on.lo-no::after {
     content: '\2713'; position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%;
     font: 800 14px/24px var(--tl-font, sans-serif); text-align: center; color: #03121F; background: var(--tl-good, #3DDC97);

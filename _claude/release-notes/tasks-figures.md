@@ -47,6 +47,25 @@ Removed from the task CSS (`gb_answer.css`, `gb_task.css`, `gb_task_look.css`, `
   card; the feedback's verdict word carries its glyph. (A label box on a drawing is too small for a word: the verdict under it carries it.)
 - the feedback is one block at body size: the verdict word with its glyph, the reason as sentences, a rule, the debrief line
 
+**The owner's order, "remove the left side stripes everywhere ... professional and modern with no AI-slop"** (second pass, same branch):
+- The stripe count the order names (gb_answer.css 9, gb_task_look.css 6, gb_interact.css 5, gb_task.css 3, dress_for_job.html 6, lay_out.html 3)
+  was a grep of `inset ... 0 0 Npx`, which also finds the inset RING (`inset 0 0 0 3px`, a full outline). The real side stripes (a left border or an
+  inset bar from the left edge: the feedback card, `.sit`, `.sym`, `.ewhy`, the moved card and gap, `.gi-fb`, `.iv-src`, the step heading, the team bar)
+  were removed in the first pass; the rings stay - they are the whole element outlined. Nothing in course-task-ux is a side stripe now.
+- Also gone: the soft shadows (blur 12 px or more) under cards, the gradients on cards and buttons, the glow and glass of the lab engines
+  (`engines/gb_lab.css`, then `engine_theme.py --write` for the Navy and white copies): backdrop blur, text glows, the button's gradient and sheen,
+  the result ring's gradient and glow, the tinted circles round the result list's ticks, pill-shaped tags (4 px now), a drop shadow under the
+  sheets and the completion card, the dial's knob shading. Kept, as the picture and not the card: the scrim that keeps words legible over a
+  photograph, the engines' dark stage, the flame and spark.
+- New `course-task-ux/scripts/test_no_slop.py` (7 checks, with a probe that proves each fires): fails on a `border-left` / `border-inline-start` over
+  1 px, an inset box-shadow that is a bar from one edge, a `::before` / `::after` bar down the left of a card, an emoji in `content:`, a blur of 12 px
+  or more, a gradient on anything not in its short allow list - over every stylesheet and every engine's `<style>`. `review_sheets.mjs stripes()` is the
+  same rule on a built page.
+- IT M01 rebuilt before and after (a copy: `C:\rvt\tasks-figures\`, never the original). Before: `C:\rvt\tf-base-out2\sheet_07.png` (check m01 and m02
+  answered wrong; the owner's example is m02) and `sheet_02.png` (q01). After: `C:\rvt\tf-out11\sheet_07.png`, `sheet_02.png`. 24 screens, no finding.
+- Not done: the brandbook look as such (Raleway is the course font already; no re-set of type or palette), the lettered badges, the white / Navy
+  alternation, the picture-in-picture 3D stages' own art.
+
 Still there, to decide: the lettered badges A B C D are filled circles (green / red once checked); the dashed outlines of drop zones; the two
 alternating grounds (white and Navy) per question; the glass cards of the Navy screens. The brandbook (`novikontas-brandbook`) was not re-read
 for this change; the type, colours and spacing are the existing tokens.
@@ -144,9 +163,9 @@ a left stripe, colour-only marks, a debrief page with no reason after a wrong an
 for it; its fixtures now carry a brief reason); `test_n2d.py` 143 ok / ALL PASS (new: `agree` cases, the deck hook for
 a slide in parts); `test_n2d_compile.py` 18 ok / ALL PASS (4 new: built-slide agreement); `test_compile_module.py` 633/0;
 `test_interact_types.py` 37/0; `test_check_task_pages.py` 15/0; `test_task_engine.py` 250/4 (two of its checks now say a moved card and a
-filled gap have an amber edge and no stripe, where they said "amber bar on the left") - the four are not from these changes: three
+filled gap have an amber edge and no stripe, where they said "amber bar on the left") - the same four fail on the base commit ec982bc (run there): three
 are "the photograph has no `shows` in its _photo_meta.json" (m02, m03, m05 fixtures) and one is the compose contrast audit of a slide strip;
-not re-run on the base commit.
+`test_no_slop.py` 7/0 (new).
 
 ## Left
 

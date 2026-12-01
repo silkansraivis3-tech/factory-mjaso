@@ -431,7 +431,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .dial-read{display:flex;align-items:center;justify-content:center;gap:18px;text-align:center;font:700 40px/1.2 var(--font);color:var(--navy)}
 /* the knob beside the number: it turns with the value, and a finger turns it (gb_answer.js mkDial) */
 .dial-knob{flex:0 0 auto;position:relative;width:84px;height:84px;margin-right:8px;border-radius:50%;touch-action:none;cursor:grab;
-  background:radial-gradient(circle at 38% 32%,var(--white),var(--grey) 62%,var(--line-l));box-shadow:0 10px 22px -10px var(--deep),inset 0 -3px 6px var(--line-l);
+  background:var(--white);border:2px solid var(--steel);
   transform:rotate(var(--turn,-135deg));transition:transform .12s ease-out}
 .dial-knob i{position:absolute;left:50%;top:9px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--navy)}
 .dial-read .dial-unit{font-size:26px;color:var(--dim-l)}
@@ -606,7 +606,7 @@ body.handed .wrap{opacity:.55}
 .why .brief{display:none;margin:0;font-size:18px;line-height:1.45}
 .why .later{display:block;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line-l);font-size:18px;color:var(--dim-l)}
 /* each wrong choice the trainee made, with why it is wrong (the script's "wrong" feedback) */
-.why .wfb{display:none;margin:6px 0 0;padding:0 0 0 20px;font-size:18px;line-height:1.45}
+.why .wfb{display:none;margin:0 0 6px;padding:0;list-style:none;font-size:18px;line-height:1.5}
 .why .wfb.on{display:block}
 .why .wfb li{display:none;font-size:18px;line-height:1.45}
 .why .wfb li.on{display:block;margin:0 0 4px}
