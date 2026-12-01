@@ -3523,14 +3523,14 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             # the few things to check before the self-check, ticked off on the way to it - under both columns, so its
             # words have the slide's width (in the words' column they wrapped to six lines and the slide scrolled)
             path = ('    <div class="lt-path">%s<div class="st mc" style="--d:%d" data-script-ignore><i>%s</i></div></div>\n' % (
-                "".join('<div class="st" style="--d:%d"><i data-script-ignore>✓</i><span data-script-field="before">%s</span></div>'
-                        '<div class="bar" style="--d:%d"></div>' % (j, e(x), j) for j, x in enumerate(before)), len(before), e(code))
+                "".join('<div class="st" style="--d:%d"><i data-script-ignore>%d</i><span data-script-field="before">%s</span></div>'
+                        '<div class="bar" style="--d:%d"></div>' % (j, j + 1, e(x), j) for j, x in enumerate(before)), len(before), e(code))
                     if before else "")
-            right = ('<div class="lt-tab3d lt-3dbox lt-photo lt-in" style="--i:1">%s</div>' % pic if pic else
-                     '<div class="lt-tab3d lt-3dbox clear lt-in" style="--i:1"><img class="lt-tabimg" src="../assets/%s" alt="" data-no-zoom></div>' % TABLET_PIC)
-            return ('<section %s>\n  <div class="slide-kind"><b>%s</b> · %s · %s</div>\n  <div class="slide-body lt-task2">\n'
-                    '    <div class="lt-tcopy lt-in" style="--i:0">\n      %s\n    </div>\n    %s\n%s  </div>\n</section>'
-                    % (attrs(d), d["data-kind"], m, code, "\n      ".join(left), right, path))
+            # no photograph: the words take the slide's width - a decorative tablet mock-up teaches nothing (IGF M01 t01)
+            right = ('    <div class="lt-tab3d lt-3dbox lt-photo lt-in" style="--i:1">%s</div>\n' % pic) if pic else ""
+            return ('<section %s>\n  <div class="slide-kind"><b>%s</b> · %s · %s</div>\n  <div class="slide-body lt-task2%s">\n'
+                    '    <div class="lt-tcopy lt-in" style="--i:0">\n      %s\n    </div>\n%s%s  </div>\n</section>'
+                    % (attrs(d), d["data-kind"], m, code, "" if pic else " lt-solo", "\n      ".join(left), right, path))
         body.append(pic or icon)
         body.append('<div class="act-lines">')
         # 2.109.0 (F2) - a long activity text: its first line is the lead statement, the rest are bullets, as on a teaching slide

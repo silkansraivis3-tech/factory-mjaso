@@ -508,10 +508,10 @@ def upgrade_part(tmp):
           and 'class="lt-tap" data-label="Tap to open"' in r and r.count('class="lt-shine"') == 2 and ">Tap to open<" not in r, r[:900])
     t = section(page, "t01")
     check("the task slide: the words left with how long, how many questions and alone - the chips outside the approved words",
-          'class="slide-body lt-task2"' in t and '<div class="act-lines">' in t and 'class="act-ico"' in t
+          'class="slide-body lt-task2' in t and '<div class="act-lines">' in t and 'class="act-ico"' in t
           and '<div class="lt-chips" data-script-ignore><span>4 min</span><span>Questions: 2</span><span>On your own</span></div>' in t, t[:1200])
-    check("... and on the right the tablet render, never opened full screen, no words on it",
-          'class="lt-tab3d lt-3dbox clear lt-in"' in t and 'src="../assets/task_tablet.png"' in t and "data-no-zoom" in t, t[:1200])
+    check("... no photograph: no tablet mock-up, the words take the width; the list before it shows numbers, never ticks",
+          'lt-tab3d' not in t and 'task_tablet' not in t and "lt-solo" in t and "✓" not in t, t[:1200])
     p = section(page, "s21")
     check("numbered steps with no picture are step boxes: a badge each (data-script-ignore), the line under them, each a stop",
           'class="slide-body lt-steps" style="--n:3"' in p and p.count("data-stop") == 3 and p.count('class="lt-b" data-script-ignore') == 3
@@ -1781,8 +1781,8 @@ def launch_fit_part(tmp):
     build_of(c, lambda b: b["screens"].update(t01={"try_tablet": False}))
     code, out = run(COMPILE, c, "--module", "1")
     t = section(deck(md), "t01")
-    check("the list before the self-check runs under both columns: after the picture, not in the words' column",
-          re.search(r'</div>\s*<div class="lt-tab3d[^\n]*</div>\s*<div class="lt-path">', t) is not None
+    check("the list before the self-check runs under the words (no picture, no tablet): after them, not in their column",
+          re.search(r'</div>\s*</div>\s*<div class="lt-path">', t) is not None and "lt-tab3d" not in t
           and t.count('data-script-field="before"') == 3, t[:1800])
     sys.path.insert(0, HERE)
     import drawing_check

@@ -75,7 +75,7 @@ the ones before `.lit`; the slide gets `data-at`, `data-last`, and `data-stops` 
 | `.lt-qa` (`.open`) | opening question: think first, then the answer opens beside it |
 | `.lt-pt` · `.lt-ptabs` | words in parts, each part a tab that names it |
 | `.lt-boxes` | short boxes under a card's picture, lit with the part now |
-| `.lt-task2` · `.lt-tcopy` · `.lt-tab3d` (`.lt-photo`) · `.lt-tabimg` · `.lt-chips` | task opening: the words left with time, questions and alone / in teams as chips; on the right the exercise's photograph or the tablet render |
+| `.lt-task2` (`.lt-solo`: no photograph, the words take the width) · `.lt-tcopy` · `.lt-tab3d` (`.lt-photo`) · `.lt-tabimg` · `.lt-chips` | task opening: the words left with time, questions and alone / in teams as chips; on the right the exercise's photograph or the tablet render |
 | `.lt-path` | module check opening: the module's topics tick off towards the check |
 | `.lt-ask4` · `.lt-q2` · `.lt-tap` (its words in `data-label`) · `.lt-shine` | the summary: white cards on the pattern, each a question that opens on Next or a tap |
 | `.lt-spread` | set by gb_fit.js, never written: a words-only teaching slide whose type is at its largest and still short spreads its blocks over the body's height (2.150.1) |

@@ -55,7 +55,7 @@ svg.gbz-media{max-width:none;max-height:none}   /* sized to fit by gb_zoom.js */
 
 /* the ⤢ button on a picture the trainee answers on - a tap there stays the answer */
 .gbz-corner{position:absolute;top:8px;right:8px;z-index:5;width:44px;height:44px;opacity:.92;
-  background:var(--white,#fff);color:var(--navy,#0C1E3A);border-color:var(--navy,#0C1E3A)}
+  background:var(--gbz-paper);color:var(--gbz-btn);border-color:var(--gbz-btn)}
 .gbz-corner svg{width:24px;height:24px}
 /* on a slide that is a photograph: below the header band, clear of the words */
 .slide.photo > .gbz-corner.gbz-photo{top:calc(min(7.4vmin,62px) + 14px);right:14px}
