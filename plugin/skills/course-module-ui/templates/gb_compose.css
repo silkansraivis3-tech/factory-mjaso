@@ -875,3 +875,20 @@ figure{margin:0}
 .slide.recap.lt-ask4 .rc-grid .lt-tap i{display:none}
 .slide.recap.lt-ask4 .rc-grid .lt-tap{top:min(1.7vmin,15px);bottom:auto;right:min(1.2vmin,10px)}
 }
+
+/* ---- photo tiles: flat frames on a hairline - square corners, no panel around them (state layer: settles gb_layouts.css) */
+@layer state{
+.slide[data-template] .fill.fig.lt-tiles-fig{background:none;border:0;padding:0}
+.slide[data-template] .lt-tile{border-radius:0;box-shadow:none}
+.slide[data-template] .lt-tile img{border-radius:0}
+}
+
+/* ---- lettered and numbered lists: the letter is a plain figure in the row, never a filled circle, and the row now is
+   shown by its whole wash (nothing slides sideways) */
+@layer state{
+.slide .lt-work li,.slide .lt-opt{border-radius:0;box-shadow:none}
+.slide .lt-work li.cur{transform:none}
+.slide .lt-work li .n,.slide .lt-work li.cur .n,.slide .lt-opt .l,.slide .lt-opt.picked .l{border-radius:0;background:none;color:var(--lt-navy);
+  width:auto;height:auto;font-weight:800}
+.slide.dark .lt-work li .n,.slide.dark .lt-work li.cur .n,.slide.dark .lt-opt .l{color:var(--lt-white)}
+}
