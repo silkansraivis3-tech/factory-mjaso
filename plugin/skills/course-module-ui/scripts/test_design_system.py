@@ -36,12 +36,27 @@ VOCAB = os.path.join(SKILL, "references", "vocabulary.md")
 SPEC = json.load(io.open(os.path.join(SKILL, "knowledge", "design-system.json"), encoding="utf-8"))
 STYLE_FILES = [
     os.path.join(SKILL, "templates", "gb_compose.css"),
-    os.path.join(SKILL, "templates", "gb_layouts.css"),          # L61 (2.52.0): the owner's layout templates
-    os.path.join(SKILL, "templates", "gb_upgrade.css"),          # 2.88.0: the upgraded templates' bodies
+    os.path.join(SKILL, "templates", "gb_layouts.css"),          # L61: the brandbook templates and their bodies
     os.path.join(SKILL, "templates", "gb_shell.css"),
     os.path.join(SKILL, "templates", "gb_page.css"),
     os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.css"),]
 TOKENS = os.path.join(SKILL, "templates", "gb_tokens.css")
+
+# the deck's cascade (gb_tokens.css): every rule in a layer, a later layer always wins
+DECK_STYLES = ("gb_tokens.css", "gb_shell.css", "gb_compose.css", "gb_layouts.css")
+LAYER_ORDER = "@layer tokens, base, components, templates, state, motion;"
+STATE_CLASS = re.compile(r"\.(?:cur|lit|on|open|picked|hot|low|done|active)(?![\w-])"
+                         r"|\[(?:data-(?:last|reveal|running|at)|aria-pressed)\b")
+POSITION = re.compile(r":(?:first|last|only)-(?:child|of-type)|:nth-(?:last-)?(?:child|of-type)\(")
+PAINT = re.compile(r"^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left))?(?:-color)?|box-shadow"
+                   r"|outline(?:-color)?|text-shadow|fill|stroke)$")
+# a heading line marked by its place, until the compiler gives it a class of its own: the only position looks allowed
+HEADING_BY_POSITION = {
+    '.slide[data-template][data-variant="text-only"] .copy .lead:first-child',
+    '.slide[data-template^="three-content-blocks."] .copy .lt-block > p:first-child',
+    '.slide[data-template^="three-content-blocks."].dark .copy .lt-block > p:first-child',
+    '.slide[data-template] .lt-card-copy > .lead:first-child',
+    '.slide[data-template].dark .lt-card-copy > .lead:first-child'}
 
 PASS: list[str] = []
 FAIL: list[str] = []
@@ -112,6 +127,135 @@ def rule_colours(selector):
         v = m.group(1).strip() if m else ""
         return toks.get(re.sub(r"^var\((--[\w-]+)\)$", r"\1", v), v)
     return val("color"), val("background")
+
+
+def split_selectors(sel):
+    """the selectors of a list, split at its top-level commas only (never inside :is() / :has())"""
+    out, depth, cur = [], 0, ""
+    for ch in sel:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            out.append(" ".join(cur.split()))
+            cur = ""
+        else:
+            cur += ch
+    return out + [" ".join(cur.split())]
+
+
+def layered_rules(path):
+    """[(layer or None, selector, declarations)] - every style rule of a stylesheet, with the @layer block it is in"""
+    text = re.sub(r"/\*.*?\*/", "", io.open(path, encoding="utf-8").read(), flags=re.S)
+    out, stack, buf = [], [], ""
+    for ch in text:
+        if ch == "{":
+            stack.append(" ".join(buf.split()))
+            buf = ""
+        elif ch == "}":
+            if stack:
+                sel = stack.pop()
+                if buf.strip() and not sel.startswith("@") and not any(
+                        s.startswith(("@keyframes", "@font-face", "@property")) for s in stack):
+                    out.append((next((s.split()[1] for s in reversed(stack) if s.startswith("@layer ")), None), sel, buf.strip()))
+            buf = ""
+        elif ch == ";" and not stack:
+            buf = ""
+        else:
+            buf += ch
+    return out
+
+
+def state_outside_its_layer():
+    """[(file, layer, selector)] - a rule outside the state and motion layers that names a state class: a template
+    selector could out-rank it, and the line the room is on would not show (IT M01 s08)"""
+    return [(name, layer, s) for name in DECK_STYLES
+            for layer, sel, _ in layered_rules(os.path.join(SKILL, "templates", name))
+            for s in split_selectors(sel) if STATE_CLASS.search(s) and layer not in ("state", "motion")]
+
+
+def position_paints():
+    """[(file, selector)] - a position selector (first-child, nth-child ...) that paints a line, card or block: a
+    background, a border colour, a shadow or a text colour. A table's head row, row labels and banding are its structure;
+    a none / 0 value paints nothing; a selector that names a state class marks where we are now - all allowed"""
+    bad = []
+    for name in DECK_STYLES:
+        for layer, sel, body in layered_rules(os.path.join(SKILL, "templates", name)):
+            if not any(PAINT.match(d.split(":")[0].strip()) and not re.match(r"(none|0|transparent)\b", d.split(":", 1)[1].strip())
+                       for d in body.split(";") if ":" in d):
+                continue
+            for s in split_selectors(sel):
+                bare = re.sub(r":(?:has|not|is|where)\((?:[^()]|\([^()]*\))*\)", "", s)
+                if not POSITION.search(bare) or STATE_CLASS.search(s) or s in HEADING_BY_POSITION:
+                    continue
+                if re.match(r"(td|th|tr)\b", re.split(r"[\s>+~]+", bare.strip())[-1]):
+                    continue
+                bad.append((name, s))
+    return bad
+
+
+def side_stripes(paths):
+    """[(file, selector, declaration)] - a rule that gives an element a left edge unlike its other sides: a left border
+    (or its colour) or an inset shadow with a sideways offset. A coloured stripe down one side of a card, callout or line
+    reads as generated design (owner): a meaning or a state marks the whole element - its fill, outline, weight or words.
+    A drawn arrow (a CSS triangle's coloured side) is allowed"""
+    bad = []
+    for path in paths:
+        for layer, sel, body in layered_rules(path):
+            if sel in (".lt-ba .bar i::after",):            # the slider's arrow head, a CSS triangle
+                continue
+            for d in body.split(";"):
+                if ":" not in d:
+                    continue
+                prop, val = (x.strip().lower() for x in d.split(":", 1))
+                if re.match(r"border-(left|inline-start)(-width|-color|-style)?$", prop) and \
+                        not re.match(r"(0|none|transparent|inherit)\b", val):
+                    bad.append((os.path.basename(path), sel, d.strip()))
+                elif prop == "box-shadow" and re.search(r"\binset\s+(?!0[\s,]|0$)-?[\d.]+|inset\s+(min|max|calc)\(", val):
+                    bad.append((os.path.basename(path), sel, d.strip()))
+    return bad
+
+
+# the plugin-wide stripe scan: every file that writes a style, wherever it writes it (a .css, a page, a script that emits
+# CSS). course-task-ux is being cleared by its own session and is skipped until then
+STRIPE_SKIP = ("course-task-ux",)
+STRIPE_EXT = (".css", ".html", ".htm", ".py", ".js", ".mjs")
+
+
+def _length_px(v):
+    """a CSS length in px at 1280 x 800 (vmin = 8 px, em = 16 px), the largest one inside min()/max()/calc(); None if none"""
+    found = [float(n) * {"px": 1, "em": 16, "rem": 16, "vmin": 8, "vh": 8, "vw": 12.8}[u]
+             for n, u in re.findall(r"(-?\d*\.?\d+)(px|r?em|vmin|vh|vw)\b", v)]
+    return max(found, key=abs) if found else None
+
+
+def plugin_side_stripes():
+    """[(file, line, text)] - anywhere in the plugin: a left border over 1 px, an inset shadow with a sideways offset, or
+    a ::before / ::after bar pinned to the left edge (absolutely placed at left 0, top to bottom, under 9 px wide)"""
+    bad, here = [], os.path.abspath(__file__)
+    for root, dirs, files in os.walk(SKILLS):
+        dirs[:] = [d for d in dirs if d not in STRIPE_SKIP and not d.startswith((".", "__"))]
+        for name in files:
+            path = os.path.join(root, name)
+            if not name.endswith(STRIPE_EXT) or os.path.abspath(path) == here:
+                continue
+            text = io.open(path, encoding="utf-8", errors="replace").read()
+            rel = os.path.relpath(path, SKILLS)
+            for m in re.finditer(r"border-(?:left|inline-start)(?:-width)?\s*:\s*([^;}\"'\n]+)", text):
+                px = _length_px(m.group(1))
+                if px is not None and px > 1:
+                    bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
+            for m in re.finditer(r"box-shadow\s*:\s*([^;}\"'\n]+)", text):
+                for part in m.group(1).split(","):
+                    s = re.match(r"\s*inset\s+(\S+)", part)
+                    if s and (_length_px(s.group(1)) or 0) != 0:
+                        bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
+            for m in re.finditer(r"::?(?:before|after)\s*\{([^}]*)\}", text):
+                b = re.sub(r"\s+", "", m.group(1))
+                w = re.search(r"(?<![-\w])width:([^;]+)", b)
+                if ("position:absolute" in b and re.search(r"(?<![-\w])left:0(px)?[;}]?", b + ";")
+                        and (("top:" in b and "bottom:" in b) or "height:100%" in b)
+                        and w and (_length_px(w.group(1)) or 99) < 9):
+                    bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
+    return bad
 
 
 def touch_floor_misses():
@@ -346,18 +490,19 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("\n-- the brandbook's grounds and the upgraded templates (owner, 2026-11-03, 2.88.0)")
+    print("\n-- the brandbook's grounds and the template bodies")
     lay = io.open(os.path.join(SKILL, "templates", "gb_layouts.css"), encoding="utf-8").read()
-    up = io.open(os.path.join(SKILL, "templates", "gb_upgrade.css"), encoding="utf-8").read()
+    tok = io.open(TOKENS, encoding="utf-8").read()
+    bodies = lay.split("THE BODIES")[1]
     steps = io.open(os.path.join(SKILLS, "course-module-ux", "assets", "gb_steps.js"), encoding="utf-8").read()
     check("a dark slide and a photograph stand on Navy, never Pitch Black",
-          "--lt-deep:#0A2463" in lay and ".slide[data-template].photo{background:#0A2463}" in lay and "background:#011111" not in lay + up)
+          "--lt-deep:#0A2463" in tok and ".slide[data-template].photo{background:#0A2463}" in lay and "background:#011111" not in lay)
     check("the NA pattern only behind opening, task, check and summary slides and the start screen",
-          lay.count('url("na_pattern_on_') == 3 and "na_pattern" not in up)
-    check("no upgraded rule is tied to one slide's stop number (data-at=\"N\"): a stop is named by the slide's own marks",
-          'data-at="' not in up and "#p" not in re.sub(r"#[0-9a-fA-F]{3,8}\b", "", up))
-    check("no flat-drawing motion left in the upgraded bodies - a picture box is a live scene, a render or a photograph",
-          not re.search(r"\.lt-show\s*>\s*svg|\.lt-show \.(gas|wave|fan|air|flow|wheel)\b", up))
+          lay.count('url("na_pattern_on_') == 3 and "na_pattern" not in bodies)
+    check("no template body is tied to one slide's stop number (data-at=\"N\"): a stop is named by the slide's own marks",
+          'data-at="' not in lay and "#p" not in re.sub(r"#[0-9a-fA-F]{3,8}\b", "", bodies))
+    check("no flat-drawing motion left in the template bodies - a picture box is a live scene, a render or a photograph",
+          not re.search(r"\.lt-show\s*>\s*svg|\.lt-show \.(gas|wave|fan|air|flow|wheel)\b", lay))
     fg, bg = rule_colours(".lt-why .stamp")
     check("the True / False stamp's white on its red is at least 4.5:1 (it was 4.27:1 on #d9473b)",
           fg.startswith("#") and bg.startswith("#") and contrast(fg, bg) >= 4.5,
@@ -366,7 +511,7 @@ def main():
           "getElementById" not in steps and "[data-stop]" in steps and "data-stops" in steps)
     body = json.load(io.open(os.path.join(SKILLS, "course-module-ux", "measure", "knowledge", "floor.json"),
                              encoding="utf-8"))["body_text"]
-    fs = {k: re.search(r"--%s:([^;]+);" % k, lay).group(1) for k in ("lt-fs", "lt-fs-lead")}
+    fs = {k: re.search(r"--%s:([^;]+);" % k, tok).group(1) for k in ("lt-fs", "lt-fs-lead")}
     at = {(k, v): css_px(fs[k], *map(int, v.split("x"))) for k in fs for v in body["at"]}
     check("a slide's body text is at least floor.json body_text (%g px) at %s" % (body["min_px"], ", ".join(body["at"])),
           all(px is not None and px >= body["min_px"] for px in at.values()), at)
@@ -375,6 +520,32 @@ def main():
         r = subprocess.run([node, "-e", "new Function(require('fs').readFileSync(process.argv[1],'utf8'))",
                             os.path.join(SKILLS, "course-module-ux", "assets", "gb_steps.js")], capture_output=True, text=True)
         check("gb_steps.js is valid JavaScript", r.returncode == 0, r.stderr[-300:])
+
+    print("\n-- the cascade: every rule in a layer, where we are now always on top, nothing marked by its place")
+    for name in DECK_STYLES:
+        raw = re.sub(r"/\*.*?\*/", "", io.open(os.path.join(SKILL, "templates", name), encoding="utf-8").read(), flags=re.S)
+        check("%s declares the layer order before any rule, and has no !important" % name,
+              raw.lstrip().startswith(LAYER_ORDER) and "!important" not in raw, raw.lstrip()[:120])
+        loose = [s for layer, s, _ in layered_rules(os.path.join(SKILL, "templates", name)) if layer is None]
+        check("%s: every rule is in a layer" % name, not loose, loose[:5])
+    out = state_outside_its_layer()
+    check("no rule outside the state layer names a state class (.cur .lit .on .open .picked .hot .low .done .active, "
+          "[data-last] [data-reveal] [data-running] [data-at], aria-pressed): no template can out-rank where we are now",
+          not out, out[:8])
+    pos = position_paints()
+    check("no position selector paints a line, card or block - only a table's rows and cells (the heading lines named in "
+          "HEADING_BY_POSITION wait for a class from the compiler)", not pos, pos[:8])
+    stripes = side_stripes(sorted(os.path.join(SKILL, "templates", n) for n in os.listdir(os.path.join(SKILL, "templates"))
+                                  if n.endswith(".css")))
+    check("no stripe down one side: no rule in the style files gives an element a left border or a sideways inset "
+          "shadow - a state or a meaning marks the whole element", not stripes, stripes[:8])
+    wide = plugin_side_stripes()
+    check("no stripe down one side anywhere in the plugin - css, pages and the styles scripts write (left border over "
+          "1 px, sideways inset shadow, a thin bar at the left edge); course-task-ux is skipped until its session clears it",
+          not wide, wide[:10])
+    check("the patch file is gone: the design system ships the four layered deck stylesheets",
+          not any(f["name"] == "gb_upgrade.css" for f in SPEC["files"])
+          and all(any(f["name"] == n for f in SPEC["files"]) for n in DECK_STYLES))
 
     print("\n" + "=" * 72)
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))

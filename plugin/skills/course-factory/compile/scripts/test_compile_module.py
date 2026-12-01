@@ -436,14 +436,14 @@ def reveal_part(tmp):
     check("... and the instructor's panel still gets the full approved words and the notes (data-cue)",
           re.search(r'data-cue="[^"]*Heat leaks into the tank through its insulation[^"]*returned to the tank\.[^"]*'
                     r'Say: the heat comes through the insulation\.', a) is not None, a[:1200])
-    # the question carries class "ask", so the last Next can hide it or keep it (gb_upgrade.css .lt-work li.you .ask) - without
+    # the question carries class "ask", so the last Next can hide it or keep it (gb_layouts.css .lt-work li.you .ask) - without
     # it the answer was added under the question and cut on all 37 GAS BASIC reveals at 1280 x 800
     check("the room's question carries class \"ask\" (the stylesheet's hook for the last Next)",
           all('<b class="ask" data-script-field="ask">' in section(page, x) for x in ("s40", "s42", "s43")), p[:1600])
     check("beside a picture the answer opens in a card under the picture on the last Next (lt-ans-under, 2.137.2), its words as approved",
           '<div class="lt-ans-under" data-script-ignore><p>No - the reliquefaction plant keeps the pressure down.</p></div>' in p
           and "lt-ans-over" not in p.split('data-title="Tank pressure is rising')[1][:3000], p[:2000])
-    css = io.open(os.path.join(SKILLS, "course-module-ui", "templates", "gb_upgrade.css"), encoding="utf-8").read()
+    css = io.open(os.path.join(SKILLS, "course-module-ui", "templates", "gb_layouts.css"), encoding="utf-8").read()
     check("... and the stylesheet shows it only on the last Next, the question kept",
           ".slide[data-last] .lt-ans-over{display:flex" in css and ".slide[data-last] .lt-split:has(.lt-ans-over) .lt-work li.you .ask{display:block}" in css)
     code, out = run(MATCH, c, "--module", "1", "--part", "instructor")
@@ -491,8 +491,8 @@ def upgrade_part(tmp):
     check("the fixture deck is built", code in (0, 1) and page, out[-1500:])
     if not page:
         return
-    check("every deck loads the upgraded bodies' look and the step engine, before the deck engine",
-          "gb_upgrade.css" in page and page.index("gb_steps.js") < page.index("gb_deck.js")
+    check("every deck loads the templates' look (the layered gb_layouts.css, no patch file) and the step engine, before the deck engine",
+          "gb_layouts.css" in page and "gb_upgrade.css" not in page and page.index("gb_steps.js") < page.index("gb_deck.js")
           and os.path.isfile(os.path.join(md, "assets", "task_tablet.png")))
     r = section(page, "s24")
     check("the summary's cards open one by one: lt-ask4, each card a stop, the next strip the last, the tap mark's words an attribute",
@@ -799,7 +799,7 @@ def tasks_part(tmp):
     code, out = run(COMPILE, c, "--module", "1", "--only", "deck", "--force", "--drawing-check")
     check("task slides: the tablet picture is whole - never cut off rising in, nor stretched past the slide by long words",
           "Traceback" not in out and not re.search(r"\(t0\d\): cut off - img", out), out[-1500:])
-    up = io.open(os.path.join(SKILLS, "course-module-ui", "templates", "gb_upgrade.css"), encoding="utf-8").read()
+    up = io.open(os.path.join(SKILLS, "course-module-ui", "templates", "gb_layouts.css"), encoding="utf-8").read()
     chip = re.search(r"\.lt-chips span\{[^}]*font-size:clamp\((\d+(?:\.\d+)?)px", up)
     check("... and its chips never under the 12.5 px floor", chip and float(chip.group(1)) >= 12.5, chip and chip.group(0))
 
@@ -2716,7 +2716,7 @@ def kit2d_part(tmp):
     k2js, init = p.find('src="../assets/kit2d.js"'), p.find("GBDeck.init")
     check("kit2d.js loads after the deck's engines, once, before GBDeck.init; kit2d.css in the head; no 3D or old kit with it",
           0 < p.find("../assets/gb_zoom.js") < k2js < init and p.count("kit2d.js") == 1
-          and p.index('href="../assets/kit2d.css"') < p.index("</head>") and "three.min.js" not in p
+          and p.index('@import url("../assets/kit2d.css") layer(components)') < p.index("</head>") and "three.min.js" not in p
           and "assets/kit.js" not in p, p[-800:])
     kit2d_dir = os.path.join(SKILLS, "course-visuals", "kit2d")
     same = lambda a, b: os.path.isfile(a) and os.path.isfile(b) and io.open(a, "rb").read() == io.open(b, "rb").read()
@@ -2902,7 +2902,7 @@ def kit3d_part(tmp):
     three, k3js, init = p.find('src="../assets/vendor/three.min.js"'), p.find('src="../assets/kit3d.js"'), p.find("GBDeck.init")
     check("three.min.js then kit3d.js load after the deck's own engines, once each, before GBDeck.init; kit3d.css in the head",
           0 < p.find("../assets/gb_zoom.js") < three < k3js < init and p.count("three.min.js") == 1 and p.count("kit3d.js") == 1
-          and p.index('href="../assets/kit3d.css"') < p.index("</head>"), p[-800:])
+          and p.index('@import url("../assets/kit3d.css") layer(components)') < p.index("</head>"), p[-800:])
     src3 = os.path.join(SKILLS, "course-module-ui", "templates", "vendor", "three.min.js")
     kit3d_dir = os.path.join(SKILLS, "course-visuals", "kit3d")
     sys.path.insert(0, os.path.join(SKILLS, "course-module-ui", "scripts"))
@@ -3544,10 +3544,10 @@ def review_fixes_part(tmp):
           'data-template="three-content-blocks' in b3 and "lt-carousel" in b3.split(">")[0] and b3.count("data-ph=") == 3
           and 'data-photo="3"' in b3 and 'data-photo="5"' in b3, b3[:2000])
     steps = io.open(os.path.join(md, "assets", "gb_steps.js"), encoding="utf-8").read()
-    css = io.open(os.path.join(md, "assets", "gb_upgrade.css"), encoding="utf-8").read()
-    check("F5: gb_steps.js swaps the photo with the stop and gb_upgrade.css crossfades it by opacity only (no filter, L65)",
-          "data-photo" in steps and "photo-wrap:has(> img[data-ph])" in css
-          and "filter" not in css.split("2.109.0 (F5)")[1].split("@media")[0])
+    css = io.open(os.path.join(md, "assets", "gb_layouts.css"), encoding="utf-8").read()
+    ph = re.findall(r"[^{}]*img\[data-ph\][^{}]*\{[^}]*\}", css)
+    check("F5: gb_steps.js swaps the photo with the stop and gb_layouts.css crossfades it by opacity only (no filter, L65)",
+          "data-photo" in steps and "photo-wrap:has(> img[data-ph])" in css and ph and not any("filter" in r for r in ph))
     code, out = run(MATCH, c, "--module", "1", "--part", "instructor")
     check("... and check_script_match finds exactly the approved words on every one of these slides", code == 0, out[-1500:])
     check("a worked example beside its drawing has its measured budget, a larger one with the drawing as a band (IT M05 s08)",
@@ -3587,7 +3587,7 @@ def main():
         check("L56: the photograph carries what it shows and its credit into the full-screen viewer, unasked",
               'data-about="A ship taking gas." data-credit="Photo: Jane Doe · Wikimedia Commons · CC BY-SA 4.0"' in s01, s01)
         check("L51: every compiled deck loads the one picture viewer, gb_zoom, after the deck engine - never a second one",
-              'href="../assets/gb_zoom.css"' in page and "gb_photo" not in page and
+              '@import url("../assets/gb_zoom.css") layer(components)' in page and "gb_photo" not in page and
               page.find('src="../assets/gb_deck.js"') < page.find('src="../assets/gb_zoom.js"') < page.find("GBDeck.init"))
         check("design_system.py ships gb_zoom.js and gb_zoom.css with every module",
               all(os.path.isfile(os.path.join(md, "assets", x)) for x in ("gb_zoom.js", "gb_zoom.css")))
@@ -4106,8 +4106,8 @@ def main():
         check("2.108.0 ... and no step buttons of its own: the deck's Next walks its steps (Aigars: \"the next steps go\")",
               'class="mediabar"' not in k4 and 'data-act="next"' not in k4, k4[-600:])
         check("... a '</script>' inside the spec cannot end the page's script early", "valve <\\/script>" in k4, k4)
-        check("kit.css and kit.js are loaded, kit.js before GBDeck.init so its slide hooks are seen",
-              '<link rel="stylesheet" href="../assets/kit.css">' in p7
+        check("kit.css (in the components layer) and kit.js are loaded, kit.js before GBDeck.init so its slide hooks are seen",
+              '<style>@import url("../assets/kit.css") layer(components);</style>' in p7
               and p7.index('src="../assets/kit.js"') < p7.index("GBDeck.init"), p7[-900:])
         check("design_system.py ships kit.js and kit.css with every module, so the copy is the factory's",
               code == 0 and os.path.isfile(os.path.join(md7, "assets", "kit.js")), out)

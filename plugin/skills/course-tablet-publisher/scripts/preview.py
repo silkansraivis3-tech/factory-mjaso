@@ -140,12 +140,12 @@ h2 small{display:block;font-weight:400;font-size:14px;color:var(--faint);margin-
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
   margin:12px 0 4px}
 a.item{display:block;background:var(--card);border:1px solid var(--line);
-  border-left:5px solid var(--blue);border-radius:10px;padding:11px 14px;
+  border-radius:10px;padding:11px 14px;
   text-decoration:none;color:inherit}
 a.item:hover{border-color:var(--blue);box-shadow:0 2px 8px rgba(1,17,17,.09)}
 a.item b{display:block;font-size:15.5px;margin-bottom:2px}
 a.item span{font-family:var(--mono);font-size:12.5px;color:var(--faint);word-break:break-all}
-a.item.instructor{border-left-color:var(--warn)}
+a.item.instructor{border-color:var(--warn)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;
   padding:14px 17px;margin:16px 0}
 .panel.ok{background:var(--good-bg);border-color:#a8ceb8}

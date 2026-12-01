@@ -531,8 +531,8 @@ CSS = ("*{box-sizing:border-box}body{margin:0;background:#fff;color:#011111;font
        "h3{color:#415C8F;font-size:16.5px;margin:18px 0 6px}p{margin:0 0 8px}ul,ol{margin:0 0 10px;padding-left:1.3em}"
        "li{margin:0 0 3px}.small{font-size:12.5px;color:#41556A}table{border-collapse:collapse;width:100%;margin:0 0 14px}"
        "th,td{border:1px solid #D3DBE5;padding:6px 8px;text-align:left;vertical-align:top}th{background:#E6F5FE;color:#0A2463}"
-       "table.facts th{width:28%}.card{border:1px solid #D3DBE5;border-left:5px solid #2EB6F8;border-radius:10px;"
-       "padding:10px 14px;margin:0 0 12px}.card.task{border-left-color:#E9A51E}.card.room{border-left-color:#12805A}"
+       "table.facts th{width:28%}.card{border:1px solid #2EB6F8;border-radius:10px;"
+       "padding:10px 14px;margin:0 0 12px}.card.task{border-color:#E9A51E}.card.room{border-color:#12805A}"
        ".card h3{margin-top:0}")
 SCREEN_CSS = "body{font-size:17px}th,td{font-size:16px}"
 PAPER_CSS = "@page{size:A4;margin:16mm}@media print{.wrap{max-width:none;padding:0}h2,h3{break-after:avoid}tr,li{break-inside:avoid}}"
