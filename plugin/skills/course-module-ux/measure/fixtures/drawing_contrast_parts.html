@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a drawing's pictures, sheens, outlines and lines under cards (audit_contrast.js)</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  .slide{display:none;position:absolute;inset:0;background:#fff}
+  .slide.active{display:block}
+  .slide-body{position:absolute;inset:40px}
+  svg{width:900px;height:420px;display:block}
+  #btnNext{position:fixed;right:0;bottom:0}
+</style></head>
+<body>
+<main id="stage">
+<section class="slide active" id="parts"><div class="slide-body">
+  <svg viewBox="0 0 900 420">
+    <!-- a pictogram: a navy body seen 3 : 1, its own details (a pale panel, a green light on blue) not judged one by one -->
+    <g data-picture="pc 1" aria-hidden="true">
+      <rect x="20" y="20" width="120" height="90" rx="6" fill="#0A2463"/>
+      <rect x="30" y="30" width="100" height="60" fill="#1F78C8"/>
+      <circle cx="120" cy="80" r="5" fill="#2FD08A"/>
+      <path d="M40 40 h60" stroke="#DCE3EC" stroke-width="3" fill="none"/>
+      <text x="80" y="70" font-size="14" fill="#A5C9E9">1 2 3</text>
+    </g>
+    <!-- a pictogram drawn all pale: nothing of it stands out - found -->
+    <g data-picture="pale 2" aria-hidden="true">
+      <rect x="200" y="20" width="120" height="90" rx="6" fill="#E3E8EF"/>
+      <circle cx="260" cy="65" r="20" fill="#DCEFFA"/>
+    </g>
+    <!-- a drawn device in two layers (one key): judged as one picture against the panel - passes -->
+    <g data-picture="pump-1"><rect x="380" y="20" width="120" height="90" fill="#6A809F"/></g>
+    <g data-picture="pump-1"><path d="M400 40 l20 40 l20 -40 z" fill="#273A58"/></g>
+    <!-- a sheen: white laid thinly over a dark part is light on it, not a mark -->
+    <rect x="560" y="20" width="120" height="90" fill="#0A2463"/>
+    <rect x="570" y="30" width="60" height="30" fill="#FFFFFF" opacity=".3"/>
+    <!-- an outline round a tank full of dark oil: seen against the white outside it - passes -->
+    <rect x="740" y="20" width="120" height="90" fill="#6E4420"/>
+    <rect x="740" y="20" width="120" height="90" fill="none" stroke="#0A2463" stroke-width="5"/>
+    <!-- a grey line with a navy card drawn over its middle: judged where it runs, on white - passes -->
+    <path d="M20 200 H500" stroke="#66768F" stroke-width="4" fill="none"/>
+    <rect x="200" y="180" width="120" height="40" rx="8" fill="#0A2463"/>
+    <!-- an amber ring round a part: still a mark, 2.1 : 1 on white - found -->
+    <circle cx="640" cy="200" r="30" fill="none" stroke="#E9A51E" stroke-width="5"/>
+    <!-- a bent line whose box middle is off the line: judged where it runs - the old grey fails -->
+    <path d="M20 300 H300 V400" stroke="#8E9DB4" stroke-width="4" fill="none"/>
+  </svg>
+</div></section>
+</main>
+<button id="btnNext">Next</button>
+<pre id="out"></pre>
+<script src="../scripts/audit_contrast.js"></script>
+<script>
+  AuditContrast.CONFIG.settleMs = 30;
+  AuditContrast.all().then(function (res) {
+    var o = {verdict: res.verdict, low: []};
+    res.problems.forEach(function (p) {
+      p.low.forEach(function (x) { o.low.push(x.what + ":" + (x.txt || x.sel)); });
+    });
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>

@@ -63,6 +63,7 @@
   --up-a831672197:rgba(83,167,219,.7);
   --up-a831672198:rgba(83,167,219,.8);
   --up-b4281e:#b4281e;
+  --up-8c1c14:#8c1c14;
   --up-c8ffe8:#c8ffe8;
   --up-d04439:#d04439;
   --up-dce7f3:#dce7f3;
@@ -390,7 +391,7 @@
 .lt-boxes{list-style:none;margin:min(.8vmin,6px) 0 0;padding:0;display:flex;flex-direction:column;gap:min(1vmin,8px);flex:1;justify-content:flex-end}
 .lt-boxes li{display:grid;grid-template-columns:min(4.2vmin,34px) 1fr;gap:min(1.4vmin,11px);align-items:center;padding:min(1vmin,8px) min(1.4vmin,11px);border-radius:min(1.2vmin,10px);
   background:var(--up-f3f6fa);border:1.5px solid var(--lt-line);box-shadow:0 8px 18px -14px var(--up-a1036995);cursor:pointer;transition:all .35s}
-.lt-boxes li i{font-style:normal;width:min(4.2vmin,34px);height:min(4.2vmin,34px);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:clamp(11px,1.5vmin,16px);
+.lt-boxes li i{font-style:normal;width:min(4.2vmin,34px);height:min(4.2vmin,34px);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:clamp(12.5px,1.65vmin,16px);   /* the reading floor (floor.json) */
   background:var(--lt-grey);color:var(--lt-navy);transition:all .35s}
 .lt-boxes li b{display:block;color:var(--lt-navy);font-size:clamp(13px,2vmin,22px);line-height:1.2}
 .lt-boxes li span{display:block;color:var(--lt-steel);font-size:clamp(12px,1.75vmin,19px);line-height:1.3}
@@ -514,6 +515,18 @@
 /* 2.125.1 - a worked example with no picture uses the slide's width: each step's words left, its result right (PM M02 s14b
    stood in the left half) */
 .slide[data-template^="worked-example."][data-variant="text-only"] .lt-split > .copy{max-width:none;width:100%}
+/* a worked example with no picture: its blueprint is one text area, the whole body - the steps sit in its middle, not in
+   the top half of a screen that looks as if its picture is missing */
+.slide[data-template^="worked-example."][data-variant="text-only"] .slide-body > .copy{align-self:stretch;justify-content:center;justify-self:center;width:100%}
+/* a slide of words only grows its type past the body size, up to these, while its last stop still fits (gb_fit.js grow):
+   a short one stood in the top half of an empty screen at 1920 x 1080 (IT M01 s04, s08, s12, s17) */
+.slide[data-template][data-variant="text-only"]{--lt-fs-max:44px;--lt-fs-lead-max:46px}
+/* ... and when its type is at the largest and it is still short, its blocks spread over the body's height (gb_fit.js) */
+.slide.lt-spread .slide-body > .copy{justify-content:space-evenly}
+.slide.lt-spread .slide-body > .copy > :is(ol,ul):only-child{flex:1 1 auto;justify-content:space-evenly}
+/* a scenario with no picture uses the body's width: its choices are cards across it, not a 950 px column on the left */
+.slide[data-template^="scenario."][data-variant="text-only"] .slide-body > .copy{max-width:none;width:100%;align-self:stretch;justify-content:center}
+.slide[data-template^="scenario."][data-variant="text-only"] .slide-body > .copy > .lt-opts{align-self:stretch}
 .slide[data-template^="worked-example."][data-variant="text-only"] .lt-work li > div{display:flex;justify-content:space-between;align-items:baseline;gap:1.2em}
 .slide[data-template^="worked-example."][data-variant="text-only"] .lt-work li > div > span:not(.ans){margin-top:0;max-width:42%;text-align:right;font-size:var(--lt-fs);font-weight:700}
 .lt-work{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:min(1.4vmin,11px)}
@@ -533,6 +546,12 @@
    framed card with a blue bar on its left) and a worked example's right-aligned value column are not for it (IT course
    M04 s07: the answer sat in a narrow, right-aligned box with a blue left bar) */
 .lt-work li .ans{flex:1 1 auto;width:auto;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;text-align:left;box-shadow:none}
+/* the answer's parts are rows, each at the body's reading size - never side by side in narrow columns (IT M01 s04: five
+   parts in one row of small type) */
+.slide[data-template^="worked-example."][data-variant="text-only"] .lt-work li.you > div{flex-direction:column;align-items:stretch;gap:.3em}
+.lt-work li.you .ans{font-size:var(--lt-fs);line-height:1.3}
+.slide[data-last] .lt-work li.you .ans + .ans{padding-top:.3em;border-top:1px solid var(--up-a2552552554)}
+.slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans + .ans{border-top-color:var(--lt-line)}
 .slide[data-last] .lt-work li.you .ask{display:none}
 .slide[data-last] .lt-work li.you{opacity:1;border-style:solid;border-color:var(--up-4fd6a0);background:var(--up-a7921416012)}
 /* beside a picture the answer opens over the foot of it, and the question stays where it was: the steps above keep their
@@ -759,11 +778,13 @@
 .lt-qf-list{list-style:none;margin:0;padding:0;position:relative;width:min(100%,min(110vmin,880px));height:min(34vmin,272px)}
 .lt-qf-list li{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2vmin,16px);text-align:center;
   border-radius:min(3vmin,24px);background:var(--lt-white);border:1.5px solid var(--lt-line);box-shadow:0 30px 60px -30px var(--up-a1036995);overflow:hidden;
-  opacity:0;transform:translateX(12%) scale(.96);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+  opacity:0;transform:translateX(12%) scale(.96);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s;pointer-events:none;
+  visibility:hidden}
+/* the cards are one stack, one shown at a time: the others are hidden faces ([data-alt-face]), never words over words */
 .lt-qf-list li.lit{transform:translateX(-12%) scale(.96)}
-.lt-qf-list li.cur{opacity:1;transform:none;pointer-events:auto}
+.lt-qf-list li.cur{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
 .lt-qf-list .pr{margin:0;padding:0 min(4vmin,32px);font-size:clamp(22px,4.6vmin,48px);font-weight:800;line-height:1.15;color:var(--lt-navy)}
-.lt-qf-list .an{font-size:clamp(30px,8vmin,80px);font-weight:900;color:var(--lt-blue);letter-spacing:-.02em;line-height:1;opacity:0;transform:scale(.6)}
+.lt-qf-list .an{font-size:clamp(30px,8vmin,80px);font-weight:900;color:var(--lt-steel);letter-spacing:-.02em;line-height:1;opacity:0;transform:scale(.6)}
 .lt-qf-list li.cur .an{animation:lt-pop2 .45s cubic-bezier(.2,.8,.3,1.5) var(--qf-s,6s) forwards}
 .lt-qf-list .bar{position:absolute;left:0;right:0;bottom:0;height:min(1.2vmin,10px);background:var(--lt-blue);transform-origin:0 50%;transform:scaleX(1)}
 .lt-qf-list li.cur .bar{animation:lt-drain var(--qf-s,6s) linear forwards}
@@ -831,8 +852,9 @@
 .slide:not(.dark):not(.photo) .lt-work li.you{border-color:var(--up-a10369935)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you,.slide[data-last]:not(.dark):not(.photo) .lt-opt.ok{background:var(--up-e3f8ef);border-color:var(--up-2fb980)}
 .slide[data-last]:not(.dark):not(.photo) .lt-opt.ok .fb{color:var(--up-14684a)}
-.slide[data-last]:not(.dark):not(.photo) .lt-opt.no .fb{color:var(--up-b4281e)}
-.slide[data-last]:not(.dark):not(.photo) .lt-opt.no .l{color:var(--up-b4281e)}
+/* a wrong choice is faded (.75): its red is dark enough to stay 4.5 : 1 through the fade on the pale answer ground */
+.slide[data-last]:not(.dark):not(.photo) .lt-opt.no .fb{color:var(--up-8c1c14)}
+.slide[data-last]:not(.dark):not(.photo) .lt-opt.no .l{color:var(--up-8c1c14)}
 .lt-why > div{display:flex;flex-direction:column;gap:.3em}
 
 /* 2.109.0 (F3) - an intro line of a reveal slide is a lead, not a numbered step */

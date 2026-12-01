@@ -90,10 +90,22 @@
     var k;
     for (k in (spec.state || {})) { f.T[k] = f.S[k] = +spec.state[k]; }
     f.build();
-    (spec.parts || []).forEach(function (p) {
+    (spec.parts || []).forEach(function (p, n) {
       var make = TYPES[p.type];
       if (!make) { throw new Error('kit2d: no part "' + p.type + '"'); }
+      var had = {}, ln;
+      for (ln in f.L) { had[ln] = f.L[ln].childNodes.length; }
       var inst = make(f, p) || {};
+      /* a drawn device is seen as one picture (the contrast audit judges its body, not each lit detail on the next) */
+      if (PICTURES[p.type]) {
+        for (ln in f.L) {
+          if (ln === 'lbl') { continue; }
+          for (var c = had[ln]; c < f.L[ln].childNodes.length; c++) {
+            var ch = f.L[ln].childNodes[c];
+            if (ch.nodeType === 1 && ch.tagName.toLowerCase() !== 'text') { ch.setAttribute('data-picture', f.id + '-' + n); }
+          }
+        }
+      }
       inst.p = p; f.parts.push(inst);
       if (p.id) { f.byId[p.id] = inst; }
     });
@@ -559,6 +571,8 @@
      Each part: KIT2D.define(type, function (f, p) { build; return { calc(dt), draw(dt), live() } }).
      calc publishes what others read (f.publish), draw paints from f.get(...). Colours by class only. */
   function define(type, make) { TYPES[type] = make; }
+  var PICTURES = {};
+  'pipe gate_valve gauge tank pump tanker_section radar_ppi kanban motherboard person email'.split(' ').forEach(function (t) { PICTURES[t] = 1; });
 
   /* ===== CHARTS ============================================================================================== */
   /* chart - a plot area with its grid, axes, ticks and titles; curves, points and spans are drawn on it.
@@ -1136,7 +1150,7 @@
       if (st.sub) { el('text', { x: lp[0], y: lp[1] + dy + 24, 'class': 'k2-t-sub k2-halo' }, wg, st.sub); }
       return { g: sg, mid: mid, words: wg };
     });
-    var glow = el('circle', { r: 26, 'class': 'k2-marker-glow' }, f.L.front), mark = el('circle', { r: 12, 'class': 'k2-marker' }, f.L.front);
+    var glow = el('circle', { r: 26, 'class': 'k2-marker-glow', 'data-low-contrast': 'the halo round a marker' }, f.L.front), mark = el('circle', { r: 12, 'class': 'k2-marker' }, f.L.front);
     if (p.center) {
       el('text', { x: cx, y: cy + (p.center.sub ? -2 : 10), 'text-anchor': 'middle', 'class': 'k2-t-val k2-halo' }, f.L.lbl, p.center.text || '');
       if (p.center.sub) { el('text', { x: cx, y: cy + 28, 'text-anchor': 'middle', 'class': 'k2-t-sub k2-halo' }, f.L.lbl, p.center.sub); }
@@ -1420,7 +1434,7 @@
       for (var i = 1; i < ps.length; i++) { var l = Math.hypot(ps[i][0] - ps[i - 1][0], ps[i][1] - ps[i - 1][1]); seg.push([ps[i - 1], ps[i], L, l]); L += l; }
       return { seg: seg, L: L };
     });
-    var glow = el('circle', { r: 22, 'class': 'k2-marker-glow' }, f.L.front), dot = el('circle', { r: 10, 'class': 'k2-marker' }, f.L.front);
+    var glow = el('circle', { r: 22, 'class': 'k2-marker-glow', 'data-low-contrast': 'the halo round a marker' }, f.L.front), dot = el('circle', { r: 10, 'class': 'k2-marker' }, f.L.front);
     function where(t) {
       var i = clamp(Math.floor(t), 0, legs.length - 1), fr = clamp(t - i, 0, 1), lg = legs[i], d = fr * lg.L;
       for (var j = 0; j < lg.seg.length; j++) { var s2 = lg.seg[j]; if (d <= s2[2] + s2[3] || j === lg.seg.length - 1) { var u = (d - s2[2]) / (s2[3] || 1); return [lerp(s2[0][0], s2[1][0], u), lerp(s2[0][1], s2[1][1], u)]; } }
@@ -1685,7 +1699,7 @@
       });
     }
     lanes(); (f.fits = f.fits || []).push(lanes);
-    var cur = el('g', {}, f.L.front), cg = el('circle', { r: 22, 'class': 'k2-marker-glow' }, cur), cm = el('circle', { r: 10, 'class': 'k2-marker' }, cur);
+    var cur = el('g', {}, f.L.front), cg = el('circle', { r: 22, 'class': 'k2-marker-glow', 'data-low-contrast': 'the halo round a marker', opacity: 0.4 }, cur), cm = el('circle', { r: 10, 'class': 'k2-marker' }, cur);
     var ctag = p.cursorTag ? el('text', { 'text-anchor': 'middle', 'class': 'k2-t-note k2-halo' }, cur) : null;
     f.solid(function () { return { x: x0, y: y0 - 8, x2: x0 + W, y2: y0 + 40 }; });
     var seen = {};

@@ -3209,7 +3209,8 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
             d["class"] = d["class"].replace(" dark", "")
             d["style"] = "--qf-s:%ds" % secs
             dots = "".join('<i data-k="%d"></i>' % j for j in range(len(lines)))
-            items = "".join('\n      <li data-k="%d" data-script-field="text" data-i="%d">%s<i class="bar"></i></li>'
+            # one card shown at a time: the others are hidden faces of one stack (audit_collide.js, [data-alt-face])
+            items = "".join('\n      <li data-k="%d" data-alt-face data-script-field="text" data-i="%d">%s<i class="bar"></i></li>'
                             % (j, j + 1, joined(cells(x), ("p pr", "b an"))) for j, x in enumerate(lines))
             body = '<div class="slide-body lt-qf"><div class="lt-qf-dots">%s</div><ol class="lt-qf-list">%s\n    </ol></div>' % (dots, items)
         elif variant == "say-it":

@@ -26,6 +26,7 @@ import html
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -1788,6 +1789,100 @@ def launch_fit_part(tmp):
     code_d, dout = run(os.path.join(HERE, "drawing_check.py"), os.path.join(md, "presentation", "index.html"))
     bad = [x for x in dout.splitlines() if "(t01)" in x]
     check("... and its tablet picture is whole, also while it rises in", "did not run" not in dout and not bad, bad or dout[-800:])
+
+
+def floor_part(tmp):
+    """2.150.1 - three templates measured on a built deck at 1280 x 800, 1024 x 768 and 1280 x 720 (the IT 2.150 test build):
+    a quick-fire drill of six lines is one stack of cards (its hidden cards were read as words over words) and its answer is
+    3 : 1 (the light blue was 2.65 : 1); a compare-two card's index digits stay at the 12.5 px floor (11.5 px at 1024 x 768);
+    a worked example with no picture holds its body (its steps sat in the top half: compose WEAK)"""
+    print("\n-- 2.150.1: the quick-fire drill, compare-two's digits and a text-only worked example on a built deck")
+    os.makedirs(os.path.join(tmp, "floor"))
+    two = {"id": "s08", "kind": "slide", "title": "Drawing and ship", "layout": "split", "visual_kind": "comparison", "visual": "Both.",
+           "minutes": 2, "text": "The drawing\nHow the parts connect.\nThe ship\nWhat you see on board."}
+    work = {"id": "s33", "kind": "slide", "title": "From % in air to % LEL", "visual_kind": "none", "active": "worked-example",
+            "text": "5 % in air | 100 % LEL\n1 % in air | 1 ÷ 5 = 0.2\nTimes 100 | 20 % LEL",
+            "ask": "Your turn: it reads 2 %.", "notes": "- 30 seconds.",
+            "reveal": "2 % in air\n2 ÷ 5 = 0.4\nTimes 100: 40 % LEL\nOver the alarm at 20 % LEL: the gas valve closes and the room is cleared",
+            "minutes": 3}
+    fire = {"id": "s37", "kind": "slide", "title": "Quick fire", "visual_kind": "none", "drill": "quick-fire", "seconds": 6,
+            "text": "LNG is stored at | -162 °C\nThe gas alarm sounds at | 20 % LEL\nMethane burns from | 5 % in air\n"
+                    "The space around the tank valves | Tank connection space\nA leak in the gas pipe goes to | the outer pipe\n"
+                    "The first instrument before entry | Oxygen analyser",
+            "notes": "- Keep the pace high.", "minutes": 1}
+    screens = json.loads(json.dumps(SCREENS))
+    at = [x["id"] for x in screens].index("t02")
+    scen = json.loads(json.dumps([x for x in SHAPED_SCREENS if x["id"] == "s32"][0]))
+    screens[at:at] = [two, scen, fire]
+    screens[1:1] = [work]
+    c, md = new_course(os.path.join(tmp, "floor"), script(screens=screens))
+    build_of(c, lambda b: b["screens"].update(
+        {"s08": {"figure": "assets/fig/scale.svg", "figure_b": "hull.svg", "template": "compare-two", "blocks": [[1, 2], [3, 4]]}}))
+    code, out = run(COMPILE, c, "--module", "1")
+    page = deck(md) if os.path.isfile(os.path.join(md, "presentation", "index.html")) else ""
+    q = section(page, "s37")
+    check("the six quick-fire cards are faces of one stack ([data-alt-face]): one shown at a time",
+          q.count('data-alt-face data-script-field="text"') == 6 and 'data-template="drill.v1"' in q, out[-600:] + q[:600])
+    sys.path.insert(0, HERE)
+    import drawing_check
+    if not page or not drawing_check.find_browser():
+        print("  skip  no deck or no Chrome or Edge found - the three slides were not measured")
+        return
+    audits = os.path.join(SKILLS, "course-module-ux", "measure", "scripts", "run_audits.py")
+    js = os.path.join(tmp, "floor_audits.json")
+    code_a, aout = run(audits, os.path.join(md, "presentation", "index.html"), "--viewport", "1024x768", "--viewport", "1280x720",
+                       "--viewport", "1920x1080", "--json", js)
+    lines = aout.splitlines()
+    try:
+        seen = [(vp, x.get("verdict"), " / ".join(x.get("findings") or [])[:90])
+                for vp, r in json.load(io.open(js, encoding="utf-8")).items()
+                for x in ((r.get("compose") or {}).get("res") or {}).get("all") or [] if x.get("title") == work["title"]]
+    except (OSError, ValueError):
+        seen = []
+    empty = [s for s in seen if s[1] == "WEAK" or re.search(r"holds under|carries content|part of the screen is empty", s[2])]
+    check("... measured at the three sizes: no words over words, no low contrast and no small text on the drill",
+          "1024x768" in aout and "1280x720" in aout and not [x for x in lines if "(s37)" in x], [x for x in lines if "(s37)" in x][:6] or aout[-600:])
+    check("compare-two's index digits at the 12.5 px reading floor at every size",
+          not [x for x in lines if "(s08)" in x and "small text" in x], [x for x in lines if "(s08)" in x][:6])
+    check("the worked example with no picture is judged by its blueprint, one text area: never WEAK, no empty half, no 'too "
+          "little content', no empty lower part - its steps hold the body",
+          len(seen) >= 4 and not empty and not [x for x in lines if "(s33)" in x and "small text" in x],
+          sorted(set(empty)) or sorted(set(seen)) or aout[-600:])
+    # 2.150.1 (IT M01 s04, s08, s12, s17 - the owner): the answer's four parts are rows at the body's size, and the type grows
+    # into the body on a big screen
+    from playwright.sync_api import sync_playwright
+    got = {}
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path=drawing_check.find_browser(), headless=True, args=["--allow-file-access-from-files"])
+        for vw, vh in ((1920, 1080), (1280, 800)):
+            pg = br.new_page(viewport={"width": vw, "height": vh})
+            pg.goto(pathlib.Path(md, "presentation", "index.html").as_uri())
+            pg.wait_for_timeout(800)
+            pg.evaluate("() => { const st = document.querySelector('#startBtn, [data-audit-start], .deck-start'); if (st) st.click(); }")
+            pg.wait_for_timeout(500)
+            got["%dx%d" % (vw, vh)] = pg.evaluate("""async () => { const s = document.getElementById('s33');
+              document.querySelectorAll('.slide.active').forEach(x => x.classList.remove('active'));
+              s.classList.add('active'); s.setAttribute('data-last', ''); window.GBFit.grow(s);
+              document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
+              const p = document.createElement('span'); p.style.fontSize = 'var(--lt-fs)'; document.documentElement.appendChild(p);
+              const body0 = parseFloat(getComputedStyle(p).fontSize); p.remove();
+              const ans = Array.from(s.querySelectorAll('.ans')).map(a => { const r = a.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), parseFloat(getComputedStyle(a).fontSize)]; });
+              return {ans, body0, grown: parseFloat(getComputedStyle(s.querySelector('.lt-work b')).fontSize)}; }""")
+            pg.add_script_tag(path=os.path.join(SKILLS, "course-module-ux", "measure", "scripts", "audit_contrast.js"))
+            got["%dx%d" % (vw, vh)]["red"] = pg.evaluate("""() => { const s = document.getElementById('s32');
+              document.querySelectorAll('.slide.active').forEach(x => x.classList.remove('active'));
+              s.classList.add('active'); s.setAttribute('data-last', '');
+              return AuditContrast.one(s).low.filter(x => /fb|\\.l$/.test(x.sel)).map(x => x.sel + ' ' + x.colour + ' ' + x.ratio); }""")
+            pg.close()
+        br.close()
+    rows = lambda g: len(g["ans"]) == 4 and len({a[0] for a in g["ans"]}) == 1 and len({a[1] for a in g["ans"]}) == 4 \
+        and all(a[2] >= g["body0"] - 0.1 for a in g["ans"])
+    check("the answer's four parts are four rows, each at least the body's reading size - never side-by-side columns",
+          all(rows(g) for g in got.values()), got)
+    check("a scenario's wrong choices, faded once answered, keep their red words 4.5 : 1 on the pale ground (was 3.85-4.04 : 1)",
+          'class="lt-opt no"' in section(page, "s32") and all(g.get("red") == [] for g in got.values()), [g.get("red") for g in got.values()])
+    check("... and on a 1920 x 1080 screen the words grow past the body size into the free space (up to the template's largest)",
+          got["1920x1080"]["grown"] > got["1920x1080"]["body0"] + 2, got["1920x1080"])
 
 
 def look_part(tmp):
@@ -4073,6 +4168,7 @@ def main():
         look_part(tmp)
         light_part(tmp)
         launch_fit_part(tmp)
+        floor_part(tmp)
         exercise_part(tmp)
         practical_part(tmp)
         sme_figures_part(tmp)

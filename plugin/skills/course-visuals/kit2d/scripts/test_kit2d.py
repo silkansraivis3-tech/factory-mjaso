@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """test_kit2d.py - the 2D kit in a hidden browser: every figure of the three demo pages (demos.html, pm.html, more.html)
 (and courses.html, gas-basic.html) walked step by step at 1280 x 800 and 1024 x 768, and KIT2D.audit clean at the end of each step - no words over words,
-no words out of their box, nothing cut at the edge, no label on a line, no box on another. Then that the audit itself
+no words out of their box, nothing cut at the edge, no label on a line, no box on another; every figure's last step clean
+in the deck's contrast audit (audit_contrast.js). Then that the audit itself
 still finds each of those, that Next and Previous both move things (never a jump to the end), and that kit2d.css has no
 colour defined as itself.
 
@@ -81,6 +82,22 @@ def main():
                 check("%s: %d figure(s), no page error, nothing overlapping, spilling or cut" % (name, pg.evaluate("KIT2D.figures.length")),
                       not found and not errs, (found + errs)[:6])
                 pg.close()
+
+        print("\n-- every figure at its last step passes the contrast audit (audit_contrast.js, as in a built deck)")
+        for name in PAGES:
+            pg = b.new_page(viewport={"width": 1280, "height": 800})
+            pg.goto((KIT / name).as_uri())
+            pg.wait_for_timeout(900)
+            pg.add_script_tag(path=str(SKILLS / "course-module-ux" / "measure" / "scripts" / "audit_contrast.js"))
+            low = pg.evaluate("""async () => { const out = [];
+              for (let i = 0; i < KIT2D.figures.length; i++) { const f = KIT2D.figures[i]; f.svg.scrollIntoView({block: 'center'});
+                f.goStep(f.steps.length - 1, true); await new Promise(r => setTimeout(r, 150)); f.frame(true, 0);
+                AuditContrast.one(f.svg.parentNode).low.forEach(x => out.push('fig ' + i + ': ' + x.what + ' ' + x.sel + ' ' + x.colour +
+                  ' on ' + x.ground + ' ' + x.ratio)); }
+              return out; }""")
+            check("%s: every mark 3 : 1 against what is behind it - a drawn device judged as one picture, a sheen as light"
+                  % name, not low, low[:6])
+            pg.close()
 
         pg = b.new_page(viewport={"width": 1280, "height": 800})
         pg.goto((KIT / "demos.html").as_uri())

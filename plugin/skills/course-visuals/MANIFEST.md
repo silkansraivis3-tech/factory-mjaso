@@ -138,6 +138,18 @@ is the slide's own line number over all its lines, never per block. The compiler
 in the figure's slot. The layer note stays at 4 words: it shares its band with the layer's name (two lines in under half
 its width), and `n2d.js` checks the same limit; the message says where the rest goes.
 
+## Contrast of n2d and kit2d marks (2.150.1)
+
+The 2.148.0 contrast audit failed n2d's links (`#8E9DB4`, 2.75 : 1 on white), its amber rings (2.13 : 1) and the
+pictograms' details. n2d: `C.line` `#66768F` and `C.ring` `#A86B00` (3 : 1 on white and on every pale tone panel); amber
+stays the fill of a tag under dark words; a failed thing greys to 0.55; words on a scale's light band in navy; a
+pictogram is `data-picture` (one object to the audit); quiet texture (ripples, mortar, ticks, a wall's guide) is
+`data-low-contrast`. kit2d: the parts that are drawn devices (pump, tank, pipe, gate valve, gauge, tanker section,
+radar, kanban, motherboard, person, email) mark what they draw `data-picture`, one key per part; the marker's halo is
+`data-low-contrast`. No figure shows anything else. n2d pictures carry no small words: the conning display's "045°" (12 px on
+a slide), the detector's "O₂ 21" and the tester's port digits are drawn marks (`test_n2d.py` checks every picture). `test_n2d.py` and `test_kit2d.py` run the audit at each figure's last
+step.
+
 ## n2d - 2D figures as words and data (2.146.0)
 
 `n2d/` draws the 2D figures of new courses; `kit2d/` stays for courses already built. Why: eight rounds of rules and

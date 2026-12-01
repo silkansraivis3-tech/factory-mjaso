@@ -17,6 +17,31 @@ photo record's `"seen"`; it now fails a deck with no picture on over 20 % of its
 row, or a slide whose words point at a picture it does not have (no `"why"` keeps these), and its suggestions never
 offer "no picture".
 
+## 2.150.1 · A drawing judged as it is seen; a text-only worked example by its blueprint (2026-11-30)
+
+The IT 2.150 test build: the contrast audit failed every n2d figure and the old kit drawings on every build - most of it
+the inner details of a pictogram or a drawn device (an LED on its body, a fin on a heatsink) judged one against the next.
+`audit_contrast.js` now: a picture of a thing (`[data-picture]`, its layers sharing one key) is one object - it passes
+when the parts that stand out 3 : 1 against what is behind the picture cover 12 % of its box (`pictureBody`), as an icon
+is judged (WCAG 1.4.11: the parts needed to recognise it); its words are judged too unless the picture is aria-hidden.
+White or black under half opaque is light or shade (`light`), counted with the tints. Only what is painted below a mark is
+its ground (a card drawn over a line is not that line's ground); a covering shape counts as ground whatever its size (a
+bar under its own shading). A line is sampled half way along it, an outline on the side outside it that shows it best.
+`audit_compose.js`: a template's text-only variant is a declared composition (its blueprint is one text area) - no ink
+floor; halves and weight still judged. Tests: `test_audit_contrast.py` fixture `drawing_contrast_parts.html` (fails on the
+2.148.0 audit).
+
+Then (the owner rejected IT M01 s04, s08, s12, s17: everything in the top half at 1920 x 1080): `audit_compose.js` walks
+every stop with Next until the last slide stops changing and judges each slide at its last stop, its animations finished -
+it pressed Next once per slide, so in a deck of stepping slides its last slides were never judged, and words still rising
+in read as missing. A teaching slide (`data-kind="Theory"`, not a photograph) whose content box leaves `emptyBody` (40 %)
+or more of its body empty is WEAK - a must-fix. A ground photograph (`groundSel`) that leaves a band of the slide is WEAK.
+`assets/gb_fit.js` `grow()` - prevention first, the audit is the net: every teaching slide built from a template (not a
+photograph, not a figure-stage) grows its type up to the template's largest (`--lt-fs-max` / `--lt-fs-lead-max`, else the
+top of the clamp) while every block of its last stop stays inside its body; a words-only slide still under 70 % of its
+body's height spreads its blocks (`.lt-spread`). Fixtures `compose_ground.html` (four window sizes, Playwright),
+`compose_empty.html`.
+
 ## 2.148.0 · Contrast against the real ground, the empty band, the deck's shapes (2026-11-30)
 
 `measure/scripts/audit_contrast.js` (a probe of `run_audits.py`): words 4.5 : 1, large words 3 : 1, a drawing's labels

@@ -7,6 +7,12 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.150.4 · 2.150.1 merged onto 2.150.3 (2026-12-01)
+
+The 2.150.1 section below was built beside 2.150.2-2.150.3 and merged after them; the version moves past 2.150.3 so
+an installed 2.150.3 plugin updates. Its one change: course-module-ui `knowledge/design-system-history.json` written again
+so it holds the 2.150.1 design files (`test_design_system.py` 93 passed).
+
 ## 2.150.2 · The rules and the shapes agree (2026-11-30)
 
 The IT course test build on 2.150.0 found the scorecard, the script check and the deck check counting slides three ways,
@@ -54,6 +60,13 @@ put the factory's newer design files in the module says so in one line (`ensure_
 BUILDS RUNNING") no longer counts the "script is not approved" finding a `--draft` build always prints (`finding_keys(say, draft)`).
 Tests: `test_build_module.py`
 (`wait_part`), `test_compile_module.py`. The design side is in `course-module-ui/MANIFEST.md`.
+
+## 2.150.1 · Colour and size faults of the IT 2.150 test build (2026-11-30)
+
+`compile_module.py`: a quick-fire drill's cards carry `data-alt-face` - one stack, one card shown at a time. The rest of
+the release is in the template (`course-module-ui`), the audits (`course-module-ux`) and the 2D kits (`course-visuals`).
+`test_compile_module.py` `floor_part` builds a six-line drill, a compare-two and a text-only worked example and measures
+them at 1280 x 800, 1024 x 768 and 1280 x 720.
 
 ## 2.150.0 · Every course measured against the gold standard (L77) (2026-11-30)
 

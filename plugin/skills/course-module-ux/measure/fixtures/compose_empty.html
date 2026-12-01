@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a teaching slide whose content leaves its body empty (audit_compose.js)</title>
+<style>
+  body{margin:0;font:24px sans-serif}
+  .slide{display:block;width:1200px;height:700px;position:relative}
+  .slide-body{position:absolute;left:40px;right:40px;top:120px;bottom:60px}
+  p{margin:0 0 12px}
+</style></head>
+<body>
+<!-- 1. IT M01 s04: three short lines in the top of the body - must-fix -->
+<section class="slide" id="top" data-kind="Theory"><h2>Name every port</h2><div class="slide-body">
+  <p>Look at the office PC.</p><p>Name each port.</p><p>Which one must a stick never reach?</p></div></section>
+<!-- 2. the same words spread over the body: passes -->
+<section class="slide" id="full" data-kind="Theory"><h2>Name every port</h2><div class="slide-body" style="display:flex;flex-direction:column;justify-content:space-between">
+  <p style="font-size:44px">Look at the office PC and name each of its ports.</p><p style="font-size:44px">Name each port and the device that goes into it.</p>
+  <p style="font-size:44px">Which one port must a stranger's memory stick never reach?</p></div></section>
+<!-- 3. a stepping slide not on its last stop: judged when everything shows -->
+<section class="slide" id="early" data-kind="Theory" data-stops="4"><h2>Name every port</h2><div class="slide-body"><p>Step one.</p></div></section>
+<!-- 4. a task screen: not a teaching slide -->
+<section class="slide" id="task" data-kind="Task"><h2>Name every port</h2><div class="slide-body"><p>Open the task.</p></div></section>
+<pre id="out"></pre>
+<script src="../scripts/audit_compose.js"></script>
+<script>
+  window.addEventListener("load", function () {
+    var o = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".slide"), function (s) { o[s.id] = AuditCompose.emptyBody(s, s.querySelector(".slide-body")); });
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>
