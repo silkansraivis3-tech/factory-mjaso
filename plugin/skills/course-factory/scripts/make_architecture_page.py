@@ -386,8 +386,8 @@ def gate_html(e, V, VP, P, g, EN=None):
 
 
 CSS_EXTRA = """
-.verb{font-family:var(--font);background:var(--amber-wash-l);border-left:3px solid var(--amber);
-  padding:.1em .45em;border-radius:0 var(--r-s) var(--r-s) 0}
+.verb{font-family:var(--font);background:var(--amber-wash-l);
+  padding:.1em .45em;border-radius:var(--r-s)}
 .badge{display:inline-block;padding:.15em .6em;border-radius:var(--r-s);font-size:13px;font-weight:700}
 .b-original{background:var(--grey);color:var(--ink)}
 .b-re-expressed{background:var(--blue-wash-l);color:var(--navy)}
@@ -407,7 +407,7 @@ h1{color:var(--navy);margin:8px 0 6px} h2{color:var(--navy);margin:28px 0 8px} h
 .tablets .card{margin:0}
 .module{page-break-inside:avoid;break-inside:avoid;border-top:3px solid var(--navy);padding-top:6px;margin-top:26px}
 .subs{margin:4px 0 10px;padding-left:1.2em} .subs li{margin:2px 0}
-.own{margin-top:4px;font-size:13.5px} .own .verb{background:none;border-left-color:var(--line-l)}
+.own{margin-top:4px;font-size:13.5px} .own .verb{background:none}
 @media (max-width:700px){.tablets{grid-template-columns:1fr}}
 .decide{display:flex;gap:8px;flex-wrap:wrap} .decide button,button.act{font:inherit;font-weight:700;min-height:44px;padding:6px 16px;
   border-radius:var(--r-m);border:2px solid var(--line-l);background:var(--white);color:var(--ink);cursor:pointer}

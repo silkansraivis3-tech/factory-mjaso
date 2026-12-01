@@ -104,10 +104,45 @@ right." feedback card, the chosen answer), `gb_task_look.css` (6), `gb_interact.
 design system's whole file list, would catch them; it is scoped to my folder so it does not fail on files another
 session owns.
 
-**Candidates from the list, left for an owner's call** (each is a look change across every deck): the recap's animated
-blue-to-amber rule across each card's top (L51 design) and the summary card's top rule; numbers in circles (procedure
-rings, worked-example badges, the `01` chips); pill chips and name tags (`.lt-chips`, `.lt-tag`, `.lt-ptabs`); the tap
-icon in a tinted circle (`.lt-ask4 .lt-tap i`); soft shadows on every card (`--sh`, the 3D boxes, the duo cards).
+### Second pass (owner: "remove the left side stripes everywhere ... professional and modern with no AI-slop")
+
+Flat, editorial, brandbook - Raleway, the brand palette, hairlines; type and spacing do the work:
+
+- **Shadows:** `--sh` / `--sh-d` are `none` (cards, trio, insets, photo strip, task photo); every literal drop shadow
+  gone (two-column cards, step boxes, live-scene and picture boxes, compare boxes, vote buttons, why card, number
+  cards, quick-fire cards, summary card, landing chip, start button, progress-bar glow). The marker on a photograph
+  keeps its white ring; the zoom ring keeps the dimming of the rest of the photo.
+- **Gradients:** the Navy panel glows (figure panel, two-column figure, reading-with-figure, live-scene box), the recap's
+  two radial glows (dark and light), the recap card's fade, the number cards' face, the detector screen, the landing
+  glows and the summary's light sweep are flat colours. Kept on purpose: the photo scrims and the scenario/picture
+  caption scrims (they keep words readable on a photograph), the brandbook pattern's fade, the meter's safe-to-alarm
+  scale, the dashed blank of a name-the-parts line.
+- **The recap's top rule** across every card (and its draw-in animation) is gone; the summary card's rule too.
+- **Pills:** the task's facts are plain words in a row; tabs, name tags, photo labels, meter status, slider sides and
+  the landing chip are small rectangles (4-8 px), not capsules; the recap's "Next" is a line with an arrow.
+- **Numbers:** plain figures - procedure numbers, worked-example and step badges, points, compare boxes, name-the-parts,
+  legend, photo-strip, card numbers, the recap's `01`, part tabs. Only the step now is filled (its state); a step done
+  turns its figure green (dark ground) / keeps Navy on light, with the row's own fade. Numbers that sit ON a picture
+  (3D tags, photo spots, tile numbers) keep a plate so they read over the image.
+- **Tinted icon circle** (the summary's tap hint) and its ping ring: gone; the module check's glowing end station: still.
+- **Outside the decks:** the handout's cards (`additional_materials.py`), the script review page's instruction box and
+  step list (`content_script.py`), the architecture page's verbs (`make_architecture_page.py`) and the tablet preview's
+  file list (`course-tablet-publisher/scripts/preview.py`) lost their side bars. `deck_mark.html` is the audit's
+  negative fixture (the old look that must fail) and stays as it is.
+- **Plugin-wide test** (`test_design_system.py`, `plugin_side_stripes`): every .css/.html/.py/.js/.mjs under
+  `plugin/skills` - a left border over 1 px, an inset shadow with a sideways offset, or a thin `::before`/`::after` bar
+  pinned to the left edge. It finds 30 in the old snapshot, 0 now; `course-task-ux` is skipped (`STRIPE_SKIP`) and still
+  holds 19 - drop it from the list when that session lands.
+
+**IT M01, measured before and after the second pass** (run_audits twice each, 1280 x 800 and 1024 x 768): contrast PASS
+-> PASS (a done number in green on a faded light row was 4.41 : 1 on the first try - now Navy); every deck total equal
+(low, small, spill, tap, collide, scroll, mark: 0; over-filled slide 22 at 101 % in both); type medians identical; the
+only fill that moves is slide 24, the recap, 81 -> 80 % (1280 x 800) and 85 -> 84 % (1024 x 768) - its pill and chips
+gone. Compose (REVIEW n=1), collide and motion verdicts unchanged.
+
+Suites after the second pass: `test_design_system.py` 104/0, `test_fill_estimate.py` 6/0, `test_audit_deck.py` 12/0,
+`test_audit_contrast.py` 14/0, `test_run_audits.py` 29/0, `test_fit_gate.py` 20/0, `test_compile_module.py` 633/0,
+`test_additional_materials.py` 48/0, `test_content_script.py` 388/0, `test_publisher.py` 43/0.
 
 ## The numbers
 
@@ -149,7 +184,10 @@ no state class outside the state layer, no position selector that paints, no sid
   empties.
 - **Task-page stripes** (`course-task-ux`): `gb_answer.css` (the owner's two examples), `gb_task_look.css`,
   `gb_interact.css` - 19 stripes. Point `side_stripes()` at the design system's whole file list once they are gone.
-- The slop candidates above (recap top rule, numbers in circles, pills, tinted icon circles, soft shadows) - owner's call.
+- Not touched (another session's files): the kits' own label pills and shadows (`kit3d.css` "label pills"), n2d's
+  pictogram plates, gb_zoom's viewer. The same flat rules apply when their owners pass over them.
+- Not re-run after the second pass: the 58-deck computed-style comparison (the second pass changes the look on purpose);
+  IT M01 audits were re-run instead.
 - Stale words naming `gb_upgrade.css` outside my files: `compile_module.py` comment at the upgraded-bodies section,
   `test_compile_module.py` `upgrade_part` docstring, `course-factory/compile/GUIDE.md`, `course-module-ui/SKILL.md`,
   `course-module-ux/assets/gb_fit.js` comment, the MANIFESTs.

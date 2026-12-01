@@ -214,6 +214,50 @@ def side_stripes(paths):
     return bad
 
 
+# the plugin-wide stripe scan: every file that writes a style, wherever it writes it (a .css, a page, a script that emits
+# CSS). course-task-ux is being cleared by its own session and is skipped until then
+STRIPE_SKIP = ("course-task-ux",)
+STRIPE_EXT = (".css", ".html", ".htm", ".py", ".js", ".mjs")
+
+
+def _length_px(v):
+    """a CSS length in px at 1280 x 800 (vmin = 8 px, em = 16 px), the largest one inside min()/max()/calc(); None if none"""
+    found = [float(n) * {"px": 1, "em": 16, "rem": 16, "vmin": 8, "vh": 8, "vw": 12.8}[u]
+             for n, u in re.findall(r"(-?\d*\.?\d+)(px|r?em|vmin|vh|vw)\b", v)]
+    return max(found, key=abs) if found else None
+
+
+def plugin_side_stripes():
+    """[(file, line, text)] - anywhere in the plugin: a left border over 1 px, an inset shadow with a sideways offset, or
+    a ::before / ::after bar pinned to the left edge (absolutely placed at left 0, top to bottom, under 9 px wide)"""
+    bad, here = [], os.path.abspath(__file__)
+    for root, dirs, files in os.walk(SKILLS):
+        dirs[:] = [d for d in dirs if d not in STRIPE_SKIP and not d.startswith((".", "__"))]
+        for name in files:
+            path = os.path.join(root, name)
+            if not name.endswith(STRIPE_EXT) or os.path.abspath(path) == here:
+                continue
+            text = io.open(path, encoding="utf-8", errors="replace").read()
+            rel = os.path.relpath(path, SKILLS)
+            for m in re.finditer(r"border-(?:left|inline-start)(?:-width)?\s*:\s*([^;}\"'\n]+)", text):
+                px = _length_px(m.group(1))
+                if px is not None and px > 1:
+                    bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
+            for m in re.finditer(r"box-shadow\s*:\s*([^;}\"'\n]+)", text):
+                for part in m.group(1).split(","):
+                    s = re.match(r"\s*inset\s+(\S+)", part)
+                    if s and (_length_px(s.group(1)) or 0) != 0:
+                        bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
+            for m in re.finditer(r"::?(?:before|after)\s*\{([^}]*)\}", text):
+                b = re.sub(r"\s+", "", m.group(1))
+                w = re.search(r"(?<![-\w])width:([^;]+)", b)
+                if ("position:absolute" in b and re.search(r"(?<![-\w])left:0(px)?[;}]?", b + ";")
+                        and (("top:" in b and "bottom:" in b) or "height:100%" in b)
+                        and w and (_length_px(w.group(1)) or 99) < 9):
+                    bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
+    return bad
+
+
 def touch_floor_misses():
     """[(file, selector, value, px)] for every touch rule's min-height under 44 px at 1280x800 or 1024x768"""
     out = []
@@ -495,6 +539,10 @@ def main():
                                   if n.endswith(".css")))
     check("no stripe down one side: no rule in the style files gives an element a left border or a sideways inset "
           "shadow - a state or a meaning marks the whole element", not stripes, stripes[:8])
+    wide = plugin_side_stripes()
+    check("no stripe down one side anywhere in the plugin - css, pages and the styles scripts write (left border over "
+          "1 px, sideways inset shadow, a thin bar at the left edge); course-task-ux is skipped until its session clears it",
+          not wide, wide[:10])
     check("the patch file is gone: the design system ships the four layered deck stylesheets",
           not any(f["name"] == "gb_upgrade.css" for f in SPEC["files"])
           and all(any(f["name"] == n for f in SPEC["files"]) for n in DECK_STYLES))

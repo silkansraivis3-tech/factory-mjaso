@@ -138,10 +138,10 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide[data-template] .support.seq li::before{content:none}
 .slide[data-template] .support.seq .n{
   width:min(5.2vmin,42px);height:min(5.2vmin,42px);min-width:0;top:-.1em;border-radius:50%;
-  background:var(--lt-white);color:var(--lt-navy);border:1px solid var(--lt-ring);
+  background:none;color:var(--lt-navy);border:1px solid transparent;
   font-size:clamp(12.5px,1.85vmin,22px);font-weight:700;display:flex;align-items:center;justify-content:center;
 }
-.slide[data-template].dark .support.seq .n{background:transparent;color:var(--lt-white);border-color:var(--lt-line-d)}
+.slide[data-template].dark .support.seq .n{color:var(--lt-white)}
 
 /* boxes and the conclusion keep their meaning, in brand colours */
 .slide[data-template] .copy .box{background:var(--lt-box);border-radius:min(1vmin,8px)}
@@ -153,7 +153,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
    figure kit, 3D and animations are drawn for it). A drawing made for a white page asks for a light panel in the build
    sheet - "panel": "light" - so its own colours stay readable. A photograph is never put in a panel: it fills its area. */
 .slide[data-template] .fill.fig{
-  background:radial-gradient(ellipse at 50% 46%,var(--lt-panel-glow) 0,transparent 70%),var(--lt-panel);
+  background:var(--lt-panel);
   border-radius:min(2.5vmin,20px);padding:min(1.5vmin,12px);   /* thin: the drawing itself stays as large as its area allows */
   align-self:stretch;min-height:0;overflow:hidden;
 }
@@ -162,14 +162,14 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
    inherited onto a white panel */
 .slide[data-template].dark .fill.fig.lt-light,.slide[data-template] .fill.fig.lt-light{color:var(--lt-black)}
 .slide[data-template].dark .fill.fig.lt-light{background:var(--lt-white);border-color:var(--lt-line)}
-.slide[data-template].dark .fill.fig{background:radial-gradient(ellipse at 50% 46%,var(--lt-panel-glow) 0,transparent 70%),rgba(83,167,219,.07);
+.slide[data-template].dark .fill.fig{background:var(--lt-blue-08);
   border:1px solid var(--lt-line-d)}
 .slide[data-template] .fill.fig .kit-screen{background:transparent}
 /* the photo strip under a drawing is in the Navy panel on a light slide too: its captions and number badges take the
    dark ground's colours - the light page's grey and the Navy badge vanished there */
 .slide[data-template] .fill.fig:not(.lt-light) .photo-strip figcaption{color:var(--dim-d)}
-.slide[data-template] .fill.fig:not(.lt-light) .photo-strip figcaption b{background:var(--blue);color:var(--ink)}
-.slide[data-template] .fill.fig:not(.lt-light) .photo-strip .pthumb img{border-color:var(--line-d);box-shadow:var(--sh-d)}
+.slide[data-template] .fill.fig:not(.lt-light) .photo-strip figcaption b{color:var(--blue)}
+.slide[data-template] .fill.fig:not(.lt-light) .photo-strip .pthumb img{border-color:var(--line-d)}
 /* a photograph alone in the picture's area is not put in a panel */
 .slide[data-template] .fill.fig:has(> img:only-child){background:none;border:0;padding:0}
 /* "tiles": several photographs on one slide, each opens full screen; "strips": cuts of one document, numbered */
@@ -185,7 +185,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide[data-template] .lt-tile figcaption{padding:min(.8vmin,6px) min(1.2vmin,10px);font-size:clamp(16px,2vmin,22px);
   line-height:1.2;font-weight:600;color:var(--lt-navy)}
 .slide[data-template] .lt-tile .lt-n{position:absolute;top:min(.8vmin,6px);left:min(.8vmin,6px);min-width:1.7em;height:1.7em;
-  border-radius:50%;background:var(--lt-navy);color:var(--lt-white);font-size:clamp(16px,2vmin,22px);display:flex;
+  border-radius:3px;background:var(--lt-navy);color:var(--lt-white);font-size:clamp(16px,2vmin,22px);display:flex;
   align-items:center;justify-content:center}
 .slide[data-template] .fill.fig > img:only-child{width:100%;height:100%;object-fit:contain;border-radius:min(2.2vmin,18px)}
 
@@ -317,11 +317,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 
 /* ---------------------------------------------------------------- recap: one design for every module (L51) */
 .slide[data-template^="recap."] .rc-item{border-color:var(--lt-line-d)}
-.slide[data-template^="recap."] .rc-item::after{background:var(--lt-blue)}
-.slide[data-template^="recap."] .rc-item::before{color:var(--lt-blue);background:var(--lt-blue-12);border-color:var(--lt-line-d)}
+.slide[data-template^="recap."] .rc-item::before{color:var(--lt-blue)}
 .slide[data-template^="recap."]:not(.dark) .rc-item,
-.slide[data-template^="recap."]:not(.dark) .rc-item::before{border-color:var(--lt-line)}
-.slide[data-template^="recap."]:not(.dark) .rc-item::before{color:var(--lt-navy);background:var(--blue-wash-l)}
+.slide[data-template^="recap."]:not(.dark) .rc-item::before{color:var(--lt-navy)}
 /* five or six take-aways fit the slide under the template's top line */
 .slide[data-template^="recap."] .slide-body.recap{gap:min(1.6vmin,13px);margin-top:min(2.4vmin,19px)}
 .slide[data-template^="recap."] .rc-grid{gap:min(2vmin,16px)}
@@ -343,7 +341,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide[data-template] .lt-tabs{display:flex;gap:min(1.2vmin,10px);margin-top:min(1.6vmin,14px)}
 .slide[data-template] .lt-tab{
   width:clamp(44px,6vmin,48px);height:clamp(44px,6vmin,48px);   /* 44 px at 1280x720 too */
-  border-radius:50%;border:1px solid var(--lt-ring);background:var(--lt-white);
+  border-radius:min(1vmin,8px);border:1px solid var(--lt-ring);background:var(--lt-white);
   color:var(--lt-navy);font:700 clamp(13px,1.85vmin,20px) "Raleway","Segoe UI",Arial,sans-serif;cursor:pointer;
 }
 .slide[data-template].dark .lt-tab{background:transparent;border-color:var(--lt-line-d);color:var(--lt-white)}
@@ -413,19 +411,18 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* each column's picture and words join the slide's grid: both pictures share one bottom edge, whatever the words */
 .slide[data-template^="figure-stage."] .lt-duo > .lt-col{display:contents}
 .slide[data-template^="figure-stage."] .lt-col > figure{margin:0;position:relative;min-height:0;max-height:none;border-radius:min(2.2vmin,18px);overflow:hidden;
-  background:radial-gradient(ellipse at 50% 46%,rgba(83,167,219,.16) 0,transparent 70%),#0A2463;display:flex;align-items:center;justify-content:center}
+  background:var(--lt-panel);display:flex;align-items:center;justify-content:center}
 .slide[data-template^="figure-stage."] .lt-col > figure > svg{width:100%;height:100%;max-height:none;display:block}
 .slide[data-template^="figure-stage."] .lt-col > figure > img{width:100%;height:100%;max-height:none;object-fit:contain;display:block}
 .slide[data-template^="figure-stage."] .lt-col > figure > .kind{position:absolute;left:min(1.6vmin,13px);bottom:min(1.4vmin,11px);font-size:clamp(11px,1.3vmin,15px);
   letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--lt-white);background:var(--lt-black-55);padding:.45em .7em;border-radius:6px}
-/* each column is one card: the visual on top, then its words in a box with a soft shadow, centred both ways */
-.slide[data-template^="figure-stage."] .lt-col > figure{border-radius:min(2.2vmin,18px) min(2.2vmin,18px) 0 0;box-shadow:0 12px 24px -8px var(--lt-navy-28)}
+/* each column is one card: the visual on top, then its words in a box under a hairline, centred both ways */
+.slide[data-template^="figure-stage."] .lt-col > figure{border-radius:min(2.2vmin,18px) min(2.2vmin,18px) 0 0}
 .slide[data-template^="figure-stage."] .lt-col > .copy{flex:none;align-self:stretch;width:100%;margin:0;min-height:min(13vmin,104px);box-sizing:border-box;
   padding:min(2.2vmin,18px) min(2.8vmin,22px);display:flex;flex-direction:column;gap:min(.8vmin,6px);align-items:center;justify-content:center;text-align:center;
-  background:var(--lt-white);border:1.5px solid var(--lt-line);border-top:0;border-radius:0 0 min(2.2vmin,18px) min(2.2vmin,18px);
-  box-shadow:0 12px 24px -8px var(--lt-navy-28)}
+  background:var(--lt-white);border:1.5px solid var(--lt-line);border-top:0;border-radius:0 0 min(2.2vmin,18px) min(2.2vmin,18px)}
 .slide[data-template^="figure-stage."] .lt-col > .copy .lead{margin:0;font-size:var(--lt-fs-lead);line-height:1.4;font-weight:600;color:var(--lt-navy)}
-.slide.dark[data-template^="figure-stage."] .lt-col > .copy{background:var(--lt-white-06);border-color:var(--lt-line-d);box-shadow:0 12px 24px -8px var(--lt-dark-50)}
+.slide.dark[data-template^="figure-stage."] .lt-col > .copy{background:var(--lt-white-06);border-color:var(--lt-line-d)}
 .slide.dark[data-template^="figure-stage."] .lt-col > .copy .lead{color:var(--lt-white)}
 /* a figure's own box fills its column */
 .slide[data-template^="figure-stage."] .lt-col > figure > div{width:100%;height:100%}
@@ -445,8 +442,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
   border-radius:min(2.2vmin,18px);background:var(--lt-white-05);border:1.5px solid var(--lt-blue-22);color:var(--lt-dim-d);
   transition:transform .45s cubic-bezier(.2,.7,.2,1),background .4s,border-color .4s,color .4s,opacity .4s;opacity:.55}
 .lt-steps .lt-step .lt-t{font-size:var(--lt-fs-lead);line-height:1.35;font-weight:600;color:inherit}
+/* the step's number: a plain figure; only the step now is filled (the state layer) */
 .lt-steps .lt-step .lt-b{position:absolute;top:min(2vmin,16px);left:min(2vmin,16px);width:min(5vmin,40px);height:min(5vmin,40px);border-radius:50%;
-  display:grid;place-items:center;font-weight:800;font-size:clamp(14px,2vmin,20px);background:var(--lt-white-10);color:var(--lt-white);transition:background .4s,color .4s}
+  display:grid;place-items:center;font-weight:800;font-size:clamp(14px,2vmin,20px);background:none;color:var(--lt-white);transition:background .4s,color .4s}
 .lt-steps .lt-step .lt-b .ok{display:none}
 .lt-steps .lt-track{position:relative;height:min(.8vmin,6px);border-radius:99px;background:var(--lt-white-12);margin:0 calc(50% / var(--n,3))}
 .lt-steps .lt-track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--lt-blue);width:var(--fill,0%);transition:width .6s cubic-bezier(.2,.7,.2,1)}
@@ -455,8 +453,8 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-steps .lt-step .lt-t{margin-top:min(6vmin,48px)}
 .lt-steps .lt-row + .lt-row{margin-top:min(1.4vmin,11px)}
 /* step boxes on the light ground */
-.slide:not(.dark) .lt-steps .lt-step{background:var(--lt-white);border-color:var(--lt-line);color:var(--lt-steel);box-shadow:0 10px 24px -16px rgba(10,36,99,.4)}
-.slide:not(.dark) .lt-steps .lt-step .lt-b{background:var(--lt-grey);color:var(--lt-navy)}
+.slide:not(.dark) .lt-steps .lt-step{background:var(--lt-white);border-color:var(--lt-line);color:var(--lt-steel)}
+.slide:not(.dark) .lt-steps .lt-step .lt-b{background:none;color:var(--lt-navy)}
 .slide:not(.dark) .lt-steps .lt-track{background:var(--lt-grey)}
 
 /* ------------------------------------------------ long explanation: the points, each one flies the 3D camera */
@@ -464,10 +462,10 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide .lt-points li{position:relative;padding:min(1.4vmin,11px) min(2vmin,16px) min(1.4vmin,11px) min(5.4vmin,43px);border-radius:min(1.4vmin,11px);
   font-size:var(--lt-fs);line-height:1.4;color:var(--lt-steel);cursor:pointer;transition:background .35s,color .35s,box-shadow .35s}
 .slide .lt-points li::before{content:attr(data-i);position:absolute;left:min(1.4vmin,11px);top:50%;transform:translateY(-50%);width:min(3.2vmin,26px);height:min(3.2vmin,26px);
-  border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:clamp(11px,1.4vmin,15px);background:var(--lt-grey);color:var(--lt-navy);transition:background .35s,color .35s}
+  border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:clamp(11px,1.4vmin,15px);background:none;color:var(--lt-navy);transition:background .35s,color .35s}
 .slide .lt-points li b{color:var(--lt-navy);font-weight:700}
 .slide.dark .lt-points li{color:var(--lt-dim-d)}.slide.dark .lt-points li b{color:var(--lt-white)}
-.slide.dark .lt-points li::before{background:var(--lt-white-12);color:var(--lt-white)}
+.slide.dark .lt-points li::before{color:var(--lt-white)}
 .slide .lt-split{display:grid;grid-template-columns:var(--cols,44fr 56fr);gap:var(--lt-gap);flex:1;min-height:0}
 .slide .lt-split > .copy{display:flex;flex-direction:column;justify-content:center;min-width:0;align-self:stretch}  /* fills the row, so the centring works */
 .slide .lt-split > .fill{min-height:0;min-width:0}
@@ -493,7 +491,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 
 /* ------------------------------------------------ reading with figure: the line and its part light together */
 .slide .lt-link{position:relative;border-radius:min(2.2vmin,18px);overflow:hidden;min-height:0;
-  background:radial-gradient(ellipse at 50% 46%,rgba(83,167,219,.16) 0,transparent 70%),#0A2463;display:flex;align-items:center;justify-content:center}
+  background:var(--lt-panel);display:flex;align-items:center;justify-content:center}
 .slide .lt-link > svg{width:100%;height:100%;display:block}
 .lt-link .spot{transition:transform .6s cubic-bezier(.3,.7,.2,1),opacity .4s;opacity:0}
 .lt-link .spot circle{fill:rgba(83,167,219,.16);stroke:#53A7DB;stroke-width:3}
@@ -505,10 +503,10 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 
 /* ------------------------------------------------ a picture box that holds a live scene */
 .slide .lt-3dbox{position:relative;overflow:hidden;min-height:0;min-width:0;border-radius:min(2.2vmin,18px);
-  background:radial-gradient(ellipse at 50% 42%,rgba(83,167,219,.22) 0,transparent 70%),#0A2463;box-shadow:0 14px 34px -10px var(--lt-navy-45)}
+  background:var(--lt-panel)}
 .slide .lt-3dbox > .lt-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slide .lt-3dbox .lt-tag{position:absolute;left:0;top:0;z-index:2;pointer-events:none;white-space:nowrap;font-size:clamp(11px,1.5vmin,16px);font-weight:700;
-  letter-spacing:.02em;color:var(--lt-white);background:var(--lt-navy-82);border:1px solid var(--lt-blue-70);padding:.35em .75em;border-radius:99px;margin:-2.6em 0 0 -1.2em;
+  letter-spacing:.02em;color:var(--lt-white);background:var(--lt-navy-82);border:1px solid var(--lt-blue-70);padding:.35em .75em;border-radius:4px;margin:-2.6em 0 0 -1.2em;
   opacity:0;transition:opacity .45s;backdrop-filter:blur(4px)}
 .slide .lt-3dbox .lt-tag.ok{background:var(--lt-green-88);border-color:var(--good-d)}
 .slide .lt-3dbox .lt-tag.hz{background:var(--lt-red-88);border-color:var(--warn-d)}
@@ -517,17 +515,17 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide .lt-3dbox.clear{background:none;box-shadow:none;overflow:visible}
 /* numbers on the live room (name the parts) */
 .slide .lt-3dbox .lt-tag.num{width:2.2em;height:2.2em;padding:0;display:grid;place-items:center;border-radius:50%;margin:-1.1em 0 0 -1.1em;font-size:clamp(13px,1.9vmin,20px);
-  font-weight:800;background:var(--lt-navy);border:2px solid var(--lt-white);box-shadow:0 6px 16px var(--lt-dark-40);transition:background .3s,box-shadow .3s,opacity .45s}
+  font-weight:800;background:var(--lt-navy);border:2px solid var(--lt-white);transition:background .3s,box-shadow .3s,opacity .45s}
 
 /* ------------------------------------------------ photo: the photograph breathes, its parts light up one a stop */
 @keyframes lt-kb{from{transform:scale(1.001)}to{transform:scale(1.07)}}
 .photo-wrap .lt-spots{position:absolute;inset:0;pointer-events:none}
 .lt-spot{position:absolute;width:0;height:0;pointer-events:auto;cursor:pointer}
 .lt-spot i{position:absolute;left:-1.1vmin;top:-1.1vmin;width:2.2vmin;height:2.2vmin;min-width:16px;min-height:16px;border-radius:50%;background:var(--lt-blue);
-  box-shadow:0 0 0 3px var(--lt-white),0 6px 18px var(--lt-dark-40);transform:scale(0);transition:transform .45s cubic-bezier(.2,.8,.3,1.4)}
+  box-shadow:0 0 0 3px var(--lt-white);transform:scale(0);transition:transform .45s cubic-bezier(.2,.8,.3,1.4)}
 .lt-spot i::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--lt-blue);animation:lt-ping 1.8s ease-out infinite}
 .lt-spot b{position:absolute;left:2.4vmin;top:-1.9vmin;white-space:nowrap;font-size:clamp(13px,2.1vmin,24px);font-weight:700;color:var(--lt-white);background:var(--lt-navy-86);
-  border:1px solid var(--lt-blue-80);padding:.3em .8em;border-radius:99px;opacity:0;transform:translateX(-8px);transition:opacity .4s .15s,transform .4s .15s;backdrop-filter:blur(4px)}
+  border:1px solid var(--lt-blue-80);padding:.3em .8em;border-radius:4px;opacity:0;transform:translateX(-8px);transition:opacity .4s .15s,transform .4s .15s;backdrop-filter:blur(4px)}
 @keyframes lt-ping{from{transform:scale(.6);opacity:1}to{transform:scale(2.2);opacity:0}}
 /* name the parts on a framed picture: its numbers stay on, the picture holds still so they stay on their parts */
 .lt-pic .lt-spots{position:absolute;inset:0;pointer-events:none}
@@ -548,7 +546,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* the marker: a frame round the part (a rounded box sized to it, or a circle), a dark edge so it reads on any
    photograph, the rest of the photo dimmed */
 .lt-zoom .lt-ring{position:absolute;width:13vmin;height:13vmin;margin:-6.5vmin 0 0 -6.5vmin;border-radius:50%;border:4px solid var(--lt-marker);
-  box-shadow:0 0 0 2px var(--lt-edge-55),inset 0 0 0 2px var(--lt-edge-35),0 0 0 2000px var(--lt-black-28),0 0 26px var(--lt-marker-55);
+  box-shadow:0 0 0 2px var(--lt-edge-55),inset 0 0 0 2px var(--lt-edge-35),0 0 0 2000px var(--lt-black-28);
   opacity:0;transition:opacity .5s .7s,left 1.3s,top 1.3s,width 1.3s,height 1.3s,margin 1.3s,border-radius .6s;pointer-events:none}
 .lt-zoom .lt-ring.box{border-radius:18px}
 .lt-zoom .photo-copy .lead.sub{cursor:pointer;transition:color .3s,transform .3s}
@@ -559,9 +557,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 
 /* ------------------------------------------------ the parts slide: tabs that name their part */
 .lt-ptabs{display:flex;gap:min(1.2vmin,10px);margin-top:min(1vmin,8px)}
-.lt-ptabs button{display:flex;align-items:center;gap:.6em;border:1.5px solid var(--lt-line);background:var(--lt-white);color:var(--lt-steel);border-radius:99px;
+.lt-ptabs button{display:flex;align-items:center;gap:.6em;border:1.5px solid var(--lt-line);background:var(--lt-white);color:var(--lt-steel);border-radius:min(1vmin,8px);
   padding:.45em 1em .45em .45em;font:700 clamp(12px,1.7vmin,18px)/1 inherit;cursor:pointer;transition:border-color .3s,background .3s,color .3s}
-.lt-ptabs button i{font-style:normal;width:1.9em;height:1.9em;border-radius:50%;display:grid;place-items:center;background:var(--lt-grey);color:var(--lt-navy)}
+.lt-ptabs button i{font-style:normal;width:1.9em;height:1.9em;border-radius:50%;display:grid;place-items:center;background:none;color:var(--lt-navy)}
 /* its own parts, so the deck's part stepping leaves them to Next's stops */
 .lt-pt{display:none;flex-direction:column}
 
@@ -582,9 +580,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide[data-template^="compare-two."] .lt-cmp .lt-card-copy > .lead:first-child{font-size:clamp(17px,2.9vmin,32px)}
 .lt-boxes{list-style:none;margin:min(.8vmin,6px) 0 0;padding:0;display:flex;flex-direction:column;gap:min(1vmin,8px);flex:1;justify-content:flex-end}
 .lt-boxes li{display:grid;grid-template-columns:min(4.2vmin,34px) 1fr;gap:min(1.4vmin,11px);align-items:center;padding:min(1vmin,8px) min(1.4vmin,11px);border-radius:min(1.2vmin,10px);
-  background:var(--lt-soft);border:1.5px solid var(--lt-line);box-shadow:0 8px 18px -14px var(--lt-navy-50);cursor:pointer;transition:all .35s}
+  background:var(--lt-soft);border:1.5px solid var(--lt-line);cursor:pointer;transition:all .35s}
 .lt-boxes li i{font-style:normal;width:min(4.2vmin,34px);height:min(4.2vmin,34px);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:clamp(12.5px,1.65vmin,16px);   /* the reading floor (floor.json) */
-  background:var(--lt-grey);color:var(--lt-navy);transition:all .35s}
+  background:none;color:var(--lt-navy);transition:all .35s}
 .lt-boxes li b{display:block;color:var(--lt-navy);font-size:clamp(13px,2vmin,22px);line-height:1.2}
 .lt-boxes li span{display:block;color:var(--lt-steel);font-size:clamp(12px,1.75vmin,19px);line-height:1.3}
 .lt-cmp .spot{transition:transform .6s cubic-bezier(.3,.7,.2,1),opacity .4s;opacity:0}
@@ -615,8 +613,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide .lt-task2 .lt-tab3d{min-height:0;min-width:0;align-self:stretch;margin:min(2.4vmin,19px) 0}
 .slide[data-template^="task-launch."] .slide-body.lt-task2{overflow:hidden}
 .lt-chips{display:flex;flex-wrap:wrap;gap:min(1vmin,8px);margin-top:min(1vmin,8px)}
-.lt-chips span{display:inline-flex;align-items:center;gap:.5em;padding:.4em .9em;border-radius:99px;background:var(--lt-white);border:1.5px solid var(--lt-line);
-  color:var(--lt-navy);font-weight:700;font-size:clamp(14px,2vmin,18px);box-shadow:0 8px 20px -12px var(--lt-navy-40)}
+/* the task's facts in a row of plain words, spaced - no pills */
+.lt-chips{column-gap:min(3.6vmin,28px)}
+.lt-chips span{display:inline-flex;align-items:center;gap:.5em;padding:.4em 0;color:var(--lt-navy);font-weight:700;font-size:clamp(14px,2vmin,18px)}
 .lt-chips span b{color:var(--lt-blue)}
 /* the task slide's picture: the tablet render whole, or the exercise's photograph filling the box */
 .lt-tab3d .lt-tabimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 26px 30px rgba(10,36,99,.28))}
@@ -635,12 +634,11 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-path .st span{font-size:clamp(13px,1.5vmin,16px);font-weight:700;color:var(--lt-steel);text-align:center;opacity:0}
 .lt-path .bar{flex:1;height:min(.6vmin,5px);border-radius:99px;background:var(--lt-grey);position:relative;overflow:hidden;margin:0 0 min(3.4vmin,27px)}
 .lt-path .bar::after{content:"";position:absolute;inset:0;background:var(--lt-blue);transform:scaleX(0);transform-origin:0 50%}
-.lt-path .st.mc i{width:min(6.4vmin,51px);height:min(6.4vmin,51px);background:var(--lt-navy);color:var(--lt-white);box-shadow:0 0 0 0 var(--lt-blue-60)}
+.lt-path .st.mc i{width:min(6.4vmin,51px);height:min(6.4vmin,51px);background:var(--lt-navy);color:var(--lt-white)}
 .lt-path .st.mc span{color:var(--lt-navy)}
 @keyframes lt-pop2{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @keyframes lt-done{to{background:var(--good-d)}}
 @keyframes lt-fill{to{transform:none}}
-@keyframes lt-glow{0%{box-shadow:0 0 0 0 var(--lt-blue-60)}100%{box-shadow:0 0 0 min(3vmin,24px) var(--lt-blue-0)}}
 
 /* ------------------------------------------------ summary: the same white cards, each a question first; Next or a tap opens it */
 .slide.lt-ask4 .rc-item{position:relative;overflow:hidden;cursor:pointer;transition:box-shadow .5s,transform .5s cubic-bezier(.2,.7,.2,1)}
@@ -652,9 +650,8 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-ask4 .lt-tap{position:absolute;right:min(2vmin,16px);bottom:min(1.6vmin,13px);display:flex;align-items:center;gap:.5em;font-weight:700;font-size:clamp(11px,1.5vmin,16px);
   color:var(--lt-steel);letter-spacing:.02em;transition:opacity .35s}
 .lt-ask4 .lt-tap::after{content:attr(data-label)}
-.lt-ask4 .lt-tap i{position:relative;width:min(4.6vmin,37px);height:min(4.6vmin,37px);border-radius:50%;display:grid;place-items:center;background:var(--lt-wash);color:var(--lt-navy)}
+.lt-ask4 .lt-tap i{position:relative;width:min(4.6vmin,37px);height:min(4.6vmin,37px);display:grid;place-items:center;color:var(--lt-navy)}
 .lt-ask4 .lt-tap i svg{width:62%;height:62%;animation:lt-tapme 1.8s ease-in-out infinite}
-.lt-ask4 .lt-tap i::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--lt-blue);animation:lt-ping 1.8s ease-out infinite}
 @keyframes lt-tapme{0%,100%{transform:translate(0,0)}40%{transform:translate(-6%,-10%)}55%{transform:translate(0,0) scale(.92)}}
 /* the question shares the room of its hidden answer (question + name + words was too tall at 1024 x 768); once open,
    the question sits small beside its number */
@@ -667,16 +664,14 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide.lt-ask4 .rc-t,.slide.lt-ask4 .rc-d{clip-path:inset(0 0 100% 0);transform:translateY(.6em);opacity:0;filter:blur(4px);
   transition:clip-path .7s cubic-bezier(.3,.7,.2,1) .25s,transform .7s cubic-bezier(.3,.7,.2,1) .25s,opacity .5s .25s,filter .7s .25s}
 .slide.lt-ask4 .rc-d{transition-delay:.45s}
-/* the blue rule draws across the top when the card opens, and a light passes over it */
-.lt-ask4 .lt-shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(83,167,219,.22) 48%,rgba(255,255,255,.7) 52%,transparent 70%);
-  transform:translateX(-120%)}
-@keyframes lt-sweep{to{transform:translateX(120%)}}
-/* the number turns blue with a small pop; the card now lifts */
+/* no rule across a card's top, no light sweeping over it: the open card is its outline and its words */
+.lt-ask4 .lt-shine{display:none}
+/* the number turns blue with a small pop */
 .slide.lt-ask4 .rc-item::before{transition:background .4s,color .4s,border-color .4s}
 .slide.lt-ask4 .rc-next{transition:transform .4s,box-shadow .4s}
 
 /* ------------------------------------------------ a framed picture: the photograph in the body, its kind and caption over it */
-.slide .lt-pic{position:relative;margin:0;min-height:0;min-width:0;border-radius:min(2.2vmin,18px);overflow:hidden;background:var(--lt-navy);box-shadow:0 14px 34px -10px var(--lt-navy-45)}
+.slide .lt-pic{position:relative;margin:0;min-height:0;min-width:0;border-radius:min(2.2vmin,18px);overflow:hidden;background:var(--lt-navy)}
 .slide .lt-pic > img{width:100%;height:100%;object-fit:contain;display:block}
 .slide .lt-pic .kind,.slide .lt-ba .kind{position:absolute;left:min(1.6vmin,13px);bottom:min(1.4vmin,11px);font-size:clamp(10px,1.2vmin,13px);letter-spacing:.16em;
   text-transform:uppercase;font-weight:700;color:var(--lt-white);background:var(--lt-black-55);padding:.45em .7em;border-radius:6px}
@@ -703,7 +698,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-work{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:min(1.4vmin,11px)}
 .lt-work li{display:grid;grid-template-columns:min(4.4vmin,35px) 1fr;gap:min(1.6vmin,13px);align-items:start;padding:min(1.6vmin,13px) min(2vmin,16px);border-radius:min(1.4vmin,11px);
   border:1.5px solid var(--lt-blue-22);opacity:.45;transition:opacity .4s,background .4s,border-color .4s,transform .4s;cursor:pointer}
-.lt-work li .n{width:min(4.4vmin,35px);height:min(4.4vmin,35px);border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--lt-white-12);color:var(--lt-white)}
+.lt-work li .n{width:min(4.4vmin,35px);height:min(4.4vmin,35px);border-radius:50%;display:grid;place-items:center;font-weight:800;background:none;color:var(--lt-white)}
 .lt-work li b{display:block;color:var(--lt-white);font-size:var(--lt-fs);line-height:1.3}
 .lt-work li div > span{display:block;color:var(--lt-dim-d);font-size:clamp(13px,2vmin,23px);line-height:1.35;margin-top:.2em}
 .lt-work li.you{border-style:dashed;border-color:var(--lt-white-40)}
@@ -734,17 +729,16 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-ans-under p{margin:0}
 .lt-meter{display:flex;align-items:center;justify-content:center;min-height:0}
 .lt-meter .scr{display:grid;grid-template-columns:1fr 1fr;gap:min(1.6vmin,13px);padding:min(2.4vmin,19px);border-radius:min(1.8vmin,14px);
-  background:radial-gradient(ellipse at 30% 0,#16408f,#06173D 70%);box-shadow:inset 0 0 0 2px var(--lt-navy),inset 0 8px 24px var(--lt-dark-60)}
+  background:var(--lt-screen);box-shadow:inset 0 0 0 2px var(--lt-navy)}
 .lt-meter .rd span{display:block;font-size:clamp(10px,1.4vmin,15px);letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--lt-meter-ink)}
 .lt-meter .rd b{display:block;font:800 clamp(24px,5vmin,52px)/1.05 ui-monospace,Consolas,monospace;color:var(--lt-meter-digit);text-shadow:0 0 18px var(--lt-good-50)}
 .lt-meter .rd b i{font-style:normal}
 .lt-meter .rd.big b{font-size:clamp(32px,7.4vmin,78px);color:var(--lt-white)}
-.lt-meter .st{grid-column:1/-1;justify-self:start;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:clamp(11px,1.6vmin,17px);padding:.35em .8em;border-radius:99px;
+.lt-meter .st{grid-column:1/-1;justify-self:start;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:clamp(11px,1.6vmin,17px);padding:.35em .8em;border-radius:4px;
   background:var(--lt-meter-wash);color:var(--lt-meter-ink);transition:background .3s,color .3s}
 .lt-meter .st.hz{background:var(--lt-alarm);color:var(--lt-white);animation:lt-blink 1s steps(2) infinite}
 @keyframes lt-blink{50%{opacity:.55}}
-.lt-meter .scale{position:relative;height:min(2.2vmin,18px);margin:min(4vmin,32px) 0 min(1vmin,8px);border-radius:99px;background:var(--lt-navy-18);
-  box-shadow:inset 0 1px 3px var(--lt-navy-40)}
+.lt-meter .scale{position:relative;height:min(2.2vmin,18px);margin:min(4vmin,32px) 0 min(1vmin,8px);border-radius:99px;background:var(--lt-navy-18)}
 .lt-meter .scale .fill{position:absolute;left:0;top:0;bottom:0;width:var(--f,0%);border-radius:99px;background:linear-gradient(90deg,#4FD6A0,#53A7DB 30%,#FF6B5E);
   transition:width .8s cubic-bezier(.3,.7,.2,1)}
 .lt-meter .scale em{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--lt-navy)}
@@ -759,16 +753,16 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-claim{margin:0;font-size:clamp(22px,4.4vmin,46px);line-height:1.18;font-weight:800;color:var(--lt-navy)}
 .lt-vote{display:flex;gap:min(1.6vmin,13px)}
 .lt-vote button{flex:1;padding:min(1.8vmin,14px);border-radius:min(1.6vmin,13px);border:2px solid var(--lt-line);background:var(--lt-white);font:800 var(--lt-fs-lead)/1 inherit;
-  color:var(--lt-navy);cursor:pointer;transition:all .3s;box-shadow:0 10px 24px -14px var(--lt-navy-40)}
+  color:var(--lt-navy);cursor:pointer;transition:all .3s}
 .lt-why{display:none;gap:min(1.6vmin,13px);align-items:flex-start;padding:min(1.8vmin,14px) min(2.2vmin,18px);border-radius:min(1.6vmin,13px);background:var(--lt-white);
-  border:1.5px solid var(--lt-line);box-shadow:0 14px 30px -16px var(--lt-navy-45)}
+  border:1.5px solid var(--lt-line)}
 .lt-why > div{display:flex;flex-direction:column;gap:.3em}
 .lt-tfk > .lt-why p{font-size:calc(var(--lt-fs) * .94);line-height:1.32}
 /* beside a picture, why opens over the foot of the picture's column - only as tall as its words (up to the whole column),
    so the picture stays in sight above it */
 .lt-split > .fig:has(> .lt-why){position:relative}
 .lt-split > .fig > .lt-why{position:absolute;inset:auto 0 0 0;max-height:100%;z-index:3;flex-direction:column;justify-content:center;overflow:hidden;
-  padding:min(3.4vmin,27px) min(3.6vmin,29px);border-radius:inherit;box-shadow:0 -10px 24px -14px var(--lt-navy-45)}
+  padding:min(3.4vmin,27px) min(3.6vmin,29px);border-radius:inherit}
 .lt-why .stamp{flex:none;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--lt-white);background:var(--lt-stamp);padding:.4em .7em;border-radius:8px;transform:rotate(-4deg);
   font-size:clamp(13px,1.9vmin,21px);animation:lt-stamp .45s cubic-bezier(.2,.8,.3,1.4) both}
 .lt-why p{margin:0;font-size:var(--lt-fs);line-height:1.4;color:var(--lt-steel)}.lt-why p b{color:var(--lt-navy)}
@@ -790,7 +784,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-name{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:min(1.2vmin,10px)}
 .lt-name li{display:grid;grid-template-columns:min(4.4vmin,35px) 1fr;gap:min(1.6vmin,13px);align-items:center;padding:min(1.2vmin,10px) min(1.8vmin,14px);
   border-radius:min(1.4vmin,11px);background:var(--lt-white);border:1.5px solid var(--lt-line);cursor:pointer;transition:all .35s;min-height:min(6vmin,48px);box-sizing:border-box}
-.lt-name li .n{width:min(4.4vmin,35px);height:min(4.4vmin,35px);border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--lt-navy);color:var(--lt-white)}
+.lt-name li .n{width:min(4.4vmin,35px);height:min(4.4vmin,35px);border-radius:50%;display:grid;place-items:center;font-weight:800;background:none;color:var(--lt-navy)}
 .lt-name li .blank{grid-column:2;grid-row:1;height:3px;border-radius:99px;background:repeating-linear-gradient(90deg,#B8C7DA 0 10px,transparent 10px 16px);
   align-self:end;margin-bottom:.5em;transition:opacity .3s}
 .lt-name li b{grid-column:2;grid-row:1;color:var(--lt-navy);font-size:var(--lt-fs);opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
@@ -812,25 +806,25 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-nums .fc,.lt-nums .bc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:.3em;padding:min(2.4vmin,19px);border-radius:min(2vmin,16px);
   backface-visibility:hidden;transition:transform .8s cubic-bezier(.3,.7,.2,1),visibility 0s linear .4s}
 .lt-nums .bc{visibility:hidden}
-.lt-nums .fc{background-color:var(--lt-navy);background-image:linear-gradient(150deg,#16408f,#0d2a6b);border:1.5px solid var(--lt-blue-35);box-shadow:0 18px 34px -16px var(--lt-dark-60)}
-.lt-nums .bc{background:var(--lt-white);transform:rotateY(180deg);box-shadow:0 18px 34px -16px var(--lt-dark-60)}
+.lt-nums .fc{background:var(--lt-navy);border:1.5px solid var(--lt-blue-35)}
+.lt-nums .bc{background:var(--lt-white);border:1.5px solid var(--lt-line);transform:rotateY(180deg)}
 .lt-nums b{font-size:clamp(24px,5.2vmin,54px);font-weight:900;letter-spacing:-.02em;line-height:1}
 .lt-nums .fc b{color:var(--lt-white)}.lt-nums .bc b{color:var(--lt-navy);font-size:clamp(16px,2.8vmin,30px)}
 .lt-nums .fc .q{color:var(--lt-white);font-weight:700;font-size:clamp(18px,2.3vmin,22px)}
 .lt-nums .bc span{color:var(--lt-steel);font-size:var(--lt-fs);line-height:1.3;font-weight:600}
 
 /* ------------------------------------------------ spot the difference: one picture over the other; the line between them is dragged, or Next moves it */
-.slide .lt-ba{position:relative;min-height:0;border-radius:min(2.2vmin,18px);overflow:hidden;background:var(--lt-navy);box-shadow:0 14px 34px -10px var(--lt-navy-45);
+.slide .lt-ba{position:relative;min-height:0;border-radius:min(2.2vmin,18px);overflow:hidden;background:var(--lt-navy);
   transition:--x .9s cubic-bezier(.3,.7,.2,1);touch-action:none;cursor:ew-resize;user-select:none}
 .slide .lt-ba.drag{transition:none}
 .lt-ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .lt-ba img.b{clip-path:inset(0 0 0 var(--x))}
 .lt-ba .bar{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:var(--lt-white);box-shadow:0 0 12px var(--lt-dark-50)}
 .lt-ba .bar i{position:absolute;top:50%;left:50%;width:min(6vmin,48px);height:min(6vmin,48px);margin:calc(min(6vmin,48px) / -2) 0 0 calc(min(6vmin,48px) / -2);border-radius:50%;
-  background:var(--lt-white);box-shadow:0 6px 18px var(--lt-dark-45)}
+  background:var(--lt-white);box-shadow:0 0 0 1px var(--lt-navy-18)}
 .lt-ba .bar i::before,.lt-ba .bar i::after{content:"";position:absolute;top:50%;width:0;height:0;border:min(1vmin,8px) solid transparent;margin-top:calc(min(1vmin,8px) * -1)}
 .lt-ba .bar i::before{left:2%;border-right-color:var(--lt-navy)}.lt-ba .bar i::after{right:2%;border-left-color:var(--lt-navy)}
-.lt-ba .side{position:absolute;top:min(1.8vmin,14px);font-weight:800;font-size:clamp(12px,1.8vmin,19px);color:var(--lt-white);padding:.35em .85em;border-radius:99px}
+.lt-ba .side{position:absolute;top:min(1.8vmin,14px);font-weight:800;font-size:clamp(12px,1.8vmin,19px);color:var(--lt-white);padding:.35em .85em;border-radius:4px}
 .lt-ba .side.l{left:min(1.8vmin,14px);background:var(--lt-green-90)}.lt-ba .side.r{right:min(1.8vmin,14px);background:var(--lt-red-90)}
 .slide .lt-ba .kind{left:auto;right:min(1.6vmin,13px)}
 .lt-diff-h,.lt-diff li{display:grid;grid-template-columns:28fr 36fr 36fr;gap:min(1.2vmin,10px);align-items:center}
@@ -873,7 +867,8 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-acts{list-style:none;margin:0;padding:0;display:none;flex-direction:column;gap:min(1.2vmin,10px)}
 .lt-acts li{display:flex;align-items:center;gap:min(1.6vmin,13px);padding:min(1.4vmin,11px) min(2vmin,16px);border-radius:min(1.4vmin,11px);background:var(--lt-good-14);
   border:1.5px solid var(--good-d);color:var(--lt-white);font-weight:800;font-size:var(--lt-fs-lead);animation:lt-rise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * .18s)}
-.lt-acts li i{font-style:normal;width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;background:var(--good-d);color:var(--lt-navy);font-size:.8em}
+.lt-acts li i{font-style:normal;width:1.7em;height:1.7em;display:grid;place-items:center;color:var(--good-d);font-size:.8em}
+.slide:not(.dark):not(.photo) .lt-acts li i{color:var(--lt-green-ink)}
 
 /* quick fire: one prompt at a time, a bar that runs out, then the answer */
 .slide-body.lt-qf{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(3vmin,24px);flex:1;min-height:0}
@@ -882,7 +877,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-qf-list{list-style:none;margin:0;padding:0;position:relative;width:min(100%,min(110vmin,880px));height:min(34vmin,272px)}
 /* the cards are one stack, one shown at a time: the others are hidden faces ([data-alt-face]), never words over words */
 .lt-qf-list li{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2vmin,16px);text-align:center;
-  border-radius:min(3vmin,24px);background:var(--lt-white);border:1.5px solid var(--lt-line);box-shadow:0 30px 60px -30px var(--lt-navy-50);overflow:hidden;
+  border-radius:min(3vmin,24px);background:var(--lt-white);border:1.5px solid var(--lt-line);overflow:hidden;
   opacity:0;transform:translateX(12%) scale(.96);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s;pointer-events:none;
   visibility:hidden}
 .lt-qf-list .pr{margin:0;padding:0 min(4vmin,32px);font-size:clamp(22px,4.6vmin,48px);font-weight:800;line-height:1.15;color:var(--lt-navy)}
@@ -930,7 +925,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-steps .lt-step.cur{opacity:1;transform:translateY(calc(-1 * min(1.2vmin,10px)));background:var(--lt-blue-16);border-color:var(--lt-blue);color:var(--lt-white)}
 .lt-steps .lt-step.cur .lt-b{background:var(--lt-blue);color:var(--lt-navy)}
 .lt-steps .lt-step.lit{opacity:.9;color:var(--lt-pale)}
-.lt-steps .lt-step.lit .lt-b{background:var(--good-d);color:var(--lt-navy)}
+.lt-steps .lt-step.lit .lt-b{color:var(--good-d)}
 .lt-steps .lt-step.lit .lt-b .nn{display:none}.lt-steps .lt-step.lit .lt-b .ok{display:block}
 
 /* a slide's parts arrive in reading order when the slide comes up */
@@ -940,7 +935,6 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* the points: the one now, the ones done */
 .slide .lt-points li.cur{background:var(--lt-wash);box-shadow:inset 0 0 0 2px var(--lt-blue);color:var(--lt-black)}
 .slide .lt-points li.cur::before{background:var(--lt-navy);color:var(--lt-white)}
-.slide .lt-points li.lit::before{background:var(--lt-blue);color:var(--lt-navy)}
 .slide.dark .lt-points li.cur{background:var(--lt-blue-18);color:var(--lt-white)}
 .slide.dark .lt-points li.cur::before{background:var(--lt-blue);color:var(--lt-navy)}
 /* when the answer opens it takes the whole band (the drawing has had its stops): beside the drawing it ran past the band */
@@ -956,7 +950,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-spot.lit i{background:var(--lt-dim-d)}.lt-spot.lit i::after{display:none}
 .lt-zoom .lt-ring.on{opacity:1}
 .lt-zoom .photo-copy .lead.cur{color:var(--lt-white);transform:translateX(min(1vmin,8px))}
-.lt-zoom .photo-copy .lead.sub.cur::before{background:var(--lt-blue);box-shadow:0 0 0 4px var(--lt-blue-30)}
+.lt-zoom .photo-copy .lead.sub.cur::before{background:var(--lt-blue)}
 .slide[data-template^="opening."] .slide-body.opener.lt-qa.open{grid-template-columns:40fr 60fr;gap:var(--lt-gap)}
 .lt-ptabs button.on{border-color:var(--lt-blue);background:var(--lt-wash);color:var(--lt-navy)}
 .lt-ptabs button.on i{background:var(--lt-navy);color:var(--lt-white)}
@@ -968,7 +962,6 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide.dark[data-template^="reference-table."] .lt-table tr.cur td{color:var(--lt-white)}
 .lt-boxes li.cur{background:var(--lt-wash);border-color:var(--lt-blue);transform:translateX(min(.8vmin,6px))}
 .lt-boxes li.cur i{background:var(--lt-navy);color:var(--lt-white)}
-.lt-boxes li.lit i{background:var(--lt-blue);color:var(--lt-navy)}
 .lt-cmp .spot.on{opacity:1}
 
 /* the task slide's tablet fades in where it stands; the chips and the module's path arrive in turn */
@@ -978,21 +971,18 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide.active .lt-path .st i{animation:lt-pop2 .45s cubic-bezier(.2,.8,.3,1.4) both,lt-done .3s both;animation-delay:calc(var(--d) * .45s + .3s),calc(var(--d) * .45s + .55s)}
 .slide.active .lt-path .st span{animation:lt-rise .4s both;animation-delay:calc(var(--d) * .45s + .35s)}
 .slide.active .lt-path .bar::after{animation:lt-fill .4s ease-out both;animation-delay:calc(var(--d) * .45s + .55s)}
-.slide.active .lt-path .st.mc i{animation:lt-pop2 .5s cubic-bezier(.2,.8,.3,1.4) both,lt-glow 1.8s ease-out infinite;animation-delay:calc(var(--d) * .45s + .3s),calc(var(--d) * .45s + .9s)}
+.slide.active .lt-path .st.mc i{animation:lt-pop2 .5s cubic-bezier(.2,.8,.3,1.4) both;animation-delay:calc(var(--d) * .45s + .3s)}
 
-/* the summary: a card opens on Next or a tap - its question steps aside small, its answer rises in, its rule draws */
+/* the summary: a card opens on Next or a tap - its question steps aside small, its answer rises in, its outline marks it */
 .lt-ask4 .rc-item.cur .lt-tap,.lt-ask4 .rc-item.lit .lt-tap{opacity:0}
 .lt-ask4 .rc-item.cur .lt-q2,.lt-ask4 .rc-item.lit .lt-q2{font-size:clamp(11px,1.55vmin,17px);color:var(--lt-steel);opacity:.85}
 .slide.lt-ask4 .rc-item.cur > .lt-q2,.slide.lt-ask4 .rc-item.lit > .lt-q2{grid-area:1/2/2/3;align-self:center}
 .slide.lt-ask4 .rc-item.cur .rc-t,.slide.lt-ask4 .rc-item.cur .rc-d,.slide.lt-ask4 .rc-item.lit .rc-t,.slide.lt-ask4 .rc-item.lit .rc-d{clip-path:inset(0 0 -20% 0);transform:none;opacity:1;filter:none}
-.slide.lt-ask4.active .rc-item::after{animation:none;transform:scaleX(0);transform-origin:0 50%;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
-.slide.lt-ask4 .rc-item.cur::after,.slide.lt-ask4 .rc-item.lit::after{transform:none}
-.lt-ask4 .rc-item.cur .lt-shine{animation:lt-sweep 1.1s cubic-bezier(.3,.6,.2,1) .1s both}
-.slide.lt-ask4 .rc-item.cur::before,.slide.lt-ask4 .rc-item.lit::before{background:var(--lt-blue);color:var(--lt-white);border-color:var(--lt-blue)}
+.slide.lt-ask4 .rc-item.cur::before,.slide.lt-ask4 .rc-item.lit::before{color:var(--lt-blue)}
 .slide.lt-ask4 .rc-item.cur::before{animation:lt-pop2 .45s cubic-bezier(.2,.8,.3,1.5) both}
-.slide.lt-ask4 .rc-item.cur{transform:translateY(calc(-1 * min(.8vmin,6px)));box-shadow:0 0 0 2px var(--lt-blue),0 22px 40px -18px var(--lt-navy-55)}
+.slide.lt-ask4 .rc-item.cur{box-shadow:inset 0 0 0 2px var(--lt-blue)}
 /* once all four are open, the way on to the module check */
-.slide.lt-ask4 .rc-next.cur{transform:scale(1.06);box-shadow:0 0 0 2px var(--lt-blue),0 10px 24px -12px var(--lt-navy-50)}
+.slide.lt-ask4 .rc-next.cur{color:var(--lt-navy);text-decoration:underline;text-decoration-color:var(--lt-blue);text-underline-offset:.25em}
 
 /* a framed photograph breathes too - not on a name-the-parts slide, where it holds still so its numbers stay on their parts */
 .slide.active:not([data-template^="name-parts."]) .lt-pic > img{animation:lt-kb 20s ease-out both}
@@ -1000,7 +990,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* the worked example: the step now, the steps done; on the last stop the room's own turn shows its answer */
 .lt-work li.cur{opacity:1;background:var(--lt-blue-16);border-color:var(--lt-blue);transform:translateX(min(1vmin,8px))}
 .lt-work li.cur .n{background:var(--lt-blue);color:var(--lt-navy)}
-.lt-work li.lit{opacity:.85}.lt-work li.lit .n{background:var(--good-d);color:var(--lt-navy)}
+.lt-work li.lit{opacity:.85}.lt-work li.lit .n{color:var(--good-d)}
 .slide[data-last] .lt-work li.you .ans{display:block;color:var(--lt-white);font-weight:600;animation:lt-rise .5s both}
 .slide[data-last] .lt-work li.you .ans + .ans{padding-top:.3em;border-top:1px solid var(--lt-white-40)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans + .ans{border-top-color:var(--lt-line)}
@@ -1032,19 +1022,19 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 
 /* name the parts: the name now, the names given */
 .lt-name li.cur,.lt-name li.lit{border-color:var(--lt-blue)}
-.lt-name li.cur{background:var(--lt-wash);box-shadow:0 10px 24px -14px var(--lt-navy-45)}
+.lt-name li.cur{background:var(--lt-wash)}
 .lt-name li.cur b,.lt-name li.lit b{opacity:1;transform:none}.lt-name li.cur .blank,.lt-name li.lit .blank{opacity:0}
-.lt-name li.lit .n{background:var(--good-d);color:var(--lt-navy)}
-.slide .lt-3dbox .lt-tag.num.hot{background:var(--lt-blue);color:var(--lt-navy);box-shadow:0 0 0 6px var(--lt-blue-35),0 6px 16px var(--lt-dark-40)}
+.lt-name li.lit .n{color:var(--lt-green-ink)}
+.slide .lt-3dbox .lt-tag.num.hot{background:var(--lt-blue);color:var(--lt-navy);box-shadow:0 0 0 4px var(--lt-white)}
 
 /* numbers to remember: a card turns to what its number means */
 .lt-nums li.cur .fc,.lt-nums li.lit .fc{visibility:hidden}
 .lt-nums li.cur .bc,.lt-nums li.lit .bc{visibility:visible}
 .lt-nums li.cur .fc,.lt-nums li.lit .fc{transform:rotateY(-180deg)}
 .lt-nums li.cur .bc,.lt-nums li.lit .bc{transform:none}
-.lt-nums li.cur .bc{box-shadow:0 0 0 3px var(--lt-blue),0 18px 34px -16px var(--lt-dark-60)}
+.lt-nums li.cur .bc{box-shadow:inset 0 0 0 3px var(--lt-blue)}
 .lt-diff li.cur,.lt-diff li.lit{border-color:var(--lt-blue)}.lt-diff li.cur span,.lt-diff li.lit span{opacity:1}
-.lt-diff li.cur{background:var(--lt-wash);box-shadow:0 10px 24px -14px var(--lt-navy-45)}
+.lt-diff li.cur{background:var(--lt-wash)}
 
 /* the drills: the clock running low, then out; the answer when it shows */
 .lt-timer.low .tf{stroke:#FF3B30}.lt-timer.low b{color:var(--lt-coral);animation:lt-tick 1s steps(1) infinite}
@@ -1068,7 +1058,8 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide:not(.dark) .lt-steps .lt-step.cur{background:var(--lt-wash);border-color:var(--lt-blue);color:var(--lt-navy)}
 .slide:not(.dark) .lt-steps .lt-step.cur .lt-b{background:var(--lt-navy);color:var(--lt-white)}
 .slide:not(.dark) .lt-steps .lt-step.lit{color:var(--lt-navy)}
-.slide:not(.dark) .lt-steps .lt-step.lit .lt-b{background:var(--good-d);color:var(--lt-navy)}
+.slide:not(.dark) .lt-steps .lt-step.lit .lt-b{color:var(--lt-green-ink)}
+.slide:not(.dark):not(.photo) .lt-work li.lit .n{color:var(--lt-navy)}
 .slide[data-template^="name-parts."] .lt-spot.lit i{background:var(--lt-navy)}
 .slide[data-template^="name-parts."] .lt-spot.cur i::after{display:block}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans{color:var(--lt-navy)}
