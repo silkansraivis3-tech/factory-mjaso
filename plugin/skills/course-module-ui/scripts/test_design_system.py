@@ -544,6 +544,15 @@ def main():
     check("no stripe down one side anywhere in the plugin - css, pages and the styles scripts write (left border over "
           "1 px, sideways inset shadow, a thin bar at the left edge)",
           not wide, wide[:10])
+    rows = [(s, d) for layer, sel, d in layered_rules(os.path.join(SKILL, "templates", "gb_compose.css")) if layer == "state"
+            for s in split_selectors(sel) if "ol.lt-work li" in s]
+    flat = lambda d: all(re.search(p, d) for p in (r"background:\s*none", r"border:\s*0", r"box-shadow:\s*none", r"border-bottom:\s*1px"))
+    plain = [s for s, d in rows if flat(d) and ".cur" not in s and ".you" not in s]
+    lit = [s for s, d in rows if ".cur" in s and re.search(r"border-bottom:\s*2px", d)]
+    check("step rows beside a figure are a flat list: no fill, no frame, no shadow, one hairline under each row - at every stop, "
+          "light and dark - and the row now is shown by a heavier rule and weight (its letter stays)",
+          len(plain) >= 2 and len(lit) >= 2 and any(".dark" in s for s in plain) and any(":not(.dark)" in s for s in plain)
+          and not any("display:none" in d for s, d in rows), (plain, lit))
     check("the patch file is gone: the design system ships the four layered deck stylesheets",
           not any(f["name"] == "gb_upgrade.css" for f in SPEC["files"])
           and all(any(f["name"] == n for f in SPEC["files"]) for n in DECK_STYLES))

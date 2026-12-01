@@ -893,6 +893,23 @@ figure{margin:0}
 .slide.dark .lt-work li .n,.slide.dark .lt-work li.cur .n,.slide.dark .lt-opt .l{color:var(--lt-white)}
 }
 
+/* ---- the step rows beside a figure are a flat list: one hairline under each row, no card, no fill, no frame, no shadow.
+   The row now is marked by weight and a blue rule under it - its letter stays. (A white bordered card per row, five in a
+   column, was the sameness the reviewers named on IGF Basic M01 s04 and s07.) Selectors outweigh the light, last-stop
+   and dashed-"you" rules of gb_layouts.css so the list stays flat at every stop. */
+@layer state{
+.slide[data-template]:not(.dark):not(.photo) ol.lt-work li,.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur,
+.slide[data-template][data-last]:not(.dark):not(.photo) ol.lt-work li.you,.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.you{
+  background:none;border:0;border-bottom:1px solid var(--lt-line);border-radius:0;box-shadow:none;transform:none}
+.slide[data-template].dark ol.lt-work li,.slide[data-template].dark ol.lt-work li.cur,.slide[data-template].photo ol.lt-work li,
+.slide[data-template].photo ol.lt-work li.cur,.slide[data-template].dark[data-last] ol.lt-work li.you,.slide[data-template].photo[data-last] ol.lt-work li.you{
+  background:none;border:0;border-bottom:1px solid var(--lt-white-40);border-radius:0;box-shadow:none;transform:none}
+.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur{border-bottom:2px solid var(--lt-blue)}
+.slide[data-template].dark ol.lt-work li.cur,.slide[data-template].photo ol.lt-work li.cur{border-bottom:2px solid var(--lt-blue)}
+.slide[data-template] ol.lt-work li.cur b{font-weight:800}
+.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur b,.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur .n{color:var(--lt-navy)}
+}
+
 /* ---- the task launch slide: no photograph means the words take the width; the list before the task is plain numbers on a
    hairline, never tinted circles and never ticks drawn as done */
 @layer state{
