@@ -124,6 +124,14 @@ def main():
         check("the finding says the ratio and what to do",
               all(":1" in x["detail"] and "dark panel" in x["detail"] for x in cf), cf)
 
+        # a part over another part, a decorative puff, and the kit's own sheet loaded by @import ... layer()
+        ov = page_out(exe, FIX / "drawing_contrast_overlap.html", prof) or {}
+        of = [x for x in ov.get("findings", []) if x["check"] == "contrast"]
+        ob = {x["part"] for x in of}
+        check("liquid in its tank, a puff over a puff, steel on paint and a bore in its cylinder are not findings",
+              not ({"liquid", "puff1", "puff2", "steel", "bore", "imp"} & ob), of)
+        check("a grey label on the panel and a grey label on navy are still found", {"bad-grey", "bad-on-card"} <= ob, of)
+
         # C11 (IGF M06) - judged after animations and transitions settle; a fade the figure's value drives is judged at full
         st = page_out(exe, FIX / "drawing_settle.html", prof) or {}
         sf = [x for x in st.get("findings", []) if x["check"] == "contrast"]
