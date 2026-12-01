@@ -44,6 +44,17 @@ Every hidden browser takes a slot of one pool for the whole computer (browser_sl
   - a build that runs past ANSWER_WITHIN (9 min, CF_BUILD_ANSWER_WITHIN) is not lost to the shell's 10-minute limit: it
     goes on by itself and says "STILL BUILDING"; the same command with --wait waits for it and prints its answer (a builder
     whose shell call ended at 600 s waited blind). A second build of a module that is building waits for that one.
+Fast to fail, narrow while iterating, whole for the verdict:
+  - the figures or the compile failed: the audits, the fit walks, the task pages and the package do not run (only the words and
+    the navigation, which read files) - they would measure a deck that is about to change. --full runs every stage anyway;
+  - the audits and the fit walk run at 1280x800 first; 1024x768, 1280x720 (and any --viewport) run once 1280x800 is clean, or at
+    once with --full. PASS and MODULE CLEAN still need every size;
+  - --slides s05,s08: those slides only, in seconds (the iteration path: lay them out in memory, audit them at the sizes);
+  - --draft (script not approved): its approval findings and what follows (the words check, the course pages, the package) are
+    expected, never counted toward SAME FINDING 3 BUILDS; the deck and the task pages are walked, so walk_review.py prepare
+    works on a draft. It is never packaged or uploaded;
+  - the walk's pictures are checked by machine (walk_review.py faults): a Next that changes nothing, a figure panel with
+    nothing drawn in it - printed as WALK FAULTS, must-fix, and left out of the reviewers' brief.
 Exit 0 PASS, 1 problems to fix, 2 stopped (the compiler refused: not approved, changed by hand, design files edited),
 3 still building (run the same command with --wait), 4 PHASE A CLEAN (2.73.0: every check passed, but picture slots still
 hold --init-build's placeholders or a 3D starter - fill them from working_claude\\visuals\\MNN_VISUAL_NEEDS.md, Phase B).
@@ -95,12 +106,26 @@ def run(cmd, timeout=900, started=None):
         return 2, "could not run %s: %s" % (cmd[0], err)
 
 
-def run_checks(jobs, pkg_cmd, retry=None):
+def stops_before_checks(real, full):
+    """the figures or the compile failed (real: the fails that are the build's own): nothing is measured in a browser - the
+    audits and the walks would judge a deck that is about to change. --full runs every stage"""
+    return bool({"figures", "compile"} & set(real)) and not full
+
+
+def gate_jobs(jobs):
+    """the jobs that decide whether the other sizes are worth running: the audits and the fit walk"""
+    return [k for k in jobs if k.startswith("audits") or k.startswith("fit ")]
+
+
+def run_checks(jobs, pkg_cmd, retry=None, then=None):
     """the checks at the same time, then the course package once the files it reads are still (it waits for every job but
     the task pages' job). -> (results, seconds, retry's answer). retry(key, result), asked as each check ends, says whether
     the round will be built again (2.63.0): then every check still running is ended - the task pages first, a third of
     a round - and the package is not checked; the next round runs them all (IGF M01 / M02 v262: retried rounds of
-    22-824 s waited for sheets and a package check nobody read)."""
+    22-824 s waited for sheets and a package check nobody read).
+    then(): the jobs of the other sizes, asked once the audits and the fit walk of the first size have ended and every one
+    passed - never when one failed (a build with a fault at 1280x800 was spending its minutes on two more sizes of the
+    same fault); the package waits for them too. Without then, every job starts at once"""
     import browser_slots
     results, took, live, again = {}, {}, {}, [None]
 
@@ -110,26 +135,35 @@ def run_checks(jobs, pkg_cmd, retry=None):
         live.pop(k, None)
         took[k] = time.time() - s
         return r
-    with cf.ThreadPoolExecutor(max_workers=10) as ex:
+    gate = gate_jobs(jobs) if then else []
+    with cf.ThreadPoolExecutor(max_workers=12) as ex:
         futs = {ex.submit(run_timed, k, c): k for k, c in jobs.items()}
-        pkg = None
-        for f in cf.as_completed(futs):
-            k = futs[f]
-            results[k] = f.result()
-            if retry and again[0] is None and k != "task pages":
-                again[0] = retry(k, results[k]) or None
-                if again[0]:
-                    for p in list(live.values()):
-                        browser_slots.kill_tree(p.pid)
-                        try:
-                            p.kill()
-                        except OSError:
-                            pass
+        names, more, pkg = list(jobs), [None if then else {}], None
+        while futs:
+            done, _ = cf.wait(list(futs), return_when=cf.FIRST_COMPLETED)
+            for f in done:
+                k = futs.pop(f)
+                results[k] = f.result()
+                if retry and again[0] is None and k != "task pages":
+                    again[0] = retry(k, results[k]) or None
+                    if again[0]:
+                        for p in list(live.values()):
+                            browser_slots.kill_tree(p.pid)
+                            try:
+                                p.kill()
+                            except OSError:
+                                pass
+            if more[0] is None and again[0] is None and all(x in results for x in gate):
+                more[0] = (then() if all(results[x][0] == 0 for x in gate) else None) or {}
+                for k, c in more[0].items():
+                    futs[ex.submit(run_timed, k, c)] = k
+                    names.append(k)
             # the importer reads every file of the module folder: it waits for the audits, whose probe pages come and go
             # in presentation\, and for the course pages; it then runs beside the task pages' job
-            if again[0] is None and pkg is None and all(x in results for x in jobs if x != "task pages"):
+            if pkg_cmd and again[0] is None and pkg is None and more[0] is not None \
+                    and all(x in results for x in names if x != "task pages"):
                 pkg = ex.submit(run_timed, "course package", pkg_cmd)
-        if again[0] is None:
+        if again[0] is None and pkg_cmd:
             if pkg is None:
                 pkg = ex.submit(run_timed, "course package", pkg_cmd)
             results["course package"] = pkg.result()
@@ -1073,7 +1107,42 @@ STREAK = 3              # the same finding this many builds running: never built
 STREAK_SKIP = re.compile(r"fixed by itself|waived by \"meaning_ok\"|^  \(a drawing problem|^  \d+x\d+\s+\w+\s+(FAIL|REVIEW)\b")
 
 
-DRAFT_EXPECTED = re.compile(r"\bscript\b( of module \S+)? is not approved")      # what a --draft build always says
+# what a --draft build always says: the script is not approved, and the packaging that leaves a draft out (the course pages
+# and the package check say "draft - not packaged" of every draft module)
+DRAFT_EXPECTED = re.compile(r"\bscript\b( of module \S+)? is not approved|\bdraft - not packaged\b|\bStopped - every module in\b|"
+                            r"\bis a draft \(not packaged yet\)")
+DRAFT_LINK = re.compile(r"(?:Link outside the package: \S+ \S+ |Missing module start page: )\S*?(module\d+)/")   # the importer
+# a course whose every module is a draft has no module to package at all
+NO_MODULES = re.compile(r"no module folders named module01|course_map\.js lists module01")
+
+
+def draft_clean_line(m, expected, module):
+    return ("DRAFT CLEAN %s - every check passed but the approval, and what follows from it (%s); the deck and the task pages are "
+            "walked: walk_review.py prepare <course> --module %s. A draft is never packaged or uploaded - approve the script and "
+            "build again for PASS" % (m, ", ".join(sorted(expected)), module))
+
+
+def draft_only(out, drafts=(), every=False):
+    """a check's answer whose every problem line is what a script that is not approved always says (and at least one is): a
+    --draft build fails it and still goes on to walk the deck and the task pages. drafts: the module folders marked as drafts
+    (the importer's link to a draft's start page is theirs); every: they are all the course's modules (nothing to package)"""
+    def own(x):
+        link = DRAFT_LINK.search(x)
+        return bool(DRAFT_EXPECTED.search(x) or (link and link.group(1) in drafts) or (every and NO_MODULES.search(x)))
+    probs = [x for x in out.splitlines() if re.match(r"^\s*[-*]\s", x) or DRAFT_EXPECTED.search(x) or DRAFT_LINK.search(x)]
+    return bool(probs) and all(own(x) for x in probs)
+
+
+def draft_modules(course):
+    """(the module folders of the course marked DRAFT_NOT_PACKAGED.txt, whether they are all of its modules)"""
+    import workspace
+    mods = os.path.join(course, workspace.MODULES)
+    try:
+        names = [d for d in os.listdir(mods) if re.match(r"module\d+$", d)]
+        drafts = {d for d in names if os.path.isfile(os.path.join(mods, d, "DRAFT_NOT_PACKAGED.txt"))}
+    except OSError:
+        return set(), False
+    return drafts, bool(names) and len(drafts) == len(names)
 
 
 def finding_keys(say, draft=False):
@@ -1213,10 +1282,12 @@ def main(argv=None):
                     "are graded only) - factory tests, and "
                     "the workflow's QA check (the walk judge reads the builder's walk at the same time). A real build is not done "
                     "without the walk review (walk_review.py)")
-    ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--draft", action="store_true", help="the script is not approved: a preview, never packaged or uploaded; "
+                                                         "its approval findings are expected, and the deck and task pages "
+                                                         "are walked so a review can be prepared")
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--full", action="store_true", help="never stop after the figures - every stage, every run; the drawing "
-                                                        "check and the audits judge every slide and page again (2.57.0)")
+    ap.add_argument("--full", action="store_true", help="never stop early - every stage and every size at once, every run; the "
+                                                        "drawing check and the audits judge every slide and page again")
     ap.add_argument("--layout-round", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--wait", action="store_true", help="wait for this module's build that said STILL BUILDING and print its "
                                                         "answer (2.63.3)")
@@ -1224,9 +1295,10 @@ def main(argv=None):
                                                              "build never waits for another module's first build")
     ap.add_argument("--full-output", action="store_true", help="print every finding in full, as the log has it (2.71.0: the "
                                                                "answer is one line per problem, with its fix)")
-    ap.add_argument("--slides", metavar="s05,s10", help="check only these slides in seconds (2.72.7): the deck laid out in "
-                                                         "memory, the slides audited at 1280x800 and 1024x768, their "
-                                                         "neighbours compared (L62) - nothing written, nothing built")
+    ap.add_argument("--slides", metavar="s05,s10", help="the iteration path: check only these slides in seconds - the deck laid "
+                                                         "out in memory, the slides audited at 1280x800 and 1024x768, their "
+                                                         "neighbours compared (L62) - nothing written, nothing built. A "
+                                                         "module is done only by a whole build (every size, every slide)")
     ap.add_argument("--inner", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--auto", action="store_true", help="2.73.0 Phase B with no agent: at PHASE A CLEAN, each slide's photo slot "
                                                        "whose course-catalogue pick is good enough takes it, and the module is "
@@ -1437,8 +1509,11 @@ def main(argv=None):
     # again the slides of four drawings its builder was about to redraw - a drawing that changes moves its slide anyway)
     drawings_open = "figures" in fails or any(re.search(r"\b(empty|text zone|inside|cut off|small text|label|contrast|"
                                                         r"photo over drawing|scrolls)\b", x) for x in probs)
+    expected = set()                 # fails a --draft build always has: the script is not approved, and what follows from it
     if ccode != 0 or probs:
         fails.append("compile")
+        if o.draft and draft_only("\n".join("  - " + x for x in probs)):
+            expected.add("compile")
         say.append("COMPILE - %d problem(s) to fix%s:" % (len(probs), " (the figures above not repeated)" if shown else ""))
         say += ["  - " + x for x in (probs if o.full_output else short_list(probs))]
         if any("L54" in x or "drawing" in x for x in probs):
@@ -1477,38 +1552,60 @@ def main(argv=None):
     # 2.69.0 - 1280x720 too: a 16:9 laptop at 150 % (1920x1080) or a 720p projector - the gas course's M01 s15 table cut
     # its own headings and step names there, and 1280x800 / 1024x768 both passed it (owner's screenshots, 2026-10-27)
     sizes = ["1024x768", "1280x720"] + [v for v in o.viewport if v not in ("1280x800", "1024x768", "1280x720")]
-    if os.path.isfile(deck):
+    # the compile or the figures failed: the audits and the walks would only measure a deck that is about to change - only
+    # the checks that read files run (the words, the navigation); --full runs every stage anyway
+    real = [f for f in fails if f not in expected]
+    fast = stops_before_checks(real, o.full)
+    ak1, ak2, later = None, None, None
+    if os.path.isfile(deck) and not fast:
         # 2.57.0 - a slide audited clean and unchanged in everything it loads is not measured again (--full: every slide)
         a = [PY, os.path.join(MEASURE, "run_audits.py"), deck, "--quiet", "--cache", os.path.join(logdir, "%s_audits_clean.json" % m)]
         a += ["--full"] if o.full else []
         a += ["--slots", os.path.join(logdir, "%s_slots.json" % m)]          # 2.73.0: each picture slot's real px size
-        for v in sizes:
-            a += ["--viewport", v]
-        jobs["audits 1280x800 %s" % " ".join(sizes)] = a
+        ak2 = "audits 1280x800 %s" % " ".join(sizes)
         # the deck walked with Next to every slide's last step (fit_gate.py, Playwright): the audits measure each slide as
         # it opens, and an answer or a last line that arrives later was never measured - one job a size, side by side
-        for v in ["1280x800"] + sizes:
-            jobs["fit %s (every Next)" % v] = fit_job(course, o.module, deck, v, o.no_walk)
+        # 1280x800 first (the tablets' own size): the other sizes run once it is clean, or at once with --full - the
+        # same fault at three sizes is one fault to fix, and a build that fails at 1280x800 stops there
+        every = {ak2: a + sum((["--viewport", v] for v in sizes), [])}
+        every.update({"fit %s (every Next)" % v: fit_job(course, o.module, deck, v, o.no_walk) for v in sizes})
+        if o.full:
+            jobs.update(every)
+            jobs["fit 1280x800 (every Next)"] = fit_job(course, o.module, deck, "1280x800", o.no_walk)
+        else:
+            ak1 = "audits 1280x800"
+            jobs[ak1] = a
+            jobs["fit 1280x800 (every Next)"] = fit_job(course, o.module, deck, "1280x800", o.no_walk)
+            later = lambda: every                                         # noqa: E731
 
-    if not o.no_course_pages:
+    if not o.no_course_pages and not fast:
         jobs["course pages (compile_course.py)"] = [PY, os.path.join(HERE, "compile_course.py"), course]
     # 4 - the task pages are answered at the same time (2.50.1: a third of a passing build): every question graded right and
     # wrong by its own keys and, when the module can be reviewed, photographed as a trainee meets it into the walk folder,
     # beside the deck's stops - the walk review judges both. Each page's fingerprint is stamped first: a page changed
-    # after this walk is stale to the review. A page walked clean and unchanged since keeps its pictures
-    want_review = not o.no_review and not fails
+    # after this walk is stale to the review. A page walked clean and unchanged since keeps its pictures. A draft is walked
+    # too (its only fails the approval and what follows from it): its task pages are what walk_review.py prepare needs
+    want_review = not o.no_review and not real and not fast
     if want_review:
-        walking = not (slots_left or o.no_walk or o.draft)
+        walking = not (slots_left or o.no_walk)
         jobs["task pages"] = task_job(mdir, walk_review_py().stamp_tasks(course, o.module) if walking else "", logdir)
-    pkg_cmd = [PY, os.path.join(FACTORY, "check_course_package.py"), os.path.join(course, workspace.MODULES)]
-    ak = next((k for k in jobs if k.startswith("audits")), None)
+    pkg_cmd = None if fast else [PY, os.path.join(FACTORY, "check_course_package.py"), os.path.join(course, workspace.MODULES)]
+    if fast:
+        notes.append("NOT RUN: the audits, the fit walk, the task pages, the course pages and the package - the %s failed; fix "
+                     "that first (--slides s05,s08 checks single slides in seconds; --full runs every stage regardless)"
+                     % " and the ".join(f for f in ("figures", "compile") if f in real))
 
     def will_retry(k, res):
         """the audits failed a slide the compiler built another way for L62: this round is built again (2.62.0)"""
-        if k != ak or res[0] == 0 or o.layout_round >= LAYOUT_ROUNDS or not os.path.isfile(deck) or drawings_open:
+        if not k.startswith("audits") or res[0] == 0 or o.layout_round >= LAYOUT_ROUNDS or not os.path.isfile(deck) or drawings_open:
             return None
         return moved_misfits(io.open(deck, encoding="utf-8").read(), res[1])
-    results, took, early = run_checks(jobs, pkg_cmd, will_retry)
+    results, took, early = run_checks(jobs, pkg_cmd, will_retry, later)
+    jobs.update({k: v for k, v in (later() if later and ak2 in results else {}).items()})    # what the second wave ran
+    ak = ak2 if ak2 in results else ak1
+    if later and ak1 in results and ak2 not in results:
+        notes.append("1024x768 and 1280x720 were not run: 1280x800 is not clean yet (they run once it is, or with --full; "
+                     "the verdict PASS needs all three)")
     t = timed("the checks, at the same time (wall clock)", t)
     if ak in results and os.path.isfile(deck):    # 2.72.7: the slides whose words did not fit - the next pre-check's first
         try:
@@ -1537,7 +1634,7 @@ def main(argv=None):
         log.write("\n===== ended early - this round is built again: %s\n" % ", ".join(stopped))
     if early is None and slots_left and "course package" in results:
         results["course package"] = without_placeholders(*results["course package"])
-    if early is None and o.no_course_pages:
+    if early is None and o.no_course_pages and "course package" in results:
         pcode, pout, left = own_package_findings(*results["course package"], folder=os.path.basename(mdir))
         if left and pcode != 0:
             # the module's own findings fail it; the left-out ones are only listed in the log
@@ -1546,11 +1643,13 @@ def main(argv=None):
         if left:
             notes.append("Course package: %d finding(s) about the course's own pages or other modules left to the check after "
                          "assembly (compile_course.py, then check_course_package.py)" % left)
-    for k in ([x for x in jobs if x != "task pages"] + ["course package"]) if early is None else []:
+    for k in [x for x in list(jobs) + ["course package"] if x != "task pages" and x in results] if early is None else []:
         code, out = results[k]
         logged(k, out)
         if code != 0:
             fails.append(k)
+            if o.draft and draft_only(out, *draft_modules(course)):    # what a script that is not approved always says: not the build's
+                expected.add(k)
             say.append("%s - FAIL:" % k.upper())
             # the audits name every element and its words (run_audits.summarise), so they keep more lines - no --json run to find them
             if k.startswith("audits") and not o.full_output:      # 2.71.0: per slide, each kind once with its count
@@ -1558,6 +1657,20 @@ def main(argv=None):
             else:
                 say += ["  " + x for x in lines_of("\n".join(y for y in out.splitlines() if not y.startswith("Built ")),
                                                    40 if k.startswith("audits") else 12)]
+    # a Next that changes nothing, a figure panel with nothing drawn in it: found on the walk's pictures by a machine, said here
+    # as must-fix and listed in the reviewers' brief, so no reviewer spends a look on them (walk_review.py faults)
+    fit1 = "fit 1280x800 (every Next)"
+    if early is None and not o.no_walk and fit1 in results and results[fit1][0] in (0, 1):
+        try:
+            found_ = walk_review_py().faults(course, o.module)
+        except Exception as why:                       # noqa: BLE001 - the reviewers still see the pictures
+            found_ = []
+            notes.append("The walk pictures were not checked by machine (%s) - the reviewers look at them" % why)
+        if found_:
+            fails.append("walk faults")
+            say.append("WALK FAULTS - %d to fix (measured on the walk's pictures; the reviewers will not look at them):" % len(found_))
+            say += ["  " + x for x in walk_review_py().fault_lines(found_)]
+            logged("walk faults", "\n".join(walk_review_py().fault_lines(found_)))
     # 2.62.0 - a slide the compiler built another way for L62 that the audit found does not fit is measured out and built
     # its next way, at once: the builder never pins a layout by hand for what the compiler chose
     if ak in fails and drawings_open and o.layout_round < LAYOUT_ROUNDS and os.path.isfile(deck):
@@ -1586,8 +1699,10 @@ def main(argv=None):
     passed = not fails
     # 2.63.3 - MODULE CLEAN: in a parallel build (--no-course-pages) everything but the course package passed - the package is
     # judged after assembly
-    clean = passed or (o.no_course_pages and fails == ["course package"])
-    module_clean = False                         # said under FAIL - course package: the task pages graded as they should
+    real = [f for f in fails if f not in expected]
+    draft_clean = o.draft and bool(fails) and not real and "task pages" in results and not slots_left
+    clean = passed or (o.no_course_pages and fails == ["course package"]) or draft_clean
+    module_clean = False                       # said under FAIL - course package: the task pages graded as they should
     if want_review and clean and "task pages" in results:
         rcode, rout = results["task pages"]
         logged("review_sheets.mjs", rout)
@@ -1684,6 +1799,8 @@ def main(argv=None):
             print(walk_said)
     if stages:
         print(stage_line(stages))
+    if o.draft and fails and all(f in expected for f in fails) and not slots_left and not passed:
+        print(draft_clean_line(m, expected, o.module))
     if not o.no_fix:                             # 2.72.7: a check (QA's --no-fix) is no build of the builder's
         done = passed or (o.no_course_pages and fails == ["course package"])        # after the task pages' verdict
         counts = streak(os.path.join(logdir, "%s_streak.json" % m), [] if done else finding_keys(say, o.draft))

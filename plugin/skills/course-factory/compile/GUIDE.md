@@ -29,6 +29,14 @@
       fixed. Run it alone any time: python compile/scripts/precheck.py <course> --module 1. Under the first PASS: "TIME
       M01: <n> min from its starter build sheet to its first PASS" against the gold standard, 30-40 min a module.
       A module ALREADY BUILT is rebuilt as a fix, not here: scripts/fix.py rebuild <course> --modules 1 (fix/GUIDE.md 3b).
+      Fail fast, narrow while iterating, whole for the verdict: when the figures or the compile fail, the audits, the fit
+      walks, the task pages and the package do not run (the answer says "NOT RUN"; --full runs every stage anyway). The audits
+      and the fit walk run at 1280x800 first; 1024x768, 1280x720 (and any --viewport) run once 1280x800 is clean - or at once
+      with --full - and PASS / MODULE CLEAN need all three. `--slides s05,s08` (seconds, nothing built) is the iteration path.
+      `--draft` (script not approved): the approval and what follows from it (words check, course pages, "draft - not
+      packaged") are expected, never counted toward "SAME FINDING 3 BUILDS"; the deck and the task pages are walked, so
+      `walk_review.py prepare` works on a draft ("DRAFT CLEAN"); a draft is never packaged, uploaded or PASS. `build_module.py`
+      and `walk_review.py` both take the course root or its `course\` folder.
       (2.57.0) A rebuild judges again only the slides and task pages changed in anything they load since their last
       clean check (the drawing check and the audits; the figures already did) - a failing one is judged every time,
       --full judges everything. Hidden browsers come from ONE pool for the whole computer (a quarter of the cores, 2-8,
@@ -739,6 +747,10 @@ name the build, `walk_review.py` and the portal use). **In the whole-course work
 reviewer a module beside QA, for its deck and its task pages, reading the sheets in batches of up to 4; its fails in the one fix
 round, one more look at the slides and task pages the round changed; one judge for the final after it is built); **in a build by
 hand the lead session does:**
+   **A machine looks first** (`walk_review.py faults <course> --module N`; the build prints it as `WALK FAULTS`, must-fix): a stop
+   whose picture is the one before it (Next changes nothing) and a figure panel with nothing drawn in it at a stop, measured on
+   the walk's pictures. `prepare` lists them at the top of the brief as already found, so a reviewer spends no look on them. A
+   slide whose last stop leaves its lower half empty is judged by `audit_compose.js` (`emptyBody`, in the audits), not here.
 1. `python course-module-ux\measure\scripts\walk_review.py prepare <course> --module N --stale` - one contact sheet per slide,
    per task-page question (`<page>.<question>`) and per task page's last screen (`<page>.result`) that
    has no verdict for what it shows now (`walk\MNN\sheets\sNN.png`, `sheets\<page>.<question>.png`; the first time that is every one) and
