@@ -31,7 +31,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .scr.on{display:block;animation:gban-in .22s ease-out}
 @keyframes gban-in{from{transform:translateY(10px)}to{transform:none}}
 
-.q{display:flex;align-items:center;gap:12px;margin:6px 0 10px;font-size:20px;line-height:1.35}
+.q{display:flex;align-items:center;gap:12px;margin:16px 0 10px;font-size:20px;line-height:1.35}
 .q .num{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
   min-width:1.4em;border-radius:0;background:none;color:var(--blue2);
   font-size:22px;font-weight:800}
@@ -80,8 +80,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
    empty, because a tick is what the trainee did right (course-task-ux §0.5, 2.46.0) */
 .opt.missed{border:2px dashed var(--good);background:var(--white)}
 .opts.multi .opt.missed::before{content:"";border:2px dashed var(--good);background:transparent}
-.opt.missed::after{content:attr(data-miss);margin-left:auto;padding:2px 12px;border-radius:99px;
-  background:var(--good-wash-l);color:var(--good);font-size:16px;font-weight:700;white-space:nowrap}
+.opt.missed::after{content:attr(data-miss);margin-left:auto;padding:2px 0;
+  color:var(--good);font-size:16px;font-weight:700;white-space:nowrap}
 .opts-say{margin:0 auto 6px;max-width:1040px;font-size:17px;color:var(--dim-l)}
 .opts-say.do{margin-bottom:3px;font-size:16px;line-height:1.25}   /* 2.138.0 - "Drag each card ..." under a sort / order / match heading: one slim line */
 /* read the instrument: the picture above its choices */
@@ -131,7 +131,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-pic="lab"]>.opts-say{grid-row:2}
   .scr[data-pic="lab"]>.stage{grid-column:1;grid-row:3}
   .scr[data-pic="lab"] .ga.lab{--gaw:min(100%,calc((100vh - 280px) * var(--ar,1.6)))}
-  .scr[data-pic="lab"]>.tray{grid-column:2;grid-row:3;margin:0;max-width:none;align-content:flex-start}
+  .scr[data-pic="lab"]>.tray{grid-column:2;grid-row:3;margin:0;max-width:none;min-width:0;box-sizing:border-box;align-content:flex-start}
+  .scr[data-pic="lab"]>.tray .chip{width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}   /* a card wraps its words inside the tray, never past its edge (1024 x 768) */
   .scr[data-pic="lab"]>.why{grid-column:2;grid-row:3;margin:0;flex-direction:column;align-self:center}
   /* steps, a gap or two halves with a picture over them (a photograph 330 px high above three steps ran the second and
      third choices under the Check bar at both tablet sizes, so only A could be tapped): the picture beside the steps, as
@@ -226,6 +227,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   font-weight:700;color:var(--white);mix-blend-mode:normal;box-shadow:0 0 0 2px var(--white);z-index:2}
 .hot.right::after{content:"\2713";background:var(--good)}
 .hot.wrong::after{content:"\2715";background:var(--warn)}
+/* a space drawn on a task's picture is a hairline, not a blue dashed box: a dashed outline reads as a place to tap */
+.ga.kitfig .kit-space{stroke-dasharray:none;stroke:var(--faint-d,#71879F);stroke-width:1;stroke-opacity:.7}
 .hot.missed{border:4px dashed var(--good);background:transparent}     /* a place to tap that was missed - no tick */
 /* on a dark panel (a figure-kit drawing, or a photograph) `multiply` turned a right or wrong area near-black with a tiny
    tick (IGF M06 m01, 2026-10-16): there the wash is a plain translucent light-green / light-red over the dark, the border
@@ -322,10 +325,9 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .scr .part{display:none;margin:0 0 10px}
 .scr .part.on,.scr .part.past,.scr .part.stopping{display:block}
 .phead{display:flex;align-items:center;gap:10px;margin:4px 0 8px;font:700 18px/1.3 var(--font);color:var(--navy)}
-.part.good .phead::after,.part.bad .phead::after{display:inline-flex;align-items:center;justify-content:center;
-  width:30px;height:30px;border-radius:50%;color:var(--white);font-size:17px}
-.part.good .phead::after{content:"\2713";background:var(--good)}
-.part.bad .phead::after{content:"\2715";background:var(--warn)}
+.part.good .phead::after,.part.bad .phead::after{display:inline-flex;align-items:center;margin-left:auto;font-size:17px;font-weight:700;white-space:nowrap}
+.part.good .phead::after{content:"\2713  Right";color:var(--good)}
+.part.bad .phead::after{content:"\2715  Not right";color:var(--warn)}
 /* a step that is done folds up: its situation and the action that was right (and the one chosen) stay */
 .part.past .opt:not(.right):not(.wrong){display:none}
 .part.past .opt{min-height:56px;font-size:17px}
@@ -335,7 +337,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .part.step.past{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;max-width:1040px;margin:0 auto 6px;
   padding:6px 12px;border:1px solid var(--line-l);border-radius:var(--r-m);background:var(--white)}
 .part.step.past .phead{flex:0 0 auto;margin:0;font-size:16px;line-height:1.3}
-.part.step.past .phead::after{width:24px;height:24px;font-size:14px}
+.part.step.past .phead::after{margin-left:8px;font-size:15px}
 .part.step.past .sit{flex:1 1 280px;max-width:none;margin:0;padding:0;border:0;background:none;font-size:16px;line-height:1.3}
 .part.step.past .cg{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;max-width:none;margin:0}
 .part.step.past .opt{flex:1 1 280px;min-height:36px;padding:3px 10px;font-size:15px;line-height:1.3}
@@ -347,7 +349,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 /* 2.63.2: the step in hand (and the last one, once checked) sits in the same centred column as the folded steps above it
    - it had the page's width, so the last step jumped out to the margins (IGF slide review, every scenario) */
 .scr .part.step:not(.past){max-width:1040px;margin-left:auto;margin-right:auto}
-.part.step~.why{margin-top:2px;padding-top:9px;padding-bottom:9px}
+.part.step~.why{margin-top:14px;padding-top:9px;padding-bottom:9px}   /* the feedback never touches or covers the last choice above it */
+.part.step:not(.past) .cg{padding-bottom:4px}
 .part.step.past{margin-bottom:4px;padding-top:4px;padding-bottom:4px}
 .sit{max-width:1040px;margin:0 auto 10px;padding:12px 16px;border:1px solid var(--line-l);
   border-radius:var(--r-m);background:var(--amber-wash-l);font-size:19px;line-height:1.4}
@@ -396,13 +399,13 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   background:var(--white)}
 .doc .opt{width:100%;min-height:58px;font-size:18px}
 .ewhy{display:none;margin:2px 0 8px 56px;padding:2px 0;font-size:17px;line-height:1.4;color:var(--ink)}
-.ewhy::before{content:"\2715  Not right: ";font-weight:700;color:var(--warn)}
+.ewhy::before{content:"The error: ";font-weight:700;color:var(--navy)}   /* the line's own verdict (Right / Not right) is said once, on the line; this is why the line is an error */
 .checked .opt.sel + .ewhy{display:block}   /* a reason only under a line the trainee chose: the others would give the answers away */
 /* 2.138.0 - once checked there is nothing left to tap: the lines drop to a shorter row so the last line and its mark
    stay above the Next bar (IT course M01 check m04: Day 5 ran under it) */
 .checked .doc{padding:6px 10px}
 .checked .doc .opt{min-height:42px;padding-top:4px;padding-bottom:4px}
-.checked .ewhy{margin-top:0;margin-bottom:4px;padding-top:0;padding-bottom:0;font-size:16px;line-height:1.3}
+.checked .ewhy{margin-top:0;margin-bottom:4px;padding-top:0;padding-bottom:0;font-size:17px;line-height:1.3}
 
 /* ---- build the plan, rebuild the incident: the cards that stay out, the stop point ---- */
 .chip.out{opacity:.6;box-shadow:none}
@@ -523,8 +526,7 @@ body.handed .wrap{opacity:.55}
 .try-step .txt{font-size:20px;line-height:1.4;color:var(--ink)}
 .try-step .txt b{color:var(--navy)}
 .try-step .tick{margin-left:auto;display:flex;align-items:center;justify-content:center;
-  width:56px;height:56px;border-radius:50%;background:var(--good);color:var(--white);
-  font-size:30px;font-weight:700;visibility:hidden}
+  color:var(--good);font-size:30px;font-weight:700;visibility:hidden}
 .try-step.done{border-color:var(--good);background:var(--good-wash-l)}
 .try-step.done .tick{visibility:visible}
 .try-tap{flex:0 0 auto;width:96px;height:96px;border-radius:50%;border:0;background:var(--blue);
@@ -560,8 +562,7 @@ body.handed .wrap{opacity:.55}
 .intro{max-width:900px;margin:18px auto 0;padding:22px 28px;border:2px solid var(--line-l);
   border-radius:var(--r-l);background:var(--white);font-size:20px;line-height:1.55}
 .intro p{margin:0 0 10px;font-size:20px}
-.intro .pass{display:inline-block;padding:4px 14px;border-radius:99px;background:var(--blue-wash-l);
-  border:1px solid var(--blue);color:var(--navy);font-weight:700}
+.intro .pass{display:inline;color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 /* ---- result -------------------------------------------------------------- */
 .res{max-width:1000px;margin:14px auto 0}

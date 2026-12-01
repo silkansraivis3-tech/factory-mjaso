@@ -22,8 +22,7 @@
   .dw-steps { display: grid; gap: 8px; }
   .dw-step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 12px; border-radius: 12px; text-align: left;
     border: 1px solid var(--tl-line); background: rgba(255,255,255,.03); color: var(--tl-dim); font: 600 15px var(--tl-font, sans-serif); touch-action: manipulation; }
-  .dw-step b { flex: 0 0 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    background: rgba(255,255,255,.08); color: #EAF3FF; font-size: 15px; }
+  .dw-step b { flex: 0 0 auto; min-width: 1.2em; display: block; color: #EAF3FF; font-size: 17px; font-weight: 800; }
   .dw-step em { margin-left: auto; font-style: normal; font-size: 14px; white-space: nowrap; }
   .dw-step.on { border-color: var(--tl-accent); background: rgba(83,167,219,.12); color: #EAF3FF; }
   .dw-step.on b { background: var(--tl-accent); color: #04121F; }

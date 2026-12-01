@@ -72,10 +72,9 @@
 @keyframes taskdoneCard{ from{ transform:translateY(10px) scale(.985); } }
 
 .taskdone-tick{
-  width:60px; height:60px; margin:0 auto 16px;
-  border-radius:50%; background:var(--task-good-wash); color:var(--task-good);
+  margin:0 auto 16px; color:var(--task-good);
   display:flex; align-items:center; justify-content:center;
-  font-size:31px; font-weight:700; line-height:1;
+  font-size:44px; font-weight:700; line-height:1;
 }
 .taskdone-card h2{
   margin:0 0 12px;

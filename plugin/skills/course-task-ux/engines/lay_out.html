@@ -16,9 +16,9 @@
     transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
   }
   .lo-ab {
-    flex: 0 0 auto; position: relative; overflow: hidden; width: 36px; height: 36px; border-radius: 50%;
-    background: rgba(83,167,219,.18); color: var(--tl-accent, #53A7DB); box-shadow: inset 0 0 0 1.5px var(--tl-accent, #53A7DB);
-    font: 800 12px/36px var(--tl-font, sans-serif); text-align: center; font-style: normal; letter-spacing: .02em;
+    flex: 0 0 auto; position: relative; overflow: hidden; width: 36px; height: 36px;
+    color: var(--tl-accent, #53A7DB);
+    font: 800 15px/36px var(--tl-font, sans-serif); text-align: center; font-style: normal; letter-spacing: .02em;
   }
   .lo-n { min-width: 0; font: 650 16px/1.2 var(--tl-font, sans-serif); overflow-wrap: normal; word-break: normal; hyphens: manual; }
   /* a wider panel on the tablet, so every name fits its tile without breaking a word */
@@ -49,10 +49,11 @@
   .lo-on.lo-ok { border-color: var(--tl-good, #3DDC97); box-shadow: 0 0 0 3px rgba(61,220,151,.3); }
   .lo-on.lo-no { border-color: var(--tl-bad, #FF6B5E); box-shadow: 0 0 0 3px rgba(255,107,94,.3); }
   .lo-on.lo-ok::after, .lo-on.lo-no::after {
-    content: '\2713'; position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%;
-    font: 800 14px/24px var(--tl-font, sans-serif); text-align: center; color: #03121F; background: var(--tl-good, #3DDC97);
+    content: '\2713'; position: absolute; top: -12px; right: -8px;
+    font: 800 20px/24px var(--tl-font, sans-serif); text-align: center; color: var(--tl-good, #3DDC97);
+    paint-order: stroke fill; -webkit-text-stroke: 3px #03121F;
   }
-  .lo-on.lo-no::after { content: '\2715'; color: #fff; background: var(--tl-bad, #FF6B5E); }
+  .lo-on.lo-no::after { content: '\2715'; color: var(--tl-bad, #FF6B5E); }
   /* the dragged copy follows the finger, not the pin's centring */
   .lo-tok.tl-ghost { position: fixed; pointer-events: none; z-index: 80; }
   .lo-on.tl-picked { transform: translate(-50%, -50%) scale(1.1); }
