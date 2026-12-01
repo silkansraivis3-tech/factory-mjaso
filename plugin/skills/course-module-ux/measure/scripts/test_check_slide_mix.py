@@ -99,6 +99,17 @@ def main():
         check("\"shape_why\" no longer clears the shape findings: they wait on the course expert's sign-off, the reason beside them",
               not [f for f in r2["findings"] if f["rule"].startswith("t_shape") and f["level"] != "EXPERT"]
               and any("An old course." in x for x in r2["expert"]) and csm.main([os.path.dirname(os.path.dirname(r2["deck"]))]) == 1, r2)
+        navy = '<div class="fill fig"><svg viewBox="0 0 10 10"><text>x</text></svg></div>'
+        light = '<div class="fill fig lt-light"><svg viewBox="0 0 10 10"><text>x</text></svg></div>'
+        kit = '<div class="fill fig kit-fig"><svg data-kit="#k"></svg></div>'
+        check("an authored drawing's form is the tone of its panel; a kit figure keeps its own form, a photo has none",
+              csm.figure_form(navy) == "svg-navy" and csm.figure_form(light) == "svg-light" and csm.figure_form(kit) == ""
+              and csm.figure_form('{"form": "flow"}') == "flow" and csm.figure_form('<img src="a.jpg">') == "", "")
+        two = [{"id": "s04", "teach": True, "cls": "words-beside-picture", "kind": "figure", "form": csm.figure_form(navy)},
+               {"id": "s07", "teach": True, "cls": "picture-stage", "kind": "figure", "form": csm.figure_form(navy)}]
+        other = [dict(two[0]), dict(two[1], form=csm.figure_form(light))]
+        check("two neighbouring figure slides on one navy panel are a pair of one look; on different panels they are not",
+              [p[:2] for p in csm.sm.mix(two)["kind_pairs"]] == [("s04", "s07")] and not csm.sm.mix(other)["kind_pairs"], csm.sm.mix(two))
         varied = [section("s01", "opening", "photo", "photo", "ok.jpg", "Ports", "Ports and cables."),
                   section("s02", "reading-with-figure", "figure-right"), section("s03", "key-numbers", "cards", "none"),
                   section("s04", "reading-with-figure", "figure-left", "chart"), section("s05", "reference-table", "text-only", "none")]
