@@ -47,6 +47,11 @@ SPECS = {
         {"id": "V", "type": "scale", "x": 40, "y": 180, "h": 130, "w": 18, "min": 0, "max": 2500, "every": 500, "unit": "ppm",
          "reach": 200, "limits": [{"at": 1500, "label": "limit"}]}],
         "steps": [{"title": "x", "play": [["S", 0.5, 500]]}]},
+    # a small dial (r 56) whose needle points at each of its numbers in turn: the numbers stand outside the needle's sweep
+    "dial": {"size": [640, 330], "label": "small dial", "parts": [
+        {"id": "PG", "type": "gauge", "x": 320, "y": 140, "r": 56, "min": 0, "max": 10, "value": 10}],
+        "steps": [{"title": "a", "play": [["PG", 5, 800]]}, {"title": "b", "play": [["PG", 0, 800]]},
+                  {"title": "c", "play": [["PG", 10, 800]]}]},
     # K1: marker words and notes are labels the layout places - two markers 50 ppm apart no longer print over each other
     "close": {"size": [640, 330], "label": "two close markers", "parts": [
         {"id": "S", "type": "scale", "x": 50, "y": 300, "orient": "h", "len": 540, "w": 18, "min": 0, "max": 2500, "every": 500, "unit": "ppm",
@@ -437,6 +442,8 @@ def main():
         if all(runs.values()):
             check("K2 scale ticks: numbers keep clear of the bar and their ticks as the type grows (1280 and 1024)",
                   not findings(runs["ticks"]), findings(runs["ticks"]))
+            check("a small gauge's needle never covers a tick number, at 0, 5 and 10 (IGF Basic M01 s11), at both sizes",
+                  not findings(runs["dial"]), findings(runs["dial"]))
             check("K1 scale markers: words, notes and a limit's name are labels the layout places (1 limit + 2 markers = 3, 2 markers = 2)",
                   rep("ticks")["labels"] == 1 and rep("close")["labels"] == 2, (rep("ticks"), rep("close")))
             check("K1 two markers 50 ppm apart: their words are moved clear of each other, at both sizes",

@@ -2291,8 +2291,10 @@
         var t0 = polar(tr - tw / 2 - 2, a), t1 = polar(tr - tw / 2 - (major ? 10 : 6), a);
         el('line', { x1: t0[0], y1: t0[1], x2: t1[0], y2: t1[1], 'class': 'kit-tickl' }, g);
         if (major && p.numbers !== false) {
-          var tp = polar(tr - tw / 2 - 22, a);
-          el('text', { x: tp[0], y: tp[1] + 4.5, 'text-anchor': 'middle', 'class': 'kit-tick' }, g, num(lo + (hi - lo) * i / n, 0));
+          // the numbers stand outside the dial, beyond the needle's sweep: a needle never covers one (IGF Basic M01 s11)
+          var tp = polar(r + 16, a), tc = Math.cos(a * Math.PI / 180), tv = lo + (hi - lo) * i / n;
+          var clash = part.marks.some(function (m) { return m.label && Math.abs(ang(m.at) - a) < 12; });
+          if (!clash) el('text', { x: tp[0], y: tp[1] + 4.5, 'text-anchor': tc > 0.3 ? 'start' : tc < -0.3 ? 'end' : 'middle', 'class': 'kit-tick' }, g, num(tv, 0));
         }
       }
     }
