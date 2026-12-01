@@ -36,7 +36,10 @@
       var place = function () { each(spots, function (sp) { var c = cover(img, +sp.getAttribute('data-x'), +sp.getAttribute('data-y')); sp.style.left = c.x + 'px'; sp.style.top = c.y + 'px'; }); };
       if (img.complete) { place(); } else { img.addEventListener('load', place); }
       w.addEventListener('resize', place);
-      return null;
+      /* a slide that was not showing when the page loaded had no size, and put every number at 0,0: place again when its
+         box gets one (a slide opened by Next, a window resized), and at every stop */
+      if (w.ResizeObserver) { new w.ResizeObserver(place).observe(img.parentNode); }
+      return place;
     },
     /* the photograph zooms to the part the line names, and a ring marks it */
     function (s) {

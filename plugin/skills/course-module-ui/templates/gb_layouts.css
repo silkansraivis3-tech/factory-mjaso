@@ -1066,7 +1066,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide:not(.dark) .lt-steps .lt-step.lit{color:var(--lt-navy)}
 .slide:not(.dark) .lt-steps .lt-step.lit .lt-b{color:var(--lt-green-ink)}
 .slide:not(.dark):not(.photo) .lt-work li.lit .n{color:var(--lt-navy)}
-.slide[data-template^="name-parts."] .lt-spot.lit i{background:var(--lt-navy)}
+.slide[data-template^="name-parts."] .lt-spot.lit i{background:var(--lt-navy);color:var(--lt-white)}
 .slide[data-template^="name-parts."] .lt-spot.cur i::after{display:block}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans{color:var(--lt-navy)}
 .slide:not(.dark):not(.photo) .lt-work li.cur,.slide:not(.dark):not(.photo) .lt-opt.picked{background:var(--lt-wash);border-color:var(--lt-blue)}
