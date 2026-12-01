@@ -644,7 +644,9 @@ window.__rv = (function(){
     marked: function(){
       var sec = document.querySelector('.scr.on[data-script]'); if (!sec) return { debrief: false, wrong: 0, right: 0 };
       var rightMark = '.right, .missed, .fixed, .ok, .out, .mark-right, .hot.show, .shown';
+      var br = $$('.why.on .brief', sec).concat($$('.why.on .brief', document)).filter(function(e){ return e.getClientRects().length; })[0];
       return { debrief: document.body.getAttribute('data-reveal') === 'debrief',
+        brief: br ? (br.textContent || '').replace(/\\s+/g, ' ').trim() : '',
         wrong: $$('.wrong, .no', sec).length,
         right: $$(rightMark, sec).filter(function(e){ return e.getClientRects().length; }).length };
     },
@@ -663,6 +665,44 @@ window.__rv = (function(){
         var r = e.getBoundingClientRect(), t = (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) || e.className;
         if (r.bottom > top + 1 && r.top < vh) out.push('"' + t + '" is under the Check bar at ' + window.innerWidth + ' x ' + vh + ' (its foot ' + Math.round(r.bottom) + ' px, the bar starts at ' + Math.round(top) + ' px)');
         else if (r.top >= vh) out.push('"' + t + '" is below the screen at ' + window.innerWidth + ' x ' + vh + ' (starts at ' + Math.round(r.top) + ' px)');
+      });
+      return out;
+    },
+    /* a choice or card marked right, wrong or moved says so with a glyph AND a word after it (not colour alone); a label box on a
+       drawing is too small for the word and is left to the verdict under it */
+    words: function(){
+      var out = [], seen = {}, sec = document.querySelector('.scr.on[data-script]'); if (!sec) return out;
+      $$('.opt.right, .opt.wrong, .opt.ok, .opt.no, .chip.right, .chip.wrong, .chip.fixed', sec).forEach(function(e){
+        if (e.closest('.lbox') || !e.getClientRects().length) return;
+        var c = getComputedStyle(e, '::after').content || '';
+        if (/[A-Za-z]{3,}/.test(c) && /[\\u2713\\u2715\\u21BB]/.test(c)) return;
+        var k = e.className; if (seen[k]) return; seen[k] = 1;
+        out.push('"' + (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) + '" (' + k + ') is marked by colour without a glyph and a word');
+      });
+      return out;
+    },
+    /* no stripe down the left side of a card: a left border of 3 px or more that is wider than the element's other sides or
+       another colour than they are, or an inset shadow that is a bar from the left edge. A stripe is how generated interfaces
+       say "this is a callout"; here right and wrong are the whole choice - its fill and outline - with a glyph and a word. */
+    stripes: function(){
+      var out = [], seen = {};
+      function px(v){ return parseFloat(v) || 0; }
+      $$('body *').forEach(function(e){
+        var r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 10 || !e.getClientRects().length) return;
+        var cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') return;
+        var l = px(cs.borderLeftWidth), t = px(cs.borderTopWidth), rt = px(cs.borderRightWidth), b = px(cs.borderBottomWidth);
+        var why = '';
+        if (l >= 3 && cs.borderLeftStyle !== 'none' && (l - Math.max(t, rt, b) >= 2 || (cs.borderLeftColor !== cs.borderTopColor && t >= 1)))
+          why = 'a ' + l + ' px left border ' + cs.borderLeftColor + ' against ' + t + ' px ' + cs.borderTopColor + ' on its other sides';
+        if (!why && cs.boxShadow && cs.boxShadow !== 'none') {
+          cs.boxShadow.split(/,(?![^(]*\\))/).forEach(function(s){
+            var m = s.match(/inset/) && s.replace(/rgba?\\([^)]*\\)/, '').match(/(-?[\\d.]+)px\\s+(-?[\\d.]+)px\\s+([\\d.]+)px(?:\\s+([\\d.]+)px)?/);
+            if (m && parseFloat(m[1]) >= 3 && parseFloat(m[2]) === 0 && parseFloat(m[3]) === 0 && !parseFloat(m[4] || 0)) why = 'an inset shadow ' + m[1] + ' px wide down its left edge';
+          });
+        }
+        if (!why) return;
+        var tag = (e.tagName + '.' + (e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className)).slice(0, 40);
+        if (!seen[tag + why]) { seen[tag + why] = 1; out.push('a stripe down the left side of ' + tag + ' (' + why + ') - show it by the whole choice, a glyph and a word'); }
       });
       return out;
     },
@@ -798,6 +838,7 @@ async function tasks(tiles, failures) {
               if (w === W && h === H) for (const x of await evaluate('__rv.taps()')) failures.push(`${name} ${q}: ${x}`);
             }
             await size(W, H);
+            for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: as asked, ${x}`);
           }
           if (!WALK && opt.asked && good) tiles.push({ id: `${name}/${q}/asked`, label: `${name} ${q} - as asked`, png: await shot() });
           if (WALK && mine && good) {          // as asked, at both sizes a tablet in the room may have
@@ -812,9 +853,15 @@ async function tasks(tiles, failures) {
           if (!good) await evaluate('__rv.overlay(true)');      // the tap areas and drop zones, outlined on the wrong-answer screen
           if (mine && !r.error && !blind) {
             for (const x of await evaluate(`__rv.feedback(${JSON.stringify(good ? 'right' : 'wrong')})`)) failures.push(`${name} ${q}: ${x}`);
+            for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
+            for (const x of await evaluate('__rv.words()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             if (!good) {                // a wrong answer: the right one is marked on its place - unless the page keeps it for the debrief
               const m = await evaluate('__rv.marked()');
               if (!m.debrief && m.right === 0) failures.push(`${name} ${q}: after a WRONG answer the right answer is not marked on its place`);
+              /* a page under the debrief rule keeps the right answer off the tablet: its wrong-answer feedback must still say what
+                 to look at again - the question's brief reason, shown and more than a word or two (its colour and size are judged above) */
+              if (m.debrief && m.brief.split(' ').filter(Boolean).length < 4)
+                failures.push(`${name} ${q}: after a WRONG answer the page keeps the right answer for the debrief, but shows no reason saying what to look at again (the brief reason is ${m.brief ? 'only "' + m.brief + '"' : 'missing'})`);
             }
           }
           if (r.error) {

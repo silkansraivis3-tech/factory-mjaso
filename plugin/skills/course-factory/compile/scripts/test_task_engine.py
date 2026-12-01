@@ -1686,8 +1686,8 @@ def patterns_part(exe, tmp):
           t.get("chips") == 0 and t.get("attr") == "Cards not placed" and t.get("before") == '"Cards not placed"' and t.get("display") != "none", t)
     f = r.get("fix") or {}
     check("a) ... after Check, with nothing left in it, the bank is gone", f.get("tray") == "none", f)
-    check("c) two cards moved to their place: the edge is the right-answer green (that of a right card), the wash stays amber, an amber bar on the left",
-          f.get("nfixed") == 2 and f.get("fb") == f.get("rb") and f.get("fbg") != f.get("rbg") and f.get("fs", "none") != "none"
+    check("c) two cards moved to their place: edge and wash amber (not the right card's green), no stripe down one side",
+          f.get("nfixed") == 2 and f.get("fb") != f.get("rb") and f.get("fbg") != f.get("rbg") and f.get("fs", "none") == "none"
           and f.get("rb", "").startswith("rgb(") and f.get("fb", "").startswith("rgb("), f)
     check("b) the options not chosen after the check: opacity .8 or more (was .55)", (r.get("dim") or [0]) and min(r.get("dim") or [0]) >= 0.8, r.get("dim"))
     for k, when in (("sc1", "step 2 open"), ("sc2", "the last step checked")):
@@ -1696,8 +1696,8 @@ def patterns_part(exe, tmp):
         check("f) a scenario, %s: it has the left and right edge of the folded step above it (one centred column)" % when,
               a and b and "past" in q["cls"][0] and "past" not in q["cls"][1] and abs(a["l"] - b["l"]) <= 1 and abs(a["r"] - b["r"]) <= 1, q)
     g = r.get("gap") or {}
-    check("c) a gap the check filled with the right words: green edge as a right gap's, amber bar kept",
-          g.get("fb") == g.get("rb") and g.get("fb", "").startswith("rgb(") and g.get("fs", "none") != "none", g)
+    check("c) a gap the check filled with the right words: amber edge, not a right gap's green, and no stripe down one side",
+          g.get("fb") != g.get("rb") and g.get("fb", "").startswith("rgb(") and g.get("fs", "none") == "none", g)
     m0, m1 = r.get("many0") or {}, r.get("many1") or {}
     check("a) eight places beside the bank (data-many): the empty bank, in its right-hand column, says \"Cards not placed\" there too",
           m0.get("many") == "1" and m0.get("label") == '"Cards not placed"' and m0["tray"]["l"] > m0["rows"]["r"] - 1, m0)

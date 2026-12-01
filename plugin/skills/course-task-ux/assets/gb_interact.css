@@ -25,12 +25,14 @@
 .lab{position:relative;margin:6px 0 4px}
 /* a step of a several-step type (explore, take it apart): its task as a card above the model; a step done folds to a line */
 .scr[data-lab-type] .part>.phead{margin:2px 0 6px;padding:10px 14px;border-radius:var(--r-m);background:var(--amber-wash-l);
-  box-shadow:inset 4px 0 0 var(--amber);font-size:18px;font-weight:700;color:var(--ink)}
-.scr[data-lab-type] .part.past>.phead{background:var(--grey);box-shadow:none;font-weight:600;color:var(--dim-l);font-size:16px}
+  border:1px solid var(--line-l);font-size:18px;font-weight:700;color:var(--ink)}
+.scr[data-lab-type] .part.past>.phead{background:var(--grey);border-color:transparent;font-weight:600;color:var(--dim-l);font-size:16px}
 .scr[data-lab-type] .part.past .gi-fb{margin:-2px 0 6px;padding:6px 12px;min-height:0;font-size:15px}
 .gi-fb{margin:10px 0 0;padding:10px 14px;border-radius:var(--r-m);background:var(--grey);font-size:17px;line-height:1.45;color:var(--ink);min-height:46px}
-.gi-fb.ok{background:var(--good-wash-l);box-shadow:inset 4px 0 0 var(--good)}
-.gi-fb.no{background:var(--warn-wash-l);box-shadow:inset 4px 0 0 var(--warn)}
+.gi-fb.ok{background:var(--good-wash-l);border:1px solid var(--good)}
+.gi-fb.no{background:var(--warn-wash-l);border:1px solid var(--warn)}
+.gi-fb.ok::before{content:"\2713  Right. ";font-weight:700;color:var(--good)}
+.gi-fb.no::before{content:"\2715  Not right. ";font-weight:700;color:var(--warn)}
 .gi-fb b{color:var(--navy)}
 .gi-fb .gi-later{display:block;margin-top:3px;font-size:15px;color:var(--dim-l)}
 .gi-fb .gi-hint{color:var(--dim-l)}
@@ -198,8 +200,10 @@
 .iv-src.seen{border-color:var(--steel)}
 .iv-src.open{border-color:var(--blue);background:var(--blue-wash-l)}
 .iv-src.pinned .iv-tg{background:var(--amber);color:var(--ink)}
-.iv-src.ok{box-shadow:inset 4px 0 0 var(--good)}
-.iv-src.no{box-shadow:inset 4px 0 0 var(--warn)}
+.iv-src.ok{border-color:var(--good);background:var(--good-wash-l)}
+.iv-src.no{border-color:var(--warn);background:var(--warn-wash-l)}
+.iv-src.ok .iv-tl::after{content:"  \2713 Right"}
+.iv-src.no .iv-tl::after{content:"  \2715 Not right"}
 .iv-raw{display:none}
 .iv-view{grid-area:view;min-height:240px;padding:16px 20px;border-radius:var(--r-l);background:var(--white);border:2px solid var(--line-l)}
 .iv-empty{margin:80px 0 0;text-align:center;color:var(--dim-l);font-size:18px}

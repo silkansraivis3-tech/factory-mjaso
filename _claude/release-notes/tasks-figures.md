@@ -22,6 +22,93 @@ match / sort row, label on its layer), and the new check asks for that on such p
 course, set `"feedback": "now"` in its build sheet; if the owner wants the mark on debrief pages too, that is a one-line change in
 `gb_answer.js` `revealGroup` (the `LATER` branch) and in `review_sheets.mjs` `marked()` / its call. Question put to the parent session.
 
+## Debrief pages (agreed with the parent session)
+
+On a page under the debrief rule the right answer stays off the tablet, so `review_sheets.mjs` asks for something else there: after a
+wrong answer the question's brief reason must be shown, more than a word or two (it says what to look at again), and as readable as
+every other line of feedback. **For `walk_review.py` (the build-loop session's file, not edited here): task rule 3 of the walk rubric
+("after a wrong answer the right one is marked on the right thing") must treat a debrief page's withheld answer as by design, not a fail.**
+The IT M01 fails of that kind (q02, q03, check m01, check m03) are rubric mismatches, not faults.
+
+## No AI slop in the task look (owner: the left stripe is "a clear sign of AI-generated design")
+
+What reads as generated UI (practitioner catalogues; opinion, not research - e.g. refero's anti-ai-slop list, Laith0003's ban list, the
+"AI Slop Catalog" in wystack's agent kit, Kosta Canatselis' "Spot the slop"): a left accent stripe on a card (the most-cited tell);
+every element a rounded card with a soft shadow, a border AND a tinted fill (pick one); one exaggerated radius everywhere; pill badges
+on everything; an icon in a tinted circle; emoji as icons; purple-blue or cyan gradients, gradient borders, glassmorphism; a bold coloured
+label then a sentence; three equal cards in a row; uniform spacing with no first thing to look at; decorative sparklines and stat tiles.
+
+Removed from the task CSS (`gb_answer.css`, `gb_task.css`, `gb_task_look.css`, `gb_interact.css`):
+- every left stripe: the feedback card, the situation card (`.sit`), the symptom card (`.sym`), a flagged line's reason (`.ewhy`), a moved card
+  (`.chip.fixed`, `.gap.fixed`, `.mxc.fixed`), the interactive types' feedback and source rows (`.gi-fb`, `.iv-src`, the step heading), the team bar
+- the drop shadows on choices, cards, pictures, the document and the Check button; the 14-18 px radii are 10 px
+- the hand emoji on the "stop here" card
+- right and wrong are the whole choice - its fill and outline - with a glyph AND a word: "Right", "Not right", "Moved", "Stop here" after a choice or
+  card; the feedback's verdict word carries its glyph. (A label box on a drawing is too small for a word: the verdict under it carries it.)
+- the feedback is one block at body size: the verdict word with its glyph, the reason as sentences, a rule, the debrief line
+
+Still there, to decide: the lettered badges A B C D are filled circles (green / red once checked); the dashed outlines of drop zones; the two
+alternating grounds (white and Navy) per question; the glass cards of the Navy screens. The brandbook (`novikontas-brandbook`) was not re-read
+for this change; the type, colours and spacing are the existing tokens.
+
+`review_sheets.mjs` now fails a page with a stripe (`stripes()`: a left border of 3 px or more wider than or another colour than the other
+sides, or an inset shadow that is a bar from the left edge - on any visible element, as asked and after each answer) and a choice or card
+marked right / wrong / moved with no glyph and word after it (`words()`).
+
+## Task kinds that look alike to a trainee
+
+`media-and-tasks.json` lists 34 mechanics in seven families (locate 8, operate 6, investigate 5, choose 4, decide 4, arrange 4, build 2). The
+IT M01 set uses eleven of them (match, label_diagram, scenario, critique, categorise twice, spot_the_hazard, hotspot, choose_and_justify, timeline,
+spot_the_error, build_the_plan). What the trainee sees is fewer: one frame (the progress bar, a bold stem, cards, one Check bar at the foot),
+one card grammar (white rounded card, letter badge, the same tap then Check), and white and Navy alternating.
+- **Tap one thing, then Check - one experience:** single_choice, multi_select, true_false (flick), cloze, hotspot, read_instrument,
+  spot_the_hazard, find_the_fault, compare. Seven of them differ only in what is tapped.
+- **Move cards into places, then Check - one experience:** match, order, categorise, timeline, build_the_plan, label_diagram, fill_matrix.
+  Same grab-dots chip, same dashed place, same "Moved" result; a trainee cannot tell a sort from a match from an order except by the heading.
+- **Pick an option card per step - one experience:** scenario, choose_and_justify, predict, the steps of take_apart and explore.
+- Every page is the same length of answer (one tap or a few drags) and the same size of text, so a set of six reads as six of the same.
+
+What would make them feel different (not done here; each a follow-up for the task engine):
+1. **A different object for each family, not a card.** Order as a numbered vertical ladder with the cards snapping to rungs; sort as columns with
+   column heads and a pile; match as two facing columns with a drawn line; the table to fill as a real table; spot-the-error on the document itself
+   (a log extract, a form, an email) rather than a list of lines.
+2. **A different gesture.** Dial or slider (set_value, calculate), swipe (true_false), press-and-hold, draw a line between two things, pinch to look
+   closer at a photograph, tap a place in sequence (a walk-round) - not every answer a tap.
+3. **The real artefact as the task.** The noon report, the checklist, the permit, the chart extract as the page itself, photographed or set in the
+   document's own typography, with the question marked on it. At present the stem is a sentence and the artefact is a picture beside it.
+4. **Feedback per kind.** A match shows the line corrected, an order shows the ladder re-ranked, a hotspot zooms to the right place - today every
+   kind ends in the same coloured card and a sentence.
+5. **A visible rhythm in the set.** Part A short and quick, Part B one long task that takes the page (a full-screen photograph, a document, a 3D
+   scene), a closing task of another family; today the set is six equal screens. Vary the screen's structure (picture left / right / full,
+   one column / two), not only its ground colour.
+6. **Time and consequence.** A step that opens only after the one before (scenario with a consequence screen between), a clock on a drill, a
+   reading that changes - the interactive types do this; the plain mechanics never.
+7. **Fewer forms, more different.** Choosing the mechanic by the page's rotation (task_pages.py alternates grounds) leaves two of one family beside
+   each other; the order of mechanics in a set could be chosen so no two neighbours share a family.
+
+## Simulator tasks: what exists, what is missing
+
+Exists: the coverage lane (`coverage/SIMULATORS.md`, `sim_coverage.py needed | init | check`): which simulators a course trains on, SIM_MAP.md from
+the manuals, SIM_COVERAGE.json (one verdict per syllabus item: COVERED / PARTLY / GAP / NOT-SIM), proposed tasks for the gaps, and each gap task
+drafted as a paper exercise - a Trainee card and an Instructor sheet (`novikontas-practical-exercises`, .docx, "may be on paper - grading on the
+instructor's tablet comes later"). The task standard allows free typing in exactly one place, "a simulator or field reporting task"
+(`course-task-ux/references/typed-input.md`, `kbd_escape.js` for the keyboard).
+
+Missing (checked in `media-and-tasks.json`, `task_pages.py`, `gb_answer.js`, `gb_interact.js`): no mechanic for a simulator task at all.
+- **Briefing:** no tablet screen that gives the scenario, the start state, the faults the instructor will inject, the safety limits and the time -
+  today this is a paragraph on the paper card.
+- **Actions on the simulator:** no checklist of the actions to do on the simulator that the trainee ticks as done (or the instructor ticks),
+  no step timer, no place to note a reading or an alarm as it comes. The trainee is away from the tablet while the simulator runs.
+- **Reporting:** the standard permits a text field, but there is no compiled reporting mechanic: `gb_answer.js` and `task_pages.py` emit no input,
+  no structured report form (readings with units, the sequence done, what was found, what was reported to whom), no grading of one.
+- **Grading sheet:** nothing grades it. A reporting task cannot be graded by key; it needs the instructor's sheet on the Trainer tablet (criteria, a
+  3-level scale, the critical errors that fail it, the instructor's note) and a record sent to the classroom (`gb-task-done` carries answers by key
+  only). That is the "comes later" of the paper exercise.
+- **Link to the coverage:** a GAP row carries `draft: "<no>"` and nothing builds it into a module; the briefing, the actions and the report would
+  be the same exercise as data (`SIM_COVERAGE.json` -> a task page + an instructor sheet), so a gap is closed by a build, not by a document.
+Out of this change's scope (a new mechanic across `task_pages.py`, `gb_answer.js`, the Trainer app and the classroom's message format); a follow-up
+session: "simulator exercise: briefing screen, action checklist with timer, structured report, instructor grading sheet on the Trainer tablet".
+
 ## The checks
 
 `review_sheets.mjs` (the task-page walk and grader; also under `--grade-only` and `--walk-dir`) now fails a page for:
@@ -52,10 +139,12 @@ There is no "why" field. The writer answers by fixing the line or the step.
 
 ## Tests
 
-`test_review_sheets.py` 26/0 (8 new: dark-on-dark and small feedback, a choice under the Check bar at both sizes, a tap area under 44 px,
-the right answer unmarked, and the debrief page not asked for it); `test_n2d.py` 143 ok / ALL PASS (new: `agree` cases, the deck hook for
+`test_review_sheets.py` 29/0 (11 new: dark-on-dark and small feedback, a choice under the Check bar at both sizes, a tap area under 44 px,
+a left stripe, colour-only marks, a debrief page with no reason after a wrong answer, the right answer unmarked, and the debrief page not asked
+for it; its fixtures now carry a brief reason); `test_n2d.py` 143 ok / ALL PASS (new: `agree` cases, the deck hook for
 a slide in parts); `test_n2d_compile.py` 18 ok / ALL PASS (4 new: built-slide agreement); `test_compile_module.py` 633/0;
-`test_interact_types.py` 37/0; `test_check_task_pages.py` 15/0; `test_task_engine.py` 250/4 - the four are not from these changes: three
+`test_interact_types.py` 37/0; `test_check_task_pages.py` 15/0; `test_task_engine.py` 250/4 (two of its checks now say a moved card and a
+filled gap have an amber edge and no stripe, where they said "amber bar on the left") - the four are not from these changes: three
 are "the photograph has no `shows` in its _photo_meta.json" (m02, m03, m05 fixtures) and one is the compose contrast audit of a slide strip;
 not re-run on the base commit.
 

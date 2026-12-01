@@ -46,14 +46,19 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .sub[disabled]{opacity:.45}
 
 /* what the trainee did is told at once, then explained */
-.why{display:flex;gap:12px;align-items:baseline;visibility:hidden;min-height:74px;
-  margin:10px 0 0;padding:12px 16px;font-size:18px}
-.why.on{display:flex;visibility:visible}
-.why .vd{flex:0 0 auto;font-size:18px;color:var(--navy)}
+/* one block of words at body size: the verdict word with its glyph, the reason as sentences, then the debrief line, one under
+   the other - never loose columns */
+.why{display:block;visibility:hidden;min-height:74px;margin:10px 0 0;padding:14px 18px;border:2px solid var(--line-l);font-size:18px}
+.why.on{display:block;visibility:visible}
+.why .vd{display:block;margin:0 0 6px;font-size:20px;line-height:1.3;color:var(--navy)}
 .why.good .vd{color:var(--good)}
 .why.bad .vd{color:var(--warn)}
+.why.good .vd::before{content:"\2713  "}
+.why.bad .vd::before{content:"\2715  "}
 /* the explanation is read, so it is never smaller than the answers it explains: 18 px at least, every line of it */
-.why p{margin:0;font-size:18px;line-height:1.45}
+.why p,.why .wfb{display:block;margin:0 0 6px;font-size:18px;line-height:1.5}
+.why .wfb{list-style:none;padding:0}
+.why p:last-child{margin-bottom:0}
 .why{scroll-margin-bottom:96px}            /* shown above the dock when the engine brings it into view */
 
 /* ---- choose one, choose all that are right, read the instrument ---------- */
@@ -263,8 +268,11 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 /* 2.63.2: amber = "the check moved this", green = "and here is where it is right" - the verdict says the right answer is
    marked, so the card moved to its place keeps its amber wash and the arrow, with the right-answer green on its edge and
    an amber bar on its left (the course's hand fix, IGF F3) */
-.chip.fixed{border-color:var(--good);background:var(--amber-wash-l);box-shadow:inset 6px 0 0 var(--amber)}
-.chip.fixed::after{content:"\21BB";margin-left:auto;padding-left:8px;font-weight:700;color:var(--amber-ink)}
+.chip.fixed{border-color:var(--amber-ink);background:var(--amber-wash-l)}
+.chip.fixed::after{content:"\21BB  Moved";margin-left:auto;padding-left:8px;font-weight:700;color:var(--amber-ink);white-space:nowrap}
+.chip.right::after{content:"\2713  Right";white-space:nowrap}
+.chip.wrong::after{content:"\2715  Not right";margin-left:auto;padding-left:8px;font-weight:700;color:var(--warn);white-space:nowrap}
+.lbox .chip.right::after,.lbox .chip.fixed::after,.lbox .chip.wrong::after{content:none}   /* a label box on a drawing is too small for a word: its colour and the verdict below carry it */
 .ghost{position:fixed;z-index:60;margin:0;pointer-events:none;box-shadow:var(--sh);
   transform:scale(1.04) rotate(-1.5deg);background:var(--blue-wash-l);border-color:var(--blue)}
 .zone.over,.tray.over{border-color:var(--blue);background:var(--blue-wash-l)}
@@ -338,7 +346,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .scr .part.step:not(.past){max-width:1040px;margin-left:auto;margin-right:auto}
 .part.step~.why{margin-top:2px;padding-top:9px;padding-bottom:9px}
 .part.step.past{margin-bottom:4px;padding-top:4px;padding-bottom:4px}
-.sit{max-width:1040px;margin:0 auto 10px;padding:12px 16px;border-left:6px solid var(--amber);
+.sit{max-width:1040px;margin:0 auto 10px;padding:12px 16px;border:1px solid var(--line-l);
   border-radius:var(--r-m);background:var(--amber-wash-l);font-size:19px;line-height:1.4}
 
 /* ---- complete the sentence: tap a gap, choose its words ------------------- */
@@ -350,7 +358,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .gap.full{border-style:solid;border-color:var(--steel)}
 .gap.act{border-style:solid;border-color:var(--blue);background:var(--blue-wash-l)}
 .gap.right{border:2px solid var(--good);background:var(--good-wash-l)}
-.gap.fixed{border:2px solid var(--good);background:var(--amber-wash-l);box-shadow:inset 6px 0 0 var(--amber)}   /* 2.63.2: as .chip.fixed */
+.gap.fixed{border:2px solid var(--amber-ink);background:var(--amber-wash-l)}   /* as .chip.fixed */
 .cgs .cg{display:none}
 .cgs .cg.act{display:grid}
 .locked .gap{pointer-events:none}
@@ -361,7 +369,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .cj .phead{margin-top:0}
 
 /* ---- find the fault: tap a part to check it; then name the faulty one ------ */
-.sym{max-width:1040px;margin:0 auto 10px;padding:10px 16px;border-left:6px solid var(--warn);
+.sym{max-width:1040px;margin:0 auto 10px;padding:10px 16px;border:1px solid var(--line-l);
   border-radius:var(--r-m);background:var(--warn-wash-l)}
 .sym p{margin:2px 0;font-size:19px;line-height:1.4}
 .ffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:1240px;margin:0 auto}
@@ -384,8 +392,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .doc{max-width:1100px;margin:4px auto 0;padding:10px;border:2px solid var(--line-l);border-radius:var(--r-m);
   background:var(--white)}
 .doc .opt{width:100%;min-height:58px;font-size:18px}
-.ewhy{display:none;margin:2px 0 8px 56px;padding:2px 0 2px 12px;border-left:4px solid var(--warn);font-size:17px;
-  line-height:1.4;color:var(--ink)}
+.ewhy{display:none;margin:2px 0 8px 56px;padding:2px 0;font-size:17px;line-height:1.4;color:var(--ink)}
+.ewhy::before{content:"\2715  Not right: ";font-weight:700;color:var(--warn)}
 .checked .ewhy{display:block}
 /* 2.138.0 - once checked there is nothing left to tap: the lines drop to a shorter row so the last line and its mark
    stay above the Next bar (IT course M01 check m04: Day 5 ran under it) */
@@ -400,7 +408,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .stopping .tray{display:none}                /* every card is in its place: the empty bank goes */
 .stopping .chip.sel{box-shadow:0 0 0 4px var(--blue)}
 .chip.stopat{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
-.chip.stopat::after{content:"\270B";margin-left:auto;padding-left:8px}
+.chip.stopat::after{content:"\2713  Stop here";margin-left:auto;padding-left:8px;font-weight:700;white-space:nowrap}
+.chip.stopat.wrong::after{content:"\2715  Not the place to stop"}
 
 /* ---- compare: the options as columns, a figure per row; a column is chosen by its name ---- */
 .cmp{width:100%;max-width:1180px;margin:4px auto 0;border-collapse:separate;border-spacing:8px 6px;table-layout:fixed}
@@ -483,7 +492,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .ffhead .instrument .ga{--gaw:100%}
 
 /* ---- a team task: the team and the trainee's role at the top, as large as the question ---- */
-.teambar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:10px 24px;border-left:12px solid var(--blue);
+.teambar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:10px 24px;border-bottom:3px solid var(--blue);
   background:var(--navy);color:var(--white);font:700 20px/1.3 var(--font)}
 .teambar[hidden]{display:none}
 .teambar .trole{font-weight:600}
@@ -595,12 +604,12 @@ body.handed .wrap{opacity:.55}
 /* ---- 2.74.0: the debrief rule, how sure, the interactive types ------------- */
 /* wrong: "Not right." with the question's brief reason; the right answer waits for the debrief (data-reveal="debrief") */
 .why .brief{display:none;margin:0;font-size:18px;line-height:1.45}
-.why .later{margin:4px 0 0;font-size:18px;color:var(--dim-l)}
+.why .later{display:block;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line-l);font-size:18px;color:var(--dim-l)}
 /* each wrong choice the trainee made, with why it is wrong (the script's "wrong" feedback) */
 .why .wfb{display:none;margin:6px 0 0;padding:0 0 0 20px;font-size:18px;line-height:1.45}
 .why .wfb.on{display:block}
 .why .wfb li{display:none;font-size:18px;line-height:1.45}
-.why .wfb li.on{display:list-item}
+.why .wfb li.on{display:block;margin:0 0 4px}
 .why .wfb b{font-weight:700}
 .gap.wrong{border:2px solid var(--warn);background:var(--warn-wash-l)}
 .res .fix .fx.brief{color:var(--ink)}
@@ -658,7 +667,7 @@ body:has(.scr.on[data-frame="1"]:not(.locked)) .dock{visibility:hidden}
 .mxc.right{background:var(--good-wash-l);color:var(--ink)}
 .mxc.right::after{content:"\2713";position:absolute;right:8px;top:6px;font:700 15px/1 var(--font);color:var(--good)}
 .mxc.wrong{background:var(--warn-wash-l);box-shadow:inset 0 0 0 3px var(--warn)}
-.mxc.fixed{background:var(--amber-wash-l);box-shadow:inset 0 0 0 3px var(--warn),inset 8px 0 0 var(--amber)}
+.mxc.fixed{background:var(--amber-wash-l);box-shadow:inset 0 0 0 3px var(--warn)}
 .mxc.fixed::after{content:attr(data-was);position:absolute;right:8px;top:6px;font:600 15px/1 var(--font);color:var(--warn);text-decoration:line-through}
 .locked .mxc,.locked .mxv{pointer-events:none;cursor:default}
 @media (max-width:1100px){
