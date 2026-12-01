@@ -27,12 +27,7 @@
   "answer": {
     "max_words": 70
   },
-  "beside_picture": {
-    "situation": 53,
-    "choices": 75,
-    "steps": 75,
-    "_steps": "a worked example's steps and the room's question with a picture: the most its template holds at 1024 x 768, measured (course-module-ux measure_word_budgets.py worked-band; course-module-ui layout-templates.json budgets worked_band, worked_beside): with the drawing as a band above the steps. The script check cannot see the build sheet, so it holds the script to that; the compiler warns at the budget of the layout it builds (beside the drawing, worked_beside)."
-  },
+  "_beside_picture": "whether a scenario's situation, its question and choices, or a worked example's steps fit beside the slide's picture is measured from their lines (course-module-ui fill_estimate.beside, rule t_overfull in knowledge/rules.json), no longer counted in words: the model's shares of the body were fitted to the word budgets measure_word_budgets.py measured (53, 75, 55 beside / 75 under a band).",
   "answers_taught_first": {
     "min_share": 0.6
   },

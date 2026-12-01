@@ -159,29 +159,29 @@ def main():
               "trial: M01 s04, 82 words, cut)", got == [("s02", "text"), ("s03", "reveal")], got)
         check("... and its words are in Latvian and Russian too", cs.LABELS["lv"].get("t_long_answer") and cs.LABELS["ru"].get("t_long_answer"))
         print("\n-- a slide with a picture holds what the tablet shows")
-        B = cs.RULES["beside_picture"]
         pic = {"kind": "photo", "aspect": "4:3", "shows": "a gas detector"}
         sit = " ".join(["the tank was gas-freed and ventilated"] * 10)
         scen = {"module": 1, "operator_language": "en", "screens": [
             slide("s01", sit, "", picture=pic, ask="Which instrument first?", choices="Oxygen\nFlammable\nToxic",
                   why="Right.\nNo.\nNo.", right="A")]}
         got = [(f["screen"], f["rule"]) for f in cs.theory_check(scen)[0] if f["rule"] == "t_overfull"]
-        check("a scenario's situation past %d words beside its picture is a must-fix (the factory trial: every scenario "
-              "beside a picture was cut on the tablet)" % B["situation"], got == [("s01", "t_overfull")], got)
+        check("a scenario's situation of 70 words that does not fit beside its picture is a must-fix (the factory trial: every "
+              "scenario beside a picture was cut on the tablet)", got == [("s01", "t_overfull")], got)
         scen["screens"][0]["picture"] = {"kind": "none"}
         check("... without a picture the whole slide is its room: not checked",
               not [f for f in cs.theory_check(scen)[0] if f["rule"] == "t_overfull"])
         work = {"module": 1, "operator_language": "en", "screens": [
-            slide("s01", " ".join(["open the valve slowly and watch the gauge"] * 12), "", picture=pic, ask="What next?",
-                  reveal="Close it.")]}
-        got = [f["detail"] for f in cs.theory_check(work)[0] if f["rule"] == "t_overfull"]
-        got = [f for f in cs.theory_check(work)[0] if f["rule"] == "t_overfull_steps"]
-        check("a worked example's steps and question past %d words with its picture too" % B["steps"], len(got) == 1, got)
-        bud = cs.slide_mix.LAYOUTS["budgets"]
-        check("... the measured number, how many words to move to the notes, and the band layout are named (IT M05 s08, s10)",
-              got and B["steps"] == bud["worked_band"] and "%d words to the instructor's notes" % (cs.wc(work["screens"][0]["text"], "What next?") - B["steps"])
-              in got[0]["detail"] and '"band": true' in got[0]["detail"] and "about %d" % bud["worked_beside"] in got[0]["detail"],
-              got and got[0]["detail"])
+            slide("s01", "\n".join(["open the valve slowly and watch the gauge"] * 12), "", picture=pic, ask="What next?",
+                  reveal="Close it.")]}         # twelve steps: each its own card (one long line of the same words fits)
+        # rule registry: one rule t_overfull, measured from the lines by fill_estimate instead of a count of words
+        got = [f for f in cs.theory_check(work)[0] if f["rule"] == "t_overfull"]
+        check("a worked example's steps and question that do not fit beside its picture too", len(got) == 1, got)
+        check("... said with how much of the room they take, the band layout and where the words go (IT M05 s08, s10)",
+              got and "band above the steps" in got[0]["detail"] and "instructor's notes" in got[0]["detail"]
+              and " % of the room" in got[0]["detail"], got and got[0]["detail"])
+        fit = dict(work["screens"][0], text="Open the valve slowly.\nWatch the gauge.\nNote the pressure.")
+        check("... and a short worked example beside its picture is no finding",
+              not [f for f in cs.theory_check(dict(work, screens=[fit]))[0] if f["rule"] == "t_overfull"])
         short = {"module": 1, "operator_language": "en", "screens": [
             slide("s01", "Tank 2 carried ammonia. It is gas-freed. Two crew will enter it.", "", picture=pic,
                   ask="Which instruments do you use before the entry, and in which order?",

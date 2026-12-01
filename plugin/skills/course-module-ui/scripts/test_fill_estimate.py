@@ -14,7 +14,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fill_estimate import estimate, rows_of  # noqa: E402
+from fill_estimate import beside, estimate, rows_of  # noqa: E402
 
 PASS, FAIL = [], []
 
@@ -49,6 +49,22 @@ def main():
     check("nine long situation lines, a question and three choices: over at 1024 x 768 - split it or cut words",
           e["verdict"] == "over" and "1024 x 768" in e["why"], e)
     check("a slide beside a picture is left to its layout's word budget", estimate(work, "worked-example", "figure")["verdict"] == "ok")
+    # beside a picture: measured from the lines, the shares fitted to the measured word budgets (55 beside, 75 under a band)
+    step = "Read the pressure on the gauge and write it down"            # ten words a step
+    ask = "Your turn: what does the next reading tell you?"
+    w5 = {"text": "\n".join([step] * 5), "ask": ask}
+    w7 = {"text": "\n".join([step] * 7), "ask": ask}
+    check("a worked example of five steps (about 60 words) fits beside its drawing; of seven (about 80) it does not, nor "
+          "under a band", beside(w5, "steps", "worked-beside")["verdict"] == "ok"
+          and beside(w7, "steps", "worked-beside")["verdict"] == "over" and beside(w7, "steps")["verdict"] == "over",
+          (beside(w5, "steps", "worked-beside"), beside(w7, "steps", "worked-beside"), beside(w7, "steps")))
+    one = {"text": " ".join([step] * 7), "ask": ask}
+    check("the same words in one paragraph fit under a band where seven step cards do not: the fit is measured from the "
+          "lines, not counted in words", beside(one, "steps")["verdict"] == "ok", beside(one, "steps"))
+    sit = lambda n: {"text": "\n".join(["The tank was gas-freed and ventilated before entry"] * n)}
+    check("a scenario's situation of four lines fits beside its picture; of eight it does not",
+          beside(sit(4), "situation")["verdict"] == "ok" and beside(sit(8), "situation")["verdict"] == "over",
+          (beside(sit(4), "situation"), beside(sit(8), "situation")))
     t = time.time()
     for _ in range(200):
         estimate(work, "worked-example", "text-only")

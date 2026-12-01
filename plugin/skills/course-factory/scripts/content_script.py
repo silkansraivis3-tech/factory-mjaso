@@ -153,6 +153,8 @@ import activity_formats as af  # noqa: E402  - the practical-activity formats, c
 import task_plan  # noqa: E402  - the order that keeps neighbouring questions of one family apart
 sys.path.append(os.path.join(SKILLS, "course-module-ui", "scripts"))
 import slide_mix  # noqa: E402  - a slide's shape class and visual kind, and the module's mix (2.148.0)
+import fill_estimate  # noqa: E402  - whether a slide's words fit or fill it, from its words alone
+import rules  # noqa: E402  - the one rule registry (knowledge/rules.json): each rule's severity, exception and numbers
 
 MEDIA = json.load(io.open(os.path.join(SKILL, "knowledge", "media-and-tasks.json"), encoding="utf-8"))
 KINDS = ("slide", "task-slide", "activity", "self-check", "module-check", "final")
@@ -166,6 +168,8 @@ SLIDE_EXTRA = ("points", "asks", "claim", "claim_is", "ask", "choices", "why", "
 TASK_SLIDE_EXTRA = ("before",)
 DRILLS = ("quick-fire", "say-it", "find-it")
 FAIL, NOTE = slide_text.FAIL, slide_text.NOTE
+EXPERT = rules.EXPERT     # an exception that waits on the course expert's sign-off (knowledge/rules.json "exceptions")
+RULED = object()          # a finding's level: the rule registry's
 
 # how a trainee answers (L38) - which parts of a task each mechanic uses; knowledge/media-and-tasks.json names them
 MECHANICS = [k for k in MEDIA["mechanics"] if not k.startswith("_")]
@@ -1072,7 +1076,7 @@ def same_sub_ilo(a, b):
 # the task rules that are about a set or a module's questions as a trainee goes through them: with groups, each group's
 # path (the questions for everyone and the group's own) must meet them, never the mix of all groups no trainee sees
 GROUP_RULES = ("t_sc_small", "t_sc_big", "t_sc_mix", "t_no_challenge", "t_ab_order", "t_not_spaced", "t_mc_small", "m_mix",
-               "m_too_much_choice", "m_no_hands_on", "m_same_in_a_row", "t_family_run", "t_family_share", "t_few_families",
+               "m_too_much_choice", "m_no_hands_on", "t_family_run", "t_family_share", "t_few_families",
                "t_no_challenge_task")
 
 
@@ -1106,19 +1110,18 @@ def active_shape(s):
 
 
 def overfull(s):
-    """[(the part, its words, the most it holds)] of a scenario or a worked example beside a picture: what the template
-    holds on a 1024 x 768 tablet (theory-rules.json "beside_picture")"""
-    B = RULES["beside_picture"]
+    """[(the part, its fill)] of a scenario or a worked example beside a picture whose words do not fit beside it on a
+    1024 x 768 tablet - measured from its lines (fill_estimate.beside), not counted in words"""
     if picture_of(s)["kind"] in ("", "none"):
         return []
     if s.get("choices"):
-        parts = (("t_part_situation", wc(s.get("text", "")), B["situation"]),
-                 ("t_part_choices", wc(*[as_text(s.get(f)) for f in ("ask", "choices", "why")]), B["choices"]))
+        parts = (("t_part_situation", "situation"), ("t_part_choices", "choices"))
     elif s.get("ask") and s.get("reveal") and not s.get("claim"):
-        parts = (("t_part_steps", wc(s.get("text", ""), as_text(s.get("ask"))), B["steps"]),)
+        parts = (("t_part_steps", "steps"),)
     else:
         return []
-    return [(p, w, most) for p, w, most in parts if w > most]
+    got = [(p, fill_estimate.beside(s, part)) for p, part in parts]
+    return [(p, e["fill"]) for p, e in got if e["verdict"] == "over"]
 
 
 def theory_check(script):
@@ -1131,8 +1134,7 @@ def theory_check(script):
     final = str(script.get("module")).lower() == "final"
 
     def add(sid, field, level, key, **kw):
-        found.append({"where": place(script, sid) if sid else T(script, "s_the_module"), "screen": sid or "", "field": field,
-                      "level": level, "rule": key, "detail": T(script, key, **kw), "fix": ""})
+        found.append(finding(script, sid, field, level, key, **kw))
 
     th_words = th_min = 0.0
     for s in screens:
@@ -1145,30 +1147,29 @@ def theory_check(script):
             th_words += w_slide + w_notes
             th_min += minutes(s)
         if not s.get("recap") and w_screen > R["slide"]["target_words"]:      # L51: recap_findings checks a recap's points
-            add(s["id"], "text", NOTE, "t_long_points" if s.get("points") else "t_long_slide", w=w_screen,
-                max=R["slide"]["target_words"])
-        for part, w, most in overfull(s):
-            if part == "t_part_steps":       # a worked example: the most its template holds, and where the rest goes
-                add(s["id"], "text", FAIL, "t_overfull_steps", w=w, max=most, over=w - most,
-                    beside=slide_mix.LAYOUTS["budgets"]["worked_beside"])
-            else:
-                add(s["id"], "text", FAIL, "t_overfull", part=T(script, part), w=w, max=most)
+            add(s["id"], "text", RULED, "t_long_slide", w=w_screen, max=R["slide"]["target_words"])
+            if s.get("points"):              # the same rule, said for a slide of short points
+                found[-1]["detail"] = T(script, "t_long_points", w=w_screen, max=R["slide"]["target_words"])
+        for part, fill in overfull(s):
+            add(s["id"], "text", RULED, "t_overfull", part=T(script, part), pct=round(100 * fill), why="")
+            if part == "t_part_steps":       # a worked example: where the rest of its steps go
+                found[-1]["detail"] = T(script, "t_overfull_steps", pct=round(100 * fill))
         if w_notes < R["notes"]["min_words"]:
-            add(s["id"], "notes", NOTE, "t_thin_notes", w=w_notes, min=R["notes"]["min_words"])
+            add(s["id"], "notes", RULED, "t_thin_notes", w=w_notes, min=R["notes"]["min_words"])
         elif w_notes > R["notes"]["max_words"]:
-            add(s["id"], "notes", NOTE, "t_long_notes", w=w_notes, max=R["notes"]["max_words"])
+            add(s["id"], "notes", RULED, "t_long_notes", w=w_notes, max=R["notes"]["max_words"])
     prev = None
     for s in screens:                     # plain neighbours on one Sub-ILO that fit one slide together
         plain = s.get("kind") == "slide" and not (s.get("active") or active_shape(s) or s.get("recap")) and bool(sub_ilos_of(s))
         if plain and prev and sub_ilos_of(prev) == sub_ilos_of(s) and prev.get("kind") == "slide":
             together = wc(prev.get("title", ""), prev.get("text", "")) + wc(s.get("text", ""))
             if together <= R["slide"]["merge_words"]:
-                add(s["id"], "text", NOTE, "t_merge_neighbours", prev=prev["id"], w=together, max=R["slide"]["merge_words"])
+                add(s["id"], "text", RULED, "t_merge_neighbours", prev=prev["id"], w=together, max=R["slide"]["merge_words"])
         prev = s if plain else None
     if th_min and not final:
         rate = th_words / th_min
         if rate < R["module"]["min_words_per_theory_minute"]:
-            add(None, "", FAIL, "t_density", w=int(th_words), min="%g" % th_min, rate="%.0f" % rate,
+            add(None, "", RULED, "t_density", w=int(th_words), min="%g" % th_min, rate="%.0f" % rate,
                 floor=R["module"]["min_words_per_theory_minute"])
 
     # a block of new theory before every self-check; every answer taught before its task opens
@@ -1187,10 +1188,10 @@ def theory_check(script):
                 share = taught_share(as_text(s.get("reveal")), (set().union(*[taught_terms(x)[0] for x in before]),
                                                                 set().union(*[taught_terms(x)[1] for x in before])))
                 if share is not None and share < R["answers_taught_first"]["min_share"]:
-                    add(s["id"], "reveal", FAIL, "t_room_not_taught", share="%d" % round(share * 100))
+                    add(s["id"], "reveal", RULED, "t_room_not_taught", share="%d" % round(share * 100))
             for field, said in (("reveal", as_text(s.get("reveal"))), ("text", s.get("text", "") if s.get("claim") else "")):
                 if wc(said) > R["answer"]["max_words"]:
-                    add(s["id"], field, FAIL, "t_long_answer", w=wc(said), max=R["answer"]["max_words"])
+                    add(s["id"], field, RULED, "t_long_answer", w=wc(said), max=R["answer"]["max_words"])
             seen_slides.append(s)
             block_subs |= set(sub_ilos_of(s))
         elif k == "activity":
@@ -1205,41 +1206,41 @@ def theory_check(script):
                 team = isinstance(s.get("team"), dict)
                 rb = R["before_self_check"]
                 if not team and (since_min < rb["min_minutes"] or since_words < rb["min_words"]):
-                    add(s["id"], "", FAIL, "t_before_sc", set=set_name(script, st), min="%g" % since_min, w=int(since_words),
+                    add(s["id"], "", RULED, "t_before_sc", set=set_name(script, st), min="%g" % since_min, w=int(since_words),
                         fmin=rb["min_minutes"], fw=rb["min_words"])
                 n = len(st["questions"])
                 if not team and n < R["self_check"]["min_questions"]:
-                    add(s["id"], "", FAIL, "t_sc_small", set=set_name(script, st), q=n, lo=R["self_check"]["min_questions"])
+                    add(s["id"], "", RULED, "t_sc_small", set=set_name(script, st), q=n, lo=R["self_check"]["min_questions"])
                 elif n > R["self_check"]["max_questions"]:
-                    add(s["id"], "", NOTE, "t_sc_big", set=set_name(script, st), q=n, hi=R["self_check"]["max_questions"])
+                    add(s["id"], "", RULED, "t_sc_big", set=set_name(script, st), q=n, hi=R["self_check"]["max_questions"])
                 RS = R["self_check"]        # owner: of five, three rich tasks and two basic
                 rich = sum(1 for q in st["questions"] if rich_task(q))
                 basic = sum(1 for q in st["questions"] if not rich_task(q) and family_of(q) in RS["basic_families"])
                 need = min(RS["rich_min"], max(0, n - RS["basic_max"]))
                 if basic > RS["basic_max"] or rich < need:
-                    add(s["id"], "", FAIL, "t_sc_mix", set=set_name(script, st), b=basic, r=rich, q=n, lo=need)
+                    add(s["id"], "", RULED, "t_sc_mix", set=set_name(script, st), b=basic, r=rich, q=n, lo=need)
                 # 2.74.0 (owner, 2026-10-28) - a self-check is Part A, checking what was taught before it in the module (Bloom
                 # 1-2), then Part B, a harder task the trainee solves alone (Bloom 3 or higher). Suggestions, never blocking.
                 lv = [bloom_map.task_level(mech(q), q.get("bloom"))["level"] for q in st["questions"]]
                 if (n >= 3 or team) and lv and not any(x >= 3 for x in lv):
-                    add(s["id"], "", NOTE, "t_no_challenge", set=set_name(script, st))
+                    add(s["id"], "", RULED, "t_no_challenge", set=set_name(script, st))
                 if any(a >= 3 and b < 3 for a, b in zip(lv, lv[1:])):
-                    add(s["id"], "", NOTE, "t_ab_order", set=set_name(script, st))
+                    add(s["id"], "", RULED, "t_ab_order", set=set_name(script, st))
                 if not team:
                     n_sc += 1
                     asked = {t for q in st["questions"] for t in sub_ilos_of(q)}
                     if n_sc >= 2 and earlier_subs and asked and not asked & earlier_subs:
-                        add(s["id"], "", NOTE, "t_not_spaced", set=set_name(script, st))
+                        add(s["id"], "", RULED, "t_not_spaced", set=set_name(script, st))
                     earlier_subs |= block_subs
                     block_subs = set()
             if st and st["kind"] == "module-check" and len(st["questions"]) < R["module_check"]["min_questions"]:
-                add(s["id"], "", FAIL, "t_mc_small", q=len(st["questions"]), lo=R["module_check"]["min_questions"])
+                add(s["id"], "", RULED, "t_mc_small", q=len(st["questions"]), lo=R["module_check"]["min_questions"])
             if st:
                 slide_words = terms("%s %s" % (s.get("title", ""), s.get("text", "")))[1]
                 for q in st["questions"]:
                     qw = terms(q.get("question", ""))[1]
                     if len(qw) >= 3 and len(qw & slide_words) >= 0.8 * len(qw):
-                        add(s["id"], "text", FAIL, "t_task_on_slide", set=set_name(script, st))
+                        add(s["id"], "text", RULED, "t_task_on_slide", set=set_name(script, st))
                         break
                 if not final:
                     for q in st["questions"]:
@@ -1265,14 +1266,14 @@ def theory_check(script):
                         best = sorted([e for e in each if e[0] >= 0.3], key=lambda e: -e[0])[:2]
                         taught_on[q["id"]] = sorted(slide_no[x["id"]] for _, x in best)
                         if share is not None and share < R["answers_taught_first"]["min_share"]:
-                            add(q["id"], "question", FAIL, "t_not_taught")
+                            add(q["id"], "question", RULED, "t_not_taught")
                         elif by_answer and union != shown and not taught_share(answer, shown, others, applying):
                             # taught only in the instructor's words of a slide of short points: its points show no key term
-                            add(q["id"], "question", FAIL, "t_term_not_shown")
+                            add(q["id"], "question", RULED, "t_term_not_shown")
                         subs = sub_ilos_of(q)
                         if work and not any(worked_example(x) and (not subs or same_sub_ilo(subs, sub_ilos_of(x)))
                                             for x in seen_slides):
-                            add(q["id"], "question", FAIL, "t_no_worked_example", task=place(script, q["id"]),
+                            add(q["id"], "question", RULED, "t_no_worked_example", task=place(script, q["id"]),
                                 s=", ".join(subs) or "-")
             since_min = since_words = 0.0
     return found + variety_check(script) + team_check(script) + challenge_check(script) + clarity_check(script) \
@@ -1294,9 +1295,29 @@ def rich_task(q):
     return family_of(q) in RS["rich_families"] or mech(q) in RS["rich_mechanics"] or shown in RS["rich_visual_families"]
 
 
+def ruled(key, level):
+    """the level of a finding: the registry's for a rule in knowledge/rules.json (level RULED), else the one given. A
+    registered rule given a level of its own is a second source - refused"""
+    if level is RULED:
+        return rules.level(key)
+    if key in rules.RULES:
+        raise ValueError("%s is in knowledge/rules.json - its level comes from there (pass RULED)" % key)
+    return level
+
+
 def finding(script, sid, field, level, key, **kw):
     return {"where": place(script, sid) if sid else T(script, "s_the_module"), "screen": sid or "", "field": field,
-            "level": level, "rule": key, "detail": T(script, key, **kw), "fix": ""}
+            "level": ruled(key, level), "rule": key, "detail": T(script, key, **kw), "fix": ""}
+
+
+def expert_finding(script, sid, field, key, kept, kind=None, **kw):
+    """a finding of a rule whose exception is the expert's: a must-fix, or - with the writer's reason - an item on the
+    expert's sign-off list, the reason beside it (rules.json "exceptions"). kind: the screen's kind, for a rule whose
+    severity depends on it"""
+    lv = rules.level(key, kind, kept)
+    detail = T(script, key, **kw) + ((" " + T(script, "x_expert_kept", why=str(kept).strip())) if lv == EXPERT else "")
+    return {"where": place(script, sid) if sid else T(script, "s_the_module"), "screen": sid or "", "field": field,
+            "level": lv, "rule": key, "detail": detail, "fix": ""}
 
 
 def variety_check(script):
@@ -1310,7 +1331,7 @@ def variety_check(script):
         qs, sid = st["questions"], st["opened_by"]
         if not qs or not sid:
             continue
-        level, name = NOTE, set_name(script, st)
+        level, name = RULED, set_name(script, st)
         fams = [family_of(q) for q in qs]
         word = lambda f: T(script, "fam_" + f) if LABELS["en"].get("fam_" + f) else f
         runs = [i for i in range(1, len(fams)) if fams[i] == fams[i - 1]]
@@ -1348,7 +1369,7 @@ def challenge_check(script):
         return []
     names = [v.get("en", k) for k, v in MEDIA["mechanics"].items()
              if not k.startswith("_") and v.get("part") == "challenge" and k not in RULES["task_plan"]["equipment_mechanics"]]
-    return [finding(script, None, "", NOTE, "t_no_challenge_task", some="; ".join(names))]
+    return [finding(script, None, "", RULED, "t_no_challenge_task", some="; ".join(names))]
 
 
 def team_check(script):
@@ -1360,7 +1381,7 @@ def team_check(script):
     TT = RULES["team_task"]
     if total < TT["from_module_minutes"] or any(s.get("kind") == "task-slide" and isinstance(s.get("team"), dict) for s in screens):
         return []
-    return [finding(script, None, "", NOTE, "t_no_team", min="%g" % total, lo=TT["from_module_minutes"], roles=", ".join(TT["roles"]))]
+    return [finding(script, None, "", RULED, "t_no_team", min="%g" % total, lo=TT["from_module_minutes"], roles=", ".join(TT["roles"]))]
 
 
 # ------------------------------------------------------------------ re-asked later, at the outcome's level, written well
@@ -1398,10 +1419,10 @@ def look_back_check(script, earlier=None):
                 or isinstance(opener.get(st["opened_by"], {}).get("team"), dict):
             continue
         if not any(0 < look_back_of(q) < n for q in st["questions"]):
-            found.append(finding(script, st["opened_by"], "", FAIL, "t_no_look_back", set=set_name(script, st), n=n))
+            found.append(finding(script, st["opened_by"], "", RULED, "t_no_look_back", set=set_name(script, st), n=n))
     for q in script.get("screens", []):
         if q.get("kind") in TASKS and look_back_of(q) >= n:
-            found.append(finding(script, q["id"], "from_module", FAIL, "t_look_back_not_earlier", m=q.get("from_module"), n=n))
+            found.append(finding(script, q["id"], "from_module", RULED, "t_look_back_not_earlier", m=q.get("from_module"), n=n))
     return found
 
 
@@ -1423,19 +1444,19 @@ def choice_check(script):
         _, right, wrong = read_answer(q)
         above = [c for c in (opts or right + wrong) if any(a in c.lower() for a in C["above"])]
         if above:
-            found.append(finding(script, q["id"], "options" if opts else "answer", FAIL, "t_above", opt=short(above[0], 60)))
+            found.append(finding(script, q["id"], "options" if opts else "answer", RULED, "t_above", opt=short(above[0], 60)))
         if not opts or m == "compare":
             continue
         hi = C["multi_max_options"] if m == "multi_select" else C["max_options"]
         if not C["min_options"] <= len(opts) <= hi:
-            found.append(finding(script, q["id"], "options", NOTE, "t_option_count", n=len(opts), lo=C["min_options"], hi=hi))
+            found.append(finding(script, q["id"], "options", RULED, "t_option_count", n=len(opts), lo=C["min_options"], hi=hi))
         keyed = [i for i, x in enumerate(letters(len(opts))) if x in correct_letters(q)]
         if m == "multi_select" or len(keyed) != 1 or len(opts) < 3:
             continue
         k = option_words(opts[keyed[0]])
         others = [option_words(o) for i, o in enumerate(opts) if i != keyed[0]]
         if k >= C["long_ratio"] * (sum(others) / float(len(others))) and k - max(others) >= C["long_extra_words"]:
-            found.append(finding(script, q["id"], "options", FAIL, "t_long_key", w=k, most=max(others)))
+            found.append(finding(script, q["id"], "options", RULED, "t_long_key", w=k, most=max(others)))
     return found
 
 
@@ -1496,23 +1517,23 @@ def wrong_findings(course, script):
         wc_ = wrong_choices(q)
         right = read_answer(q)[1]
         if practice and not wc_ and not str(q.get("brief") or "").strip():
-            found.append(finding(script, q["id"], "brief", FAIL, "t_no_brief"))
+            found.append(finding(script, q["id"], "brief", RULED, "t_no_brief"))
         if not wc_:
             continue
         entries = [(words, wrong_entry(q, key, words)) for key, words in wc_]
         if practice:
             miss = [words for words, e in entries if not wrong_part(e, "feedback")]
             if miss:
-                found.append(finding(script, q["id"], "wrong", FAIL, "t_no_wrong_feedback", n=len(miss), of=len(wc_),
+                found.append(finding(script, q["id"], "wrong", RULED, "t_no_wrong_feedback", n=len(miss), of=len(wc_),
                                      which="; ".join(short(x, 40) for x in miss[:3]) + (" ..." if len(miss) > 3 else "")))
             gives = [words for words, e in entries if any(len(r) > 3 and r.lower() in wrong_part(e, "feedback").lower()
                                                           for r in right)]
             if gives:
-                found.append(finding(script, q["id"], "wrong", FAIL, "t_wrong_gives_away", which=short(gives[0], 40)))
+                found.append(finding(script, q["id"], "wrong", RULED, "t_wrong_gives_away", which=short(gives[0], 40)))
         mine = tags.get(q["id"]) or {}
         nowhy = [words for words, e in entries if not wrong_part(e, "why") and not any(same_words(c, words) for c in mine)]
         if nowhy:
-            found.append(finding(script, q["id"], "wrong", NOTE, "t_no_wrong_why", n=len(nowhy), of=len(wc_)))
+            found.append(finding(script, q["id"], "wrong", RULED, "t_no_wrong_why", n=len(nowhy), of=len(wc_)))
     return found
 
 
@@ -1559,23 +1580,24 @@ def level_findings(course, script, levels=None):
         except (TypeError, ValueError):
             stated = 0
         got, how = bloom_map.reach(q, mech(q))
-        written = got
-        if stated > got:                 # a stated level lifts what the written form reaches, never lowers it
-            got, how = stated, "stated"
         if got >= want:
-            if how == "stated" and written < want:
-                # allowed on the writer's own words, never a free pass: the expert sees it on the review page
-                found.append(finding(script, q["id"], "bloom_why", NOTE, "t_level_stated", s=", ".join(sub_ilos_of(q)),
-                                     want=bloom_map.level_name(want), got=bloom_map.level_name(written),
-                                     why=str(q.get("bloom_why")).strip()))
+            continue
+        if stated >= want:
+            # a level the writer states clears nothing by itself: it goes on the expert's sign-off list with the reason
+            f = expert_finding(script, q["id"], "bloom_why", "t_level_below", q.get("bloom_why"), q.get("kind"))
+            f["detail"] = T(script, "t_level_stated", s=", ".join(sub_ilos_of(q)), want=bloom_map.level_name(want),
+                            got=bloom_map.level_name(got), why=str(q.get("bloom_why")).strip())
+            found.append(f)
             continue
         m = mech(q)
         lift = (bloom_map.B["mechanics"].get(m) or {}).get("higher") or ""
         if bloom_map.B["mechanics"].get(m, {}).get("ceiling", 0) < want or not lift:
             lift = bloom_map.lift_text(want, "en")
-        found.append(finding(script, q["id"], "question", FAIL if q.get("kind") == "module-check" else NOTE, "t_level_below",
-                             s=", ".join(sub_ilos_of(q)), want=bloom_map.level_name(want), got=bloom_map.level_name(got),
-                             m=mech_label(m), how="the level it states" if how == "stated" else REACH_WORDS[how], lift=lift))
+        f = finding(script, q["id"], "question", RULED, "t_level_below", s=", ".join(sub_ilos_of(q)),
+                    want=bloom_map.level_name(want), got=bloom_map.level_name(max(got, stated)), m=mech_label(m),
+                    how="the level it states" if stated > got else REACH_WORDS[how], lift=lift)
+        f["level"] = rules.level("t_level_below", q.get("kind"))
+        found.append(f)
     return found
 
 
@@ -1598,7 +1620,7 @@ def final_cover_findings(course, script):
             for t in sub_ilos_of(q):
                 asked |= {k for sid, k in of.items() if sid == t or sid.startswith(t + ".") or t.startswith(sid + ".")}
     miss = sorted(set(of.values()) - asked)
-    return [finding(script, None, "", FAIL, "t_final_uncovered", mods=", ".join("M%02d" % k for k in miss))] if miss else []
+    return [finding(script, None, "", RULED, "t_final_uncovered", mods=", ".join("M%02d" % k for k in miss))] if miss else []
 
 
 def debrief_check(script):
@@ -1621,7 +1643,7 @@ def debrief_check(script):
         if not 0 < mins < minutes(s):
             why.append("%g min - more than none, and fewer than the activity's %g" % (mins, minutes(s)))
         if why:
-            found.append(finding(script, s["id"], "debrief", FAIL, "a_no_debrief", why="; ".join(why)))
+            found.append(finding(script, s["id"], "debrief", RULED, "a_no_debrief", why="; ".join(why)))
     return found
 
 
@@ -1650,13 +1672,13 @@ def clarity_check(script):
             has_unit = not unit or str(q.get("unit") or "").strip() or unit.lower() in ask.lower()
             has_round = str(q.get("rounding") or "").strip() or ROUNDING.search(ask)
             if not (has_unit and has_round):
-                found.append(finding(script, q["id"], "question", FAIL, "t_calc_unit", unit=unit or "-",
+                found.append(finding(script, q["id"], "question", RULED, "t_calc_unit", unit=unit or "-",
                                      dec=d.get("dec", 0)))
         if ask.count("?") >= 2:
-            found.append(finding(script, q["id"], "question", NOTE, "t_two_asks"))
+            found.append(finding(script, q["id"], "question", RULED, "t_two_asks"))
         neg = [x for x in NEGATIVE.findall(ask) if not x.isupper()]
         if neg:
-            found.append(finding(script, q["id"], "question", NOTE, "t_not_stressed", word=neg[0], up=neg[0].upper()))
+            found.append(finding(script, q["id"], "question", RULED, "t_not_stressed", word=neg[0], up=neg[0].upper()))
     return found
 
 
@@ -1857,9 +1879,8 @@ def paged_findings(script, build=None):
         b = ((build or {}).get("screens") or {}).get(s.get("id")) or {}
         n = paged_words(s, b)
         if n:
-            found.append({"where": place(script, s["id"]), "screen": s["id"], "field": "text", "level": FAIL,
-                          "rule": "v_paged_slide", "fix": "",
-                          "detail": T(script, "v_paged_slide", words=wc(" ".join(lines_of(s.get("text")))), n=n, limit=PARTS_FROM)})
+            found.append(finding(script, s["id"], "text", RULED, "v_paged_slide", words=wc(" ".join(lines_of(s.get("text")))),
+                                 n=n, limit=PARTS_FROM))
     return found
 
 
@@ -2007,34 +2028,19 @@ def promoted_fit(script, s, over=""):
 
 
 def template_findings(script, build=None):
-    """a suggestion on every plain slide whose words fit a template (t_fits_template), and the module's mix (t_template_mix):
-    a MUST-FIX when more of its teaching slides are plain than layout-templates.json "mix" allows AND some of them fit a
-    template - there is then something concrete to do; a note when none fits, or the operator says why ("plain_why")"""
-    M, names = LAYOUT_RULES["mix"], LAYOUT_RULES["templates"]
+    """a suggestion on every plain slide whose words fit a template (t_fits_template). How many slides of one shape a
+    module may have is the shape cap's (mix_findings t_shape_cap)"""
+    names = LAYOUT_RULES["templates"]
     teach = [s for s in script.get("screens", []) if s.get("kind") == "slide" and not s.get("recap")]
-    found, plain, fits = [], 0, []
-    cap = slide_mix.mix(planned_mix(script, build))["cap"]          # 2.148.0: over the shape cap, the unused templates first
+    found = []
+    cap = slide_mix.mix(planned_mix(script, build))["cap"]          # over the shape cap, the unused templates first
     for s in teach:
         if not plain_slide(s, ((build or {}).get("screens") or {}).get(s.get("id")) or {}):
             continue
-        plain += 1
         fit = promoted_fit(script, s, cap[0] if cap else "")
         if fit:
-            fits.append(place(script, s["id"]))
-            found.append({"where": fits[-1], "screen": s["id"], "field": "text", "level": NOTE, "rule": "t_fits_template", "fix": "",
-                          "detail": T(script, "t_fits_template", name=names[fit[0]]["name"], template=fit[0],
-                                      how=T(script, fit[1], **fit[2]))})
-    if len(teach) >= M["min_slides"] and plain > M["max_plain_share"] * len(teach):
-        kw = dict(plain=plain, n=len(teach), pct=round(100.0 * plain / len(teach)), max=round(100 * M["max_plain_share"]))
-        why = str(script.get("plain_why") or "").strip()
-        if fits and not why:
-            level, detail = FAIL, T(script, "t_template_mix", k=len(fits), where=", ".join(fits), **kw)
-        elif fits:
-            level, detail = NOTE, T(script, "t_template_mix_kept", k=len(fits), why=why, **kw)
-        else:
-            level, detail = NOTE, T(script, "t_template_mix_none", **kw)
-        found.insert(0, {"where": T(script, "s_the_module"), "screen": "", "field": "", "level": level,
-                         "rule": "t_template_mix", "fix": "", "detail": detail})
+            found.append(finding(script, s["id"], "text", RULED, "t_fits_template", name=names[fit[0]]["name"],
+                                 template=fit[0], how=T(script, fit[1], **fit[2])))
     return found
 
 
@@ -2096,79 +2102,70 @@ def planned_mix(script, build=None):
     return seq
 
 
+def mix_verdicts(script, got, at, fit_of=None):
+    """the findings of the mix rules (knowledge/rules.json t_shape_cap, t_shape_neighbours, t_visual_mix,
+    t_visual_neighbours, t_text_only_share, t_text_only_pair) from slide_mix.mix's result - worded and levelled the same
+    for the planned module (mix_findings) and the built deck (check_slide_mix.py). at(id): how a slide is named; fit_of(id,
+    class): the template a slide in the class used too much fits, or None. A writer's "shape_why" / "visuals_why" no longer
+    clears a rule: it puts the finding on the expert's sign-off list"""
+    found = []
+    listed = lambda xs, most=6: ", ".join(xs[:most]) + (" " + T(script, "t_and_more", k=len(xs) - most) if len(xs) > most else "")
+    module = lambda key, **kw: found.append(expert_finding(script, None, "", key, rules.escape_text(script, key), **kw))
+    if got["cap"]:
+        cls, ids, share = got["cap"]
+        fits = [T(script, "t_shape_fit", where=at(sid), template=t) for sid, t in ((x, (fit_of or (lambda *a: None))(x, cls))
+                                                                                  for x in ids) if t]
+        module("t_shape_cap", k=len(ids), n=got["n"], cls=cls, pct=round(100 * share),
+               max=round(100 * rules.limit("t_shape_cap", "max_share")), where=", ".join(at(x) for x in ids),
+               how=T(script, "t_shape_fits", fits="; ".join(fits)) if fits else T(script, "t_shape_other"))
+    if got["neighbours"]:
+        module("t_shape_neighbours", pairs=listed(["%s + %s (%s)" % (at(a), at(b), c) for a, b, c in got["neighbours"]]))
+    if got["kinds"]:
+        module("t_visual_mix", n=got["n"], k=len(got["kinds"]), kinds=", ".join(got["kinds"]), min=rules.limit("t_visual_mix", "min"))
+    if got["kind_pairs"]:
+        module("t_visual_neighbours", pairs=listed(["%s + %s (%s, %s)" % (at(a), at(b), k, c) for a, b, k, c in got["kind_pairs"]]))
+    if got["text_only"]:
+        ids, share = got["text_only"]
+        module("t_text_only_share", k=len(ids), n=got["n"], pct=round(100 * share),
+               max=round(100 * rules.limit("t_text_only_share", "max_share")), where=listed([at(x) for x in ids]))
+    if got["text_pairs"]:
+        module("t_text_only_pair", pairs=listed(["%s + %s" % (at(a), at(b)) for a, b in got["text_pairs"]]))
+    return found
+
+
 def mix_findings(script, build=None):
-    """the module's shapes and kinds of visual (layout-templates.json "shapes"): no shape class on more than max_share of
-    its teaching slides, never one class on two neighbours (MUST-FIX; a note with "shape_why"); at least kinds_min kinds
-    of visual from kinds_from teaching slides, and no two neighbours of one kind and one class (MUST-FIX; a note with
-    "visuals_why" - the subject cannot); an opening slide and a drill before the module check where the script has the
-    words for them (suggestions)"""
-    R, K = slide_mix.SHAPES, slide_mix.SHAPES["kinds"]
+    """the module's shapes and kinds of visual, the one measure slide_mix.mix and its words mix_verdicts (the deck check
+    says the same of the built deck); a slide whose words point at a picture has one; an opening slide and a drill before
+    the module check where the script has the words for them (suggestions)"""
     seq = planned_mix(script, build)
-    got = slide_mix.mix(seq)
     sheet = (build or {}).get("screens") or {}
     by = {s.get("id"): s for s in script.get("screens", [])}
     at = lambda sid: place(script, sid)
-    found = []
 
-    def module(rule, level, detail):
-        found.append({"where": T(script, "s_the_module"), "screen": "", "field": "", "level": level, "rule": rule,
-                      "fix": "", "detail": detail})
-    shape_why = str(script.get("shape_why") or "").strip()
-    if got["cap"]:
-        cls, ids, share = got["cap"]
-        fits = []
-        for sid in ids:
-            s = by[sid]
-            fit = promoted_fit(script, s, cls) if plain_slide(s, sheet.get(sid) or {}) else None
-            if fit:
-                fits.append(T(script, "t_shape_fit", where=at(sid), template=fit[0]))
-        kw = dict(k=len(ids), n=got["n"], cls=cls, pct=round(100 * share), max=round(100 * R["max_share"]),
-                  where=", ".join(at(x) for x in ids))
-        how = T(script, "t_shape_fits", fits="; ".join(fits)) if fits else T(script, "t_shape_other")
-        module("t_shape_cap", NOTE if shape_why else FAIL,
-               T(script, "t_shape_cap_kept", why=shape_why, **kw) if shape_why else T(script, "t_shape_cap", how=how, **kw))
-    listed = lambda xs, most=6: ", ".join(xs[:most]) + (" " + T(script, "t_and_more", k=len(xs) - most) if len(xs) > most else "")
-    if got["neighbours"]:
-        pairs = listed(["%s + %s (%s)" % (at(a), at(b), c) for a, b, c in got["neighbours"]])
-        module("t_shape_neighbours", NOTE if shape_why else FAIL,
-               T(script, "t_shape_neighbours", pairs=pairs) + (" " + T(script, "t_kept", why=shape_why) if shape_why else ""))
-    vis_why = str(script.get("visuals_why") or "").strip()
-    if got["kinds"]:
-        module("t_visual_mix", NOTE if vis_why else FAIL,
-               T(script, "t_visual_mix", n=got["n"], k=len(got["kinds"]), kinds=", ".join(got["kinds"]), min=K["kinds_min"])
-               + (" " + T(script, "t_kept", why=vis_why) if vis_why else ""))
-    if got["kind_pairs"]:
-        pairs = listed(["%s + %s (%s, %s)" % (at(a), at(b), k, c) for a, b, k, c in got["kind_pairs"]])
-        module("t_visual_neighbours", NOTE if vis_why else FAIL,
-               T(script, "t_visual_neighbours", pairs=pairs) + (" " + T(script, "t_kept", why=vis_why) if vis_why else ""))
-    if got["text_only"]:                  # variety is never bought by taking pictures away: no "why" keeps these
-        ids, share = got["text_only"]
-        module("t_text_only_share", FAIL, T(script, "t_text_only_share", k=len(ids), n=got["n"], pct=round(100 * share),
-                                            max=round(100 * R["text_only_max_share"]), where=listed([at(x) for x in ids])))
-    if got["text_pairs"]:
-        module("t_text_only_pair", FAIL, T(script, "t_text_only_pair",
-                                           pairs=listed(["%s + %s" % (at(a), at(b)) for a, b in got["text_pairs"]])))
+    def fit_of(sid, cls):
+        s = by.get(sid)
+        fit = promoted_fit(script, s, cls) if s and plain_slide(s, sheet.get(sid) or {}) else None
+        return fit[0] if fit else None
+    found = mix_verdicts(script, slide_mix.mix(seq), at, fit_of)
     for s in script.get("screens", []):
         if not slide_mix.built_teaching(s.get("kind"), sheet.get(s.get("id"))) and s.get("kind") != "activity":
             continue
         said = slide_mix.refers_to_picture(s.get("title"), s.get("text"), as_text(s.get("ask")))
         if said and picture_of(s)["kind"] in ("", "none") and not (sheet.get(s.get("id")) or {}).get("figure"):
-            found.append({"where": at(s["id"]), "screen": s["id"], "field": "text", "level": FAIL, "rule": "t_refers_to_picture",
-                          "fix": "", "detail": T(script, "t_refers_to_picture", said=said)})
+            found.append(finding(script, s["id"], "text", RULED, "t_refers_to_picture", said=said))
     teach = [x for x in seq if x["teach"]]
     first = by.get(teach[0]["id"]) if teach else None
     if first is not None and seq and seq[0]["id"] == first.get("id"):
         b = sheet.get(first.get("id")) or {}
         opening = (b.get("template") or "").startswith("opening") or b.get("composition") == "opener"
         if not opening and str(first.get("title") or "").strip() and wc(first.get("text") or "") <= LAYOUT_RULES["budgets"]["photo_full"]:
-            found.append({"where": at(first["id"]), "screen": first["id"], "field": "", "level": NOTE, "rule": "t_opening",
-                          "fix": "", "detail": T(script, "t_opening", photo="photo" if picture_of(first)["kind"] == "photo" else "statement")})
+            found.append(finding(script, first["id"], "", RULED, "t_opening",
+                                 photo="photo" if picture_of(first)["kind"] == "photo" else "statement"))
     screens = script.get("screens", [])
     recap = next((s for s in screens if s.get("kind") == "slide" and s.get("recap")), None)
     if any(s.get("kind") == "module-check" for s in screens) and not any(s.get("drill") for s in screens) \
             and recap is not None and len(lines_of(recap.get("asks"))) >= 3:
-        found.append({"where": T(script, "s_the_module"), "screen": "", "field": "", "level": NOTE, "rule": "t_drill",
-                      "fix": "", "detail": T(script, "t_drill", n=len(lines_of(recap.get("asks"))), recap=at(recap["id"]))})
+        found.append(finding(script, None, "", RULED, "t_drill", n=len(lines_of(recap.get("asks"))), recap=at(recap["id"])))
     return found
 
 
@@ -2198,8 +2195,7 @@ def build_findings(course, script):
         scene = scene or rel.lower().endswith(".kit3d.json") or (rel.lower().endswith((".html", ".htm")) and scene_in(body))
         flat = flat_3d(s, b, body)
         if flat:
-            found.append({"where": place(script, s["id"]), "screen": s["id"], "field": "visual_kind", "level": NOTE,
-                          "rule": "v_3d_flat_figure", "detail": T(script, "v_3d_flat_figure", fig=flat), "fix": ""})
+            found.append(finding(script, s["id"], "visual_kind", RULED, "v_3d_flat_figure", fig=flat))
         # 2.116.0 - every figure has a teaching reason: its why must be declared and its steps must serve it (figure_why.py)
         kind = ("kit3d" if rel.lower().endswith(".kit3d.json") else "kit2d" if rel.lower().endswith(".kit2d.json")
                 else "kit" if rel.lower().endswith(".kit.json") else "")
@@ -2217,9 +2213,7 @@ def build_findings(course, script):
                 b = dict(b, _steps=figure_why.custom_steps(io.open(p_, encoding="utf-8").read()))
             if kind == "custom" or spec is not None:
                 for why in why_problems(kind, spec, b, s):
-                    found.append({"where": place(script, s["id"]), "screen": s["id"], "field": "visual", "level": FAIL,
-                                  "rule": "v_why", "detail": T(script, "v_why", detail=why), "fix": ""})
-    # 2.116.0: the "no 3D scene in this module" recommendation (v_3d_none_built, L60) is gone - 3D only where its why is spatial
+                    found.append(finding(script, s["id"], "visual", RULED, "v_why", detail=why))
     return found
 
 
@@ -2236,22 +2230,18 @@ def media_check(script):
     lang = script.get("operator_language", "en")
 
     def add(sid, field, level, key, **kw):
-        found.append({"where": place(script, sid) if sid else T(script, "s_the_module"), "screen": sid or "", "field": field,
-                      "level": level, "rule": key, "detail": T(script, key, **kw), "fix": ""})
+        found.append(finding(script, sid, field, level, key, **kw))
 
     slides = [s for s in script.get("screens", []) if s.get("kind") == "slide"]
     kinds = []
     for s in slides:
         k = parse_kind(s.get("visual_kind", ""))
         if k == "none" or not (k or "").strip():
-            # no quota (owner, 2.18.1): a slide with no picture is a suggestion - the summary slide not even that
-            if s is not slides[-1] and not s.get("recap"):
-                add(s["id"], "visual_kind", NOTE, "v_none")
-            continue
+            continue                         # the module's share of slides with no picture is t_text_only_share's
         if k not in VISUAL_KINDS:
-            add(s["id"], "visual_kind", FAIL, "v_no_kind")
+            add(s["id"], "visual_kind", RULED, "v_no_kind")
         elif not (s.get("visual") or "").strip():
-            add(s["id"], "visual", FAIL, "v_no_what", kind=kind_label(k, lang))
+            add(s["id"], "visual", RULED, "v_no_what", kind=kind_label(k, lang))
         if k in VISUAL_KINDS:
             kinds.append(k)
             # 2.116.0: a why the script declares must be one of the seven (v_why). 2.125.1: a scenario slide's "why" is
@@ -2259,19 +2249,14 @@ def media_check(script):
             if str(s.get("why") or "").strip() and not s.get("choices"):
                 import figure_why
                 if s["why"] not in figure_why.WHYS or (s["why"] == "spatial" and flat_word(s)):
-                    add(s["id"], "visual", FAIL, "v_why", detail=(
+                    add(s["id"], "visual", RULED, "v_why", detail=(
                         "\"why\": %r is not one of %s" % (s["why"], ", ".join(figure_why.WHYS)) if s["why"] not in figure_why.WHYS
                         else "\"spatial\" on a slide whose visual is a flat idea (\"%s\")" % flat_word(s)))
             if MEDIA["visual_kinds"][k]["made_by"] == "nano_banana":
-                add(s["id"], "visual_kind", NOTE, "v_generated", kind=kind_label(k, lang))
+                add(s["id"], "visual_kind", RULED, "v_generated", kind=kind_label(k, lang))
     final = str(script.get("module")).lower() == "final"
-    th_min = sum(minutes(s) for s in slides)
     if not final and slides:
-        moving = [k for k in kinds if MEDIA["visual_kinds"][k]["family"] in ("moving", "interactive", "3d", "video")]
-        if th_min >= F["moving_or_3d_per_module_from_min"] and not moving:      # suggestions, not rules (2.18.1)
-            add(None, "", NOTE, "v_no_motion", min="%g" % th_min)
-        if len(slides) >= F["min_visual_kinds_from_slides"] and len(set(kinds)) < F["min_visual_kinds"]:
-            add(None, "", NOTE, "v_few_kinds", n=len(set(kinds)), lo=F["min_visual_kinds"])
+        # the kinds of visual are counted once, by t_visual_mix (mix_findings); motion is asked slide by slide (v_why)
         # L52 (owner, 2026-10-15): as many real photographs as possible - the recap aside (L51), a suggestion.
         # A script from before the recap (no slide marked "recap") still sets its last slide aside.
         teach = [s for s in slides if not s.get("recap")]
@@ -2279,8 +2264,8 @@ def media_check(script):
             teach = slides[:-1]
         real = [s for s in teach if parse_kind(s.get("visual_kind", "")) in F["real_photo_kinds"]
                 or any(w in (s.get("visual") or "").lower() for w in F["real_photo_words"])]
-        if teach and len(real) < F["real_photo_min_share"] * len(teach):
-            add(None, "visual_kind", NOTE, "v_few_photos", n=len(real), tot=len(teach))
+        if teach and len(real) < rules.limit("v_few_photos", "min_share") * len(teach):
+            add(None, "visual_kind", RULED, "v_few_photos", n=len(real), tot=len(teach))
         # 2.116.0: the L67 3D share (60-80 %) is gone (operator, 2026-11-09) - 3D only where its "why" is spatial (v_why below)
         TD = MEDIA["three_d"]
         is3d = lambda s: MEDIA["visual_kinds"].get(parse_kind(s.get("visual_kind", "")), {}).get("family") in TD["families"]
@@ -2290,13 +2275,13 @@ def media_check(script):
             said = " %s %s " % (s.get("visual", ""), s.get("title", ""))
             word = next((x for x in TD["flat_words"] if re.search(r"(?i)\b%s\b" % re.escape(x), said)), None)
             if word:                                            # 2.116.0: a FAIL - a 3D model of a flat idea teaches nothing
-                add(s["id"], "visual", FAIL, "v_3d_flat", word=word)
+                add(s["id"], "visual", RULED, "v_3d_flat", word=word)
         # 2.49.0 (operator, 2026-10-16): 3D and AI pictures proposed unasked, slide by slide - kept or struck
         declined = script.get("declined") or {}
         for sid, words, rule in propose_3d(teach, three, set(declined.get("3d") or {}) | set(photo_wanted(script))):
-            add(sid, "visual_kind", NOTE, rule, words=", ".join(words))
+            add(sid, "visual_kind", RULED, rule, words=", ".join(words))
         for sid, words, rule in propose_ai(teach, kinds, declined.get("ai") or {}):
-            add(sid, "visual_kind", NOTE, rule, words=", ".join(words))
+            add(sid, "visual_kind", RULED, rule, words=", ".join(words))
 
     slide_no, sets, set_of = plan_of(script)
     qs = [q for st in sets if st["kind"] != "final" for q in st["questions"]]
@@ -2306,18 +2291,13 @@ def media_check(script):
         ms = {mech(q) for q in st["questions"]}
         lo = F["self_check_min_mechanics"] if st["kind"] == "self-check" else F["module_check_min_mechanics"]
         if len(st["questions"]) >= lo and len(ms) < lo:
-            add(st["opened_by"], "", FAIL, "m_mix", set=set_name(script, st), n=len(ms), lo=lo)
+            add(st["opened_by"], "", RULED, "m_mix", set=set_name(script, st), n=len(ms), lo=lo)
     if qs and not final:
         share = sum(1 for q in qs if mech(q) == "single_choice") / float(len(qs))
         if share > F["single_choice_max_share"]:
-            add(None, "", FAIL, "m_too_much_choice", pct="%.0f" % (100 * share), max="%.0f" % (100 * F["single_choice_max_share"]))
+            add(None, "", RULED, "m_too_much_choice", pct="%.0f" % (100 * share), max="%.0f" % (100 * F["single_choice_max_share"]))
         if sum(1 for q in qs if MEDIA["mechanics"].get(mech(q), {}).get("hands_on")) < F["hands_on_min_per_module"]:
-            add(None, "", FAIL, "m_no_hands_on")
-        run = 1
-        for a, b in zip(qs, qs[1:]):
-            run = run + 1 if mech(a) == mech(b) else 1
-            if run == F["max_same_in_a_row"] + 1:
-                add(b["id"], "", NOTE, "m_same_in_a_row", n=run, how=mech_label(mech(b), lang))
+            add(None, "", RULED, "m_no_hands_on")
     return found + recap_findings(script) + picture_findings(script)
 
 
@@ -3153,6 +3133,25 @@ def blocking(findings):
     return [f for f in findings if f["level"] == FAIL]
 
 
+def expert_list(course, script):
+    """the findings waiting on the course expert's sign-off: a rule whose exception is the expert's, with the writer's
+    reason (knowledge/rules.json "exceptions"). The approval signs them ("expert_signoff")"""
+    seen, out = set(), []
+    for f in all_findings(script, course) + build_findings(course, script):
+        k = (f["rule"], f["screen"], f["detail"])
+        if f["level"] == EXPERT and k not in seen:
+            seen.add(k)
+            out.append(f)
+    for x in script.get("pictures_removed") or []:
+        out.append(expert_finding(script, x.get("screen") or None, "visual_kind", "t_picture_removed", x.get("why"),
+                                  slide=x.get("screen", "")))
+    return out
+
+
+def level_word(script, level):
+    return T(script, {FAIL: "s_textcheck_must", EXPERT: "s_textcheck_expert"}.get(level, "s_textcheck_note"))
+
+
 # ------------------------------------------------------------------ operator-stated facts
 def operator_facts(course, script):
     facts = [dict(f) for f in script.get("operator_facts", [])]
@@ -3460,17 +3459,17 @@ h1,h2{color:var(--navy)} @media (max-width:640px){dl{grid-template-columns:1fr}.
     row = lambda f: '<li><b>%s%s</b> — %s%s <i>(%s)</i></li>' % (
         e(f["where"]), (" · " + e(f["field"])) if f["field"] else "", e(f["detail"]),
         (" <b>%s:</b> %s" % (e(T(script, "s_textcheck_instead")), e(f["fix"]))) if f["fix"] else "",
-        e(T(script, "s_textcheck_must") if f["level"] == FAIL else T(script, "s_textcheck_note")))
+        e(level_word(script, f["level"])))
+    signoff = expert_list(course, script)
+    if signoff:                                            # the writer's reasons, for the expert - never cleared by the writer
+        o.append('<div class="card hot"><h3>%s</h3><p class="note">%s</p><ul>%s</ul></div>' % (
+            e(T(script, "s_expert_title")), e(T(script, "s_expert_intro")), "".join(row(f) for f in signoff)))
     if th_found:
         o.append('<div class="card warn"><h3>%s</h3><p class="note">%s</p><ul>%s</ul></div>' % (
             e(T(script, "s_theory_title")), e(T(script, "s_theory_intro")), "".join(row(f) for f in th_found)))
     else:
         o.append('<p class="note">%s</p>' % e(T(script, "s_theory_clean")))
-    bf = build_findings(course, script)
-    no3d = [f for f in bf if f["rule"] == "v_3d_none_built"]       # L60 - said where it is seen first, never a block
-    if no3d:
-        o.append('<div class="card hot"><h3>%s</h3><p>%s</p></div>' % (e(T(script, "s_3d_title")), e(no3d[0]["detail"])))
-    mf = media_findings(script) + [f for f in bf if f not in no3d]
+    mf = media_findings(script) + build_findings(course, script)
     if mf:
         o.append('<div class="card warn"><h3>%s</h3><p class="note">%s</p><ul>%s</ul></div>' % (
             e(T(script, "s_media_title")), e(T(script, "s_media_intro")), "".join(row(f) for f in mf)))
@@ -3645,7 +3644,7 @@ def build_docx(course, script):
                 label("%s%s — %s%s (%s)" % (
                     f["where"], (" · " + f["field"]) if f["field"] else "", f["detail"],
                     (" %s: %s" % (T(script, "s_textcheck_instead"), f["fix"])) if f["fix"] else "",
-                    T(script, "s_textcheck_must") if f["level"] == FAIL else T(script, "s_textcheck_note")), color="B4453A")
+                    level_word(script, f["level"])), color="B4453A")
     names = {"title": "s_title", "text": "s_text", "visual": "s_visual", "notes": "s_notes", "minutes": "s_minutes",
              "question": "s_question", "correct": "s_correct", "feedback": "s_feedback", "mechanic": "s_mechanic",
              "visual_kind": "s_visual_kind", "answer": "s_answer", "values": "s_values"}
@@ -4205,6 +4204,10 @@ def cmd_apply(course, module, confirmed, confirmed_by=None):
         print("Stopped - the script changed after the list was made (%s). Read the corrections again, and show the new list." % e)
         return 1
     was_approved = script.get("status") == "approved"
+    for ch in pend["changes"]:                       # a picture taken away with a reason waits on the expert's sign-off
+        if isinstance(ch, dict) and str(ch.get("picture_removed_why") or "").strip():
+            script.setdefault("pictures_removed", []).append(
+                {"screen": str(ch.get("field") or ch.get("screen") or "").split(".")[0], "why": str(ch["picture_removed_why"]).strip()})
     if pend["changes"]:
         script["status"] = "draft"
         if script.get("approved_hash"):             # 2.49.2 (F9): what changed since the approval - approve checks only that
@@ -4311,6 +4314,12 @@ def cmd_approve(course, module, by, despite=False):
               % (len(must), "\n".join("  - %s%s: %s" % (f["where"], (", " + f["field"]) if f["field"] else "", f["detail"]) for f in must)))
         return 1
     script["approved_despite_findings"] = [dict(f, date=date.today().isoformat()) for f in must] if must else []
+    signed = expert_list(course, script)                     # the approval signs the expert's list (knowledge/rules.json)
+    script["expert_signoff"] = [{"rule": f["rule"], "where": f["where"], "detail": f["detail"], "by": by,
+                                 "date": date.today().isoformat()} for f in signed]
+    for f in signed:
+        print("  signed off by %s: %s - %s" % (by, f["where"], f["detail"]))
+    script.pop("pictures_removed", None)                     # signed with this approval
     script.update({"status": "approved", "approved_by": by, "approved_on": date.today().isoformat(), "approved_hash": content_hash(script),
                    "based_on": course_gate.basis(course, script.get("module"))})
     script.pop("since_approval", None)
@@ -4427,7 +4436,7 @@ def print_findings(course, script, probs):
             print("\n%s found %d thing(s) - they are at the top of the review page and the Word file:" % (head, len(found)))
             for f in found:
                 must += f["level"] == FAIL
-                print("  - [%s] %s%s: %s%s" % ("must fix" if f["level"] == FAIL else "note", f["where"],
+                print("  - [%s] %s%s: %s%s" % ({FAIL: "must fix", EXPERT: "expert sign-off"}.get(f["level"], "note"), f["where"],
                                               (", " + f["field"]) if f["field"] else "", f["detail"],
                                               (" - use instead: " + f["fix"]) if f["fix"] else ""))
     sp = split_of(script)

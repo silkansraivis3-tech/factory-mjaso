@@ -35,6 +35,11 @@ AIR = {"step": 0.9, "sit": 0.8, "ask": 0.5, "choice": 1.2, "ans": 0.1}
 ROW_INDENT = 90          # a row's number badge and padding, px at the body type (scaled with it)
 EMPTY = 0.60             # under this, the slide is half empty however its type grows
 BINDING = "1024x768"
+# the share of the body (width, height) the words get when a picture takes the rest. Fitted so that the model gives the
+# word budgets measure_word_budgets.py measured with the real compiler, on the same test texts (the IGF course's script
+# lines, its text_of): a worked example's steps and question beside the drawing fit 55 words and spill at 60, under a
+# drawing band 75 and 80; a scenario's situation 53, its question with three choices and their whys 75
+BESIDE = {"worked-beside": (0.44, 1.0), "worked-band": (1.0, 0.79), "situation": (0.38, 1.0), "choices": (0.65, 1.0)}
 
 
 def _fs(size):
@@ -59,9 +64,11 @@ def rows_of(screen):
     return rows
 
 
-def fill_at(rows, size, scale=1.0):
-    """the share of the body's height the rows take at this window size, the type scaled by `scale`"""
+def fill_at(rows, size, scale=1.0, share=(1.0, 1.0)):
+    """the share of the body's height the rows take at this window size, the type scaled by `scale`; `share`: the part of
+    the body's width and height the words get beside a picture (BESIDE)"""
     bw, bh = BODY[size]
+    bw, bh = bw * share[0], bh * share[1]
     fs = _fs(size) * scale
     chars_per_line = max(8.0, (bw - ROW_INDENT * scale) / (fs * CHAR))
     lines = sum(math.ceil(len(text) / chars_per_line) + air for text, air in rows)
@@ -89,3 +96,28 @@ def estimate(screen, template="", variant="text-only"):
         return {"fill": out, "verdict": "empty", "why": "%d rows of words fill only %d%% of the body at %s even at the largest "
                 "type - say more, or give it a picture" % (len(rows), round(out[low[0]][1] * 100), low[0].replace("x", " x "))}
     return {"fill": out, "verdict": "ok", "why": ""}
+
+
+def part_rows(screen, part):
+    """the rows of one part of a slide beside its picture: "situation" (a scenario's lines), "choices" (its question, each
+    choice with its why), "steps" (a worked example's lines and the room's question)"""
+    if part == "situation":
+        return [(x, AIR["sit"]) for x in _lines(screen.get("text"))]
+    if part == "choices":
+        whys = _lines(screen.get("why"))
+        return ([(str(screen["ask"]), AIR["ask"])] if screen.get("ask") else []) + \
+            [(c + (" " + whys[i] if i < len(whys) else ""), AIR["choice"]) for i, c in enumerate(_lines(screen.get("choices")))]
+    return [(x, AIR["step"]) for x in _lines(screen.get("text"))] + ([(str(screen["ask"]), AIR["ask"])] if screen.get("ask") else [])
+
+
+def beside(screen, part, layout=None):
+    """{"fill", "verdict": "ok" | "over", "why"} - whether one part of a slide fits beside its picture on the tablet (the
+    binding size, at the body type): the measure of content_script t_overfull. layout: a BESIDE key; by default the part's
+    own (a worked example's steps under a drawing band, the most its template holds)"""
+    layout = layout or {"steps": "worked-band"}.get(part, part)
+    rows = part_rows(screen, part)
+    f = fill_at(rows, BINDING, 1.0, BESIDE[layout])
+    if f > 1.0:
+        return {"fill": round(f, 2), "verdict": "over", "why": "%d%% of the room beside the picture at %s" % (
+            round(f * 100), BINDING.replace("x", " x "))}
+    return {"fill": round(f, 2), "verdict": "ok", "why": ""}

@@ -78,21 +78,27 @@ def main():
                    sl("s03", "The port row.", "photo"), sl("s04", nums), sl("s05", dull), sl("s06", dull), sl("s07", dull)]
         r = csm.check_deck(csm.decks(course(os.path.join(tmp, "a"), secs, meta, screens))[0])
         mf = r["mustfix"]
+        # rule registry: the deck check words and levels its findings as the script check does (content_script.mix_verdicts)
+        by = {}
+        for f in r["findings"]:
+            by.setdefault(f["rule"], []).append(f)
         check("six of seven teaching slides of one shape under three template names: over the cap, the slide that fits an "
-              "unused template named with it", any(x.startswith("shapes: 6 of 7 teaching slides are words-beside-picture")
-                                                   and "s04 fits key-numbers" in x for x in mf), mf)
+              "unused template named with it", [f["level"] for f in by.get("t_shape_cap", [])] == ["FAIL"]
+              and "6 of the module's 7 teaching slides have one shape - words-beside-picture" in by["t_shape_cap"][0]["detail"]
+              and "s04 fits key-numbers" in by["t_shape_cap"][0]["detail"], mf)
+        nb = by.get("t_shape_neighbours", [{}])[0].get("detail", "")
         check("neighbours of one shape are named; the task launch between s03 and s04 parts them",
-              any(x.startswith("neighbours of one shape: s01+s02") and "s03+s04" not in x and "s04+s05" in x for x in mf), mf)
-        check("under eight teaching slides the kinds of visual are not judged", not any(x.startswith("kinds of visual") for x in mf), mf)
+              "s01 + s02" in nb and "s03 + s04" not in nb and "s04 + s05" in nb, mf)
+        check("under eight teaching slides the kinds of visual are not judged", "t_visual_mix" not in by, mf)
         check("the first slide's photograph with no \"shows\" and one off its slide's words are named; one that shows its "
               "slide's words passes",
-              [x for x in mf if x.startswith("photo topic")] == [
+              [f["detail"] for f in by.get("v_photo_topic", [])] == [
                   "photo topic: s01 open.jpg has no \"shows\" in its _photo_meta.json - it opens the module",
-                  "photo topic: s02 chart.jpg shows \"paper chart, dividers\" - not a word of the slide"], mf)
+                  "photo topic: s02 chart.jpg shows \"paper chart, dividers\" - not a word of the slide's title or words"], mf)
         r2 = csm.check_deck(csm.decks(course(os.path.join(tmp, "b"), secs, meta, screens, shape_why="An old course."))[0])
-        check("\"shape_why\" turns the shape findings into notes", all(not x.startswith(("shapes", "neighbours of one shape"))
-                                                                    for x in r2["mustfix"])
-              and any(x.startswith("shapes") and "kept: An old course." in x for x in r2["notes"]), r2)
+        check("\"shape_why\" no longer clears the shape findings: they wait on the course expert's sign-off, the reason beside them",
+              not [f for f in r2["findings"] if f["rule"].startswith("t_shape") and f["level"] != "EXPERT"]
+              and any("An old course." in x for x in r2["expert"]) and csm.main([os.path.dirname(os.path.dirname(r2["deck"]))]) == 1, r2)
         varied = [section("s01", "opening", "photo", "photo", "ok.jpg", "Ports", "Ports and cables."),
                   section("s02", "reading-with-figure", "figure-right"), section("s03", "key-numbers", "cards", "none"),
                   section("s04", "reading-with-figure", "figure-left", "chart"), section("s05", "reference-table", "text-only", "none")]
@@ -102,11 +108,10 @@ def main():
                [section("s07", "reading-with-figure", "figure-right"),
                 section("s08", "worked-example", "text-only", "none", text="Look at the photograph of the PC.")]
         root = course(os.path.join(tmp, "d"), bare, {}, [], shape_why="kept", visuals_why="kept")
-        got = csm.check_deck(csm.decks(root)[0])["mustfix"]
+        got = {f["rule"]: f["level"] for f in csm.check_deck(csm.decks(root)[0])["findings"]}
         check("pictures traded for variety: no picture on most slides, two in a row, and \"look at the photograph\" with no "
               "photograph are must-fixes no \"why\" keeps (IT 2.150 TEST)",
-              any(x.startswith("no picture on 7 of 8") for x in got) and any(x.startswith("two teaching slides in a row") for x in got)
-              and any("s08 says \"Look at\"" in x for x in got), got)
+              got.get("t_text_only_share") == got.get("t_text_only_pair") == got.get("t_refers_to_picture") == "FAIL", got)
         check("no deck: exit code 2", csm.main([os.path.join(tmp, "none")]) == 2)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

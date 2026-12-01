@@ -235,18 +235,16 @@ tablets (L35), and the script says which screen is where:
   they had (`compile/GUIDE.md` §2, §2h). A drill comes after the
   module's last teaching slide; minutes are the module's as before (L1). `content_script.py` checks each shape
   (`shape_problems`). Beside a picture a scenario's situation, its question, choices and whys, and a worked example's
-  lines and question each hold a measured number of words (`theory-rules.json` `beside_picture`, `t_overfull`) - trim the situation
+  lines and question must fit beside the picture on the tablet, measured from their lines (`fill_estimate.beside`, `t_overfull`) - trim the situation
   and give the explanation to the instructor (the notes' `Say:`), never cut the teaching.
 
   **The check reads the plain slides for you.** A slide left as ordinary lines beside its picture is read by
   `content_script.template_findings`: when its words already have the shape of a template - a question to the room, a
   situation, a wrong belief, a calculation, steps in order, two or three headed groups, lines `Label: text`, a number on
   every line - the review page says which template, and the exact fields or build-sheet `"blocks"` to write
-  (`t_fits_template`, a suggestion). When more than 60 % of a module's teaching slides are plain and some of them fit a
-  template, the module is a must-fix that names those slides (`t_template_mix`): write them as suggested until the module
-  is at 60 % or under, or say why it stays plain - `"plain_why"` at the top of the script - and it is a note. A module
-  where no plain slide fits a template gets a note only. The sign words are English; a course in another language is read
-  by the shape of its lines (`layout-templates.json` `"mix"`).
+  (`t_fits_template`, a suggestion). How many slides of one shape a module may have is the shape cap's (`t_shape_cap`,
+  below), which names those slides. The sign words are English; a course in another language is read by the shape of its
+  lines (`layout-templates.json` `"mix"`).
 
   **What the room sees: shapes and kinds of visual (2.148.0).** Template names are not what the eye sees: each slide's
   **shape class** comes from its blueprint's grid (`layout-templates.json` `"shapes"`) - `words-beside-picture`,
@@ -257,8 +255,9 @@ tablets (L35), and the script says which screen is where:
   drill, opening), one class on two neighbours (`t_shape_neighbours`); from 8 teaching slides, at least 4 **kinds of
   visual** - a real photograph, a real screen or document, a 2D figure, a chart, a table, cards, two pictures, an annotated
   photograph (3D is never needed) - (`t_visual_mix`), and no two neighbours of one kind and one class
-  (`t_visual_neighbours`). Each is a note when the operator says why: `"shape_why"`, `"visuals_why"` (the subject cannot)
-  at the top of the script. Two suggestions: the module's first slide as the **opening** slide, and a **drill** before the
+  (`t_visual_neighbours`). A reason at the top of the script (`"shape_why"`, `"visuals_why"` - the subject cannot) does not
+  clear them: it puts them on the list "For the course expert to sign off" at the top of the review page, and the
+  approval signs that list (`knowledge/rules.json` "exceptions"). Two suggestions: the module's first slide as the **opening** slide, and a **drill** before the
   module check from the recap's questions (`t_opening`, `t_drill`). The numbers are convention, not evidence - settings in
   `"shapes"`. The built deck is checked the same way by `course-module-ux/measure/scripts/check_slide_mix.py`, which also
   names a photograph whose `"shows"` is not its slide's topic.
@@ -388,8 +387,9 @@ longest); one keyed answer where one is asked. Fewer than three or more than fou
 is read from how it is written: a bare ask reaches its mechanic's usual level, a question that gives a case to work from
 (15 words or more) its highest, and a case on a real photograph, video or 3D scene lets a tap or a choice analyse - a
 plain hotspot recalls, a hotspot on a photograph of a real case finds what is wrong. Below its Sub-ILO's level (Evaluate at
-most) it is a must-fix in the module check and a note in a self-check (`t_level_below`), unless the question states
-`"bloom"` at the level with its `"bloom_why"`.
+most) it is a must-fix in the module check and a note in a self-check (`t_level_below`). A question that states `"bloom"`
+at the level with its `"bloom_why"` is not passed by it: it goes on the course expert's sign-off list as "level stated,
+not shown".
 
 **Ask earlier modules again (`look_back`, a must-fix from Module 2 on).** Re-asking what was taught days before keeps it.
 Every self-check and the module check carry at least one question on an earlier module's Sub-ILO: `"sub_ilo"` that

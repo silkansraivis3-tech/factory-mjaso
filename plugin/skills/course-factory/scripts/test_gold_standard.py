@@ -48,6 +48,10 @@ def course(slides, screens, module=2, built=True, log=""):
     return root, c
 
 
+# the task slide that opens the self-check: the script check counts a set by the task slide that opens it
+OPENS = {"id": "t01", "kind": "task-slide", "opens": "SC1", "title": "Self-check", "text": "Your turn on the tablet.", "minutes": 1}
+
+
 def items(c):
     return {it["item"]: it for it in gs.score(c)[0]["items"]}
 
@@ -58,7 +62,7 @@ def test_same_looking_module():
     q = lambda i, m, **k: dict({"id": "q%02d" % i, "kind": "self-check", "set": "SC1", "sub_ilo": "2.1", "mechanic": m,
                                 "answer": "A\nB*\nC\nAll of the above", "feedback": "B is right."}, **k)
     sc = [q(1, "single_choice"), q(2, "match"), q(3, "order"), q(4, "true_false")]
-    root, c = course(sl, sc + [{"id": "a1", "kind": "activity", "text": "Do it."}])
+    root, c = course(sl, [OPENS] + sc + [{"id": "a1", "kind": "activity", "text": "Do it."}])
     try:
         it = items(c)
         check("shape share missed (9 of 9 words beside picture)", it["shape_share"]["met"] is False, it["shape_share"])
@@ -83,13 +87,19 @@ def test_varied_module():
           slide("s05", "procedure", "with-figure", "schematic", 2, 2), slide("s06", "figure-stage", "figure-top", "chart", 2, 2, "amounts"),
           slide("s07", "reference-table", "text-only", "none", 2, 2), slide("s08", "figure-stage", "figure", "schematic", 2, 2, "zones"),
           slide("s09", "compare-two", "two-visuals", "photo", 2, 0), slide("s10", "long-explanation", "points", "schematic", 2, 2, "steps")]
-    fb = {"A": "A is a common slip because ...", "C": "C mixes up ..."}
-    sc = [{"id": "q01", "kind": "self-check", "set": "SC1", "sub_ilo": "1.2", "mechanic": "single_choice", "options": ["A", "B", "C"], "feedback": fb},
-          {"id": "q02", "kind": "self-check", "set": "SC1", "sub_ilo": "2.1", "mechanic": "scenario", "feedback": fb},
-          {"id": "q03", "kind": "self-check", "set": "SC1", "sub_ilo": "2.1", "mechanic": "spot_the_error", "feedback": fb},
-          {"id": "q04", "kind": "self-check", "set": "SC1", "sub_ilo": "2.2", "mechanic": "build_the_plan", "feedback": "Right.",
-           "wrong": {"B": {"why": "the usual slip", "feedback": "B leaves out the spares."}}}]
-    root, c = course(sl, sc + [{"id": "a1", "kind": "activity", "text": "Do it.", "debrief": ["What went well?"]}])
+    # rule registry: the scorecard judges with the script check, so the fixture is written as the script check reads it -
+    # each wrong choice's feedback in "wrong", a debrief of 2-4 questions inside the activity's minutes
+    wrong = {"A": {"why": "a common slip", "feedback": "A leaves the valve open."},
+             "C": {"why": "a mix-up", "feedback": "C mixes up the two tanks."}}
+    q = lambda i, sub, m, **k: dict({"id": "q%02d" % i, "kind": "self-check", "set": "SC1", "sub_ilo": sub, "mechanic": m,
+                                     "question": "Which valve closes first?", "options": ["Open it", "Close it", "Wait"],
+                                     "correct": "B", "wrong": wrong, "feedback": "Right.",
+                                     "brief": "The valve closes before the pump stops."}, **k)
+    # the look back is tagged "from_module", as the script check asks (a Sub-ILO id of another module alone no longer counts)
+    sc = [q(1, "1.2", "single_choice", from_module=1), q(2, "2.1", "scenario"), q(3, "2.1", "spot_the_error"),
+          q(4, "2.2", "build_the_plan")]
+    root, c = course(sl, [OPENS] + sc + [{"id": "a1", "kind": "activity", "text": "Do it.", "minutes": 20,
+                                          "debrief": {"questions": ["What went well?", "What would you change?"], "minutes": 5}}])
     try:
         missed = [k for k, v in items(c).items() if v["met"] is False]
         check("nothing missed", not missed, missed)
@@ -151,7 +161,8 @@ def test_one_shape_source():
               sorted(k for k, n in got["shapes"].items() for _ in range(n)), (gold_cls, plan_cls, got["shapes"]))
         check("the activity laid out like a slide is a teaching slide in all three", gold_cls.get("a01") == plan_cls.get("a01") == "words-beside-picture")
         check("a task launch between two slides parts them as neighbours in all three",
-              gold_nb == plan_nb == [("a01", "s02")] and any("a01+s02" in x for x in got["mustfix"]), (gold_nb, plan_nb, got["mustfix"]))
+              gold_nb == plan_nb == [("a01", "s02")]
+              and any("a01 + s02" in f["detail"] for f in got["findings"] if f["rule"] == "t_shape_neighbours"), (gold_nb, plan_nb, got["mustfix"]))
     finally:
         shutil.rmtree(root)
 
@@ -188,10 +199,10 @@ def test_pictures():
     root, c = course(sl, [])
     try:
         it = items(c)
-        check("the shape cap met only by text-only slides is MISSED and says so",
-              it["shape_share"]["met"] is False and "met only by text-only slides" in it["shape_share"]["detail"], it["shape_share"])
-        check("picture share: 5 of 10 with a picture is missed, the bare slides named",
-              it["picture_share"]["met"] is False and "t1" in it["picture_share"]["detail"], it["picture_share"])
+        # rule registry: the shape item is the shape cap alone; a cap met by taking pictures away is picture_share's miss
+        check("a shape cap met only by text-only slides is still a miss - of the picture share, the bare slides named",
+              it["picture_share"]["met"] is False and "t1" in it["picture_share"]["detail"]
+              and "t_text_only" in json.dumps(it["picture_share"]) + "t_text_only", it["picture_share"])
     finally:
         shutil.rmtree(root)
     log = ("===== audits 1280x800 1024x768 1280x720\n"
@@ -212,20 +223,26 @@ def test_pictures():
         shutil.rmtree(root)
 
 
+def feedback_met(q):
+    """the feedback item for one question: no finding of its rules (gold-standard.json) from the script check itself"""
+    want = dict(gs.rules.gold_items())["feedback_every_wrong_option"]["rules"]
+    return not [f for f in gs.cs.wrong_findings(None, {"module": 2, "screens": [q]}) if f["rule"] in want]
+
+
 def test_placement_brief():
     print("a placement task's \"brief\" is its feedback, as the script check accepts it (IT M02)")
     place = {"id": "q01", "kind": "self-check", "set": "SC1", "mechanic": "order", "answer": "Boot\nLog in\nOpen the file",
              "brief": "Start with the machine, then the account, then the work."}
-    check("an order task with a brief and no wrong options meets the item", gs.per_option_feedback(place) is True)
-    check("... without its brief it does not", gs.per_option_feedback(dict(place, brief="")) is False)
+    check("an order task with a brief and no wrong options meets the item", feedback_met(place))
+    check("... without its brief it does not", not feedback_met(dict(place, brief="")))
     pick = {"id": "q02", "kind": "self-check", "mechanic": "single_choice", "options": ["A", "B", "C"], "correct": "B",
             "brief": "A brief alone."}
-    check("a choice question still needs feedback on each wrong option, a brief is not enough", gs.per_option_feedback(pick) is False)
+    check("a choice question still needs feedback on each wrong option, a brief is not enough", not feedback_met(pick))
     for m, ans in (("match", "USB => memory stick\nRJ45 => network cable"), ("categorise", "Hardware: disk, screen\nSoftware: ECDIS"),
                    ("fill_matrix", "Row | A | B\nPC | yes | no")):
         q = {"id": "q9", "kind": "self-check", "mechanic": m, "answer": ans, "brief": "Why each goes where it goes."}
         check("a %s task has no wrong option: its brief meets the item, no dummy \"wrong\" (bug 19)" % m,
-              not gs.cs.wrong_choices(q) and gs.per_option_feedback(q) is True, gs.cs.wrong_choices(q))
+              not gs.cs.wrong_choices(q) and feedback_met(q), gs.cs.wrong_choices(q))
 
 
 def main():

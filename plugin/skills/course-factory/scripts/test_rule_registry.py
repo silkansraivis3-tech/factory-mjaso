@@ -1,0 +1,191 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""Tests for the rule registry (knowledge/rules.json, rules.py): every rule is written once and every judge reads it from
+there, and the script check, the deck check and the gold-standard scorecard give the same verdict on the same slides for
+every rule they share."""
+import io
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import rules  # noqa: E402
+import gold_standard as gs  # noqa: E402
+cs, csm = gs.cs, gs.csm
+
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print("  %-5s %s%s" % ("ok" if ok else "FAIL", name, "" if ok else "  -> %s" % (detail,)))
+    if not ok:
+        FAILS.append(name)
+
+
+SRC = {n: io.open(os.path.join(HERE, n), encoding="utf-8").read() for n in ("content_script.py", "gold_standard.py")}
+SRC["check_slide_mix.py"] = io.open(csm.__file__, encoding="utf-8").read()
+SRC["slide_mix.py"] = io.open(cs.slide_mix.__file__, encoding="utf-8").read()
+LABELS = json.load(io.open(os.path.join(rules.SKILL, "knowledge", "page-labels.json"), encoding="utf-8"))["en"]
+
+
+def test_registry():
+    print("every rule is written once, with what a judge needs")
+    R, reg = rules.RULES, rules.REGISTRY
+    bad = [k for k, r in R.items() if not all(r.get(f) for f in ("says", "measure", "severity", "basis", "ref", "exception", "judges"))]
+    check("every rule has its statement, measure, severity, basis and reference, exception and judges", not bad, bad)
+    check("severity, basis and exception are each one of the registry's words",
+          all(r["severity"] in rules.LEVEL and r["basis"] in ("evidence", "standard", "law", "convention")
+              and r["exception"] in reg["exceptions"] for r in R.values()))
+    check("an escape field belongs only to a rule whose exception is the expert's",
+          all(r["exception"] == "expert" for r in R.values() if r.get("escape")))
+    lim = [(k, n) for k, r in R.items() for n in (r.get("limits") or {}) if not isinstance(rules.limit(k, n), (int, float, list))]
+    check("every number a rule names is found where it says", not lim, lim)
+    msg = [k for k, r in R.items() if r["severity"] != "scorecard-only" and k not in LABELS]
+    check("every rule a writer can see has its words (page-labels.json, en)", not msg, msg)
+    gone = set(reg["merged"]) | set(reg["deleted"])
+    check("a merged or deleted rule is not a rule any more", not gone & set(R), gone & set(R))
+    emitted = set(re.findall(r'RULED, (?:rule|"([a-z]_[a-z_0-9]+)")', SRC["content_script.py"])) | \
+        set(re.findall(r'"([a-z]_[a-z_0-9]+)"', " ".join(re.findall(r"(?:module|expert_finding)\([^)]*", SRC["content_script.py"]))))
+    emitted |= {"v_3d_propose", "v_ai_propose", "t_family_run", "t_family_share", "t_few_families", "t_shape_cap",
+                "t_shape_neighbours", "t_visual_mix", "t_visual_neighbours", "t_text_only_share", "t_text_only_pair"}
+    emitted.discard("")
+    unknown = sorted(k for k in emitted if k not in R)
+    check("every rule the script check levels by the registry is in it", not unknown, unknown)
+    for f in ("content_script.py", "check_slide_mix.py", "gold_standard.py"):
+        lit = re.findall(r'(?:FAIL|NOTE), "((?:t|v|m|a)_[a-z_0-9]+)"', SRC[f])
+        check("%s gives no registered rule a level of its own" % f, not [k for k in lit if k in R], lit)
+    dead = [k for k in gone if re.search(r'["\']%s["\']' % k, SRC["content_script.py"] + SRC["check_slide_mix.py"])
+            and k not in reg["fragments"]]
+    check("no judge still finds a merged or deleted rule", not dead, dead)
+    try:
+        cs.finding({}, None, "", cs.FAIL, "t_shape_cap")
+        second = False
+    except ValueError:
+        second = True
+    check("a registered rule handed a level of its own is refused - its level has one source", second)
+    g = [(k, r) for k, it in rules.gold_items() for r in it["rules"] if r not in R]
+    check("every gold-standard item is made of registered rules", not g, g)
+    own = [(k, f) for k, it in rules.gold_items() for f in it if f not in ("part", "rules", "says")]
+    check("a gold-standard item holds no number or rule of its own - only which registered rules make it", not own, own)
+
+
+def test_levels():
+    print("a rule's level is the registry's, and a writer's reason goes to the expert")
+    check("must-fix, note and scorecard-only map to FAIL, NOTE and nothing",
+          rules.level("t_shape_cap") == "FAIL" and rules.level("t_long_slide") == "NOTE" and rules.level("g_active_share") is None)
+    check("a severity that depends on the place: below its level is a must-fix in the module check, a note elsewhere",
+          rules.level("t_level_below", "module-check") == "FAIL" and rules.level("t_level_below", "self-check") == "NOTE")
+    check("a reason given for a rule whose exception is the expert's: EXPERT; for one with none, the reason changes nothing",
+          rules.level("t_shape_cap", kept="Old course.") == rules.EXPERT and rules.level("t_text_only_share", kept="x") == "FAIL")
+    check("an old script's escape field is read, so it still loads - its words go on the expert's list",
+          rules.escape_text({"shape_why": " Old course. "}, "t_shape_cap") == "Old course."
+          and rules.escape_text({"shape_why": "x"}, "t_text_only_share") == "")
+    q = {"id": "q1", "kind": "module-check", "sub_ilo": "1.1", "mechanic": "single_choice", "question": "Which one?",
+         "options": ["A", "B", "C"], "correct": "B", "bloom": 4, "bloom_why": "It asks them to weigh the options."}
+    got = cs.level_findings(None, {"module": 1, "screens": [q]}, {"1.1": 4})
+    check("a Bloom level the writer states does not pass the question: it waits on the expert's sign-off",
+          [(f["rule"], f["level"]) for f in got] == [("t_level_below", rules.EXPERT)] and "weigh the options" in got[0]["detail"], got)
+    old = {"module": 1, "shape_why": "Old.", "pictures_removed": [{"screen": "s01", "why": "It showed the wrong ship."}],
+           "screens": [{"id": "s01", "kind": "slide", "title": "T", "text": "x", "visual_kind": "none", "notes": "n", "minutes": 2}]}
+    ex = cs.expert_list(None, old)
+    check("a script carrying the old fields still loads, and a picture taken away with its reason is on the expert's list",
+          not [p for p in cs.validate(old) if "shape_why" in p or "pictures_removed" in p]
+          and [(f["rule"], f["level"]) for f in ex] == [("t_picture_removed", rules.EXPERT)] and "wrong ship" in ex[0]["detail"], ex)
+
+
+# ------------------------------------------------------------------ the same slides, three judges
+def section(s):
+    pic = '<div class="fill fig"><img src="../assets/img/%s.jpg"></div>' % s["id"] if s["pic"] else ""
+    return ('<section class="slide" id="%s" data-script="%s" data-title="%s" data-template="%s.v1" data-variant="%s" '
+            'data-visual="%s" data-mins="2" data-active="1"><p data-script-field="text">%s</p>%s</section>') % (
+        s["id"], s["id"], s["title"], s["tid"], s["variant"], s["visual"] if s["pic"] else "none", s["text"], pic)
+
+
+def built(root, slides, **top):
+    """a course with one built module: its script, build sheet and deck from the same slides"""
+    c = os.path.join(root, "course")
+    md = os.path.join(c, "modules", "module02", "presentation")
+    sd = os.path.join(c, "working_claude", "script")
+    bd = os.path.join(c, "working_claude", "_build")
+    for d in (md, sd, bd, os.path.join(c, "modules", "module02", "assets", "img")):
+        os.makedirs(d)
+    screens = [dict({"id": s["id"], "kind": "slide", "title": s["title"], "text": s["text"], "minutes": 2, "notes": "- Say it.",
+                     "visual_kind": s["visual"] if s["pic"] else "none", "visual": "A picture." if s["pic"] else ""})
+               for s in slides]
+    sheet = {s["id"]: dict({"template": s["tid"], "variant": s["variant"], "visual_kind": s["visual"] if s["pic"] else "none"},
+                           **({"figure": "assets/img/%s.jpg" % s["id"]} if s["pic"] else {})) for s in slides}
+    json.dump(dict({"module": 2, "screens": screens}, **top), io.open(os.path.join(sd, "M02.json"), "w", encoding="utf-8"))
+    json.dump({"module": 2, "screens": sheet}, io.open(os.path.join(sd, "M02.build.json"), "w", encoding="utf-8"))
+    json.dump({"fails": []}, io.open(os.path.join(bd, "M02_last.json"), "w", encoding="utf-8"))
+    io.open(os.path.join(md, "index.html"), "w", encoding="utf-8").write("".join(section(s) for s in slides))
+    json.dump({"%s.jpg" % s["id"]: {"shows": s["title"]} for s in slides},
+              io.open(os.path.join(c, "modules", "module02", "assets", "img", "_photo_meta.json"), "w", encoding="utf-8"))
+    return c, dict({"module": 2, "screens": screens}, **top), {"screens": sheet}
+
+
+def sl(i, tid, variant, visual="schematic", pic=True, text="The pump moves the fuel to the engine.", title=None):
+    return {"id": "s%02d" % i, "tid": tid, "variant": variant, "visual": visual, "pic": pic, "text": text,
+            "title": title or "Fuel line part %d" % i}
+
+
+SHARED = [k for k, r in rules.RULES.items() if "script" in r["judges"] and "deck" in r["judges"]]
+CASES = {
+    "nine slides of one shape": [sl(i, "reading-with-figure", "figure-right") for i in range(1, 10)],
+    "a varied module": [sl(1, "opening", "photo", "photo", title="Fuel"), sl(2, "reading-with-figure", "figure-right"),
+                        sl(3, "key-numbers", "cards", pic=False, text="98 % | fill limit\n10 bar | pressure"),
+                        sl(4, "figure-stage", "figure-top", "chart"), sl(5, "photo-explain", "full", "photo", title="Valve"),
+                        sl(6, "procedure", "with-figure"), sl(7, "compare-two", "two-visuals", "photo", title="Two tanks"),
+                        sl(8, "reading-with-figure", "figure-left", "annotated_photo")],
+    "pictures traded for variety": [sl(i, "procedure" if i % 2 else "reference-table", "text-only", pic=False,
+                                       text="1 Open.\n2 Close." if i % 2 else "a | b\nc | d") for i in range(1, 8)]
+                                   + [sl(8, "reading-with-figure", "figure-right", pic=False, text="Look at the photograph of the pump.")],
+    "one kind, two shapes, in turn": [sl(i, "reading-with-figure" if i % 2 else "figure-stage", "figure-right" if i % 2 else "figure-top")
+                                      for i in range(1, 9)],
+}
+
+
+def verdicts(fs):
+    return {(f["rule"], f["level"]) for f in fs if f["rule"] in SHARED}
+
+
+def test_parity():
+    print("the script check, the deck check and the scorecard agree on the same slides, rule by rule (%s)" % ", ".join(SHARED))
+    gs.walk_review.verify = lambda course, module, slides=None: (True, "", "")
+    for name, slides in CASES.items():
+        for top in ({}, {"shape_why": "An old course kept as it was.", "visuals_why": "The subject is all drawings."}):
+            root = tempfile.mkdtemp()
+            try:
+                c, script, build = built(root, slides, **top)
+                plan = verdicts(cs.mix_findings(script, build))
+                deck = verdicts(csm.check_deck(csm.Path(os.path.join(c, "modules", "module02", "presentation", "index.html")))["findings"])
+                tag = name + (" (with the writer's reasons)" if top else "")
+                check("%s: the script and the deck check find the same rules at the same level %s" % (tag, sorted(deck) or "(none)"),
+                      plan == deck, (sorted(plan), sorted(deck)))
+                items = {it["item"]: it for it in gs.score(c)[0]["items"]}
+                hit = {r for r, _ in deck}
+                off = [k for k, g in rules.gold_items() if g["part"] == "slides" and k in items and items[k]["met"] is not None
+                       and set(g["rules"]) <= set(SHARED) and items[k]["met"] == bool(hit & set(g["rules"]))]
+                check("%s: the scorecard misses exactly the items whose rules the checks found" % tag, not off,
+                      (off, sorted(hit)))
+            finally:
+                shutil.rmtree(root, ignore_errors=True)
+    pairs = [k for k, r in rules.RULES.items() if "script" in r["judges"] and "scorecard" in r["judges"] and k not in SHARED]
+    check("a question or activity rule the scorecard shows is the script check's own finding (%s)" % ", ".join(pairs),
+          all(any(r in it["rules"] for _, it in rules.gold_items()) for r in pairs)
+          and "content_script" in SRC["gold_standard.py"] and "def per_option_feedback" not in SRC["gold_standard.py"])
+
+
+def main():
+    test_registry()
+    test_levels()
+    test_parity()
+    print("\n%s" % ("ALL PASS" if not FAILS else "FAILED: %d - %s" % (len(FAILS), "; ".join(FAILS))))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

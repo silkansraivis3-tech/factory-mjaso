@@ -1,47 +1,77 @@
 # The gold standard (L77)
 
-A course for any topic is measured against one list. Each item says what is measured, the number, and its basis:
-**evidence** (a study or meta-analysis), **standard** (STCW / IMO / WCAG guidance) or **convention** (expert practice: the
-number is a choice, not a finding). The numbers live in `plugin/skills/course-factory/knowledge/gold-standard.json`;
-`scripts/gold_standard.py score <course>` measures a built course against them. The research behind every item, with
-sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md` (2026-11-30).
+A course for any topic is measured against one list. Each item says what is measured and its basis: **evidence** (a
+study or meta-analysis), **standard** (STCW / IMO / WCAG guidance), **law** (`docs/FACTORY_LAWS.md`) or **convention**
+(expert practice: the number is a choice, not a finding).
+
+Every item is made of rules in the one rule registry, `plugin/skills/course-factory/knowledge/rules.json`: there each
+rule has its statement, its number (or where the number lives), its severity, its basis and reference, and its exception
+policy. `knowledge/gold-standard.json` only says which rules make each item. `scripts/gold_standard.py score <course>` is
+a view of those rules' results: an item is met in a module when none of its rules has a finding there, and the findings
+come from the same checks the writer and the build get - the script check (`content_script.py`) for the questions and
+activities, the deck check (`check_slide_mix.py`, worded and levelled by the same function as the script check) for the
+built slides. A judge never keeps a number or a verdict of its own (`test_rule_registry.py` proves the three agree, slide
+for slide). The research behind every item, with sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md`
+(2026-11-30); its check ids (S1, A7 ...) are named below.
 
 ## Slides and visuals
 
-| Item | Target | Basis |
-|---|---|---|
-| Slide shape | No one shape class (words beside a picture, blocks beside a picture, picture stage, picture ground, pair, table, cards, steps, text - `layout-templates.json` "shapes", the same classes the script and deck checks use) on more than half of a module's teaching slides; never met by taking pictures away (the scorecard says when the cap is met only by slides with no picture) | convention |
-| Picture share | Every teaching slide whose idea can be shown has a picture or figure that carries its claim: at least 80 % of a module's teaching slides; a slide whose words point at a picture ("look at the photograph") has one; text-only slides never two in a row | evidence (multimedia principle, Mayer: words and pictures over words alone, d about 1.35) |
-| Empty space | No teaching slide more than about 40 % empty (the last build's compose audit: an empty half, an empty band, the content's weight far off centre) | convention |
-| Neighbours | Never the same shape on two neighbouring teaching slides | convention |
-| Kinds of visual | A module of 8+ teaching slides mixes at least four kinds: real photo, real screen or document, 2D figure, chart, table, cards, pair, annotated photo (3D only where the idea is a real shape; office courses rarely need it) | convention |
-| Kind and form | Never the same kind of visual in the same form on two neighbouring slides | convention |
-| 2D figure forms | No one n2d form on more than about a third of a module's figures; the form follows the idea (flow = path, separation = zones, procedure = steps, choice = options, measured change = amounts or chart, hierarchy = tree, stack = layers, events = timeline, loop = cycle, grid = matrix, schedule = gantt, real screen = screen) | convention |
-| Order | A figure's steps walk it in reading order, and the slide's lines follow the steps | evidence (contiguity, signalling) |
-| Pictures carry the claim | Every picture shows what its slide says; nothing decorative (decorative pictures lower learning, g -0.16 to -0.33) | evidence |
-| Motion | Animate only where the change itself is learned (g 0.34-0.65 then, about 0 otherwise); one highlight at a time; a highlight ends with its step, at once | evidence |
-| Contrast | Text 4.5:1, large text and diagram marks 3:1 | standard (WCAG 2.2) |
+| Item | Rules (`rules.json`) | Target | Basis |
+|---|---|---|---|
+| Slide shape | `t_shape_cap` | No one shape class on more than half of a module's teaching slides (`layout-templates.json` "shapes", the same classes for every judge) | convention |
+| Picture share | `t_text_only_share`, `t_text_only_pair`, `t_refers_to_picture` | At least 80 % of a module's teaching slides carry a picture, figure or chart; never two text-only slides in a row; a slide whose words point at a picture has one - so the shape cap is never met by taking pictures away | evidence (multimedia principle, d about 1.35; S1) |
+| Empty space | `g_empty_slides` (scorecard only) | No teaching slide more than about 40 % empty (the last build's compose audit) | convention (S13) |
+| Neighbours | `t_shape_neighbours` | Never the same shape on two neighbouring teaching slides | convention |
+| Kinds of visual | `t_visual_mix` | A module of 8+ teaching slides shows at least four kinds of visual | convention |
+| Kind and form | `t_visual_neighbours` | Never the same kind of visual in the same shape, or in the same 2D figure form, on two neighbouring slides | convention |
+| 2D figure forms | `g_figure_form_share` (scorecard only) | No one n2d form on more than about a third of a module's figures | convention |
+| Pictures carry the claim | `v_why`, `v_photo_topic` (deck) | Every figure has a teaching reason; every photograph's record says what it shows, and that shares a word with its slide | evidence (coherence 0.86, seductive details g -0.16 to -0.33; S1, S2) |
 
 ## Tasks
 
-| Item | Target | Basis |
-|---|---|---|
-| Families | A set of 4+ questions uses at least three task families (L38) | convention |
-| Basic questions | At most two basic questions (choose, arrange) in a self-check (L38) | convention |
-| Level | A question asks at the level its outcome asks; practice at that level transfers, fact quizzes do not help higher-order tests | evidence |
-| Re-asking | From Module 2 on, every set asks at least one question on an earlier module (spaced retrieval, about d 0.5) | evidence |
-| Choice questions | 3 or 4 options (3 are as good as 4-5); wrong options are real mistakes; never "all / none of the above" | evidence |
-| Feedback | Every wrong option says why it is wrong (elaborated feedback about 0.49 against 0.05 for right / wrong only) | evidence |
-| Worked example first | A question that has the trainee work something out comes after a slide that works one with the room (g 0.48) | evidence |
+| Item | Rules | Target | Basis |
+|---|---|---|---|
+| Families | `t_few_families` | A set of 4+ questions uses at least three task families | convention (L38; A4) |
+| Basic questions | `t_sc_mix` | At most two basic questions (choose, arrange) in a self-check, the rest rich | convention (L38; A3) |
+| Level | `t_level_below` | A question reaches the Bloom level its outcome asks; a level the writer only states is the course expert's to sign off | evidence (Agarwal 2019; A2) |
+| Re-asking | `t_no_look_back` | From Module 2 on, every set asks at least one question on an earlier module, tagged `from_module` | evidence (spaced retrieval, about d 0.5; A6) |
+| Choice questions | `t_option_count`, `t_above` (and `t_long_key`, `t_no_wrong_why` on the review page) | 3 or 4 options; never "all / none of the above" | evidence (Rodriguez; Haladyna; A7) |
+| Feedback | `t_no_wrong_feedback`, `t_no_brief` | Every wrong option says why it is wrong; a placement task its brief | evidence (elaborated feedback about 0.49 against 0.05; A8) |
+| Worked example first | `t_no_worked_example` (review page) | A question that has the trainee work something out comes after a slide that works one with the room | evidence (g 0.48; A10) |
 
 ## Class
 
-| Item | Target | Basis |
+| Item | Rules | Target | Basis |
+|---|---|---|---|
+| Active time | `g_active_share` (scorecard only) | Trainees are doing something for at least two-thirds of class time (the factory aims at 80 %) | evidence (L1 of the research) |
+| Debrief | `a_no_debrief` | Every practical activity ends with a debrief of 2-4 questions inside its own minutes | evidence + standard (debriefing d about 0.67; STCW A-I/12; L5) |
+
+## Checked elsewhere, not in the registry yet
+
+These are measured, but by checks whose rules are not yet in `rules.json`: passive runs over 15 minutes (L68,
+`instructor_led.py check`), doing outcomes practised (L73, the ILO map check `i_*`), contrast 4.5:1 / 3:1
+(`audit_contrast`, S8), a figure's steps in reading order and one highlight at a time (the compiler and the n2d kit, S10),
+motion only where the change is learned (L67, `v_why` and the motion audit, S9).
+
+## Gaps: what the research supports that no rule checks
+
+Named, not invented: each needs its own rule and measure before it can be scored.
+
+| Research | What is not checked | Basis |
 |---|---|---|
-| Active time | Trainees are doing something for at least two-thirds of class time (the factory aims at 80 %) | evidence |
-| Passive runs | No passive run over 15 minutes (L68) | convention |
-| Debrief | Every practical activity ends with a debrief (d about 0.67); simulator exercises are briefed, monitored and debriefed | evidence + standard (STCW A-I/12) |
-| Doing outcomes practised | An outcome that asks the trainee to do something has an activity or exercise (L73) | evidence |
+| S3 | Labels on or beside the part they name, no distant legend | evidence (spatial contiguity d 0.82) |
+| S7 | A photograph for recognising or locating, a schematic for a process | evidence-inference (shape vs process) |
+| S11 | Key terms and parts shown before the process for novices (pre-training) | evidence (d 0.78) |
+| S5, S12 | Headline a full-sentence claim of at most two lines; no decorative transitions or sound | convention |
+| A6 | An earlier block's item re-asked in a new surface form (the look back is checked, its form is not) | evidence (Cepeda; Rohrer) |
+| A9 | At least one decision scenario per module, realistic actions with consequences shown | standard-guidance (LTEM tier 5) |
+| A10 | The worked example is faded before independent practice (only "before" is checked) | evidence (g 0.48) |
+| A13 | Evidence reported by LTEM tier per module | standard-guidance (LTEM) |
+| L3 | Each activity tagged by ICAP mode; below Constructive not counted as active | evidence (ICAP) |
+| L5 | A debrief starts with the trainee's self-assessment, then the standard; team tasks are debriefed too | evidence (Cheng, Tannenbaum) + standard (A-I/12) |
+| R1 | Every outcome of an STCW course mapped to its competence-table row | standard-binding |
+| R3 | Simulator exercises briefed, planned, monitored and debriefed | standard-binding (A-I/12) |
+| Q2 | More than one representation of content (captions or audio beside image and words) | standard-guidance (UDL 3.0) |
 
 ## How it is used
 
@@ -49,9 +79,10 @@ sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md` (2026-11-30).
   beside the build result. It never stops a build by itself: the checks named in the laws do that.
 - **Only a finished module gets a number for its slides:** its last build passed (`_build/MNN_last.json`) and its walk
   review is signed for the deck as it is now (`walk_review.py verify`). Otherwise its slides and visuals print "not
-  scored: build failed / not reviewed" - a failing draft never shows a percentage (the IT 2.150 test scored 93 % on
-  decks the owner rejected).
+  scored: build failed / not reviewed" - a failing draft never shows a percentage.
 - **Every factory release:** score the trial course before and after (`factory_trial.py`); a release must not lower the
   share of items met.
-- **Conventions stay notes where the subject cannot meet them** (a two-slide module cannot mix four kinds of visual);
-  evidence and standard items are fixed, or accepted on record by the operator.
+- **No self-written excuse:** a writer's reason (`shape_why`, `visuals_why`, `bloom_why`, `picture_removed_why`) never
+  clears a rule. It puts the finding on the list "For the course expert to sign off" at the top of the review page; the
+  approval signs that list (`expert_signoff` in the script). A missed item the expert signed off is still missed on the
+  scorecard: the standard is not met, the expert accepted it.

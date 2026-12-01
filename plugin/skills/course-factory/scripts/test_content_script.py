@@ -535,18 +535,15 @@ def main():
               and not cs.plain_slide(sl(1, dull), {"template": "compare-two"}))
         six = [sl(i, dull) for i in range(1, 5)] + [sl(5, fits[4][0]), sl(6, fits[6][0])]
         tf = cs.template_findings(mod(six))
-        check("2.127.0: six plain slides, two of which fit a template - the module is a must-fix that names them, each with its suggestion",
-              [f["rule"] for f in tf] == ["t_template_mix", "t_fits_template", "t_fits_template"] and tf[0]["level"] == cs.FAIL
-              and "Slide 5, Slide 6" in tf[0]["detail"].replace("slide", "Slide") and all(f["level"] == cs.NOTE for f in tf[1:])
-              and "three-content-blocks" in tf[2]["detail"], tf)
-        check("... a note when the operator says why the module stays plain, or when no slide fits a template",
-              cs.template_findings(mod(six, plain_why="An old course kept as it was."))[0]["level"] == cs.NOTE
-              and [(f["rule"], f["level"]) for f in cs.template_findings(mod([sl(i, dull) for i in range(1, 7)]))] == [("t_template_mix", cs.NOTE)])
+        # rule registry: t_template_mix is gone - "ordinary lines beside a picture" is the shape class the shape cap counts
+        check("2.127.0: six plain slides, two of which fit a template - each is told the template, as a suggestion; the mix "
+              "of the module is the shape cap's",
+              [f["rule"] for f in tf] == ["t_fits_template", "t_fits_template"] and all(f["level"] == cs.NOTE for f in tf)
+              and "three-content-blocks" in tf[1]["detail"]
+              and ("t_shape_cap", cs.FAIL) in [(f["rule"], f["level"]) for f in cs.mix_findings(mod(six))], tf)
         mixed = six[:3] + [sl(7, dull, claim="LNG burns as a liquid.", claim_is="false"), sl(8, "1 Isolate.\n2 Vent.\n3 Purge."),
                            sl(9, "LNG | -162 °C\nLPG | -42 °C\nMethanol | 20 °C")]
-        check("... and nothing about the mix when the module is short, or 60 % of it or less is plain",
-              not [f for f in cs.template_findings(mod(six[1:])) if f["rule"] == "t_template_mix"]
-              and not cs.template_findings(mod(mixed)), cs.template_findings(mod(mixed)))
+        check("... and nothing when no slide's words fit a template", not cs.template_findings(mod(mixed)), cs.template_findings(mod(mixed)))
         # 2.148.0 - what the eye sees: shape classes from the blueprints' grids, the kinds of visual, the unused templates
         photo = dict(visual_kind="photo", visual="A photograph.")
         none = dict(visual_kind="none", visual="")
@@ -579,9 +576,12 @@ def main():
               rule(cs.mix_findings(mod(same))) == [("t_shape_cap", cs.FAIL), ("t_shape_neighbours", cs.FAIL),
                                                   ("t_visual_neighbours", cs.FAIL), ("t_opening", cs.NOTE)]
               and "words-beside-picture" in cs.mix_findings(mod(same))[0]["detail"], cs.mix_findings(mod(same)))
-        check("... notes when the operator says why (\"shape_why\", \"visuals_why\")",
-              rule(cs.mix_findings(mod(same, shape_why="Old course.", visuals_why="One drawing kind.")))
-              == [("t_shape_cap", cs.NOTE), ("t_shape_neighbours", cs.NOTE), ("t_visual_neighbours", cs.NOTE), ("t_opening", cs.NOTE)])
+        # rule registry: a writer's reason no longer turns a must-fix into a note - it goes on the expert's sign-off list
+        kept = cs.mix_findings(mod(same, shape_why="Old course.", visuals_why="One drawing kind."))
+        check("... with the writer's reason (\"shape_why\", \"visuals_why\") they wait on the course expert's sign-off, the "
+              "reason beside them",
+              rule(kept) == [("t_shape_cap", cs.EXPERT), ("t_shape_neighbours", cs.EXPERT), ("t_visual_neighbours", cs.EXPERT),
+                             ("t_opening", cs.NOTE)] and "Old course." in kept[0]["detail"] and "One drawing kind." in kept[2]["detail"])
         over = [sl(1, dull)] + [sl(i, nums["text"] if i == 3 else dull) for i in range(2, 7)]
         check("... the cap names a slide whose words fit an unused template, with that template",
               "fits key-numbers" in cs.mix_findings(mod(over))[0]["detail"], cs.mix_findings(mod(over))[0]["detail"])
@@ -613,10 +613,10 @@ def main():
               and cs.pictures_lost(before, after, [{"field": "p01.visual_kind", "new": "none",
                                                      "picture_removed_why": "It showed the wrong ship."}]) == [])
         two = [sl(i, dull) if i % 2 else sl(i, dull, **none) for i in range(1, 9)]
-        check("2.148.0: eight slides showing two kinds of visual - a must-fix (four kinds from eight teaching slides), a note "
-              "with \"visuals_why\"",
+        check("2.148.0: eight slides showing two kinds of visual - a must-fix (four kinds from eight teaching slides), the "
+              "expert's to sign off with \"visuals_why\"",
               ("t_visual_mix", cs.FAIL) in rule(cs.mix_findings(mod(two)))
-              and ("t_visual_mix", cs.NOTE) in rule(cs.mix_findings(mod(two, visuals_why="The subject is all drawings."))))
+              and ("t_visual_mix", cs.EXPERT) in rule(cs.mix_findings(mod(two, visuals_why="The subject is all drawings."))))
         rc = dict(sl(9, "The tank.\nThe pump.\nThe valve.", recap=True), asks="What holds it?\nWhat moves it?\nWhat stops it?")
         chk = {"id": "m01", "kind": "module-check", "title": "Module check", "text": "q", "minutes": 5}
         drill = sl(10, "Tank? | Holds it.", drill="quick-fire")
@@ -741,7 +741,7 @@ def main():
               (on_screen(one(text=words(at - 1))), on_screen(one(text=words(at)))))
         check("a slide of short points counts its points, not its text - the text goes to the instructor",
               on_screen(one(text=words(120), points="Cold\nUnder pressure\nOr both")) == []
-              and on_screen(one(text=words(120), points="\n".join(words(12) for _ in range(4)))) == ["t_long_points"],
+              and on_screen(one(text=words(120), points="\n".join(words(12) for _ in range(4)))) == ["t_long_slide"],   # one rule, its points wording
               on_screen(one(text=words(120), points="\n".join(words(12) for _ in range(4)))))
         check("an active slide's question, choices and whys are counted on their own, not in the target",
               on_screen(one(text=words(20), active="scenario", ask=words(15), choices="\n".join(words(10) for _ in range(3)),
@@ -926,7 +926,8 @@ def main():
         screen(nok, "s01")["visual"] = ""
         screen(nok, "s03")["visual_kind"] = "sparkles"
         lv_ = {f["rule"]: f["level"] for f in cs.media_findings(nok)}
-        check("2.18.1: a slide with no picture planned is a suggestion, never a block (no quota)", lv_.get("v_none") == cs.NOTE, lv_)
+        # rule registry: v_none merged into t_text_only_share, which names the slides with no picture once, for the module
+        check("2.18.1: a slide with no picture planned stops nothing by itself (no quota)", "v_none" not in lv_, lv_)
         check("... but a picture named without what it shows, or of an unknown kind, must be fixed",
               lv_.get("v_no_what") == cs.FAIL and lv_.get("v_no_kind") == cs.FAIL, lv_)
         still = copy.deepcopy(SCRIPT)
@@ -934,7 +935,8 @@ def main():
             screen(still, x)["visual_kind"] = "photo"
             screen(still, x)["minutes"] = 14
         f = [x for x in cs.media_findings(still) if x["rule"] == "v_no_motion"]
-        check("40 min of theory with nothing that moves, turns or can be explored is suggested, not blocked", f and f[0]["level"] == cs.NOTE, f)
+        # rule registry: v_no_motion deleted - motion is asked slide by slide, where the change is what is learned (v_why)
+        check("40 min of theory with nothing that moves is no finding by itself", not f, f)
         many = copy.deepcopy(SCRIPT)
         extra = [dict(screen(SCRIPT, "s03"), id="s1%d" % i, visual_kind="photo", picture={"kind": "photo", "aspect": "4:3"})
                  for i in range(4)]
@@ -943,7 +945,8 @@ def main():
             screen(many, x)["visual_kind"] = "photo" if x != "s03" else "step_animation"
             screen(many, x)["picture"] = {"kind": "photo" if x != "s03" else "figure", "aspect": "4:3"}   # 2.73.0: the slot follows
         f = [x for x in cs.media_findings(many) if x["rule"] == "v_few_kinds"]
-        check("six slides with only two kinds of picture is suggested, not blocked", f and f[0]["level"] == cs.NOTE, f)
+        # rule registry: v_few_kinds merged into t_visual_mix (the one count of kinds, mix_findings: 4 kinds from 8 slides)
+        check("the kinds of picture are counted once, by the mix rule, not again here", not f, f)
         two_kinds = [x for x in cs.blocking(cs.media_findings(many))]    # 2.116.0: the L67 3D share is gone - nothing blocks here
         check("... so the kinds of picture alone never block approval", not two_kinds, two_kinds)
 
@@ -1189,7 +1192,8 @@ def main():
             q.pop("answer", None)
         rs = mrules(boring)
         check("a module of nothing but 'choose one answer' is found - too much choosing, one way per task, nothing hands-on",
-              {"m_too_much_choice", "m_mix", "m_no_hands_on"} <= set(rs) and "m_same_in_a_row" in rs, rs)
+              {"m_too_much_choice", "m_mix", "m_no_hands_on"} <= set(rs)
+              and "t_family_run" in [f["rule"] for f in cs.theory_findings(boring)[0]], rs)    # m_same_in_a_row merged into t_family_run
         bad_ans = copy.deepcopy(SCRIPT)
         screen(bad_ans, "m03")["answer"] = "Type A full\nType B = partial"
         screen(bad_ans, "m05")["answer"] = "LNG\nPropane"
