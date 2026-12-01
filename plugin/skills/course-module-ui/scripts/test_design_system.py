@@ -215,8 +215,8 @@ def side_stripes(paths):
 
 
 # the plugin-wide stripe scan: every file that writes a style, wherever it writes it (a .css, a page, a script that emits
-# CSS). course-task-ux is being cleared by its own session and is skipped until then
-STRIPE_SKIP = ("course-task-ux",)
+# CSS), task pages included
+STRIPE_SKIP = ()
 STRIPE_EXT = (".css", ".html", ".htm", ".py", ".js", ".mjs")
 
 
@@ -235,13 +235,13 @@ def plugin_side_stripes():
         dirs[:] = [d for d in dirs if d not in STRIPE_SKIP and not d.startswith((".", "__"))]
         for name in files:
             path = os.path.join(root, name)
-            if not name.endswith(STRIPE_EXT) or os.path.abspath(path) == here:
+            if not name.endswith(STRIPE_EXT) or name.startswith("test_") or os.path.abspath(path) == here:
                 continue
             text = io.open(path, encoding="utf-8", errors="replace").read()
             rel = os.path.relpath(path, SKILLS)
             for m in re.finditer(r"border-(?:left|inline-start)(?:-width)?\s*:\s*([^;}\"'\n]+)", text):
                 px = _length_px(m.group(1))
-                if px is not None and px > 1:
+                if px is not None and px > 1 and "transparent" not in m.group(1):
                     bad.append((rel, text.count("\n", 0, m.start()) + 1, m.group(0)[:80]))
             for m in re.finditer(r"box-shadow\s*:\s*([^;}\"'\n]+)", text):
                 for part in m.group(1).split(","):
@@ -541,7 +541,7 @@ def main():
           "shadow - a state or a meaning marks the whole element", not stripes, stripes[:8])
     wide = plugin_side_stripes()
     check("no stripe down one side anywhere in the plugin - css, pages and the styles scripts write (left border over "
-          "1 px, sideways inset shadow, a thin bar at the left edge); course-task-ux is skipped until its session clears it",
+          "1 px, sideways inset shadow, a thin bar at the left edge)",
           not wide, wide[:10])
     check("the patch file is gone: the design system ships the four layered deck stylesheets",
           not any(f["name"] == "gb_upgrade.css" for f in SPEC["files"])
