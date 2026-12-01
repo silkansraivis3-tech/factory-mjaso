@@ -112,6 +112,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* ---------------------------------------------------------------- the words */
 .slide[data-template] .slide-body{margin-top:min(3.4vmin,28px);padding-bottom:0;gap:var(--lt-gap)}
 .slide[data-template] .copy{--fs:var(--lt-fs);gap:min(2.4vmin,20px)}
+/* a tappable line's -5 px margin gives its 44 px touch padding back between lines; under the last line it would stick out
+   of the copy and make the slide body scroll by those 5 px */
+.slide[data-template] .copy > .kit-tap:not(.box):last-child{margin-bottom:0}
 .slide[data-template] .copy .statement,.slide[data-template] .statement{font-size:clamp(18px,3vmin,38px);line-height:1.35;font-weight:600;color:var(--lt-navy)}
 .slide[data-template].dark .copy .statement,.slide[data-template].dark .statement{color:var(--lt-white)}
 .slide[data-template] .copy .lead,.slide[data-template] .lead{font-size:var(--lt-fs-lead);line-height:1.55;color:var(--lt-steel);font-weight:500}

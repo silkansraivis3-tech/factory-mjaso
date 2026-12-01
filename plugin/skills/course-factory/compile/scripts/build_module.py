@@ -975,6 +975,24 @@ def layout_precheck(course, module, mdir, logdir, m, sizes, audit=None, extra=No
     return lines, out
 
 
+def drawing_findings(deck_html, mdir, only):
+    """what the build's drawing check (drawing_check.py, 1280x800: scrolls, parts out of a box, cut off, contrast...) says
+    about these slides (indexes from 0) of the deck laid out in memory - the audits of run_audits.py do not run it"""
+    import drawing_check as dc
+    page = os.path.abspath(os.path.join(mdir, "presentation", "_slides_drawing_%d.html" % os.getpid()))
+    io.open(page, "w", encoding="utf-8", newline="\n").write(deck_html)
+    dc.DECK_PAGES.add(page)
+    try:
+        probs, _ = dc.check([page], only={page: only})
+    finally:
+        dc.DECK_PAGES.discard(page)
+        try:
+            os.remove(page)
+        except OSError:
+            pass
+    return probs
+
+
 def check_slides(course, module, sids, sizes, audit=None):
     """--slides s05,s10 (2.72.7): the deck laid out in memory as the next build lays it out (the layouts measured out and
     settled), those slides audited at both sizes, their neighbours compared (L62), the compile's lines on them, and - when
@@ -1007,6 +1025,11 @@ def check_slides(course, module, sids, sizes, audit=None):
     if any(res is None for _, res, _ in got):
         return 2, lines + ["  not measured: %s" % next(err for _, res, err in got if res is None)]
     found, pairs = slide_audit(got, deck), l62_pairs(deck)
+    for x in drawing_findings(deck, mdir, [idx[x] for x in want]):          # the build's own drawing check, on these slides
+        f = re.search(r", slide \d+ \((\w+)\): (.*)$", x)
+        if f and f.group(1) in want:
+            found.setdefault(f.group(1), {"fit": [], "other": []})["fit" if FIT_WORDS.search(f.group(2)) else "other"].append(
+                "1280x800 " + f.group(2)[:240])
     secs = {sid: x for _, sid, x in order}
     bad, fit = False, {}
     for sid in want:

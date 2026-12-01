@@ -45,6 +45,7 @@ The few classes of its own, all written by the compiler:
 | `.lt-block` | three-content-blocks: one numbered block of lines |
 | `.lt-compare` · `.lt-card` · `.lt-card-visual` · `.lt-card-copy` · `.lt-compare-note` | compare-two: two cards, each its picture and its lines |
 | `.lt-light` | a figure panel in Light Grey for a drawing made for a white page (`"panel": "light"`); the panel is Navy otherwise |
+| `.kit-tap` | a words line the kit lets the room tap to play a step (course-visuals/kit); a `.copy` keeps its last one's bottom margin at 0 so the touch padding never makes the slide body scroll |
 | `.kit-screen` | the figure kit's own screen (course-visuals/kit) - transparent inside the Navy panel, so the drawing sits on the panel |
 
 L62: a repeat of the look of neighbouring slides is a note; the compiler does not flip layouts. The build sheet may

@@ -642,6 +642,8 @@ def solver_part():
         rule["d4"] = lambda x: False
         calls.clear()
         before = io.open(os.path.join(logdir, "M01_layout_avoid.json"), encoding="utf-8").read()
+        drawn = []
+        b.drawing_findings = lambda deck, mdir, only: drawn      # the drawing check has its own test (test_drawing_check.py)
         code, out = b.check_slides(c, 1, ["d1", "d4", "zz"], sizes, audit)
         text = "\n".join(out)
         check("--slides: those slides audited at both sizes in one deck laid out in memory; a misfit and an unknown id said; "
@@ -658,6 +660,11 @@ def solver_part():
         alone = next(i for i in ("d1", "d2", "d3", "d4") if not any(i in p for p in b.l62_pairs(page)))
         check("... a slide that fits and looks like neither neighbour: exit 0, one audit",
               b.check_slides(c, 1, [alone], sizes, audit)[0] == 0 and len(calls) == 2, calls)
+        drawn.append("x/presentation/index.html, slide 1 (%s): scrolls - div 5 px more than it shows - the slide" % alone)
+        code5, out5 = b.check_slides(c, 1, [alone], sizes, audit)
+        check("... a slide the build's drawing check finds scrolling is not clean here either: the same verdict as the build",
+              code5 == 1 and "DOES NOT FIT" in "\n".join(out5) and "scrolls - div 5 px" in "\n".join(out5), out5)
+        drawn.clear()
         small_ = lambda px: {"other": ['1024x768 drawing text too small "engine" %s px on screen' % px] * 4}
         check("a try may not leave a slide worse: more findings, or its drawing words smaller (the M02 replay: s04's L62 "
               "settled by a 60 % words' column took its drawing words from 12 to 10.4 px)",
