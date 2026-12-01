@@ -194,6 +194,11 @@ def main():
         check("a slide whose box scrolls 8 px is reported - no scrollbar on a slide (owner, 2026-10-16)",
               scrolls("scrolls") and "8 px more than it shows" in scrolls("scrolls")[0]["detail"], sc)
         check("a slide that fits, and 1 px of scrollHeight rounding, are silent", not scrolls("fits") and not scrolls("rounding"), sc)
+        en = (page_out(exe, FIX / "deck_entrance.html", prof) or {}).get("findings", [])
+        cut = lambda sid: [x for x in en if x["check"] == "cut off" and "(%s)" % sid in x["where"]]
+        check("a picture mid-entrance (lt-rise moves it 19 px) is judged where it comes to rest, not cut off (IGF M01 s06)",
+              not cut("rising"), en)
+        check("... a picture really taller than its box is still cut off", bool(cut("cut")), en)
 
         # 2.61.0 - a shape's outline is sampled once while its geometry is unchanged: every finding the same as when it was
         # sampled every time (CONFIG.outlineCache false), on every fixture with findings, a moving one at two moments too
