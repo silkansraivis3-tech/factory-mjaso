@@ -148,8 +148,8 @@
       if (!host) { return null; }
       var at = -1, total = 0;
       var fig = function () {
-        if (host.__kit) { return host.__kit; }
         if (host.__k3 && host.__k3 !== 'bad') { return host.__k3.scene || null; }
+        if (host.__kit) { return host.__kit; }
         if (host.__n2 && host.__n2 !== 'bad') { host.__n2.onstep = null; return host.__n2; }
         var f2 = host.__k2;
         if (!f2 || f2 === 'bad') { return null; }
@@ -160,9 +160,9 @@
         var f = fig(), d3 = !!(f && f.goStep && f.steps), st = f ? (d3 ? f.steps() : f.spec && f.spec.steps) || [] : [];
         var seen = ask ? n - 2 : n, last = k >= n - 1, c = 0, i, top, named = false;
         if (!f) { return -1; }
-        for (i = 0; i < st.length && !last; i++) {
         for (i = 0; i < st.length; i++) { if (st[i].line != null) { named = true; } }
         if (!named) { return -1; }     /* its steps name no line: the figure keeps its own Next */
+        for (i = 0; i < st.length && !last; i++) {
           top = st[i].line == null ? 0 : Math.max.apply(Math, [].concat(st[i].line).map(Number));
           if (st[i].reveal || top > Math.min(k + 1, seen)) { break; }
           c = d3 ? i : i + 1;
