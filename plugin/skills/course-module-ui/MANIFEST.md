@@ -103,6 +103,17 @@ screenshots are identical pixel for pixel. A deliberate one-shade change to one 
 both (2) and (3). `test_design_system.py` now asserts the strict check passes on a freshly set-up
 module, so this cannot quietly return.
 
+## Cascade layers; flat, no AI slop — 2.151.0 (2026-12-01)
+
+The deck stylesheets declare their layer order at the top and keep every rule in a layer, with state (`.cur`, `.lit`,
+revealed) last, so a template's look can never out-rank where the slide is. `gb_upgrade.css` is folded into the files
+it patched and deleted; no `!important`, no hashed `--up-*` tokens, no version stamps. The zoom, kit and module sheets
+load with `@import url(...) layer(...)`. Flat look (owner: "professional and modern with no AI-slop"): no side stripes,
+soft shadows, glows, gradients, recap top rule or decorative pills; only the current step's number is filled.
+`test_design_system.py` fails a missing layer order, a rule outside a layer, `!important`, a state class outside the
+state layer, a position selector that sets a colour, and a side stripe anywhere in the plugin. `@layer` needs Chrome 99
+(tablets 156, projector 155). Notes: `_claude/release-notes/css-layers.md`.
+
 ## The highlight follows the step — 2.150.5 (2026-12-01)
 
 `gb_layouts.css` marked step 1 by its place - the procedure card and the filled number on `li:first-child` - at every stop,

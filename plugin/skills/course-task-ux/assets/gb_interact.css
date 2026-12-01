@@ -163,7 +163,7 @@
 .ex-fx{position:absolute;left:50%;bottom:30px;width:140px;height:220px;margin-left:-70px;opacity:0;pointer-events:none}
 .ex-fx.flame{border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 80%,var(--gi-fire-0) 0%,var(--gi-fire-1) 30%,var(--gi-fire-2) 60%,rgba(255,90,40,0) 75%);
   filter:blur(2px);transform-origin:50% 100%;animation:gi-burn 1.6s ease-out}
-.ex-fx.spark{width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle,var(--gi-white) 0%,var(--gi-glow) 35%,rgba(46,182,248,0) 70%);animation:gi-spark .45s ease-out}
+.ex-fx.spark{width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle,var(--gi-white) 0%,var(--gi-glow) 35%,rgba(83,167,219,0) 70%);animation:gi-spark .45s ease-out}
 .ex-fx.alarm{left:0;bottom:0;width:100%;height:100%;margin:0;background:var(--gi-red-wash);animation:gi-blink .3s steps(2) 4}
 @keyframes gi-burn{0%{opacity:0;transform:scale(.2)}15%{opacity:1;transform:scale(1.12)}70%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-30px)}}
 @keyframes gi-spark{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(2.4)}}

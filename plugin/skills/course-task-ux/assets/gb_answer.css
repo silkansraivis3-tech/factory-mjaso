@@ -625,7 +625,7 @@ body.handed .wrap{opacity:.55}
 .sure button i{display:inline-flex;align-items:flex-end;gap:3px;height:22px}
 .sure button i b{display:block;width:6px;border-radius:2px;background:var(--line-l)}
 .sure button i b.f{background:var(--blue)}
-.sure button.sel{border-color:var(--blue);background:var(--blue-wash-l);box-shadow:0 0 0 3px rgba(46,182,248,.25)}
+.sure button.sel{border-color:var(--blue);background:var(--blue-wash-l);box-shadow:0 0 0 3px rgba(83,167,219,.25)}
 .sure.locked button{pointer-events:none}
 .sure.locked button:not(.sel){opacity:.45}
 /* build the plan as a chain of cause and effect (build sheet "look": "chain"): an arrow from each slot to the next */

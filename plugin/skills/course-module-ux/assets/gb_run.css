@@ -12,14 +12,14 @@
   --run-amber-2: rgba(233,165,30,.2);
   --run-amber-hover: #f2b53c;
   --run-bar-where: #9fc6f5;
-  --run-blue: var(--blue, #2EB6F8);
-  --run-blue-1: rgba(46,182,248,.1);
-  --run-blue-14: rgba(46,182,248,.14);
-  --run-blue-16: rgba(46,182,248,.16);
-  --run-blue-2: rgba(46,182,248,.2);
-  --run-blue-22: rgba(46,182,248,.22);
-  --run-blue-28: rgba(46,182,248,.28);
-  --run-blue-3: rgba(46,182,248,.3);
+  --run-blue: var(--blue, #53A7DB);
+  --run-blue-1: rgba(83,167,219,.1);
+  --run-blue-14: rgba(83,167,219,.14);
+  --run-blue-16: rgba(83,167,219,.16);
+  --run-blue-2: rgba(83,167,219,.2);
+  --run-blue-22: rgba(83,167,219,.22);
+  --run-blue-28: rgba(83,167,219,.28);
+  --run-blue-3: rgba(83,167,219,.3);
   --run-blue-hover: #5cc7fa;
   --run-deep-28: rgba(10,24,46,.28);
   --run-fin-text: #c9e9dc;
@@ -113,7 +113,7 @@
 }
 .gbrun-rail i{
   display:block; height:100%; width:0; border-radius:99px;
-  background:linear-gradient(90deg,#2EB6F8,#7fd0fa);
+  background:linear-gradient(90deg,#53A7DB,#7fd0fa);
   transition:width .28s ease;
 }
 

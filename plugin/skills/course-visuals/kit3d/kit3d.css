@@ -3,7 +3,7 @@
    pill blue. Every colour is a token here (audit_ui.py: no raw chrome colours outside :root), taken from the deck's
    own tokens where the deck has them. */
 :root{
-  --k3-navy:var(--navy,#0A2463);--k3-blue:var(--blue,#2EB6F8);--k3-amber:var(--amber,#E9A51E);--k3-deep:#0A182E;
+  --k3-navy:var(--navy,#0A2463);--k3-blue:var(--blue,#53A7DB);--k3-amber:var(--amber,#E9A51E);--k3-deep:#0A182E;
   --k3-white:#fff;--k3-ink:#1b1300;--k3-pill:rgba(255,255,255,.96);--k3-tag-white:rgba(255,255,255,.92);
   --k3-dark-pill:rgba(10,36,99,.92);--k3-dark-edge:rgba(255,255,255,.7);--k3-stem-edge:rgba(10,36,99,.55);
   --k3-red:#d0342c;--k3-green:#3f9b5a;--k3-shadow:rgba(10,24,46,.28);--k3-btn-shadow:rgba(10,24,46,.4);--k3-dot-shadow:rgba(0,0,0,.45)

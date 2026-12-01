@@ -6,6 +6,16 @@ Maintainer file. **Never read at runtime.** It exists so a session six months fr
 with no memory of why any of this is the way it is — can pick the skill up cold.
 
 ## 0 · What changed in v2, and why
+## 2.151.0 · No AI slop; state is a glyph and a word (2026-12-01)
+
+The owner: "NO AI SLOP ... the left sided pill coloring". No side stripe, soft shadow, glass, glow or gradient anywhere
+in course-task-ux (`assets/`, `engines/`, the regenerated Navy and white engine copies). A choice or card marked chosen,
+right, wrong or moved carries a glyph and a word on the whole element ("● Chosen", "✓ Right", "✕ Not right"); feedback
+is one block - verdict, reason as sentences, debrief line. A/B/C are plain bold letters; a choose-all box is a hairline
+square. One white surface per page; `task_pages.py` builds Navy only for `"theme": "navy"`. The Next bar is the brand
+Navy button. Taps 44 px, the picture yields to the choices, the figure and its words agree. Test:
+`scripts/test_no_slop.py` (each rule with a probe that proves it fires). Notes: `_claude/release-notes/tasks-figures.md`.
+
 ## 2.103.0 · Which group are you in? (2026-11-05)
 
 `assets/gb_answer.js` and `gb_answer.css`: a set page with grouped questions opens on `#grpScr` (one `.grp-pick` button

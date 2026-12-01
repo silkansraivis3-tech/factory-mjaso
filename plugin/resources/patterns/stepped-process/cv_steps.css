@@ -35,7 +35,7 @@
   min-width: 88px;
   min-height: 44px;                  /* the tablet floor */
   padding: 0 16px;
-  border: 1px solid var(--line-d, rgba(46, 182, 248, .18));
+  border: 1px solid var(--line-d, rgba(83, 167, 219, .18));
   border-radius: var(--r-s, 8px);
   background: var(--deep-2, #0C1E3A);
   color: var(--txt-d, #F3F8FD);
@@ -60,7 +60,7 @@
 }
 
 .cv-steps-dots i.on {
-  background: var(--blue, #2EB6F8);
+  background: var(--blue, #53A7DB);
   opacity: 1;
 }
 

@@ -7,6 +7,16 @@ this bundle up cold, including a session with no memory of why any of it is the 
 
 ---
 
+## 2.151.0 · Fast to fail, honest drafts, walk faults by machine (2026-12-01)
+
+`build_module.py`: a failed figure or compile stops before audits, fit walks, task pages and package (`NOT RUN: ...`;
+`--full` runs everything). Audits and the fit walk run at 1280x800 first, the other sizes once it is clean; PASS still
+needs all three. `--draft` keeps the approval findings in the fail list without stopping the build, walks the task pages
+and prints `DRAFT CLEAN`. `walk_review.py`: takes the course root or `course\`; `faults` finds an identical stop and a
+blank figure from the stop pictures; `prepare` lists them first and marks debrief pages (`data-reveal="debrief"`) so a
+withheld right answer is not judged a fault. `fit_gate.py` records `figbox`. `review_sheets.mjs` (task-page sheets):
+names a side stripe, a colour-only mark and a filled letter circle. Notes: `_claude/release-notes/build-loop.md`.
+
 ## 2.150.5 · A line marked by its place fails (2026-12-01)
 
 `audit_deck.js` mark: `markStepSel` takes `[data-n2d]`, so a slide stepped only by its n2d figure is checked (IT M01 s08
@@ -243,7 +253,7 @@ block. The original entry, kept for the record: **`assets/gb_run.css` is brand-c
 course-coupled.** It carries ~37 distinct
 Novikontas colour literals inline rather than as custom properties. Course-agnostic it is;
 brand-agnostic it is not. For a non-Novikontas course the six load-bearing values to swap are
-`#0A2463` (navy), `#0A182E`/`#06182b` (deep navy), `#2EB6F8` (screen blue), `#E9A51E` (amber,
+`#0A2463` (navy), `#0A182E`/`#06182b` (deep navy), `#53A7DB` (screen blue), `#E9A51E` (amber,
 accent only, never body text), `#011111` (body ink), `#fff`. **Not converted to custom
 properties in this session** because a blind palette refactor of a working engine is exactly the
 kind of restyle law 7 warns against. Would be verified by loading a module page before and after

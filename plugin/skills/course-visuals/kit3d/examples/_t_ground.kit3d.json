@@ -1,0 +1,1 @@
+{"label": "test: a tank standing on nothing", "units": "m", "parts": [{"id": "tank", "type": "tank_c", "at": [0, 5, 0], "r": 3, "len": 10, "head": 1.5}]}

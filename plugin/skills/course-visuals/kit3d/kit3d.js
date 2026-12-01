@@ -33,7 +33,7 @@
   'use strict';
 
   var T = null;                                   /* THREE, taken when the first scene is built */
-  var NAVY = '#0A2463', BLUE = '#2EB6F8', AMBER = '#E9A51E';
+  var NAVY = '#0A2463', BLUE = '#53A7DB', AMBER = '#E9A51E';
   var DEG = Math.PI / 180;
   var PIXEL_BUDGET = 2.4e6;           /* 2.70.0 - the most pixels a frame draws (P.size) */
   /* lite light: a device a scene juddered on is remembered, and every scene after builds lite there (P.goLite) */

@@ -527,11 +527,11 @@ def write_docx(doc, out, ols=1):
 
 CSS = ("*{box-sizing:border-box}body{margin:0;background:#fff;color:#011111;font:15px/1.5 Raleway,'Segoe UI',Calibri,Arial,"
        "sans-serif}.wrap{max-width:960px;margin:0 auto;padding:18px 18px 48px}h1{color:#0A2463;font-size:26px;margin:0 0 6px}"
-       "h2{color:#0A2463;font-size:20px;margin:26px 0 8px;border-bottom:2px solid #2EB6F8;padding-bottom:4px}"
+       "h2{color:#0A2463;font-size:20px;margin:26px 0 8px;border-bottom:2px solid #53A7DB;padding-bottom:4px}"
        "h3{color:#415C8F;font-size:16.5px;margin:18px 0 6px}p{margin:0 0 8px}ul,ol{margin:0 0 10px;padding-left:1.3em}"
        "li{margin:0 0 3px}.small{font-size:12.5px;color:#41556A}table{border-collapse:collapse;width:100%;margin:0 0 14px}"
        "th,td{border:1px solid #D3DBE5;padding:6px 8px;text-align:left;vertical-align:top}th{background:#E6F5FE;color:#0A2463}"
-       "table.facts th{width:28%}.card{border:1px solid #2EB6F8;border-radius:10px;"
+       "table.facts th{width:28%}.card{border:1px solid #53A7DB;border-radius:10px;"
        "padding:10px 14px;margin:0 0 12px}.card.task{border-color:#E9A51E}.card.room{border-color:#12805A}"
        ".card h3{margin-top:0}")
 SCREEN_CSS = "body{font-size:17px}th,td{font-size:16px}"
