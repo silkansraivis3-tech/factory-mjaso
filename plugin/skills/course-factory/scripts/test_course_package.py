@@ -464,6 +464,14 @@ def main():
         code, out = run(ring, "--no-importer")
         check("a page whose only svg is marked data-no-zoom (the result ring, a control's symbol) needs no picture viewer",
               "sc1_keeping_the_cargo_liquid.html shows pictures" not in out, out)
+        layer = os.path.join(tmp, "layered", "modules")                # the compiler loads the zoom sheet as a layered @import
+        shutil.copytree(c, layer)
+        w(os.path.join(layer, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"),
+          io.open(os.path.join(c, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"), encoding="utf-8").read()
+          .replace("<link rel=\"stylesheet\" href=\"../assets/gb_zoom.css\">",
+                   "<style>@import url(\"../assets/gb_zoom.css\") layer(components);</style>"))
+        code, out = run(layer, "--no-importer")
+        check("a picture viewer sheet loaded by @import url(...) layer(...) counts as loaded", "does not load gb_zoom" not in out, out)
         own = os.path.join(tmp, "own_way")
         shutil.copytree(master, own)
         w(deck(os.path.join(own, "course", "modules")), src.replace(RECAP, ""))
