@@ -23,6 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from blueprints import BP, LAYOUTS, resolved  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(SKILL), "course-factory", "scripts"))
+import rules as registry  # noqa: E402  - the rules' numbers (course-factory knowledge/rules.json)
 
 SHAPES = LAYOUTS["shapes"]
 CLASSES = tuple(SHAPES["classes"])
@@ -194,13 +196,24 @@ def photo_topic(meta, title, text, shows="", first=False):
 
 
 # ------------------------------------------------------------------ a module's mix
+def limits():
+    """the mix rules' numbers, read through the rule registry (course-factory knowledge/rules.json)"""
+    L = registry.limit
+    return {"max_share": L("t_shape_cap", "max_share"), "min_slides": L("t_shape_cap", "min_slides"),
+            "text_only_max_share": L("t_text_only_share", "max_share"),
+            "kinds": {"kinds_min": L("t_visual_mix", "min"), "kinds_from": L("t_visual_mix", "from")}}
+
+
 def mix(seq, rules=None):
-    """seq: the module's screens in order, each {"id", "teach": bool, "cls", "kind", "pic": bool - a picture on it}. What
-    the mix rules find: {"cap": (class, [ids], share) or None, "neighbours": [(id, id, class)], "kinds": [kind, ...] when
-    too few else [], "kind_pairs": [(id, id, kind, class)], "text_only": ([ids], share) when over the share else None,
-    "text_pairs": [(id, id)] two text-only neighbours, "n": teaching slides}"""
-    R = dict(SHAPES, **(rules or {}))
-    K = dict(SHAPES["kinds"], **((rules or {}).get("kinds") or {}))
+    """seq: the module's screens in order, each {"id", "teach": bool, "cls", "kind", "pic": bool - a picture on it, "form":
+    its 2D figure's form when known}. The one measure of the mix rules, for the script check, the deck check and the
+    scorecard alike: {"cap": (class, [ids], share) or None, "neighbours": [(id, id, class)], "kinds": [kind, ...] when
+    too few else [], "kind_pairs": [(id, id, kind, class or form)] - one kind in one shape, or one kind in one figure form,
+    "text_only": ([ids], share) when over the share else None, "text_pairs": [(id, id)] two text-only neighbours,
+    "n": teaching slides}"""
+    base = limits()
+    R = dict(base, **(rules or {}))
+    K = dict(base["kinds"], **((rules or {}).get("kinds") or {}))
     teach = [x for x in seq if x.get("teach")]
     out = {"cap": None, "neighbours": [], "kinds": [], "kind_pairs": [], "text_only": None, "text_pairs": [], "n": len(teach)}
     bare = [x["id"] for x in teach if "pic" in x and not x["pic"]]
@@ -219,14 +232,27 @@ def mix(seq, rules=None):
     for a, b in zip(seq, seq[1:]):
         if not (a.get("teach") and b.get("teach")):
             continue
+        same_kind = a.get("kind") and a["kind"] == b.get("kind") and a["kind"] != "none"
         if a.get("cls") and a["cls"] == b.get("cls"):
             out["neighbours"].append((a["id"], b["id"], a["cls"]))
-            if a.get("kind") and a["kind"] == b.get("kind"):
+            if same_kind:
                 out["kind_pairs"].append((a["id"], b["id"], a["kind"], a["cls"]))
+        elif same_kind and a.get("form") and a["form"] == b.get("form"):
+            out["kind_pairs"].append((a["id"], b["id"], a["kind"], a["form"]))
     kinds = sorted({x.get("kind") or "none" for x in teach})
     if len(teach) >= K["kinds_from"] and len(kinds) < K["kinds_min"]:
         out["kinds"] = kinds
     return out
+
+
+def form_share(forms):
+    """(the form, its share) of the 2D figure form used most among a module's figures, or None when there are fewer than
+    the rule's min_figures"""
+    forms = [f for f in forms if f]
+    if len(forms) < registry.limit("g_figure_form_share", "min_figures"):
+        return None
+    f = max(set(forms), key=forms.count)
+    return f, forms.count(f) / float(len(forms))
 
 
 def migrate_shows(course):

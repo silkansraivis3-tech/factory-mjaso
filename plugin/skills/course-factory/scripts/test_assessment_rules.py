@@ -188,9 +188,11 @@ def level_part():
     check("... \"bloom\" alone does not say otherwise", "m1" in [f["screen"] for f in cs.level_findings(None, st, lv)])
     st["screens"][1].update(bloom_why="the trainee finds where the leak must be from the alarm")
     got = [(f["screen"], f["rule"], f["level"]) for f in cs.level_findings(None, st, lv) if f["screen"] == "m1"]
-    check("... \"bloom\" with its \"bloom_why\" clears the must-fix, and is listed for the expert as \"level stated, not "
-          "shown\" (IT M04 m04s: the writer's own words were a free pass)", got == [("m1", "t_level_stated", cs.NOTE)], got)
-    note = [f["detail"] for f in cs.level_findings(None, st, lv) if f["rule"] == "t_level_stated"]
+    # rule registry: a stated level is the writer's exception to t_level_below - it waits on the expert's sign-off
+    check("... \"bloom\" with its \"bloom_why\" does not clear the must-fix by itself: it goes on the expert's sign-off list "
+          "as \"level stated, not shown\" (IT M04 m04s: the writer's own words were a free pass)",
+          got == [("m1", "t_level_below", cs.EXPERT)], got)
+    note = [f["detail"] for f in cs.level_findings(None, st, lv) if f["level"] == cs.EXPERT]
     check("... the note names the level reached as written, the level stated and the writer's reason",
           note and "not shown" in note[0] and "Remember" in note[0] and "Analyse" in note[0] and "from the alarm" in note[0], note)
     sit = json.loads(json.dumps(sc))

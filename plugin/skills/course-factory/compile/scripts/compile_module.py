@@ -6424,11 +6424,11 @@ def main(argv=None):
     if not approved:
         probs.insert(0, "the script is not approved - what was built is a preview only, never handed over")
     if o.only in ("all", "deck"):                      # 2.116.0: the L60 RECOMMENDED 3D block is gone (operator, 2026-11-09)
+        # the build sheet's findings at the level the rule registry gives them (knowledge/rules.json): the writer's to fix,
+        # or the course expert's to sign off - the factory never pages or cuts the words itself (L61)
         for f in cs.build_findings(o.course, script):
-            if f["rule"] == "v_paged_slide":                # 2.109.0 F1 - the writer's finding; the factory never pages or cuts the words (L61)
-                print("MUST FIX (too many words for the picture): %s - %s" % (f["where"], f["detail"]))
-            elif f["rule"] == "t_template_mix" and f["level"] == cs.FAIL:   # 2.127.0 - the writer's finding, like the one above
-                print("MUST FIX (the slide for the information): %s - %s" % (f["where"], f["detail"]))
+            if f["level"] in (cs.FAIL, cs.EXPERT):
+                print("%s (%s): %s - %s" % ("MUST FIX" if f["level"] == cs.FAIL else "EXPERT SIGN-OFF", f["rule"], f["where"], f["detail"]))
     parts = [x for x in notes if x[0]]
     if o.only in ("all", "deck"):
         listed = write_to_take(o.course, script, parts)

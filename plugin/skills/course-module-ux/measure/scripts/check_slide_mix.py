@@ -15,9 +15,13 @@ and the recap):
   photo topic every photograph's "shows" (assets\\img\\_photo_meta.json) shares a key word with its slide's title and
               words, or what the script says its picture shows; the module's first slide with its own title or words
   pictures    no picture on at most "shapes" text_only_max_share of them, never two in a row, and none whose words point
-              at a picture ("look at", "the photograph") without one - no "why" keeps these
-MUST-FIX each; a note where the script says why ("shape_why", "visuals_why"). Exit code 1 when a must-fix is found,
-0 when none, 2 when no deck was found.
+              at a picture ("look at", "the photograph") without one
+  tasks       the built task pages (tasks\\*.html, assessment\\check.html): the ways of answering they build, in their
+              order - the same task-variety rules as the script check (content_script.task_mix, variety_check)
+Every rule, its number and its severity is the rule registry's (course-factory knowledge/rules.json), worded as the
+script check words it (content_script.mix_verdicts). A writer's reason in the script ("shape_why", "visuals_why") does
+not clear a rule: it is printed as EXPERT, for the course expert's sign-off. Exit code 1 when a must-fix is found, 0 when
+none, 2 when no deck was found.
 """
 from __future__ import annotations
 
@@ -78,79 +82,116 @@ def photo_record(deck, src):
         return {}
 
 
-def check_deck(deck):
-    script, build = course_files(deck)
-    by = {s.get("id"): s for s in script.get("screens", [])}
-    sheet = build.get("screens") or {}
-    page = io.open(deck, encoding="utf-8").read()
-    seq, photos, refers = [], [], []
+FORM = re.compile(r'"form"\s*:\s*"([a-z_]+)"')
+
+
+def deck_seq(page, deck=None):
+    """the built deck's screens in order, as slide_mix.mix reads them - each {"id", "teach", "cls", "kind", "pic", "form",
+    "tid", "variant", "title", "text", "src", "rec", "visual"}. The one reading of a built deck, for this check and the
+    gold-standard scorecard"""
+    seq = []
     for attrs, body in SECTION.findall(page):
         a = dict(ATTR.findall(attrs))
+        for k in ("data-template", "data-variant"):        # a deck built before the section carried them: its first box
+            if not a.get(k):
+                m = re.search(r'\b%s="([^"]+)"' % k, body)
+                a[k] = m.group(1) if m else ""
         tid = (a.get("data-template") or "").split(".v")[0]
         teach = sm.teaching(tid)
-        sid = a.get("data-script") or a.get("id") or ""
         img = IMG.search(body)
         src = img.group(1) if img else ""
-        rec = photo_record(deck, src) if src and "assets/img/" in src else {}
+        rec = photo_record(deck, src) if deck and src and "assets/img/" in src else {}
         cls = sm.shape_class(tid, a.get("data-variant", "")) if teach else ""
         vis = a.get("data-visual", "")
-        pic = bool(sm.PICTURE.search(body))
-        seq.append({"id": sid, "teach": teach, "cls": cls, "tid": tid, "variant": a.get("data-variant", ""),
-                    "kind": sm.visual_kind(vis, cls, src, sm.shows_of(rec)) if teach else "", "pic": pic})
-        said = sm.refers_to_picture(html.unescape(a.get("data-title", "")), " ".join(strip(x) for _, x in TEXT.findall(body)))
-        if teach and said and not pic:
-            refers.append((sid, said))
-        if teach and vis in PHOTO_VISUALS and src and "assets/img/" in src:
-            photos.append((sid, src, rec, html.unescape(a.get("data-title", "")), "\n".join(strip(x) for _, x in TEXT.findall(body))))
-    got = sm.mix(seq)
+        form = FORM.search(body)
+        seq.append({"id": a.get("data-script") or a.get("id") or "", "teach": teach, "cls": cls, "tid": tid,
+                    "variant": a.get("data-variant", ""), "visual": vis, "src": src, "rec": rec,
+                    "kind": sm.visual_kind(vis, cls, src, sm.shows_of(rec)) if teach else "", "pic": bool(sm.PICTURE.search(body)),
+                    "form": form.group(1) if form else "", "title": html.unescape(a.get("data-title", "")),
+                    "text": "\n".join(strip(x) for _, x in TEXT.findall(body)), "mins": float(a.get("data-mins") or 0),
+                    "active": float(a.get("data-active") or 0)})
+    return seq
+
+
+def deck_findings(script, sheet, seq):
+    """the findings of the built deck, by rule (knowledge/rules.json) - the mix rules worded by content_script.mix_verdicts
+    as the script check words them, a slide whose words point at a picture with none, and each photograph's topic"""
+    by = {s.get("id"): s for s in script.get("screens", [])}
+
+    def fit_of(sid, cls):
+        s = by.get(sid)
+        fit = cs.promoted_fit(script, s, cls) if s and cs.plain_slide(s, sheet.get(sid) or {}) else None
+        return fit[0] if fit else None
+    found = cs.mix_verdicts(script, sm.mix(seq), lambda sid: sid, fit_of)
     first = next((x["id"] for x in seq if x["teach"]), None)
-    out = {"deck": str(deck), "module": cs.mid(script["module"]) if script.get("module") else deck.parent.parent.name, "teaching": got["n"],
-           "shapes": {}, "kinds": {}, "mustfix": [], "notes": []}
+    for x in seq:
+        if not x["teach"]:
+            continue
+        said = sm.refers_to_picture(x["title"], x["text"])
+        if said and not x["pic"]:
+            found.append(cs.finding(script, None, "text", cs.RULED, "t_refers_to_picture", said=said))
+            found[-1].update(screen=x["id"], where=x["id"])
+        if x["visual"] in PHOTO_VISUALS and x["src"] and "assets/img/" in x["src"]:
+            s = by.get(x["id"]) or {}
+            why = sm.photo_topic(x["rec"], x["title"], x["text"], cs.picture_of(s)["shows"] if s else "", x["id"] == first)
+            if why:
+                kw = dict(slide=x["id"], name=x["src"].split("/")[-1], shows=sm.shows_of(x["rec"]),
+                          first=" - it opens the module" if x["id"] == first else "")
+                found.append(cs.finding(script, None, "", cs.RULED, "v_photo_topic", **kw))
+                found[-1].update(screen=x["id"], where=x["id"])
+                if why == "no_shows":
+                    found[-1]["detail"] = cs.T(script, "v_photo_no_shows", **kw)
+    return found
+
+
+TASK_SCREEN = re.compile(r'<section\b[^>]*?\bdata-script="([^"]+)"[^>]*?\bdata-mech="([^"]+)"')
+PAGE_CODE = re.compile(r'\bdata-code="([^"]+)"')
+CODE_KIND = (("SC", "self-check"), ("TT", "self-check"), ("MC", "module-check"), ("FA", "final"))
+
+
+def built_script(mdir, script):
+    """the module's script with its questions as the built task pages show them - in their order, with the way of
+    answering each page builds (tasks\\*.html, then assessment\\check.html) - or None when no task page was built"""
+    pages = sorted(glob.glob(str(Path(mdir) / "tasks" / "*.html"))) + sorted(glob.glob(str(Path(mdir) / "assessment" / "*.html")))
+    by = {s.get("id"): s for s in script.get("screens", [])}
+    sets = {st["id"]: st["kind"] for st in cs.plan_of(script)[1]}
+    qs = []
+    for p in pages:
+        page = io.open(p, encoding="utf-8").read()
+        code = PAGE_CODE.search(page)
+        code = code.group(1) if code else Path(p).stem.split("_")[0].upper()
+        kind = sets.get(code) or next((k for pre, k in CODE_KIND if code.upper().startswith(pre)), "self-check")
+        for qid, m in TASK_SCREEN.findall(page):
+            qs.append(dict(by.get(qid) or {"id": qid}, id=qid, kind=kind, set=code, mechanic=m))
+    if not qs:
+        return None
+    return dict(script, screens=[s for s in script.get("screens", []) if s.get("kind") not in cs.TASKS] + qs)
+
+
+def task_checks(script):
+    """the task-variety rules (knowledge/rules.json family "variety") on a script - the planned one or the built one -
+    counted per group version as the script check counts them"""
+    final = str(script.get("module")).lower() == "final"
+    check = lambda sc: cs.task_verdicts(sc, cs.task_mix(cs.plan_of(sc)[1], final)) + cs.variety_check(sc)
+    return cs.by_group(script, check(script), check)
+
+
+def check_deck(deck):
+    script, build = course_files(deck)
+    seq = deck_seq(io.open(deck, encoding="utf-8").read(), deck)
+    found = deck_findings(script, build.get("screens") or {}, seq)
+    built = built_script(deck.parent.parent, script) if script else None
+    if built:
+        found += task_checks(built)
+    out = {"deck": str(deck), "module": cs.mid(script["module"]) if script.get("module") else deck.parent.parent.name,
+           "teaching": sum(1 for x in seq if x["teach"]), "shapes": {}, "kinds": {}, "findings": found,
+           "mustfix": [f["detail"] for f in found if f["level"] == cs.FAIL],
+           "expert": [f["detail"] for f in found if f["level"] == cs.EXPERT],
+           "notes": [f["detail"] for f in found if f["level"] == cs.NOTE]}
     for x in seq:
         if x["teach"]:
             out["shapes"][x["cls"]] = out["shapes"].get(x["cls"], 0) + 1
             out["kinds"][x["kind"]] = out["kinds"].get(x["kind"], 0) + 1
-    shape_why, vis_why = str(script.get("shape_why") or "").strip(), str(script.get("visuals_why") or "").strip()
-    put = lambda why, text: (out["notes"] if why else out["mustfix"]).append(text + (" - kept: " + why if why else ""))
-    if got["cap"]:
-        cls, ids, share = got["cap"]
-        fits = []
-        for sid in ids:
-            s = by.get(sid)
-            fit = cs.promoted_fit(script, s, cls) if s and cs.plain_slide(s, sheet.get(sid) or {}) else None
-            if fit:
-                fits.append("%s fits %s" % (sid, fit[0]))
-        put(shape_why, "shapes: %d of %d teaching slides are %s (%d %%; at most %d %%): %s%s" % (
-            len(ids), got["n"], cls, round(100 * share), round(100 * sm.SHAPES["max_share"]), " ".join(ids),
-            ("; their words fit: " + ", ".join(fits)) if fits else "; none fits another template as written - build some "
-            "another way that keeps its picture (the picture across the slide, a photograph as the ground, two pictures "
-            "side by side, three blocks beside the picture)"))
-    if got["neighbours"]:
-        put(shape_why, "neighbours of one shape: " + ", ".join("%s+%s (%s)" % p for p in got["neighbours"]))
-    if got["kinds"]:
-        put(vis_why, "kinds of visual: %d (%s) on %d teaching slides - at least %d" % (
-            len(got["kinds"]), ", ".join(got["kinds"]), got["n"], sm.SHAPES["kinds"]["kinds_min"]))
-    if got["kind_pairs"]:
-        put(vis_why, "neighbours of one kind and shape: " + ", ".join("%s+%s (%s, %s)" % p for p in got["kind_pairs"]))
-    # variety is never bought by taking a picture away: no "why" keeps these
-    if got["text_only"]:
-        ids, share = got["text_only"]
-        out["mustfix"].append("no picture on %d of %d teaching slides (%d %%; at most %d %%): %s" % (
-            len(ids), got["n"], round(100 * share), round(100 * sm.SHAPES["text_only_max_share"]), " ".join(ids)))
-    if got["text_pairs"]:
-        out["mustfix"].append("two teaching slides in a row with no picture: " + ", ".join("%s+%s" % p for p in got["text_pairs"]))
-    for sid, said in refers:
-        out["mustfix"].append("%s says \"%s\" and has no picture" % (sid, said))
-    for sid, src, rec, title, text in photos:
-        s = by.get(sid) or {}
-        why = sm.photo_topic(rec, title, text, cs.picture_of(s)["shows"] if s else "", sid == first)
-        name = src.split("/")[-1]
-        if why == "no_shows":
-            out["mustfix"].append("photo topic: %s %s has no \"shows\" in its _photo_meta.json%s" % (
-                sid, name, " - it opens the module" if sid == first else ""))
-        elif why == "off_topic":
-            out["mustfix"].append("photo topic: %s %s shows \"%s\" - not a word of the slide%s" % (
-                sid, name, sm.shows_of(rec), "'s title or words; it opens the module" if sid == first else ""))
     return out
 
 
@@ -170,6 +211,8 @@ def main(argv=None):
             "FAIL" if r["mustfix"] else "PASS", r["module"], r["teaching"], most(r["shapes"]), most(r["kinds"])))
         for x in r["mustfix"]:
             print("    MUST-FIX  " + x)
+        for x in r["expert"]:
+            print("    EXPERT    " + x)
         for x in r["notes"]:
             print("    note      " + x)
     if a.json:
