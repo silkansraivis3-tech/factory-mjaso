@@ -200,6 +200,9 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .ga{--gaw:min(100%,calc((100vh - 300px) * var(--ar,2.575)));position:relative;width:var(--gaw);
   margin:0 auto;border-radius:var(--r-m);box-shadow:0 0 0 1px var(--line-l)}
 .ga.lab{--gaw:min(100%,calc((100vh - 400px) * var(--ar,2.575)))}
+/* a full-width tap-the-place drawing leaves room for the verdict and the Next bar under it, so the question never has to
+   scroll up under the top bar to bring them into view */
+.scr[data-mech="hotspot"]:not([data-pic])>.stage .ga{--gaw:min(100%,calc((100vh - 410px) * var(--ar,1.6)))}
 .ga svg.taskfig,.ga img.taskfig{display:block;width:100%;height:auto;background:var(--white);border-radius:var(--r-m)}
 /* a figure-kit drawing is the deck's dark screen in a task too (kit.css: "a monitor in the room"): drawn for a dark
    ground, it read inverted on white - a closed valve pale grey, an open one solid (2.46.0) */
