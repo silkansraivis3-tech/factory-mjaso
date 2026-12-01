@@ -263,6 +263,25 @@ def task_pages(folder):
     return out
 
 
+DEBRIEF_PAGE = re.compile(r"""data-reveal\s*=\s*["']?debrief\b""")
+DEBRIEF_NOTE = ("debrief page: the right answer is withheld by design; judge that the wrong-answer reason is readable and says what "
+                "to look at again")
+
+
+def debrief_pages(folder, pages):
+    """{page id} of the task pages that withhold the right answer by design (data-reveal="debrief"): the tablet never shows it,
+    so a reviewer must not fail the page for not showing it"""
+    out = set()
+    for pid, e in pages.items():
+        try:
+            with open(os.path.join(folder or "", *e["file"].split("/")), encoding="utf-8", errors="replace") as f:
+                if DEBRIEF_PAGE.search(f.read()):
+                    out.add(pid)
+        except OSError:
+            pass
+    return out
+
+
 def page_named(pages, name):
     """the id of the task page a name stands for - its id, its file (tasks/x.html) or the file's name - or None"""
     f = str(name).replace("\\", "/")
@@ -387,6 +406,7 @@ class Deck(object):
                 self.stops.setdefault(s["slide"], []).append(s)
         self.walked = list(self.stops)                       # the deck's walked slides
         self.pages = task_pages(module_dir(course, self.module))
+        self.debrief = debrief_pages(module_dir(course, self.module), self.pages)
         self.tasks = (load_json(os.path.join(wdir, "tasks.json"), {}) or {}).get("pages") or {}
         self.tasks_whole = _check_cache().sha(*[p["fingerprint"] for p in self.pages.values()]) if self.pages else ""
         self.units, self.about = {}, {}                      # unit -> its page's id; unit -> the walked question, or None
@@ -707,6 +727,9 @@ def prepare(course, module, slides=None, stale_only=False):
                   "point (points 6 and 7 for a last screen):", ""]
         lines += ["%d. %s" % (i, r) for i, r in enumerate(TASK_RUBRIC, 1)]
         lines += [""]
+        if any(d.page_of(s) in d.debrief for s in asked):
+            lines += ["A DEBRIEF page (marked below) never shows the right answer on the tablet, by design: in its pictures 3 and 4 "
+                      "the right answer is not marked, and that is no fail for points 2 and 3. %s." % DEBRIEF_NOTE, ""]
     lines += ["Return ONLY this JSON (every slide of the batch and no other; \"ok\" is true or false, never a word in "
               "quotes; \"fails\" are short, concrete sentences naming the stop number):", "",
               "    {\"reviewed_by\": \"<your name / model>\", \"slides\": {\"s03\": {\"ok\": true, \"fails\": []},",
@@ -724,7 +747,8 @@ def prepare(course, module, slides=None, stale_only=False):
             lines += ["", "## The task pages of this review", ""]
             for pid in dict.fromkeys(d.page_of(s) for s in asked):
                 page = d.tasks.get(pid) or {}
-                lines += ["- `%s` (%s%s): %s" % (page.get("file", pid), pid, ", a blind page" if page.get("blind") else "", "; ".join(
+                lines += ["- `%s` (%s%s%s): %s" % (page.get("file", pid), pid, ", a blind page" if page.get("blind") else "",
+                                                   ", a DEBRIEF page - " + DEBRIEF_NOTE if pid in d.debrief else "", "; ".join(
                     "%s%s %s" % (q.get("id", ""), " [group %s]" % q["group"] if q.get("group") else "", q.get("ask", ""))
                     for q in page.get("questions") or []))]
         lines += ["", "## Batch %d - %s" % (n, ", ".join(batch)), ""]
@@ -736,6 +760,8 @@ def prepare(course, module, slides=None, stale_only=False):
                 lines += ["Task page: %s - %s" % (page.get("file", ""), "question %s (%s)%s" % (
                     q.get("id", ""), q.get("mech", "") or "?", ", shown to group %s only" % q["group"] if q.get("group") else "")
                     if q else "its last screen%s" % (" (a blind page)" if page.get("blind") else ""))]
+                if d.page_of(sid) in d.debrief:
+                    lines += ["DEBRIEF PAGE: " + DEBRIEF_NOTE]
             else:
                 w = why.get(sid)
                 lines += ["Figure why: %s - %s" % w if w else "Figure why: (none declared - a slide with no drawing, or the build sheet has no why)"]

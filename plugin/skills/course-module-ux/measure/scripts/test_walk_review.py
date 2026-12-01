@@ -828,6 +828,32 @@ def faults_part(tmp):
     check("a panel with nothing in it at all is blank whatever the other stops draw", wr._ink(never, box) < wr.BLANK_NEVER)
 
 
+def debrief_part(tmp):
+    """a task page with data-reveal="debrief" never shows the right answer on the tablet, by design: the brief says so, for that
+    page only (IT M01: q02, q03 and two checks were failed for a right answer that was not there)"""
+    print("-- a debrief page in the brief")
+    course, deck = fixture(tmp, "debriefcourse")
+    mdir = add_tasks(course)
+    Path(mdir, "tasks", "check.html").write_text(task_html("check").replace("<body>", "<body data-reveal=\"debrief\">"), encoding="utf-8")
+    pages = wr.task_pages(mdir)
+    check("the pages that withhold the right answer are found by their data-reveal=\"debrief\"",
+          wr.debrief_pages(mdir, pages) == {"check"}, wr.debrief_pages(mdir, pages))
+    walk_pages(course)
+    rc, lines = wr.prepare(course, 1)
+    brief = brief_of(course, 1)
+    note = wr.DEBRIEF_NOTE
+    check("prepare tells the reviewer: the right answer is withheld by design, judge that the wrong-answer reason is readable and "
+          "says what to look at again", rc == 0 and note in brief and "A DEBRIEF page" in brief, brief[-1500:])
+    after = brief.split("## The task pages of this review", 1)[1]
+    check("... in the page's list and at each of its questions, and not at the other page's",
+          "(check, a DEBRIEF page" in after and "(self_check_1)" in after and after.count("DEBRIEF PAGE: ") == 3
+          and "### self_check_1.q1" in after, after.count("DEBRIEF PAGE: "))
+    Path(mdir, "tasks", "check.html").write_text(task_html("check"), encoding="utf-8")
+    walk_pages(course)
+    wr.prepare(course, 1)
+    check("a page with no such mark gets no note", wr.DEBRIEF_NOTE not in brief_of(course, 1))
+
+
 def course_path_part(tmp):
     """the course root (the folder build_module.py takes) and its course\\ folder are the same course to every command"""
     print("-- one course path")
@@ -856,6 +882,7 @@ def main():
     try:
         faults_part(tmp)
         course_path_part(tmp)
+        debrief_part(tmp)
         first_part(tmp)
         every_slide_part(tmp)
         rounds_part(tmp)

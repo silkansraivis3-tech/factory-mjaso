@@ -25,6 +25,12 @@ Base: `claude/fix-2150-integrate` (2.150.5). Not versioned here: the parent reco
 
 `walk_review.py`: takes the course root or its `course\` folder; new `faults` command and `faults()` function;
 `prepare` lists the faults at the top of the brief as already found.
+`walk_review.py` also reads each task page's reveal mode: a page with `data-reveal="debrief"` (the owner's debrief rule,
+course-task-ux SKILL.md) never shows the right answer on the tablet by design, so `prepare` marks it in the brief (the page
+list, an intro line under the task rubric, and each of its questions): "debrief page: the right answer is withheld by
+design; judge that the wrong-answer reason is readable and says what to look at again". IT M01's review failed q02, q03,
+check m01 and check m03 on this mismatch. The mark is read from the page's HTML (page level); nothing in the factory writes
+it yet.
 `fit_gate.py`: each stop's record carries `figbox` (the biggest figure as shares of the slide).
 
 Walk checks (measured on the ~480 px stop pictures):
@@ -55,7 +61,7 @@ Walk checks on the IT M01 walk (93 stops, rebuilt with this `fit_gate.py`): exac
 and `s11 stops 1, 2, 3` (blank figure panel). Nothing on M02-M06 or FINAL (their older walks: only the same-picture check
 can run on them).
 
-Tests: `test_build_module.py` 138 ok (loop and draft parts new), `test_walk_review.py` 152 ok (faults and course-path parts;
+Tests: `test_build_module.py` 138 ok (loop and draft parts new), `test_walk_review.py` 156 ok (faults, course-path and debrief parts;
 fixtures for same / blank), `test_fit_gate.py` 22 ok (figbox), `test_run_audits.py` 29 ok, `test_compile_module.py` 633 ok.
 `test_phase_a.py` has 4 failures on the base commit too (untouched).
 
