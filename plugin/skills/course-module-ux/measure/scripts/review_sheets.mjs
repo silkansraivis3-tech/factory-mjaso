@@ -672,6 +672,13 @@ window.__rv = (function(){
        drawing is too small for the word and is left to the verdict under it */
     words: function(){
       var out = [], seen = {}, sec = document.querySelector('.scr.on[data-script]'); if (!sec) return out;
+      /* the letter in front of a choice is a plain letter: not a filled disc, however the choice is marked */
+      var o1 = $$('.opt', sec).filter(function(e){ return e.getClientRects().length; })[0];
+      if (o1) {
+        var b = getComputedStyle(o1, '::before'), bg = cparse(b.backgroundColor), rad = parseFloat(b.borderTopLeftRadius) || 0, w = parseFloat(b.width) || 0;
+        if (bg && bg.a > 0.05 && w > 0 && w <= 60 && (b.borderTopLeftRadius.indexOf('%') > 0 ? rad >= 40 : rad >= w / 2 - 1))
+          out.push('the letter in front of a choice is a filled circle (' + b.backgroundColor + ') - use a plain bold letter');
+      }
       $$('.opt.right, .opt.wrong, .opt.ok, .opt.no, .chip.right, .chip.wrong, .chip.fixed', sec).forEach(function(e){
         if (e.closest('.lbox') || !e.getClientRects().length) return;
         var c = getComputedStyle(e, '::after').content || '';

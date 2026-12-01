@@ -66,9 +66,26 @@ Removed from the task CSS (`gb_answer.css`, `gb_task.css`, `gb_task_look.css`, `
 - Not done: the brandbook look as such (Raleway is the course font already; no re-set of type or palette), the lettered badges, the white / Navy
   alternation, the picture-in-picture 3D stages' own art.
 
-Still there, to decide: the lettered badges A B C D are filled circles (green / red once checked); the dashed outlines of drop zones; the two
-alternating grounds (white and Navy) per question; the glass cards of the Navy screens. The brandbook (`novikontas-brandbook`) was not re-read
-for this change; the type, colours and spacing are the existing tokens.
+Third pass (parent's last round):
+- **Letters:** the A B C D in front of a choice is a plain bold letter (no circle, no fill, in any state); a choose-all box is a hairline navy square
+  that takes a tick. What was chosen is the whole choice - navy outline, pale fill, "● Chosen" after it - and after Check "✓ Right" / "✕ Not right".
+  `review_sheets.mjs` names a letter that is a filled disc (`words()`).
+- **One surface to a page:** every question's screen and the result are white (`task_pages.py theme_of`); the alternating white / Navy is gone. A
+  build sheet may still ask `"theme": "navy"` for a screen whose photograph needs the dark. The Navy rules in `gb_task_look.css` stay for that case
+  and for the interactive engines; the tests that asserted alternation now assert one surface, and the Navy page-follows-screen check runs on a page
+  that asks for Navy.
+- **The base:** `test_task_engine.py` fails the same four checks on 6044c85 (scratch worktree, removed) and on ec982bc: three "photograph has no
+  `shows` in its _photo_meta.json" (m02, m03, m05 fixtures) and one slide-strip contrast (`compose FAIL WEAK n=1`). Not from this branch, not fixed
+  here (a photo-meta rule against the fixtures, and a deck audit - other files).
+- **Brandbook read once, palette and type checked:** Navy `#0A2463`, Steel `#415C8F`, Light Grey `#E7EBF0`, Pitch Black `#011111` (the ink) are the tokens;
+  the look file uses Novikontas Blue `#53A7DB`. Raleway is the page font (Bold titles, Medium text, SemiBold subheads): two 400 weights raised to 500.
+  The one primary button is Navy with white words and no other border: the Next bar was Blue with Navy words, now Navy (Blue stays for a Navy screen).
+  **Mismatch outside these files:** `course-module-ui/templates/gb_tokens.css` has `--blue: #2EB6F8`, not the brand `#53A7DB`; `gb_answer.css` and
+  `gb_task.css` still read `var(--blue)` for focus rings and the hot-spot selection, so those are the wrong blue until the token is changed (it
+  is shared with the slides: the css-layers session's file). The right / wrong / amber signal colours (`#12805A`, `#B4453A`, the amber) are not in the
+  brandbook and are kept: a correct-or-not mark needs them, each with a glyph and a word.
+
+Still there, to decide: the dashed outlines of drop zones; the dark Navy screens are still built when asked for.
 
 `review_sheets.mjs` now fails a page with a stripe (`stripes()`: a left border of 3 px or more wider than or another colour than the other
 sides, or an inset shadow that is a bar from the left edge - on any visible element, as asked and after each answer) and a choice or card

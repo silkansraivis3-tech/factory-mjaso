@@ -40,8 +40,8 @@ THE BUILD SHEET, PER QUESTION (working_claude\\script\\M01.build.json "screens",
   ANSWERS THAT ARE PICTURES: "q02": {"figures": {"LNG": "assets/img/lng.jpg", "CNG": "assets/img/cng.jpg", "Coal": ...}}
   makes each answer of a choose one / choose all a tile to tap - its picture and its words; on a true-or-false question
   the claims' pictures go behind the cards. Every answer has one or the sheet is reported; the grading is unchanged.
-  THE LOOK: every question's screen is white or Navy (gb_task_look.css), the other one than the screen before, so the
-  screens do not repeat; "q04": {"theme": "navy"} (or "white") asks for one. A screen with no picture, or with a flat
+  THE LOOK: every question's screen is white (gb_task_look.css), one surface to a page; "q04": {"theme": "navy"} asks
+  for the dark one where a photograph needs it. A screen with no picture, or with a flat
   drawing as its picture, is said at build: a task screen shows the thing it asks about (blueprints.json "tasks", L67).
   The page sets: "pass_mark": 70 at the top of the build sheet (checks; default 70), "try_tablet": true|false on the
   task slide's entry (default: the course's first self-check opens with "try your tablet first").
@@ -77,8 +77,8 @@ import interact_pages as ip       # 2.74.0 - the interactive task types (gb_inte
 
 ENGINE = ("gb_answer.css", "gb_answer.js", "gb_interact.css", "gb_interact.js")
 PAGE_CSS = ("gb_tokens.css", "gb_page.css", "gb_task.css", "gb_answer.css", "gb_interact.css", "gb_task_look.css")
-# the two looks of a task screen (gb_task_look.css): white and Navy, one a screen, picked so neighbours do not repeat;
-# a question's build sheet may ask for one ("theme": "white" | "navy")
+# the two looks of a task screen (gb_task_look.css): white, the page's one surface, and Navy for a screen whose photograph
+# needs the dark; a question's build sheet asks for it ("theme": "white" | "navy")
 THEMES = {"white": "th-w", "navy": "th-n"}
 BUILT = {"single_choice", "read_instrument", "multi_select", "hotspot", "spot_the_hazard",
          "match", "categorise", "label_diagram", "order",
@@ -1560,7 +1560,7 @@ def result_screen(w, again=True):
     explanation in the debrief") - no Start again: a set under the debrief rule, or a blind final, is answered once"""
     return "\n".join([
         '  <!-- result : the trainee\'s own score, for them only -->',
-        '  <section class="scr th-n" id="resScr">',
+        '  <section class="scr th-w" id="resScr">',
         '    <div class="res">',
         '      <div class="res-top">',
         '        <div class="ring" id="resRing">',
@@ -1603,12 +1603,13 @@ def pass_mark_of(script, build, probs=None):
 
 
 def theme_of(q, b, last, probs):
-    """the look of a question's screen: the build sheet's "theme", else the other one than the screen before"""
+    """the look of a question's screen: the build sheet's "theme", else white - one surface to a page, the dark one only where
+    a photograph needs it"""
     want = (b.get("theme") or "").strip().lower()
     if want and want not in THEMES:
         probs.append("%s: \"theme\": %r - a task screen is \"white\" or \"navy\"" % (q["id"], b.get("theme")))
         want = ""
-    return THEMES[want] if want else ("th-n" if last == "th-w" else "th-w")
+    return THEMES[want] if want else "th-w"
 
 
 def picture_notes(q, html_q):

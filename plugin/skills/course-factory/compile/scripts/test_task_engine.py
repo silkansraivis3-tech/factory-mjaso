@@ -2237,15 +2237,9 @@ def look_part(exe, page, tmp):
           css and css[-1] == "gb_task_look.css" and io.open(os.path.join(os.path.dirname(page), "..", "assets", "gb_task_look.css"), "rb").read()
           == io.open(os.path.join(tcm.SKILLS, "course-task-ux", "assets", "gb_task_look.css"), "rb").read(), css)
     themes = re.findall(r'<section class="scr (th-[wn])" data-script="', text)
-    check("every question's screen is white or Navy, and no two neighbours look the same",
-          len(themes) == 10 and all(x != y for x, y in zip(themes, themes[1:])), themes)
-    check("... the result is on Navy", '<section class="scr th-n" id="resScr">' in text)
-    r = drive(exe, page, [["eval", THEME_LOOK]], tmp, look=False)
-    got = r.get("theme") or []
-    navy, white = [x for x in got if x[0] == "th-n"], [x for x in got if x[0] == "th-w"]
-    check("on a Navy screen the page is Navy, on a white one white, and the big button follows the screen",
-          navy and white and all(x[1] == "rgb(10, 36, 99)" for x in navy) and all(x[1] == "rgb(247, 248, 250)" for x in white)
-          and {x[2] for x in navy}.isdisjoint({x[2] for x in white}), got)
+    check("one surface to a page: every question's screen is white unless the build sheet asks for the dark",
+          len(themes) == 10 and set(themes) == {"th-w"}, themes)
+    check("... the result is white too", '<section class="scr th-w" id="resScr">' in text)
     pages = [page]
     for name, screens in (("cr", REVIEW), ("cf", FIXES)):       # the other ways of answering: order, match, sort, tap, label ...
         os.makedirs(os.path.join(tmp, name))
@@ -2287,6 +2281,12 @@ def look_part(exe, page, tmp):
     th2 = re.findall(r'<section class="scr (th-[wn])" data-script="', t2)
     check("a question's build sheet may ask for its theme; a theme that is not white or Navy is reported",
           th2[:2] == ["th-n", "th-n"] and '"theme": \'purple\'' in out, (th2, out[-600:]))
+    r = drive(exe, os.path.join(md, "tasks", "sc1_every_way.html"), [["eval", THEME_LOOK]], tmp, look=False)
+    got = r.get("theme") or []
+    navy, white = [x for x in got if x[0] == "th-n"], [x for x in got if x[0] == "th-w"]
+    check("on a Navy screen the page is Navy, on a white one white, and the big button follows the screen",
+          navy and white and all(x[1] == "rgb(10, 36, 99)" for x in navy) and all(x[1] == "rgb(247, 248, 250)" for x in white)
+          and {x[2] for x in navy}.isdisjoint({x[2] for x in white}), got)
     check("a screen that shows no picture, or a flat drawing as its picture, is said at build (blueprints.json, L67)",
           re.search(r"Note: q01 \(cloze\) has no picture", out) and "Note: q04" not in out and "Note: q10" not in out, out[-1500:])
 
