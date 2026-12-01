@@ -1037,6 +1037,12 @@ PUFF_HINT = ("a vent's puffs need about 57 units of free air above its outlet (t
              "outlet (a shorter mast: the vent's y and the end of the pipe under it) or move what is drawn above it")
 
 
+def puff_headroom(probs):
+    """a puff finding the headroom causes: puffs clipped, or crossing the frame or another part - never their colour"""
+    return any("kit-puffs" in (part or "") and check not in ("contrast", "empty", "small text", "label")
+               for _, _, check, part, _ in probs)
+
+
 def short(part):
     m = re.search(r'"([^"]+)"', part or "")
     return m.group(1) if m else (part or "")
@@ -1230,7 +1236,7 @@ def run_all(course, module, fix=True, jobs=4, full=False):
                 if HINT.get(check) and check not in seen:
                     seen.add(check)
                     block.append("    fix (%s): %s" % (check, HINT[check]))
-            if any("kit-puffs" in (part or "") for _, _, _, part, _ in probs):
+            if puff_headroom(probs):
                 block.append("    fix (vent): %s" % PUFF_HINT)
             bb = [v[:4] for v in (r.get("parts") or {}).values() if v[5] not in CONTAINERS]
             if any(c == "empty" for c, _, _ in group(probs)) and bb:
