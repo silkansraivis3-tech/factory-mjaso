@@ -61,7 +61,28 @@ bump here (the merging session records the release).
   words-beside-picture shape and the other picture classes have 1-3 templates each; table, cards and steps have no
   picture-carrying variant; the `build` family has two mechanics and no hands-on one, `choose` and `arrange` none either;
   an office course has about ten hands-on ways (the other 11 are equipment tasks); a simulator task has no script field.
-- Open for the owner: `t_family_run`, `t_family_share`, `t_few_families` (per set) stay notes; make them must-fixes too?
+- Decided (owner via the orchestrator, 2026-12-01): `t_family_run` and `t_few_families` are must-fixes, `t_family_share`
+  stays a note; in the final, which keeps the programme's own format (L1, L27), all three are notes (`severity_by`).
+  Measured on every built course's module sets (built task pages where there are any, group versions apart as the check
+  counts them; finals left out), read-only:
+
+  | Course | Sets | t_family_run | of them fixed by reordering alone | t_few_families | t_family_share |
+  |---|---|---|---|---|---|
+  | IT 2.150 TEST | 15 | 4 | 4 | 0 | 2 |
+  | Project Management 2.146 | 9 | 6 | 6 | 1 | 2 |
+  | Safety basic (Drošības pamatkurss) | 36 | 19 | 17 | 4 | 8 |
+  | IGF Advanced | 47 | 17 | 16 | 1 | 8 |
+  | IGF Basic NEW | 3 | 0 | 0 | 0 | 0 |
+  | **All** | **110** | **46** | **43** | **6** | **20** |
+
+  No threshold tuned. `t_family_run`: 43 of 46 are cleared by putting the questions in the order the finding names; the
+  3 others are sets of 4-6 with three drag tasks, which need another kind of task - the complaint itself.
+  `t_few_families`: every hit is a set of 4-6 questions in two families (e.g. "find on a picture, drag cards"). The
+  first count without group versions apart (IT M02's N/T versions of one question side by side) gave 11 IT runs - an
+  artefact the real check does not have. `t_family_share` stays a note: it fires on 20 sets, most "3 of a 5-question
+  module check are drag cards" (match, order, categorise), which is a reasonable check.
+  Fixed on the way: in a script with group versions (IT), `by_group` dropped the order a run's finding names, so the
+  new must-fix would have reached the writer without its fix; it now keeps it (test_rule_registry checks it).
 
 ## Rules before and after
 

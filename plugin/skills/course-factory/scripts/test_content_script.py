@@ -827,8 +827,9 @@ def main():
         screen(drag, "q01").update(mechanic="match", answer="LNG = about -162 °C\nPropane = about -42 °C")
         fix = lambda sc, rule: [f["fix"] for f in cs.theory_findings(sc)[0] if f["rule"] == rule]
         fix_or_detail = lambda sc, rule: " ".join(f["fix"] + f["detail"] for f in cs.theory_findings(sc)[0] if f["rule"] == rule)
-        check("match then sort in a self-check - two drag tasks side by side - is a note, though the names differ",
-              fam(drag, "t_family_run") == [("t01", cs.NOTE)], fam(drag, "t_family_run"))
+        # rule registry (owner, 2026-12-01: tasks are all the same): runs and too few families are must-fixes, the final's notes
+        check("match then sort in a self-check - two drag tasks side by side - is a must-fix, though the names differ",
+              fam(drag, "t_family_run") == [("t01", cs.FAIL)], fam(drag, "t_family_run"))
         check("... that names the order that keeps them apart", fix(drag, "t_family_run")[:1] and
               fix(drag, "t_family_run")[0].startswith("the questions in this order:"), fix(drag, "t_family_run"))
         check("... and says which family each pair is", "(drag cards)" in next(f["detail"] for f in cs.theory_findings(drag)[0]
@@ -837,13 +838,17 @@ def main():
         screen(mc, "m02").update(mechanic="order", answer="LNG\nEthylene\nPropane")
         screen(mc, "m04").update(mechanic="categorise", answer="Cold: LNG\nPressure: LPG")
         f_run, f_share = fam(mc, "t_family_run"), fam(mc, "t_family_share")
-        check("... in a module check it is a note: drag, drag, drag (match, order, sort) in a row",
-              f_run == [("t02", cs.NOTE)], f_run)
+        check("... in a module check too: drag, drag, drag (match, order, sort) in a row",
+              f_run == [("t02", cs.FAIL)], f_run)
         check("... where four drags in five cannot be kept apart: make one another kind",
               fix(mc, "t_family_run") == [cs.T(mc, "t_family_none")], fix(mc, "t_family_run"))
         check("... and four of five questions dragging cards is over 40 % - a note", f_share == [("t02", cs.NOTE)], f_share)
-        check("... and a set of five with two kinds of task uses too few families - a note",
-              fam(mc, "t_few_families") == [("t02", cs.NOTE)], fam(mc, "t_few_families"))
+        check("... and a set of five with two kinds of task uses too few families - a must-fix",
+              fam(mc, "t_few_families") == [("t02", cs.FAIL)], fam(mc, "t_few_families"))
+        fin = dict(mc, module="final", screens=[dict(s, kind="final") if s.get("kind") == "module-check" else s for s in mc["screens"]])
+        check("... in the final, which keeps the programme's own format, both are notes",
+              {lv for _, lv in fam(fin, "t_family_run") + fam(fin, "t_few_families")} == {cs.NOTE},
+              fam(fin, "t_family_run") + fam(fin, "t_few_families"))
         big = copy.deepcopy(SCRIPT)
         big["minutes_allocated"] = 90
         check("a module of 90 minutes with no team task gets a note", fam(big, "t_no_team") == [("", cs.NOTE)], fam(big, "t_no_team"))

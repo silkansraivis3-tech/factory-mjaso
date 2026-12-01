@@ -1090,11 +1090,11 @@ def by_group(script, found, check):
     for gid, name in groups.items():
         for f in check(for_group(script, gid)):
             if f["rule"] in GROUP_RULES:
-                per.setdefault((f["rule"], f["screen"], f["field"], f["level"], f["detail"]), []).append(name)
+                per.setdefault((f["rule"], f["screen"], f["field"], f["level"], f["detail"], f.get("fix") or ""), []).append(name)
     out = [f for f in found if f["rule"] not in GROUP_RULES]
-    for (rule, sid, field, level, detail), names in per.items():
+    for (rule, sid, field, level, detail, fix), names in per.items():
         out.append({"where": place(script, sid) if sid else T(script, "s_the_module"), "screen": sid, "field": field,
-                    "level": level, "rule": rule, "fix": "", "detail": detail if len(names) == len(groups) else
+                    "level": level, "rule": rule, "fix": fix, "detail": detail if len(names) == len(groups) else
                     T(script, "g_for_group", group=", ".join(names), detail=detail)})
     return out
 
@@ -1322,9 +1322,9 @@ def expert_finding(script, sid, field, key, kept, kind=None, **kw):
 
 def variety_check(script):
     """every set varies how the trainee answers, counted by family, not by mechanic name (theory-rules.json task_variety):
-    no two neighbouring questions of one family (the note names the order that breaks the runs; a self-check keeps Part A
-    before Part B where it can), no family over its share, enough families. Always a note: the writer's guide asks for
-    the variety and task_plan.py plans it, the build is not stopped by it."""
+    no two neighbouring questions of one family (the finding names the order that breaks the runs; a self-check keeps
+    Part A before Part B where it can), no family over its share, enough families. Each at its registry level for the
+    set's kind (knowledge/rules.json: the runs and too few families are must-fixes, the final's are notes)."""
     V = RULES["task_variety"]
     found = []
     for st in plan_of(script)[1]:
@@ -1354,6 +1354,9 @@ def variety_check(script):
         if len(set(fams)) < V["min_families"]:
             found.append(finding(script, sid, "", level, "t_few_families", set=name, n=len(set(fams)), lo=V["min_families"],
                                  fams=", ".join(word(f) for f in sorted(set(fams), key=fams.index))))
+        for f in found:
+            if f["screen"] == sid:
+                f["level"] = rules.level(f["rule"], st["kind"])
     return found
 
 

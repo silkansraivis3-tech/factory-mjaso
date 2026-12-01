@@ -239,6 +239,13 @@ def test_task_variety():
             check("%s: the scorecard misses exactly the task items whose rules the built pages break" % name, not off, (off, hit))
         finally:
             shutil.rmtree(root, ignore_errors=True)
+    grouped = {"module": 2, "groups": {"N": "Navigators", "T": "Technicians"}, "screens": [
+        {"id": "t01", "kind": "task-slide", "opens": "SC1", "title": "Self-check", "text": "Your turn.", "minutes": 1}] + [
+        dict({"id": "q%d%s" % (i, g), "kind": "self-check", "set": "SC1", "mechanic": m, "group": g})
+        for i, m in enumerate(["match", "order", "hotspot", "scenario"], 1) for g in "NT"]}
+    run = [f for f in csm.task_checks(grouped) if f["rule"] == "t_family_run"]
+    check("a must-fix run in a script with group versions still names the order that clears it",
+          run and run[0]["level"] == "FAIL" and run[0]["fix"].startswith("the questions in this order:"), run)
     print("simulator tasks where the course has a simulator")
     qs = sc(["hotspot", "order", "scenario"]) + mc(["calculate", "match", "spot_the_error"])
     for sim, acts, want in ((True, [("a01", "Discuss the bunkering case in teams")], True),
