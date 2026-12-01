@@ -1298,7 +1298,7 @@ def pull_first(course):
     return 0
 
 
-TEMP_PAGES = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?|_layout_precheck_\d+)\.html?$", re.I)
+TEMP_PAGES = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?|_layout_precheck_\d+|_slides_drawing_\d+)\.html?$", re.I)
 
 
 def sweep_temp_pages(course, module):

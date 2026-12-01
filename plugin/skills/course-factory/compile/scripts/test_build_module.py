@@ -113,6 +113,19 @@ def loop_part():
           b.own_package_findings(1, "Course folder: x\n\n2 thing(s) to fix before it goes into the classroom:\n"
                                  "  - the classroom's importer: The course ID must be a unique name without spaces.\n"
                                  "  - the classroom's importer: Give the course title.\n", "module01")[0] == 0)
+    real = ("Course folder: x\n\n14 thing(s) to fix before it goes into the classroom:\n"
+            "  - COURSE.html is missing - the course start page; its title is the course title\n"
+            "  - _course_shell/overview.json is missing - LND shows it\n"
+            "  - module01/START_HERE.html is missing - opens the presentation (L43)\n"
+            "  - module01/START_HERE_EXTENDED.html is missing - the instructor's quick-access page (L43)\n"
+            "  - module01/tasks/sim1_run.html is opened by no slide - add data-task-href on its slide\n"
+            "  - module01/presentation/_audit_40700_1040x863.html uses ../START_HERE_EXTENDED.html, which is not there\n"
+            "  - module01/presentation/_layout_precheck_40700.html uses ../START_HERE_EXTENDED.html, which is not there\n"
+            "  - the classroom's importer: The course ID must be a unique name without spaces.\n"
+            "  - the classroom's importer: Give the course title.\n\nWorth a look (does not stop it):\n  - x\n")
+    got = b.own_package_findings(1, real, "module01")
+    check("build 10's real package answer: the course id / title and start-page findings are left out, only the task page "
+          "no slide opens fails the module", got[0] == 1 and got[2] == 8, got[2])
     tmp_c = tempfile.mkdtemp(prefix="temp_pages_")
     try:
         import compile_module as cm_
@@ -120,12 +133,12 @@ def loop_part():
         pres = os.path.join(tmp_c, "module01", "presentation")
         os.makedirs(pres)
         cm_.module_folder = lambda course, module: (os.path.join(tmp_c, "module01"), None)
-        names = ["_audit_40700_1296x895.html", "_audit_40700.html", "_layout_precheck_40700.html"]
+        names = ["_audit_40700_1296x895.html", "_audit_40700.html", "_layout_precheck_40700.html", "_slides_drawing_24364.html"]
         for n in names + ["index.html"]:
             io.open(os.path.join(pres, n), "w", encoding="utf-8").write("<p>x</p>")
         gone = b.sweep_temp_pages("c", 1)
         check("the build's own temp pages are removed from presentation\\, the deck is not",
-              gone == 3 and os.listdir(pres) == ["index.html"], os.listdir(pres))
+              gone == 4 and os.listdir(pres) == ["index.html"], os.listdir(pres))
         for n in names:
             io.open(os.path.join(pres, n), "w", encoding="utf-8").write("<p>x</p>")
         real_build = b.build

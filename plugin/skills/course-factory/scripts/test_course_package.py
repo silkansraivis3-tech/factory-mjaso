@@ -176,10 +176,13 @@ def main():
             '<a href="../START_HERE_EXTENDED.html">x</a>')
         io.open(os.path.join(deck_dir, "_audit_40700_1296x895.html"), "w", encoding="utf-8").write(
             '<a href="../START_HERE_EXTENDED.html">x</a>')
+        io.open(os.path.join(deck_dir, "_slides_drawing_24364.html"), "w", encoding="utf-8").write(
+            '<a href="../START_HERE_EXTENDED.html">x</a>')
         code, out = run(tr)
         check("a build's layout pre-check page (_layout_precheck_<pid>.html) and an audit page that link to a page not there yet "
               "are left out too (IGF Basic M01, build 8: the package check failed on their links)",
-              code == 0 and "_layout_precheck_" not in out and "_audit_" not in out, out[-600:])
+              code == 0 and "_layout_precheck_" not in out and "_audit_" not in out
+              and "_slides_drawing_" not in out, out[-600:])
 
         print("\n-- a task page whose reporting lives in the shared task file (gb_task.js)")
         sh = os.path.join(tmp, "shared", "modules")

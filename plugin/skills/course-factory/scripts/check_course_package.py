@@ -237,7 +237,7 @@ SYNC = re.compile(r"^(?:\.tmp\.drive.*|desktop\.ini|thumbs\.db|\.ds_store)$", re
 # a build's own working files, there only while another module's checks run beside this one (run_audits.py's page beside
 # the deck, the drawing check's folder): read by the importer as they were removed, they failed the package ("ENOENT:
 # ...\_audit_41564_1040x863.html", the IGF Advanced builds run side by side) - left out, never a note
-TRANSIENT = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?\.html?|_layout_precheck_\d+\.html?|__audit_out)$", re.I)
+TRANSIENT = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?\.html?|_layout_precheck_\d+\.html?|_slides_drawing_\d+\.html?|__audit_out)$", re.I)
 
 
 def transient_items(folder):
