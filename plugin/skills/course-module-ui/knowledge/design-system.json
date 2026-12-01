@@ -25,6 +25,8 @@
     {"name": "kbd_escape.js",       "from": "course-task-ux/assets/kbd_escape.js",        "for": "the three ways out of the soft keyboard"},
     {"name": "task_complete.css",   "from": "course-task-ux/assets/task_complete.css",    "for": "the completion panel"},
     {"name": "task_complete.js",    "from": "course-task-ux/assets/task_complete.js",     "for": "the one shared task ending"},
+    {"name": "gb_sim.js",           "from": "course-task-ux/assets/gb_sim.js",            "for": "the simulator task page - briefing, checklist with a clock, report, handed in (sim_tasks.py)"},
+    {"name": "gb_sim.css",          "from": "course-task-ux/assets/gb_sim.css",           "for": "the simulator task page and its instructor grading sheet"},
     {"name": "gb_deck.js",          "from": "course-module-ux/assets/gb_deck.js",         "for": "the deck engine"},
     {"name": "gb_zoom.js",          "from": "course-module-ux/assets/gb_zoom.js",         "for": "every picture opens full screen and closes again - every page (L51), with a photo's record under it (L56)"},
     {"name": "gb_zoom.css",         "from": "course-module-ux/assets/gb_zoom.css",        "for": "the full-screen picture viewer's look (L51)"},

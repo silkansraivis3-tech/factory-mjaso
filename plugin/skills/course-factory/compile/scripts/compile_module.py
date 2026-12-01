@@ -3483,6 +3483,9 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
                           "data-roles": "|".join(cs.team_roles(team))})
         else:
             d["data-link-hint"] = b.get("link_hint") or (lines[0] if lines else "")
+            if kind == "activity" and s.get("simulator"):     # the trainees' tablets open its briefing, checklist and report
+                import sim_tasks
+                d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
         d.update(base)
         d["data-track"] = "practice" if kind == "activity" else "theory"
         if kind == "activity" and s.get("practice_minutes"):    # 2.63.2 item 13: an exercise in the practical hours
@@ -6347,6 +6350,8 @@ def main(argv=None):
         import task_pages
         pages, tprobs, left = task_pages.compile_tasks(script, build, mdir, figdir, plugin_version(), approved)
         probs += tprobs
+        import sim_tasks                               # a simulator activity: its trainee page and the instructor's grading sheet
+        pages.update(sim_tasks.module_pages(script, mdir, o.course, plugin_version(), approved, probs))
         for path, page in sorted(pages.items()):
             key = os.path.relpath(path, mdir).replace("\\", "/")
             probs += credit_path_problems(page, key)
