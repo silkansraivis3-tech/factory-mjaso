@@ -221,6 +221,12 @@ def main():
         check("the outline kept while its geometry is unchanged (2.61.0) finds exactly what sampling it every time found - "
               "%d findings on 8 pages" % n, not diffs and n >= 20, diffs)
 
+        small = [f for f in (page_out(exe, FIX / "deck_drawing_labels.html", prof) or {}).get("findings", [])
+                 if f.get("check") == "small text"]
+        check("a label of an authored drawing under 18 px on a slide is a finding, with the way out",
+              len(small) == 1 and "tiny label" in small[0]["detail"] and "is 13 px, needs 18" in small[0]["detail"]
+              and "bigger panel or fewer labels" in small[0]["detail"], small)
+
         fit = page_out(exe, FIX / "drawing_fit.html", prof) or {}
         sp = [float(v) for v in (fit.get("grows") or "0 0 0 0").split()]
         check("gb_fit does not widen an authored drawing's frame; it names the shape past it (data-fit-past)",

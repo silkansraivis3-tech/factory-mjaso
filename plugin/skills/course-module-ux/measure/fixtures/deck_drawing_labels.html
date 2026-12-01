@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - labels of an authored drawing on a slide (audit_drawing.js small text: 18 px at 1280 x 800)</title>
+<!-- test_audit_drawing.py: a label of an authored drawing shown under 18 px on a slide is a finding that says so; one at
+     18 px or more is not; the same small drawing on a task page (no .slide) is not judged. -->
+<style>
+  html,body{margin:0;height:100%}
+  .slide{display:none;position:absolute;inset:0;overflow:hidden}
+  .slide.active{display:block}
+  svg{position:absolute;left:40px;top:40px;width:500px;height:250px}
+  #task{position:absolute;left:600px;top:40px}
+</style></head>
+<body>
+<main id="stage">
+  <section class="slide" id="s1">
+    <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+      <!-- shown at half size: 26 -> 13 px, 40 -> 20 px -->
+      <text x="20" y="60" font-size="26">tiny label</text>
+      <text x="20" y="260" font-size="40">big label</text>
+    </svg>
+  </section>
+</main>
+<div id="task"><svg viewBox="0 0 1000 500" width="500" height="250" style="position:static"><text x="20" y="60" font-size="26">task label</text></svg></div>
+<pre id="out"></pre>
+<script src="../scripts/audit_drawing.js"></script>
+<script>
+  AuditDrawing.spec().settleMs = 50;
+  AuditDrawing.all().then(function (res) {
+    document.getElementById("out").textContent = JSON.stringify(res);
+  });
+</script>
+</body></html>

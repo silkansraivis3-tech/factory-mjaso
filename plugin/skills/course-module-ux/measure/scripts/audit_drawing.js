@@ -109,6 +109,7 @@
     figLargeContrast: 3,     /*           a large one (24 px, or bold 18.66 px, as rendered) */
     figGraphicContrast: 3,   /*           a shape or line (WCAG 1.4.11) */
     minTextPx: 12.5,         /* SMALL TEXT: a kit figure's words, as rendered */
+    slideTextPx: 18,         /*             the words of any figure on a slide, as rendered at 1280 x 800 (a projector) */
     kitSteps: true,          /* all(): a kit figure is judged at the end of each of its steps as well as at step 0 */
     motionPhases: 9,         /* MOTION: checks 1-3 at this many phases (0 to 1) of every endless animation's cycle */
     outlineCache: true,      /* a shape's outline sampled once while its geometry is unchanged (2.61.0) - false: every time */
@@ -430,15 +431,25 @@
 
   /* ---- 6 SMALL TEXT ---- no word of a kit figure under CONFIG.minTextPx as it is shown (2.48.0) */
   function smallText(svg, where, items, out) {
-    if (!(svg.classList && svg.classList.contains("kit"))) { return; }
+    var isKit = !!(svg.classList && svg.classList.contains("kit"));
+    /* a figure on a slide is read from the back of a room: its words, a kit's and an authored drawing's alike, keep
+       CONFIG.slideTextPx as rendered at 1280 x 800. On a task page (a tablet) only a kit figure is judged, at its own floor. */
+    var onSlide = !!(svg.closest && svg.closest(CONFIG.slideSel));
+    if (!isKit && !onSlide) { return; }
     /* 2.63.3 - a deck figure's floor is its --kit-floor (16 px on a slide, kit.css), the kit's own */
     var floor = Math.max(CONFIG.minTextPx, parseFloat(getComputedStyle(svg).getPropertyValue("--kit-floor")) || 0);
+    if (onSlide) { floor = Math.max(floor, CONFIG.slideTextPx); }
     items.forEach(function (T) {
       if (T.t !== "text" || !(T.el.textContent || "").trim()) { return; }
-      var m = T.el.getScreenCTM(), px = parseFloat(getComputedStyle(T.el).fontSize) * (m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1);
+      var cs = getComputedStyle(T.el);
+      if (cs.display === "none" || cs.visibility === "hidden") { return; }
+      var m = T.el.getScreenCTM(), px = parseFloat(cs.fontSize) * (m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1);
       if (px < floor - 0.05) {
+        var shown = Math.round(px * 10) / 10;
         report(out, { check: "small text", where: where, part: label(T.el), other: "",
-                      detail: "drawn at " + (Math.round(px * 10) / 10) + " px - the floor is " + floor + " px (the kit sets " +
+                      detail: onSlide ? "label \"" + (T.el.textContent || "").trim().slice(0, 24) + "\" is " + Math.round(px) + " px, needs " + floor +
+                                        ": give the figure a bigger panel or fewer labels"
+                                      : "drawn at " + shown + " px - the floor is " + floor + " px (the kit sets " +
                               "its own type classes larger by itself; a size set in a course part's css does not grow)" }, [T.el]);
       }
     });

@@ -318,6 +318,10 @@ def check(pages, root=None, cache=None, full=False, only=None):
                     probs.append("%s, %s: contrast - %s %s (L54: colour the part for the figure's dark panel, or mark one "
                                  "meant to be quiet data-low-contrast)" % (name, f.get("where"), f.get("part"), f.get("detail")))
                     continue
+                if f.get("check") == "small text" and str(f.get("detail", "")).startswith("label "):
+                    # a word of a figure on a slide under 18 px at 1280 x 800: authored drawings and kit figures alike
+                    probs.append("%s, %s: small text - %s (%s)" % (name, f.get("where"), f.get("detail"), f.get("part")))
+                    continue
                 if f.get("check") == "small text":   # a kit figure's word under 12.5 px at 1280 x 800 (2.48.0)
                     probs.append("%s, %s: small text - %s %s (try the figure in the studio: course-visuals\\kit\\scripts\\"
                                  "studio.py <figure>.kit.json)" % (name, f.get("where"), f.get("part"), f.get("detail")))
