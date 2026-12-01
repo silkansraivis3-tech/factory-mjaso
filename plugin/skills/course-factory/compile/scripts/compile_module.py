@@ -3335,19 +3335,34 @@ def split_cols(body, b):
     """2.116.1 (PM M03 s05, s13) - the shaped templates fixed their two columns ("46fr 54fr"...), so the build sheet's "split"
     (the text's share) was ignored and a narrow text column overflowed at 1024. The text column takes "split", whichever side
     it is on"""
+    m = re.search(r'(<div class="slide-body lt-split" style="--cols:)(\d+(?:\.\d+)?)fr (\d+(?:\.\d+)?)fr(">)', body)
     try:
         t = float(b.get("split"))
     except (TypeError, ValueError):
-        return body
+        # no "split": a drawing of our own with labels gets at least half the slide - its words are drawn in the drawing's
+        # own units and shrink with its panel (IGF Basic M01 s04: a 40 % panel showed 35-unit labels at 18 px)
+        if not m or not labelled_svg(body):
+            return body
+        text_first = body[m.end():].lstrip().startswith('<div class="copy')
+        text = float(m.group(2)) if text_first else float(m.group(3))
+        if text <= 50:
+            return body
+        cols = "50fr 50fr"
+        return body[:m.start()] + m.group(1) + cols + m.group(4) + body[m.end():]
     if not SPLIT_LO <= t <= SPLIT_HI:
         return body                                   # the problem is reported where "split" is checked
-    m = re.search(r'(<div class="slide-body lt-split" style="--cols:)\d+(?:\.\d+)?fr \d+(?:\.\d+)?fr(">)', body)
     if not m:
         return body
     text_first = body[m.end():].lstrip().startswith('<div class="copy')
     a = int(round(100 * t))
     cols = "%dfr %dfr" % ((a, 100 - a) if text_first else (100 - a, a))
-    return body[:m.start()] + m.group(1) + cols + m.group(2) + body[m.end():]
+    return body[:m.start()] + m.group(1) + cols + m.group(4) + body[m.end():]
+
+
+def labelled_svg(body):
+    """an authored drawing (not a kit figure) with at least four words of its own"""
+    return any("data-kit" not in m.group(0).split(">", 1)[0] and m.group(0).count("<text") >= 4
+               for m in re.finditer(r"<svg\b.*?</svg>", body, re.S))
 
 
 def spot_width(fig, mdir, m, rel):
