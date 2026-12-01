@@ -143,6 +143,14 @@ def pages_part(tmp):
     check("the number's accepted values are keys, 18 to 22", len(keys) == 5 and st.cs.gb_key("lel1", "", "20") in keys, keys)
     check("a choice's buttons carry keys", 'data-key="%s"' % st.cs.gb_key("mode", "On fuel oil", 1) in page)
     check("the trainee page never links to an instructor page", "instructor/" not in page and "START_HERE" not in page)
+    # the course package holds a task page to the deck slide's activity code (A01) and forbids a Back button after the result
+    pkg_dir = os.path.join(os.path.dirname(HERE), "..", "scripts")
+    sys.path.insert(0, os.path.normpath(pkg_dir))
+    import check_course_package as ccp
+    check("the page's title starts with the activity code the deck slide carries, not SIM1",
+          re.search(r"<title>A01 — ", page) and 'data-code="A01"' in page and "<title>SIM1" not in page, re.search(r"<title>[^<]*", page))
+    check("no Back button on the page - the package's rule; only the hidden link the Android Back button clicks",
+          not ccp.AFTER_BUTTON.search(page) and 'class="gbt-topback"' in page, ccp.AFTER_BUTTON.search(page))
     sheet = pages[os.path.join(md, "instructor", "M01_SIM1_grading.html")]
     check("the sheet says it is the instructor's only", "Instructor only" in sheet)
     check("each outcome with its Bloom level", "Bloom 1 · Remember" in sheet and "Bloom 4 · Analyse" in sheet, re.findall(r"Bloom \d[^<]*", sheet))
@@ -269,7 +277,7 @@ def browser_part(md, tmp):
     check("handed in, with what was done", (out.get("done") or "").startswith("sim-scr on|Steps done: 2 of 3"), out.get("done"))
     r = out.get("report") or {}
     check("reported as a simulator task, 4 of 4 graded right", (r.get("type"), r.get("kind"), r.get("code"), r.get("ok"), r.get("total"))
-          == ("gb-task-done", "simulator", "SIM1", 4, 4), {k: r.get(k) for k in ("type", "kind", "code", "ok", "total")})
+          == ("gb-task-done", "simulator", "A01", 4, 4), {k: r.get(k) for k in ("type", "kind", "code", "ok", "total")})
     sim = r.get("sim") or {}
     check("each step's state and time", [x["state"] for x in sim.get("steps", [])] == ["done", "done", "not"]
           and all(isinstance(x["t"], int) for x in sim.get("steps", [])), sim.get("steps"))

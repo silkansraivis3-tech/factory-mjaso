@@ -71,7 +71,7 @@ WORDS = {"en": {
     "scenario": "Scenario", "start": "Start state", "goal": "Your goal", "time": "Time", "sim": "Simulator",
     "time_v": "{m} min on the simulator", "limits": "Safety limits", "roles": "Roles", "nothing": "Nothing to answer here. "
     "Read it with your partner, then go to the simulator.",
-    "go_run": "Go to the checklist", "go_report": "Write the report", "hand_in": "Hand in the report", "back": "Back",
+    "prev": "Previous", "go_run": "Go to the checklist", "go_report": "Write the report", "hand_in": "Hand in the report", "back": "Back",
     "clock_start": "Start the clock", "clock_pause": "Pause", "clock_go_on": "Go on", "of": "of {t}", "over": "Over time",
     "step_done": "Done", "step_not": "Could not do it", "state_open": "Not yet", "state_done": "Done at {t}",
     "state_not": "Not done", "steps_left": "{n} of {of} steps marked",
@@ -121,6 +121,12 @@ def is_sim(s):
 
 def sim_screens(script):
     return [s for s in script.get("screens", []) if is_sim(s)]
+
+
+def activity_code(s):
+    """the code the trainee sees and the classroom files the page under: the deck slide's own data-activity (A01, or the
+    screen's "opens"), never SIM1 - the package check holds the page's <title> to it"""
+    return (s.get("opens") or "").strip() or s["id"].upper()
 
 
 def code_of(script, s):
@@ -373,7 +379,7 @@ def trainee_page(script, sp, code, version, approved, w=None):
           '  <h1><span aria-hidden="true">&#10003;</span> %s</h1>' % e(w["done_h"]), '  <p class="sim-line" id="simDoneLine"></p>',
           '  <p>%s</p>' % e(w["done_next"]), "</section>", "", "</main>",
           '<div class="sim-dock"><button type="button" class="sim-btn sim-back" id="simBack" hidden>%s</button>'
-          '<button type="button" class="sim-go" id="simGo">%s</button></div>' % (e(w["back"]), e(w["go_run"]))]
+          '<button type="button" class="sim-go" id="simGo">%s</button></div>' % (e(w["prev"]), e(w["go_run"]))]
     words = {k: w[k] for k in ("go_run", "go_report", "hand_in", "clock_start", "clock_pause", "clock_go_on", "state_open",
                                "state_done", "state_not", "steps_left", "fields_left", "done_line", "no_time")}
     o += ["<script>window.GB_SIM_TEXT=%s;</script>" % json.dumps(words, ensure_ascii=False).replace("</", "<\\/"),
@@ -509,7 +515,7 @@ def module_pages(script, mdir, course, version, approved, probs):
         probs += p
         code = code_of(script, s)
         href = cm.task_href(code, sp["title"], mdir, script)
-        out[os.path.normpath(os.path.join(mdir, "presentation", href))] = trainee_page(script, sp, code, version, approved)
+        out[os.path.normpath(os.path.join(mdir, "presentation", href))] = trainee_page(script, sp, activity_code(s), version, approved)
         out[os.path.join(mdir, "instructor", "%s_%s_grading.html" % (m, code))] = grading_sheet(script, sp, code, version, approved)
     for x in ENGINE:
         canon, mine = os.path.join(cm.SKILLS, "course-task-ux", "assets", x), os.path.join(mdir, "assets", x)
