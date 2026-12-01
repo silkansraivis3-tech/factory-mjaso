@@ -754,6 +754,98 @@ def tasks_part(tmp):
     wj.write_text(kept, encoding="utf-8")
 
 
+def stop_picture(wdir, name, fig=0, line=0, faint=False):
+    """a 480 x 300 stop: a column of lines on the left (line = the lit one), a figure panel on the right (fig: 0 = its title
+    alone, 1 = drawn)"""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (480, 300), (244, 246, 250))
+    d = ImageDraw.Draw(im)
+    for i in range(4):
+        d.rectangle([20, 80 + 40 * i, 180, 100 + 40 * i], fill=(10, 36, 99) if i == line else (200, 206, 220))
+    d.rectangle([240, 60, 460, 270], fill=(255, 255, 255))
+    d.rectangle([320, 70, 380, 80], fill=(10, 36, 99))                      # the panel's title
+    if fig:
+        for i in range(6):
+            d.rectangle([255 + 30 * i, 120 + 15 * (i % 3), 275 + 30 * i, 160 + 15 * (i % 3)], fill=(40, 120, 200))
+            d.line([265 + 30 * i, 200, 330, 250], fill=(10, 36, 99), width=3)
+    if faint:
+        d.rectangle([397, 105, 403, 178], fill=(215, 215, 215))                     # a card finishing its fade (40 levels)
+    im.save(os.path.join(wdir, name))
+
+
+def faults_part(tmp):
+    """what a machine finds on the walk's pictures before any reviewer looks: a Next that changes nothing (IT M01 a03 stop 3),
+    a figure panel with nothing drawn in it but its title (IT M01 s11 stops 1-3)"""
+    print("-- the walk faults a machine can see")
+    course, deck = fixture(tmp, "faultcourse")
+    wdir = wr.walk_dir(course, 1)
+    box = [0.5, 0.2, 0.45, 0.7]                                   # the figure panel, as shares of the picture
+    spec = {                                                       # slide -> [(figure drawn, lit line, faint change after the one before)]
+        "s01": [(0, 0, False), (0, 0, False), (0, 1, False), (1, 2, False)],     # empty panel x3, and stop 2 = stop 1
+        "s02": [(1, 0, False), (1, 1, False), (1, 2, False)],                    # every Next shows something
+        "s03": [(1, 0, False), (1, 0, True)],                                    # stop 2: only a fading card moved
+        "s04": [(0, 0, False), (1, 1, False)],                                   # no figure box in its record: nothing to measure
+        "s05": [(0, 0, False), (0, 1, False)],                                   # a panel that never draws anything more
+    }
+    stops = []
+    for sid, rows in spec.items():
+        for k, (fig, line, faint) in enumerate(rows, 1):
+            stop_picture(wdir, "%s_k%d.png" % (sid, k), fig, line, faint)
+            row = {"slide": sid, "k": k, "file": "%s_k%d.png" % (sid, k), "title": sid, "lit": [], "ask": [], "reveal": [], "fig": ""}
+            if sid != "s04":
+                row["figbox"] = box
+            stops.append(row)
+    stamp = wr.walk_stamp(wr.deck_file(course, 1))
+    Path(wdir, "walk.json").write_text(json.dumps(dict({"viewport": "1280x800", "stops": stops}, **stamp)), encoding="utf-8")
+    got = {(f["slide"], f["kind"]): f["stops"] for f in wr.faults(course, 1)}
+    check("a stop whose picture is the one before it: Next changes nothing (s01 stop 2)", got.get(("s01", "same")) == [2], got)
+    check("... a stop where only a card finished fading (under the step's brightness) is the same too (s03 stop 2)",
+          got.get(("s03", "same")) == [2], got)
+    check("... a Next that moved a highlight is not (s01 stop 3, s02)", ("s02", "same") not in got and got.get(("s01", "same")) == [2], got)
+    check("a figure panel with only its title at the stops before it is drawn: blank at stops 1, 2 and 3 (s01), not at 4",
+          got.get(("s01", "blank")) == [1, 2, 3], got)
+    check("... a panel drawn at every stop is not blank (s02)", ("s02", "blank") not in got, got)
+    check("... a slide whose record has no figure box is not measured (s04)", ("s04", "blank") not in got, got)
+    check("... a panel nothing is ever drawn in (title only, never more) is blank only when it is under a title's worth: its title "
+          "alone, with no stop that draws more, is not (s05)", ("s05", "blank") not in got, got)
+    lines = wr.fault_lines(wr.faults(course, 1))
+    check("each fault is one line naming the slide and its stops",
+          "slide s01, stops 1, 2, 3: the figure area is blank" in " ".join(lines) and any(x.startswith("slide s01, stop 2: the picture is the same") for x in lines), lines)
+    check("faults can be asked for some slides only", {f["slide"] for f in wr.faults(course, 1, {"s03"})} == {"s03"})
+    rc, lines = wr.prepare(course, 1)
+    brief = brief_of(course, 1)
+    check("prepare lists them in the brief, ahead of the rubric, as already found - nothing for a reviewer to spend a look on",
+          rc == 0 and "ALREADY FOUND BY THE BUILD" in brief and "slide s01, stops 1, 2, 3: the figure area is blank" in brief
+          and brief.index("ALREADY FOUND") < brief.index("RUBRIC"), brief[:600])
+    rc, out = quiet("faults", course, "--module", "1")
+    check("walk_review.py faults prints them and exits 1", rc == 1 and "slide s03, stop 2" in out, (rc, out))
+    clean, _ = fixture(tmp, "cleancourse")
+    rc, out = quiet("faults", clean, "--module", "1")
+    check("... a walk with none: exit 0", rc == 0 and "no walk fault" in out, (rc, out))
+    # the picture of a panel that is uniform, or one that is only its title, with later stops drawing more
+    from PIL import Image
+    never = Image.new("RGB", (480, 300), (255, 255, 255))
+    check("a panel with nothing in it at all is blank whatever the other stops draw", wr._ink(never, box) < wr.BLANK_NEVER)
+
+
+def course_path_part(tmp):
+    """the course root (the folder build_module.py takes) and its course\\ folder are the same course to every command"""
+    print("-- one course path")
+    root = os.path.join(tmp, "rootcourse")
+    os.makedirs(os.path.join(root, "source_files"))
+    course = os.path.join(root, "course")
+    add_module(course, 1)
+    walk(course, 1)
+    check("walk_review takes the course root as it takes its course\\ folder: the same walk folder, deck and module folder",
+          wr.walk_dir(root, 1) == wr.walk_dir(course, 1) and wr.deck_file(root, 1) == wr.deck_file(course, 1)
+          and wr.review_file(root, 1) == wr.review_file(course, 1) and wr.module_dir(root, 1) == wr.module_dir(course, 1)
+          and wr.walk_dir(root, 1).startswith(os.path.join(course, "working_claude")), (wr.walk_dir(root, 1), wr.walk_dir(course, 1)))
+    rc, lines = wr.prepare(root, 1)
+    check("... prepare given the root makes the sheets and the brief", rc == 0 and os.path.isfile(os.path.join(wr.walk_dir(course, 1), "review_brief.md")), lines)
+    rc, out = quiet("verify", root, "--module", "1")
+    check("... and so does the command line", rc == 1 and "walk review" in out, (rc, out))
+
+
 def main():
     try:
         import PIL  # noqa: F401
@@ -762,6 +854,8 @@ def main():
         return 0
     tmp = tempfile.mkdtemp(prefix="walk_review_")
     try:
+        faults_part(tmp)
+        course_path_part(tmp)
         first_part(tmp)
         every_slide_part(tmp)
         rounds_part(tmp)

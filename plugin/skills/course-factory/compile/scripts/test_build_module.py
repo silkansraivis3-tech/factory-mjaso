@@ -9,6 +9,7 @@ so no module of a parallel build could PASS and none reached its review sheets (
 """
 from __future__ import annotations
 
+import io
 import os
 import sys
 
@@ -87,8 +88,108 @@ def main():
     streak_part()
     walk_part()
     pull_part()
+    loop_part()
+    draft_part()
     print("\n%s" % ("ALL PASS" if not FAILS else "%d FAILED" % len(FAILS)))
     return 1 if FAILS else 0
+
+
+def loop_part():
+    """a build that fails fast, and measures 1280x800 before the other sizes (IT M01, 2026-12-01: 3-9 minutes a build, every
+    size walked even when the compile had failed)"""
+    import tempfile
+    import time
+    print("-- fail fast; 1280x800 first")
+    check("the figures failed: the audits and the walks do not run", b.stops_before_checks(["figures"], False))
+    check("... nor when the compile did", b.stops_before_checks(["compile"], False))
+    check("... --full runs every stage anyway", not b.stops_before_checks(["figures", "compile"], True))
+    check("... a draft whose only compile problem is the approval is not a failed compile (nothing real failed)",
+          not b.stops_before_checks([], False))
+    check("... a build whose only fails are the audits or the words runs on to the rest",
+          not b.stops_before_checks(["words (instructor)", "audits 1280x800"], False))
+    py = sys.executable
+    tmp = tempfile.mkdtemp(prefix="bm_loop_")
+    mark = os.path.join(tmp, "second_sizes")
+    pkg = [py, "-c", "print('ok')"]
+    first = {"words (instructor)": [py, "-c", "print('ok')"], "audits 1280x800": [py, "-c", "import time; time.sleep(0.5); print('ok')"],
+             "fit 1280x800 (every Next)": [py, "-c", "import time; time.sleep(0.5)"]}
+    asked = []
+
+    def then():
+        asked.append(time.time())
+        return {"audits 1280x800 1024x768 1280x720": [py, "-c", "open(%r, 'w').write('x')" % mark],
+                "fit 1024x768 (every Next)": [py, "-c", "print('ok')"], "fit 1280x720 (every Next)": [py, "-c", "print('ok')"]}
+    results, took, again = b.run_checks(first, pkg, None, then)
+    check("1280x800 clean: the other sizes run after it, and the package waits for them",
+          len(asked) == 1 and os.path.exists(mark) and sorted(k for k in results if k.startswith("fit ")) ==
+          ["fit 1024x768 (every Next)", "fit 1280x720 (every Next)", "fit 1280x800 (every Next)"] and "course package" in results
+          and took["fit 1024x768 (every Next)"] >= 0 and all(r[0] == 0 for r in results.values()), (asked, results))
+    os.remove(mark)
+    bad = dict(first, **{"fit 1280x800 (every Next)": [py, "-c", "import sys; print('s05 step 2 cut'); sys.exit(1)"]})
+    asked.clear()
+    results, took, again = b.run_checks(bad, pkg, None, then)
+    check("1280x800 fails: the other sizes never run (the same fault three times is one fault)",
+          asked == [] and not os.path.exists(mark) and not any(k in results for k in ("fit 1024x768 (every Next)", "audits 1280x800 1024x768 1280x720")), results)
+    check("... the package is still checked once the others have ended", "course package" in results, results)
+    results, took, again = b.run_checks({"words (instructor)": first["words (instructor)"]}, None)
+    check("no package command (a build that failed fast): none is run, the words are", "course package" not in results
+          and results["words (instructor)"][0] == 0, results)
+    results, took, again = b.run_checks(first, pkg)
+    check("without a second wave every job starts at once, as --full does", "course package" in results and len(results) == 4, results)
+    src = io.open(b.__file__, encoding="utf-8").read()
+    check("the final verdict needs every size: PASS is printed only with no fail, and the sizes it names are the three",
+          'sizes = ["1024x768", "1280x720"]' in src and "    passed = not fails\n" in src
+          and 'print("PASS %s - figures, compile + drawing check, words (instructor, trainee), navigation, audits 1280x800 %s' in src)
+
+
+def draft_part():
+    """a --draft build: what a script that is not approved always says is expected and no fault of the build; the deck and the
+    task pages are walked so walk_review.py prepare works (IT M01: prepare refused a draft - "walked before the deck changed")"""
+    import tempfile
+    print("-- a draft: its approval findings, and its walk")
+    words = ("The built module does not say exactly what the operator approved:\n    - the content script of module 1 is not approved "
+             "(or changed after approval) - the slides must be built from an approved script (L29)\n    What to do: the slide or task "
+             "changes back to the approved words\n")
+    pages = ("module01: draft - not packaged (built from a script that is not approved; approve it and compile the module again)\n"
+             "module02: draft - not packaged (built from a script that is not approved; approve it and compile the module again)\n"
+             "  Stopped - every module in\n      C:\\x\\modules\n    is a draft (not packaged yet).\n")
+    package = ("    - module02: draft - not packaged (its script is not approved; it is left out of this check)\n"
+               "    - the classroom's importer: Link outside the package: instructor/COURSE.html → instructor/module01/START_HERE.html\n")
+    check("the words check that says only 'the script is not approved' is the approval's, not the build's", b.draft_only(words))
+    check("... so are the course pages' and the package's 'draft - not packaged' lines", b.draft_only(pages) and b.draft_only(package, {"module01", "module02"}))
+    check("... the importer's link to a start page is a draft's only when that module is one",
+          not b.draft_only(package, {"module02"}) and b.draft_only(package, {"module01"}), "")
+    check("... a real finding beside the approval is not the draft's",
+          not b.draft_only(words + "    - slide s03 (Slide 3): small text 11 px\n") and not b.draft_only("all fine\n"), "")
+    check("... and a check with nothing to say about it is not one",
+          not b.draft_only("") and not b.draft_only("  - slide s03: cut\n"))
+    keys = b.finding_keys(["  module01: draft - not packaged (built from a script that is not approved; approve it and compile the "
+                           "module again)", "  Stopped - every module in", "  - slide s03 (Slide 3): small text 11 px"], True)
+    check("the streak does not count them in a draft (the course pages' lines were a finding 3 builds running), a real finding it does",
+          len(keys) == 1 and "small text" in keys[0], keys)
+    check("... a build that is not a draft counts them as before", len(b.finding_keys(["  module01: draft - not packaged (its script "
+                                                                                       "is not approved)"])) == 1)
+    tmp = tempfile.mkdtemp(prefix="bm_draft_")
+    for d, mark in (("module01", True), ("module02", False)):
+        os.makedirs(os.path.join(tmp, "modules", d))
+        if mark:
+            io.open(os.path.join(tmp, "modules", d, "DRAFT_NOT_PACKAGED.txt"), "w").write("draft")
+    check("the draft modules are the folders marked DRAFT_NOT_PACKAGED.txt, and whether they are all of them",
+          b.draft_modules(tmp) == ({"module01"}, False), b.draft_modules(tmp))
+    io.open(os.path.join(tmp, "modules", "module02", "DRAFT_NOT_PACKAGED.txt"), "w").write("draft")
+    check("... a course whose every module is a draft has nothing to package: the importer's missing start pages are theirs",
+          b.draft_modules(tmp) == ({"module01", "module02"}, True)
+          and b.draft_only("    - no module folders named module01, module02 ...\n    - the classroom's importer: Missing module start "
+                           "page: instructor/module01/presentation/index.html\n", {"module01", "module02"}, True)
+          and not b.draft_only("    - no module folders named module01, module02 ...\n", {"module01"}, False), "")
+    line = b.draft_clean_line("M01", {"compile", "words (trainee)"}, "1")
+    check("a draft with nothing else open says DRAFT CLEAN and how to get the review: prepare, then approval for PASS",
+          line.startswith("DRAFT CLEAN M01") and "walk_review.py prepare <course> --module 1" in line and "never packaged or uploaded" in line, line)
+    src = io.open(b.__file__, encoding="utf-8").read()
+    check("the task pages are walked in a draft too (not only when the script is approved)",
+          "walking = not (slots_left or o.no_walk)\n" in src, "")
+    check("... and a draft is still never walked by the gate, nor passed: it stays a FAIL with the approval among its fails",
+          "skip=bool(slots_left) or o.no_walk or o.draft)" in src)
 
 
 def pull_part():
