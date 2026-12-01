@@ -77,6 +77,32 @@ def main():
     cm.n2d_starter(SLIDE, entry, figdir, out)
     check("--init-build never replaces a figure the sheet names", entry == {"figure": "s14.svg"} and not out, entry)
 
+    # the figure against the slide AS BUILT (IT M01 s05, s11, s14): the template put the lines in parts, a list, a table
+    def built(spec, body, attrs=""):
+        return ('<section class="slide" id="s14"%s>%s<div data-n2d="#n2-s14"></div><script type="application/json" id="n2-s14">%s</script></section>'
+                % (attrs, body, json.dumps(spec)))
+    zone = {"form": "zones", "say": "Two systems.", "zones": [{"id": "gp", "name": "General-purpose OS", "things": [{"is": "pc", "name": "Office PC"}]},
+                                                             {"id": "ded", "name": "Dedicated OS", "things": [{"is": "controller", "name": "Controller"}]}],
+            "steps": [{"line": 1}, {"line": 2, "mark": "gp"}, {"line": 3, "mark": "ded"}]}
+    parts = ('<div class="lt-part on"><p data-i="1">An operating system runs the computer.</p><ul><li data-i="2">General-purpose OS | an office PC</li></ul></div>'
+             '<div class="lt-part"><p data-i="3">Dedicated OS | built into one machine</p></div>')
+    probs = []
+    cm.n2d_built(built(zone, parts), SLIDE, probs, "M01 s14")
+    check("a figure whose steps meet the built lines, parts included, builds clean", not probs, probs)
+    probs = []
+    cm.n2d_built(built(dict(zone, steps=zone["steps"] + [{"line": 4, "mark": ["gp", "ded"]}]),
+                       parts + '<div class="lt-part"><p data-i="4">Updates | patches and other changes</p></div>'), SLIDE, probs, "M01 s14")
+    check("a step marking things its line shares no word with fails the build, naming the slide", len(probs) == 1 and "M01 s14" in probs[0]
+          and "shares no word" in probs[0], probs)
+    probs = []
+    cm.n2d_built(built(zone, '<ul class="lt-points"><li data-k="0">On board</li><li data-k="1">Shore</li></ul>'), SLIDE, probs, "M01 s14")
+    check("a template that draws its own stops and no numbered lines fails: the lines are not there and the stops differ from the steps",
+          any("does not have" in p for p in probs) and any("2 stops" in p and "3 steps" in p for p in probs), probs)
+    probs = []
+    cm.n2d_built(built(dict(zone, steps=[{"line": 1}, {"line": 2, "mark": "gp"}]), parts), SLIDE, probs, "M01 s14")
+    check("a line no step lights fails (Next would stop on it with the figure standing still)",
+          len(probs) == 1 and "lit by no step" in probs[0], probs)
+
     for f in cm.N2D_FILES:
         check("ships %s" % f, os.path.isfile(os.path.join(cm.SKILLS, "course-visuals", "n2d", f)))
     print("\n%s" % ("ALL PASS" if not FAILS else "FAILED: %d - %s" % (len(FAILS), "; ".join(FAILS))))

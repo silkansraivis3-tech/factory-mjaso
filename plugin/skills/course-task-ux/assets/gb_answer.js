@@ -1076,7 +1076,29 @@
     });
     return box;
   }
-  W.addEventListener('resize', function () { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); } });
+  /* a tap area on a picture is never smaller than a thumb (L42, 44 x 44 px): a small port or part is grown round its own
+     centre, kept inside the picture. The area as the build sheet drew it (percent of the picture) is kept on the element
+     and every fit starts from it, so a window that grows back gives the small area again. */
+  function fitTaps(sec) {
+    each($$('img', sec), function (im) {                        /* fitted again once the picture is in and has its size */
+      if (!im.complete && !im.__fit) { im.__fit = 1; im.addEventListener('load', replace); }
+    });
+    each($$('.hot', sec), function (h) {
+      var p = h.offsetParent;
+      if (!p || (h.tagName || '').toLowerCase() === 'line') { return; }
+      if (!h.hasAttribute('data-hx')) { h.setAttribute('data-hx', [h.style.left, h.style.top, h.style.width, h.style.height].join('|')); }
+      var o = h.getAttribute('data-hx').split('|');
+      h.style.left = o[0]; h.style.top = o[1]; h.style.width = o[2]; h.style.height = o[3];
+      var pr = p.getBoundingClientRect(), r = h.getBoundingClientRect(), w = Math.max(r.width, 44), t = Math.max(r.height, 44), x, y;
+      if (!r.width || !r.height || !pr.width || !pr.height || (w === r.width && t === r.height)) { return; }
+      w = Math.min(w, pr.width); t = Math.min(t, pr.height);
+      x = Math.min(Math.max(r.left - pr.left - (w - r.width) / 2, 0), pr.width - w);
+      y = Math.min(Math.max(r.top - pr.top - (t - r.height) / 2, 0), pr.height - t);
+      h.style.left = (100 * x / pr.width) + '%'; h.style.top = (100 * y / pr.height) + '%';
+      h.style.width = (100 * w / pr.width) + '%'; h.style.height = (100 * t / pr.height) + '%';
+    });
+  }
+  W.addEventListener('resize', function () { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); fitTaps(qs[cur].sec); } });
   /* 2.63.3 - placed again once the course font is in and kit.js has laid its words out with it (two frames later): under
      load the font came after the first placing, and the leaders were placed and judged on the fallback font's words (IGF
      M02 check m01 / m06 passed in the busy 2.63.2 build and failed on a quiet PC - the tablet is the quiet one) */
@@ -1084,7 +1106,7 @@
     var raf = W.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
     (D.fonts && D.fonts.ready ? D.fonts.ready : { then: function (f) { f(); } }).then(function () { raf(function () { raf(fn); }); });
   }
-  function replace() { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); } }
+  function replace() { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); fitTaps(qs[cur].sec); } }
   if (D.fonts && D.fonts.addEventListener) { D.fonts.addEventListener('loadingdone', function () { settled(replace); }); }
   function neutralSpot(sec) {
     var ga = $('.ga', sec), r = ga.getBoundingClientRect();

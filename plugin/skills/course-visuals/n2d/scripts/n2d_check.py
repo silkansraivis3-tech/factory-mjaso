@@ -707,6 +707,133 @@ def check(spec, worlds=None, n_lines=None):
     return P + check_lines(steps) + check_order(spec)
 
 
+STOP_WORDS = set("a an and are as at be by for from has have in into is it its of on or that the then this to was were which with "
+                 "you your can may such than so not no one two three".split())
+# what a step says about the figure that is not a thing it marks
+NOT_THINGS = {"line", "back", "say", "round", "critical", "walls", "sum", "race", "pick", "show", "upto", "span", "row", "col", "cell"}
+
+
+def stems(text):
+    """the words of a text as stems, small words left out: 'Monitors' and 'monitored' meet at 'monitor'"""
+    out = set()
+    for w in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+        if w in STOP_WORDS or len(w) < 2:
+            continue
+        for end in ("ing", "ed", "es", "s", "ly", "al", "er"):
+            if len(w) - len(end) >= 4 and w.endswith(end):
+                w = w[:-len(end)]
+                break
+        out.add(w)
+    return out
+
+
+def _bag(node):
+    """every word a figure node shows: its name, its picture's word, what it does, and the same of everything inside it"""
+    out = []
+    if isinstance(node, dict):
+        for k in ("name", "is", "do", "read", "label", "text"):
+            if isinstance(node.get(k), str):
+                out.append(node[k])
+        for v in node.values():
+            if isinstance(v, (dict, list)):
+                out += _bag(v)
+    elif isinstance(node, list):
+        for v in node:
+            out += _bag(v)
+    return out
+
+
+def _nodes(spec):
+    """id (or name) -> the words that node shows, for every node a step can name"""
+    found = {}
+
+    def walk(x):
+        if isinstance(x, dict):
+            for key in ("id", "name"):
+                if isinstance(x.get(key), (str, int)) and (key == "id" or "id" not in x):
+                    found.setdefault(str(x[key]), []).extend(_bag(x))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    for k, v in spec.items():
+        if k != "steps":
+            walk(v)
+    return found
+
+
+def marked_words(spec, step, nodes=None):
+    """-> (the things this step marks or tags, as words) - [] when it marks nothing (an arrival, or a figure that only grows).
+    A step names a thing by its id in go / mark / at / bug / fail ...; a tag is the amber note on a thing (its words count)."""
+    nodes = nodes if nodes is not None else _nodes(spec)
+    names, words = [], []
+    for key, val in step.items():
+        if (key in NOT_THINGS and not (key == "show" and spec.get("form") == "matrix")) or key == "tag":
+            continue
+        refs = list(val.keys()) if isinstance(val, dict) else _refs(val)
+        for r in refs:
+            for tid in _chain(r) if isinstance(r, str) else [r]:
+                if str(tid) in nodes:
+                    names.append(str(tid))
+                    words += nodes[str(tid)]
+    tag = step.get("tag")
+    if isinstance(tag, dict):
+        for k, v in tag.items():
+            names.append(str(k))
+            words += nodes.get(str(k), []) + [str(v)]
+    elif isinstance(tag, str):
+        words.append(tag)
+    if spec.get("form") == "steps":                      # a procedure step is a picture and its action
+        words += [str(step.get(k) or "") for k in ("is", "do", "read")]
+    return names, words
+
+
+def agree(spec, built, stops=None):
+    """the figure's steps against the slide AS BUILT: built is {line number: its words}, the slide's own [data-i] lines after
+    its template put them in parts, a table or a list. -> [problem, ...]. A problem is answered by fixing the line or the
+    step; the check has no way to be told the mismatch is meant.
+      - a step's line is not one of the built slide's lines
+      - the steps light fewer lines than the slide has stops (a line no step names is a stop where the figure stands still),
+        or, when the template walks its own stops (data-stops), another number of steps than stops
+      - the thing a step marks or tags shares no word (stem) with the line it lights"""
+    P = []
+    if not isinstance(spec, dict):
+        return P
+    built = built or {}
+    steps, n = spec.get("steps") or [], len(built)
+    nodes = _nodes(spec)
+    lit, off = set(), []
+    for i, x in enumerate(steps, 1):
+        L = _line_nums(x)
+        off += [(i, ln) for ln in L if ln not in built]
+        lit |= {ln for ln in L if ln in built}
+        names, words = marked_words(spec, x, nodes)
+        if L and all(ln in built for ln in L) and words:
+            line_words = set()
+            for ln in L:
+                line_words |= stems(built[ln])
+            if not (line_words & stems(" ".join(words))):
+                P.append('step %d marks %s, which shares no word with the line it lights (line %s: "%s") - change the line so '
+                         "it names the thing, or the step so it marks the thing the line names"
+                         % (i, ", ".join('"%s"' % x for x in dict.fromkeys(names)) or "its tag", "/".join(str(v) for v in L),
+                            " ".join(str(built[L[0]]).split())[:60]))
+    if off:
+        P.append("step%s %s light%s a line the slide as built does not have (it has %s; %s) - after a template change the "
+                 "numbers move: point each step at the line it means"
+                 % ("" if len(off) == 1 else "s", ", ".join("%d (line %d)" % x for x in off), "s" if len(off) == 1 else "",
+                    "%d line%s" % (n, "" if n == 1 else "s") if n else "no numbered lines", LINE_IS))
+    unlit = sorted(set(built) - lit)
+    if steps and unlit:
+        P.append("the slide as built has %d lines to walk, the figure's steps light %d: line%s %s %s lit by no step, so Next stops "
+                 "there with the figure standing still - give each line a step (or the step its line)"
+                 % (n, len(lit), "" if len(unlit) == 1 else "s", ", ".join(str(v) for v in unlit), "is" if len(unlit) == 1 else "are"))
+    if stops and steps and len(steps) != stops:
+        P.append("the slide's template walks %d stops, the figure has %d steps - after a template change the counts must "
+                 "agree: one step a stop" % (stops, len(steps)))
+    return P
+
+
 def load_worlds(figdir):
     p = os.path.join(figdir, WORLDS_FILE)
     if not os.path.isfile(p):

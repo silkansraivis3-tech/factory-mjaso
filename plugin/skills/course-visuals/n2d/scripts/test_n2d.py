@@ -151,6 +151,46 @@ def test_checks():
           any("note" in p and "slide's line" in p for p in n2d_check.check(lay)), n2d_check.check(lay))
 
 
+ZONES = {"form": "zones", "say": "Two kinds of operating system.",
+         "zones": [{"id": "gp", "name": "General-purpose OS", "things": [{"is": "laptop", "name": "Office laptop"}]},
+                   {"id": "ded", "name": "Dedicated OS", "things": [{"is": "controller", "name": "Machine controller"}]}],
+         "steps": [{"line": 1}, {"line": 2, "mark": "gp"}, {"line": 3, "mark": "ded"}]}
+LINES = {1: "An operating system runs the computer.", 2: "General-purpose OS | Windows, macOS, Linux on an office computer",
+         3: "Dedicated OS | built into one machine, such as a controller"}
+
+
+def test_agree():
+    print("the figure's steps against the slide as built")
+    check("steps whose things the lines name pass", not n2d_check.agree(ZONES, LINES), n2d_check.agree(ZONES, LINES))
+    # IT M01 s05: the fourth line (Updates) was lit with both zones marked - nothing in it names a zone
+    s05 = dict(ZONES, steps=ZONES["steps"] + [{"line": 4, "mark": ["gp", "ded"]}])
+    got = n2d_check.agree(s05, {**LINES, 4: "Updates | installation of security patches and other software updates"})
+    check("a step marking a thing its line shares no word with is named, with the way out",
+          len(got) == 1 and "step 4" in got[0] and '"gp"' in got[0] and "change the line" in got[0], got)
+    check("... and the same step passes once the line names what it marks (stems: 'dedicated systems' for 'Dedicated OS')",
+          not n2d_check.agree(s05, {**LINES, 4: "Updates | general-purpose and dedicated systems are updated differently"}))
+    check("a tag counts as what the step marks: its words must meet the line",
+          n2d_check.agree(dict(ZONES, steps=[{"line": 1}, {"line": 2, "tag": {"gp": "Users add programs"}}, {"line": 3}]),
+                          {**LINES, 2: "Windows runs on every machine"}) != []
+          and not n2d_check.agree(dict(ZONES, steps=[{"line": 1}, {"line": 2, "tag": {"gp": "Users add programs"}}, {"line": 3}]),
+                                  {**LINES, 2: "Users can add more programs"}))
+    # a template change moved the lines: the figure still names 5 lines, the slide has 3
+    moved = dict(ZONES, steps=ZONES["steps"] + [{"line": 4}, {"line": 5}])
+    got = n2d_check.agree(moved, LINES)
+    check("a step whose line the built slide does not have is named (one finding for all of them)",
+          len(got) == 1 and "step" in got[0] and "4 (line 4)" in got[0] and "5 (line 5)" in got[0] and "3 lines" in got[0], got)
+    # IT M01 s11: the template draws its own three stops and no numbered lines; the figure has five steps
+    s11 = dict(ZONES, steps=[{"line": k} for k in range(1, 6)])
+    got = n2d_check.agree(s11, {}, 3)
+    check("a slide with no numbered lines and a figure naming five is refused, and the stops and steps are said to differ",
+          any("no numbered lines" in x for x in got) and any("3 stops" in x and "5 steps" in x for x in got), got)
+    check("a template's stops equal to the steps pass", not n2d_check.agree(ZONES, LINES, 3))
+    # IT M01 a03: lines 3 and 4 were never lit - Next stopped on them with the figure standing still
+    got = n2d_check.agree(dict(ZONES, steps=[{"line": 1}, {"line": 2, "mark": "gp"}]), {**LINES, 4: "Compare."})
+    check("a line no step lights is named (a stop where the figure stands still)",
+          len(got) == 1 and "lines 3, 4 are lit by no step" in got[0], got)
+
+
 def test_things():
     print("the things list")
     js = io.open(KIT / "n2d-things.js", encoding="utf-8").read()
@@ -338,6 +378,22 @@ def test_browser():
             check("in a deck: the step's line is lit now, the one before stays lit", second[1] == "cur" and second[0] == "lit", second)
             pg.wait_for_timeout(1800)
             check("the figure is idle once it has settled", pg.evaluate("N2D.figures[0].idle()"))
+            check("a slide with no parts keeps the hook as it was (no lines for the deck's counter)",
+                  pg.evaluate("GB_HOOKS.s01.lines === undefined"))
+            # a slide in parts: the deck's one counter (gb_deck.js lockFor) needs each step's line and a way to put the figure there
+            tmp.write_text(DECK.replace('<ul>', '<div class="lt-part on"><ul>').replace('</ul>', '</ul></div><div class="lt-part"></div>')
+                           % ((KIT / "n2d.css").as_uri(), spec, (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.GB_HOOKS && GB_HOOKS.s01")
+            pg.evaluate("GB_HOOKS.s01.enter()")
+            got = pg.evaluate("[GB_HOOKS.s01.lines.length, N2D.figures[0].count, typeof GB_HOOKS.s01.go]")
+            check("in a deck, a slide in parts gives the deck each step's line and a go (parts, lines and figure on one counter)",
+                  got[0] == got[1] and got[2] == "function", got)
+            pg.evaluate("GB_HOOKS.s01.go(3, true)")
+            at = pg.evaluate("N2D.figures[0].n")
+            check("... stop k puts the figure at step k - 1 (stop 0 is the arrival)", at == 2, at)
+            pg.evaluate("GB_HOOKS.s01.go(0, true)")
+            check("... and stop 0 puts it back at its first step", pg.evaluate("N2D.figures[0].n") == 0)
         finally:
             tmp.unlink()
         b.close()
@@ -345,6 +401,7 @@ def test_browser():
 
 def main():
     test_checks()
+    test_agree()
     test_things()
     test_plan()
     if "--quick" not in sys.argv:

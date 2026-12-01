@@ -324,6 +324,27 @@ window.__rv = (function(){
   function k(el){ return (el.getAttribute('data-key')||'').toLowerCase(); }
   function keyEl(it){ return it.hasAttribute('data-key') ? it : (it.parentNode.querySelector('[data-key]') || it); }
   function $$(s,r){ return [].slice.call((r||document).querySelectorAll(s)); }
+  /* the words an element draws and their contrast against what is behind them, as painted: the computed colour blended over
+     every layer behind it (the page's ground too) and every ancestor's opacity. null when nothing is drawn */
+  function cparse(s){ var m = (s || '').match(/[\\d.]+/g); if (!m) return null; m = m.map(Number); return { c: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; }
+  function clum(c){ var v = c.map(function(x){ x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
+  function cground(el){ var layers = [];
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var p = cparse(getComputedStyle(e).backgroundColor);
+      if (p && p.a > 0) layers.push(p); if (p && p.a >= 1) break; }
+    var base = [255, 255, 255];
+    layers.reverse().forEach(function(l){ base = base.map(function(b, i){ return b * (1 - l.a) + l.c[i] * l.a; }); });
+    return base; }
+  function cseen(el){ var o = 1; for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return 0; o *= +cs.opacity; } return o; }
+  function inkOf(el){
+    var words = (el.textContent || '').replace(/\\s+/g, ' ').trim(); if (!words) return null;
+    var r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return null;
+    var o = cseen(el); if (!o) return null;
+    var fg = cparse(getComputedStyle(el).color); if (!fg) return null;
+    var bg = cground(el), a = fg.a * o, mix = fg.c.map(function(x, i){ return x * a + bg[i] * (1 - a); });
+    var l1 = clum(mix), l2 = clum(bg);
+    return { words: words, ratio: (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05) };
+  }
   function go(g){
     /* 2.116.1 (PM FINAL): a page whose questions differ per group opens on #grpScr - pick the first group, as a trainee
        would (the walk picks each group in turn: g) */
@@ -591,33 +612,71 @@ window.__rv = (function(){
       return new Promise(function(done){ setTimeout(function(){
         var sec = document.querySelector('.scr.on[data-script]'), out = [];
         if (!sec) return done(out);
-        function parse(s){ var m = (s || '').match(/[\\d.]+/g); if (!m) return null; m = m.map(Number);
-          return { c: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; }
-        function lum(c){ var v = c.map(function(x){ x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
-          return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
-        function ground(el){ var layers = [];
-          for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var p = parse(getComputedStyle(e).backgroundColor);
-            if (p && p.a > 0) layers.push(p); if (p && p.a >= 1) break; }
-          var base = [255, 255, 255];
-          layers.reverse().forEach(function(l){ base = base.map(function(b, i){ return b * (1 - l.a) + l.c[i] * l.a; }); });
-          return base; }
-        function seen(el){ var o = 1; for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var cs = getComputedStyle(e);
-          if (cs.display === 'none' || cs.visibility === 'hidden') return 0; o *= +cs.opacity; } return o; }
         var list = [].slice.call(sec.querySelectorAll('.stem, .opt, .hint, .opts-say'));
         var pill = document.querySelector('.state .part'); if (pill) list.push(pill);
         list.forEach(function(el){
-          var words = (el.textContent || '').replace(/\\s+/g, ' ').trim(); if (!words) return;
-          var r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return;
-          var o = seen(el); if (!o) return;
-          var fg = parse(getComputedStyle(el).color); if (!fg) return;
-          var bg = ground(el), a = fg.a * o;
-          var mix = fg.c.map(function(x, i){ return x * a + bg[i] * (1 - a); });
-          var l1 = lum(mix), l2 = lum(bg), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
-          if (ratio < 4.5) out.push('"' + words.slice(0, 40) + '" (' + (el.className || el.tagName).toString().slice(0, 24) + ') is hard to read: contrast '
-            + ratio.toFixed(2) + ':1 (needs 4.5:1)');
+          var c = inkOf(el); if (!c || c.ratio >= 4.5) return;
+          out.push('"' + c.words.slice(0, 40) + '" (' + (el.className || el.tagName).toString().slice(0, 24) + ') is hard to read: contrast '
+            + c.ratio.toFixed(2) + ':1 (needs 4.5:1)');
         });
         done(out);
       }, 450); });
+    },
+    /* the feedback after an answer (right, wrong, a hint): every line of it at least the body's size - and never under 17 px -
+       and 4.5:1 against its own card, as drawn (the same blending as contrast()). Called with the answer on screen, once the
+       card has stopped moving: small dark words on a dark card, a small orange hint on a pink bar are findings */
+    feedback: function(state){
+      return new Promise(function(done){ setTimeout(function(){
+        var out = [], seenText = {}, body = parseFloat(getComputedStyle(document.body).fontSize) || 16, least = Math.max(17, body);
+        var list = [].slice.call(document.querySelectorAll('.why.on p, .why.on li, .why.on .vd, .why.on b, .why.on .later, .why.on .brief, .scr.on .hint'));
+        list.forEach(function(el){
+          var c = inkOf(el); if (!c || seenText[c.words + el.className]) return; seenText[c.words + el.className] = 1;
+          var size = parseFloat(getComputedStyle(el).fontSize) || 0, label = '"' + c.words.slice(0, 40) + '" (' + (el.className || el.tagName).toString().slice(0, 24) + ')';
+          if (c.ratio < 4.5) out.push('the feedback ' + label + ' is hard to read after a ' + state + ' answer: contrast ' + c.ratio.toFixed(2) + ':1 (needs 4.5:1)');
+          if (size < least - .01) out.push('the feedback ' + label + ' is small after a ' + state + ' answer: ' + size + ' px (needs ' + least + ' px, the body\\'s size)');
+        });
+        done(out);
+      }, 450); });
+    },
+    /* the right answer, marked where it is, after a wrong answer: a choice, a card on its place, a tap area. The page's own
+       keys say which are right; what the screen then shows of them is its mark (a class the engine puts on a right item, or
+       a card moved to its place and amber). Nothing is asked of a page that keeps the right answer for the debrief. */
+    marked: function(){
+      var sec = document.querySelector('.scr.on[data-script]'); if (!sec) return { debrief: false, wrong: 0, right: 0 };
+      var rightMark = '.right, .missed, .fixed, .ok, .out, .mark-right, .hot.show, .shown';
+      return { debrief: document.body.getAttribute('data-reveal') === 'debrief',
+        wrong: $$('.wrong, .no', sec).length,
+        right: $$(rightMark, sec).filter(function(e){ return e.getClientRects().length; }).length };
+    },
+    /* on a question with a picture: every choice and the question's own words above the Check bar, at the window's size
+       (nothing is scrolled to find them) - the picture is what has to give way. A list that scrolls by design (a document to
+       check, a long order, the claims of a critique) is not judged here */
+    reach: function(){
+      var sec = document.querySelector('.scr.on[data-script]'), dock = document.getElementById('dock'), out = [];
+      if (!sec || !dock || dock.classList.contains('off') || getComputedStyle(dock).display === 'none') return out;
+      if (!sec.querySelector('.instrument, .ga, img')) return out;
+      var top = dock.getBoundingClientRect().top, vh = window.innerHeight;
+      window.scrollTo(0, 0);
+      var vis = function(e){ var r = e.getBoundingClientRect(); return !!(e.getClientRects().length && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'); };
+      $$('.stem, .opt, .chip, .zone, .row, .hot', sec).forEach(function(e){
+        if (!vis(e) || e.closest('.why') || e.closest('.part:not(.on)') || e.classList.contains('hot') && e.tagName.toLowerCase() === 'line') return;
+        var r = e.getBoundingClientRect(), t = (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) || e.className;
+        if (r.bottom > top + 1 && r.top < vh) out.push('"' + t + '" is under the Check bar at ' + window.innerWidth + ' x ' + vh + ' (its foot ' + Math.round(r.bottom) + ' px, the bar starts at ' + Math.round(top) + ' px)');
+        else if (r.top >= vh) out.push('"' + t + '" is below the screen at ' + window.innerWidth + ' x ' + vh + ' (starts at ' + Math.round(r.top) + ' px)');
+      });
+      return out;
+    },
+    /* every tap area at least 44 x 44 px as drawn (L42) - a port on a photograph included. A tap area is what the trainee taps:
+       a choice, a card, a drop zone, a hot spot of a picture (never a leader line) */
+    taps: function(){
+      var sec = document.querySelector('.scr.on[data-script]'), out = [];
+      if (!sec) return out;
+      $$('.opt, .chip, .zone, .hot, .sw-side, .lu-v, .in-thing', sec).forEach(function(e){
+        if (e.tagName.toLowerCase() === 'line' || e.closest('.why') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') return;
+        var r = e.getBoundingClientRect(); if (r.width < 1 && r.height < 1) return;
+        if (r.width < 43.5 || r.height < 43.5) out.push('a tap area (' + (e.className.baseVal !== undefined ? e.className.baseVal : e.className).toString().slice(0, 20) + ' "' + ((e.getAttribute('data-name') || e.getAttribute('data-val') || e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 24)) + '") is ' + Math.round(r.width) + ' x ' + Math.round(r.height) + ' px - under 44 x 44 (L42)');
+      });
+      return out;
     },
     done: function(){ return window.__rvDone; },
     /* 2.50.1 (M01 benchmark: three re-reviews were spent on these) - every leader line of the question on screen, as the
@@ -732,6 +791,13 @@ async function tasks(tiles, failures) {
             await evaluate(SETTLE);
             for (const x of await evaluate('__rv.leaders()')) failures.push(`${name} ${q}: ${x}`);
             for (const x of await evaluate('__rv.contrast()')) failures.push(`${name} ${q}: ${x}`);   // 2.130.0: words a trainee cannot read
+            /* the question whole above the Check bar at both tablet sizes, and a tap area a thumb can hit */
+            for (const [w, h] of [[W, H], [1024, 768]]) {
+              if (w !== W || h !== H) await size(w, h);
+              for (const x of await evaluate('__rv.reach()')) failures.push(`${name} ${q}: ${x}`);
+              if (w === W && h === H) for (const x of await evaluate('__rv.taps()')) failures.push(`${name} ${q}: ${x}`);
+            }
+            await size(W, H);
           }
           if (!WALK && opt.asked && good) tiles.push({ id: `${name}/${q}/asked`, label: `${name} ${q} - as asked`, png: await shot() });
           if (WALK && mine && good) {          // as asked, at both sizes a tablet in the room may have
@@ -744,6 +810,13 @@ async function tasks(tiles, failures) {
           await mark();
           await pause(220); await evaluate(SETTLE); await pause(80);
           if (!good) await evaluate('__rv.overlay(true)');      // the tap areas and drop zones, outlined on the wrong-answer screen
+          if (mine && !r.error && !blind) {
+            for (const x of await evaluate(`__rv.feedback(${JSON.stringify(good ? 'right' : 'wrong')})`)) failures.push(`${name} ${q}: ${x}`);
+            if (!good) {                // a wrong answer: the right one is marked on its place - unless the page keeps it for the debrief
+              const m = await evaluate('__rv.marked()');
+              if (!m.debrief && m.right === 0) failures.push(`${name} ${q}: after a WRONG answer the right answer is not marked on its place`);
+            }
+          }
           if (r.error) {
             failures.push(`${name} ${q}: answered ${good ? 'right' : 'wrong'} by the script - ${r.error}`);
             if (!WALK) tiles.push({ id: `${name}/${q}/${good ? 'right' : 'wrong'}`, label: `${name} ${q} - could not be answered ${good ? 'right' : 'wrong'}: ${r.error}`, png: await shot() });

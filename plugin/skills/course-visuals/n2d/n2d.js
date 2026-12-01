@@ -2095,6 +2095,23 @@
         return false;
       }
     });
+    /* a slide in parts (.lt-part): the deck walks the text parts BEFORE the hook's steps, so the figure stepped to "On
+       board" while part 2 showed another line (the figure marked a thing the words on show did not name).
+       Giving the deck the line each step lights puts the parts, the lines and the figure on its one counter (gb_deck.js
+       lockFor, as kit.js does): the stop for a step shows the part that holds its line. Stop 0 is the arrival, nothing lit;
+       stop k is step k - 1, which lights its line. */
+    if (slide.querySelector('.lt-part') && (fig.spec.steps || []).length) {
+      var hk = window.GB_HOOKS[slide.id];
+      hk.lines = fig.spec.steps.map(function (s) { return s.line == null ? [] : [].concat(s.line).map(Number); });
+      hk.go = function (n, animate) {
+        var t = Math.max(n - 1, 0);
+        if (animate && t === fig.n + 1) fig.next();
+        else if (animate && t === fig.n - 1) fig.prev();
+        else if (t !== fig.n) fig.go(t, true);
+      };
+      var was = fig.onstep;
+      fig.onstep = function (n) { was(n); if (hk.sync) hk.sync(n === 0 ? 0 : n + 1); };
+    }
   }
   function auto() {
     [].forEach.call(document.querySelectorAll('[data-n2d]'), function (host) {

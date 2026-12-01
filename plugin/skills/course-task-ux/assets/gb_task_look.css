@@ -130,13 +130,16 @@ body:has(.scr.on.th-n) .scr[data-mech="spot_the_error"] .q{background:var(--tk-n
 .why.good{box-shadow:inset 6px 0 0 var(--tk-ok),0 18px 40px -20px var(--tk-shadow)}
 .why.bad{box-shadow:inset 6px 0 0 var(--tk-bad),0 18px 40px -20px var(--tk-shadow)}
 .why p{color:var(--tk-steel)}
-.th-n .why.on{background:var(--tk-glass-hi);box-shadow:inset 6px 0 0 var(--tk-dim-n)}
-.th-n .why.good{box-shadow:inset 6px 0 0 var(--tk-ok-ink-n)}
-.th-n .why.bad{box-shadow:inset 6px 0 0 var(--tk-bad-ink-n)}
-.th-n .why p{color:var(--tk-white)}
-.th-n .why .vd{color:var(--tk-white)}
-.th-n .why.good .vd{color:var(--tk-ok-ink-n)}
-.th-n .why.bad .vd{color:var(--tk-bad-ink-n)}
+/* the feedback is always a light card with dark ink, on the Navy screens too: a glass card on Navy needed a second set of
+   inks for every state, and each one that went missing was dark words on a dark card */
+.th-n .why.on{background:var(--tk-white)}
+/* every word of the feedback is read against its own card, whichever state and whichever page: dark ink on the white
+   card, light ink on the Navy page's glass card. gb_task.css tints bold words with the -d (light) tokens for a dark ground
+   and gb_answer.css dims the "in the debrief" line for a light page - each was unreadable on the other ground */
+.why.on :is(p,li,b,.brief,.later){color:var(--tk-navy)}
+.why.on .vd{color:var(--tk-navy)}
+.why.good.on .vd{color:var(--good)}
+.why.bad.on .vd{color:var(--warn)}
 
 /* ---- the dock: one big button, always in the same place ----------------- */
 .dock{background:var(--tk-page);border-top-color:transparent}
