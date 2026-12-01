@@ -913,6 +913,10 @@
   }
 
   function checkPictures(root, where, out, stop) {
+    /* a slide's entrance (lt-rise / lt-fade) moves the picture for half a second: judge where it comes to rest */
+    (document.getAnimations ? document.getAnimations() : []).forEach(function (a) {
+      if (/^lt-(rise|fade)$/.test(a.animationName || "")) { try { a.finish(); } catch (e) { /* an endless one cannot finish */ } }
+    });
     qa(root, "img, canvas, video").forEach(function (el) {
       if (getComputedStyle(el).display === "none" || el.closest(".photo-wrap")) { return; }   /* a full-bleed photo crops by design */
       var b0 = el.getBoundingClientRect();
