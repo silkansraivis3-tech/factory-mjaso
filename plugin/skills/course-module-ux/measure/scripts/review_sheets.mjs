@@ -713,6 +713,58 @@ window.__rv = (function(){
       });
       return out;
     },
+    /* no pill badge and no glyph on a filled disc: a status is a plain glyph and a word in the page's own type. Looks at every
+       element and its ::before / ::after; a button, a progress bar, a dial and a pin are controls or drawn marks, not badges */
+    badges: function(){
+      var out = [], seen = {};
+      function lit(v){ var c = cparse(v); return !!c && c.a > 0.05; }
+      function px(v){ return parseFloat(v) || 0; }
+      $$('body *').forEach(function(e){
+        if (e.closest('button, [role=button], input, select, svg, .bar, .dial, .lo-tok, .dw-mark, .grp-dot, .rip, .try-tap, .tl-ghost, #dock, .state .bar')) return;
+        if (!e.getClientRects().length) return;
+        ['', '::before', '::after'].forEach(function(ps){
+          var cs = getComputedStyle(e, ps);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          var words = '', w, h;
+          if (ps) {
+            var c = cs.content; if (!c || c === 'none' || c === 'normal') return;
+            words = c.replace(/^["']|["']$/g, ''); if (!words) return;
+            w = px(cs.width); h = px(cs.height);
+            if (!w || !h) { w = words.length * px(cs.fontSize) * .6 + px(cs.paddingLeft) + px(cs.paddingRight); h = px(cs.fontSize) * 1.3 + px(cs.paddingTop) + px(cs.paddingBottom); }
+          } else {
+            var r = e.getBoundingClientRect(); w = r.width; h = r.height;
+            words = Array.prototype.filter.call(e.childNodes, function(n){ return n.nodeType === 3; }).map(function(n){ return n.textContent; }).join('').trim();
+          }
+          if (!words || w < 10 || h < 10 || h > 64) return;
+          var rad = Math.min.apply(null, ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map(function(k){
+            var v = cs[k]; return v.indexOf('%') > 0 ? parseFloat(v) / 100 * Math.min(w, h) : px(v); }));
+          if (rad < Math.min(w, h) / 2 - 1.5) return;
+          var painted = lit(cs.backgroundColor), outlined = px(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && lit(cs.borderTopColor);
+          if (!painted && !outlined) return;
+          var round = Math.abs(w - h) <= 4, tag = (e.tagName + '.' + (typeof e.className === 'string' ? e.className : '') + ps).slice(0, 40);
+          if (seen[tag]) return; seen[tag] = 1;
+          out.push((round ? 'a glyph or number on a filled circle: ' : 'a pill badge: ') + tag + ' "' + words.slice(0, 20) + '" - a plain glyph and a word in the type, no disc or pill');
+        });
+      });
+      return out;
+    },
+    /* the feedback box never covers or clips a choice: no choice, card or row of the question overlaps it, and none sits flush
+       against it (under 6 px) with the box below */
+    clipped: function(){
+      var sec = document.querySelector('.scr.on[data-script]'), out = [];
+      if (!sec) return out;
+      function vis(e){ var r = e.getBoundingClientRect(); return !!(e.getClientRects().length && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'); }
+      var fb = $$('.why.on', document).filter(vis)[0]; if (!fb) return out;
+      var f = fb.getBoundingClientRect();
+      $$('.opt, .chip, .row, .zone', sec).forEach(function(e){
+        if (!vis(e) || e.closest('.why') || e.closest('.part:not(.on):not(.past)') || e.closest('.tray.spent')) return;
+        var r = e.getBoundingClientRect(), t = (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) || e.className;
+        var ox = Math.min(r.right, f.right) - Math.max(r.left, f.left), oy = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top);
+        if (ox > 4 && oy > 1) out.push('"' + t + '" is covered by the feedback box (' + Math.round(oy) + ' px of it)');
+        else if (ox > 4 && r.top < f.top && f.top - r.bottom < 6) out.push('"' + t + '" sits flush against the feedback box (' + Math.round(f.top - r.bottom) + ' px apart)');
+      });
+      return out;
+    },
     /* every tap area at least 44 x 44 px as drawn (L42) - a port on a photograph included. A tap area is what the trainee taps:
        a choice, a card, a drop zone, a hot spot of a picture (never a leader line) */
     taps: function(){
@@ -847,6 +899,7 @@ async function tasks(tiles, failures) {
             }
             await size(W, H);
             for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: as asked, ${x}`);
+            for (const x of await evaluate('__rv.badges()')) failures.push(`${name} ${q}: as asked, ${x}`);
           }
           if (!WALK && opt.asked && good) tiles.push({ id: `${name}/${q}/asked`, label: `${name} ${q} - as asked`, png: await shot() });
           if (WALK && mine && good) {          // as asked, at both sizes a tablet in the room may have
@@ -863,7 +916,9 @@ async function tasks(tiles, failures) {
             for (const x of await evaluate(`__rv.feedback(${JSON.stringify(good ? 'right' : 'wrong')})`)) failures.push(`${name} ${q}: ${x}`);
             for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             for (const x of await evaluate('__rv.words()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
-            if (!good) {                // a wrong answer: the right one is marked on its place - unless the page keeps it for the debrief
+            for (const x of await evaluate('__rv.badges()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
+            for (const x of await evaluate('__rv.clipped()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
+            if (!good) {             // a wrong answer: the right one is marked on its place - unless the page keeps it for the debrief
               const m = await evaluate('__rv.marked()');
               if (!m.debrief && m.right === 0) failures.push(`${name} ${q}: after a WRONG answer the right answer is not marked on its place`);
               /* a page under the debrief rule keeps the right answer off the tablet: its wrong-answer feedback must still say what

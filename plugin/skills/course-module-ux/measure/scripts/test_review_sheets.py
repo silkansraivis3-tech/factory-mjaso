@@ -208,7 +208,9 @@ def feedback_part(md, tmp):
            '.hot{width:20px !important;height:20px !important;min-width:0 !important;min-height:0 !important}'
            '.why.on{border-left:6px solid #d9473b !important}.opt.right{box-shadow:inset 6px 0 0 #1e9e6e !important}'
            '.opt.right::after,.opt.wrong::after{content:"\\2713" !important}.why .brief{display:none !important}'
-           '.opt::before{background:#0a2463 !important;border-radius:50% !important}</style>')
+           '.opt::before{background:#0a2463 !important;border-radius:50% !important}'
+           '.q .num{background:#0a2463 !important;border-radius:999px !important;padding:2px 16px !important;color:#fff !important}'
+           '.why.on{position:relative !important;top:-60px !important}</style>')
     for p in task_pages(bad):
         t = io.open(p, encoding="utf-8").read()
         io.open(p, "w", encoding="utf-8").write(t.replace("</head>", css + "</head>", 1))
@@ -227,6 +229,9 @@ def feedback_part(md, tmp):
           and any("a stripe down the left side of" in x and "inset shadow 6 px" in x for x in got), got[:6])
     check("... and a choice marked by colour with no word is named", any("is marked by colour without a glyph and a word" in x for x in got), got[:6])
     check("... and a letter badge that is a filled circle is named", any("is a filled circle" in x for x in got), got[:6])
+    check("... and a pill badge and a glyph on a filled circle are named", any("a pill badge:" in x for x in got)
+          and any("a glyph or number on a filled circle:" in x for x in got), got[:6])
+    check("... and a choice covered by the feedback box is named", any("is covered by the feedback box" in x for x in got), got[:6])
     check("... and a debrief page that shows no reason after a wrong answer is named (it keeps the answer, so it must say what to look at again)",
           any("shows no reason saying what to look at again" in x for x in got), got[:6])
     # a page that shows the right answer (not under the debrief rule) whose engine marks nothing after a wrong answer

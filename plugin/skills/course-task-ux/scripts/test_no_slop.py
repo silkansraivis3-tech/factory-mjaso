@@ -33,7 +33,11 @@ ALLOWED_GRADIENTS = ("scrim", ".tl", ".sw-st", ".ex-fx", ".kn", "knob", ".gi-sta
 
 # round things that are not a number in a disc: a dial, a knob, a tap ripple, a spark, a drawn mark on a picture, a hand-in
 # button, a state glyph the engine draws (still to be flattened, one by one), the lay-out engine's tokens
-ROUND_OK = (".dial", ".grp-dot", ".try-step", ".ex-fx", ".dw-mark", ".taskdone", ".tl-hintb", ".lo-", "probe-ok")
+ROUND_OK = (".dial", ".grp-dot", ".ex-fx", ".dw-mark", ".lo-tok.lo-on", ".lo-key", "probe-ok")
+
+# pill-shaped things that are controls or a progress bar, not a badge
+PILL_OK = (".grp-lbl", ".bar", ".taskdone-btn", "probe-ok")
+GLYPHS = ("\\2713", "\\2715", "\\2714", "\\2716", "✓", "✕", "✔", "✖", "✗", "✘")
 
 
 def check(name, ok, detail=""):
@@ -65,7 +69,7 @@ def rules(css):
 
 
 def findings():
-    f = {"border": [], "inset": [], "pseudo": [], "emoji": [], "soft": [], "gradient": [], "circle": []}
+    f = {"border": [], "inset": [], "pseudo": [], "emoji": [], "soft": [], "gradient": [], "circle": [], "pill": [], "glyphchip": []}
     for name, css in sheets():
         for line, sel, body in rules(css):
             for m in re.finditer(r"(?<![-\w])(border-left|border-inline-start)(?:-width)?\s*:\s*([^;]+)", body):
@@ -93,11 +97,21 @@ def findings():
             # a number or letter in a filled circle (15-64 px, round, painted): decorative. Controls, knobs, drawn marks and
             # state glyphs are listed in ROUND_OK
             if re.search(r"border-radius\s*:\s*50%", body) and not any(a in sel or a in name for a in ROUND_OK):
-                w = re.search(r"(?<![-\w])width\s*:\s*(\d+)px", body)
+                w = re.search(r"(?<![-\w])width\s*:\s*(\d+)px", body) or re.search(r"flex\s*:\s*0\s+0\s+(\d+)px", body)
                 h = re.search(r"(?<![-\w])height\s*:\s*(\d+)px", body)
                 bg = re.search(r"background(?:-color)?\s*:\s*([^;]+)", body)
                 if w and h and 15 <= int(w.group(1)) <= 64 and bg and not re.match(r"\s*(none|transparent)", bg.group(1)):
                     f["circle"].append("%s:%d %s { a filled circle %spx }" % (name, line, sel, w.group(1)))
+            # a pill badge: a fully rounded, painted or outlined chip with padding (a control or a progress bar is listed in PILL_OK)
+            r = re.search(r"border-radius\s*:\s*(\d+)px", body)
+            if r and int(r.group(1)) >= 99 and re.search(r"padding\s*:", body) and not any(a in sel for a in PILL_OK) \
+                    and (re.search(r"background(?:-color)?\s*:\s*(?!\s*(none|transparent))", body) or re.search(r"border\s*:\s*[^;]*\d", body)):
+                f["pill"].append("%s:%d %s { a pill badge }" % (name, line, sel))
+            # a tick or cross on a filled disc or chip: the state is a plain glyph and a word in the page's own type
+            c = re.search(r"content\s*:\s*\"([^\"]*)\"", body)
+            if c and any(g in c.group(1) for g in GLYPHS) and re.search(r"border-radius\s*:\s*(50%|\d{2,}px)", body) \
+                    and re.search(r"background(?:-color)?\s*:\s*(?!\s*(none|transparent))", body) and not any(a in sel for a in ROUND_OK):
+                f["glyphchip"].append("%s:%d %s { a glyph on a filled disc }" % (name, line, sel))
             if "gradient(" in body and not any(a in sel or a in name for a in ALLOWED_GRADIENTS):
                 f["gradient"].append("%s:%d %s" % (name, line, sel))
     return f
@@ -112,10 +126,13 @@ def main():
     check("no soft drop shadow (a blur of 12 px or more) under a card, a choice or a button", not f["soft"], f["soft"][:8])
     check("no gradient on a card or a button", not f["gradient"], f["gradient"][:8])
     check("no number or letter in a filled circle", not f["circle"], f["circle"][:8])
+    check("no pill badge (a fully rounded chip): a status is a plain word in the page's type", not f["pill"], f["pill"][:8])
+    check("no tick or cross on a filled disc: a plain glyph and a word", not f["glyphchip"], f["glyphchip"][:8])
     # the test itself: each rule fires on its own fault
     bad = ".a{border-left:6px solid red}.b{box-shadow:inset 6px 0 0 var(--x)}.c::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:4px}" \
-          ".d::after{content:\"\\270B\"}.e{box-shadow:0 18px 40px -20px #000}.f{background:linear-gradient(red,blue)}.g{box-shadow:inset 0 0 0 3px red}.h{border-left:9px solid transparent}.i{width:34px;height:34px;border-radius:50%;background:navy}"
-    got = {"border": 0, "inset": 0, "pseudo": 0, "emoji": 0, "soft": 0, "gradient": 0, "circle": 0}
+          ".d::after{content:\"\\270B\"}.e{box-shadow:0 18px 40px -20px #000}.f{background:linear-gradient(red,blue)}.g{box-shadow:inset 0 0 0 3px red}.h{border-left:9px solid transparent}.i{width:34px;height:34px;border-radius:50%;background:navy}" \
+          ".j{padding:2px 12px;border-radius:99px;background:green}.k::after{content:\"\\2713\";border-radius:50%;background:green}.l{flex:0 0 30px;height:30px;border-radius:50%;background:red}"
+    got = {}
     old = sheets
     globals()["sheets"] = lambda: [("probe.css", bad)]
     try:
@@ -123,7 +140,7 @@ def main():
     finally:
         globals()["sheets"] = old
     check("the test fires once on each fault and not on an inset ring or a triangle's transparent side", got == {
-        "border": 1, "inset": 1, "pseudo": 1, "emoji": 1, "soft": 1, "gradient": 1, "circle": 1}, got)
+        "border": 1, "inset": 1, "pseudo": 1, "emoji": 1, "soft": 1, "gradient": 1, "circle": 2, "pill": 1, "glyphchip": 1}, got)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0
 
