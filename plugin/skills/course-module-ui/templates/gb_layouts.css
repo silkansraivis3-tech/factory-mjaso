@@ -993,7 +993,8 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* the worked example: the step now, the steps done; on the last stop the room's own turn shows its answer */
 .lt-work li.cur{opacity:1;background:var(--lt-blue-16);border-color:var(--lt-blue);transform:translateX(min(1vmin,8px))}
 .lt-work li.cur .n{background:var(--lt-blue);color:var(--lt-navy)}
-.lt-work li.lit{opacity:.85}.lt-work li.lit .n{color:var(--good-d)}
+/* a step already read keeps its words at full strength (a fade to .85 took steel on the pale ground to 4.3:1); its number says it is done */
+.lt-work li.lit{opacity:1}.lt-work li.lit .n{color:var(--good-d)}
 .slide[data-last] .lt-work li.you .ans{display:block;color:var(--lt-white);font-weight:600;animation:lt-rise .5s both}
 .slide[data-last] .lt-work li.you .ans + .ans{padding-top:.3em;border-top:1px solid var(--lt-white-40)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans + .ans{border-top-color:var(--lt-line)}
