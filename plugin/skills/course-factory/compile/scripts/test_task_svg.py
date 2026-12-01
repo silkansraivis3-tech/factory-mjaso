@@ -46,5 +46,21 @@ found = tp.element(svg, "p1")
 check("element() finds the id=, not the data-id=", found == "<g id=\"p1\"><circle/></g>", found)
 check("element() with only a data-id finds nothing", tp.element('<svg><g data-id="p1"/></svg>', "p1") is None)
 
+# "unlabel" on an authored drawing
+DRAW = ('<svg viewBox="0 0 10 10"><g id="p1" data-k="p1"><rect/><text>Pump</text></g>'
+        '<g id="p2"><rect/><text>Valve</text></g><text data-label="p2">Relief</text><text>Title</text></svg>')
+probs = []
+one = tp.svg_unlabel(DRAW, {"unlabel": ["p1"]}, probs, "q01", "d.svg")
+check("a list takes the words off the named part only", "Pump" not in one and "Valve" in one and "Title" in one and not probs, (one, probs))
+two = tp.svg_unlabel(DRAW, {"unlabel": ["p2"]}, probs, "q01", "d.svg")
+check("a text marked data-label for the part goes too", "Valve" not in two and "Relief" not in two and "Pump" in two, two)
+check("\"all\" takes every text off", "<text" not in tp.svg_unlabel(DRAW, {"unlabel": "all"}, probs, "q01", "d.svg"))
+ans = tp.svg_unlabel(DRAW, {"unlabel": "answers", "areas": {"Pump": "p1"}}, probs, "q01", "d.svg")
+check("\"answers\" takes the words off the parts the areas name", "Pump" not in ans and "Valve" in ans, ans)
+check("no unlabel: the drawing is as it was", tp.svg_unlabel(DRAW, {}, probs, "q01", "d.svg") == DRAW)
+warn = []
+tp.svg_unlabel(DRAW, {"unlabel": ["nope"]}, warn, "q01", "d.svg")
+check("an unlabel that takes nothing off says so", len(warn) == 1 and "takes no words off" in warn[0], warn)
+
 print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)
