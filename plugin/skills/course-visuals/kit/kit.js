@@ -2148,7 +2148,7 @@
   /* panel - the monitoring screen frame, its title and the alarm-state chip */
   TYPES.panel = function (fig, part, g, p) {
     var w = p.w || 600, h = p.h || 440, w0 = w, h0 = h, px = p.x || 0, py = p.y || 0;
-    var frame = el('rect', { x: 1, y: 1, width: w - 2, height: h - 2, rx: 14, 'class': 'kit-panel' }, g);
+    var frame = el('rect', { x: 1, y: 1, width: w - 2, height: h - 2, rx: 2, 'class': 'kit-panel' }, g);
     /* the screen holds every part placed on it: a readout or an alarm list that grew with its words (the 12.5 px
        floor, a long alarm) makes the screen larger, never pokes out of it */
     fig.fit(function () {
@@ -2171,12 +2171,12 @@
     var ttl = p.title ? el('text', { x: 20, y: 29, 'class': 'kit-ptitle' }, g, p.title) : null;
     var rule = el('line', { x1: 1, x2: w - 1, y1: 44, y2: 44, 'class': 'kit-rule' }, g);
     var chip = el('g', { transform: 'translate(' + (w - 16) + ' 12)' }, g);
-    var box = el('rect', { y: -2, height: 26, rx: 13 }, chip);      // 26 high, 16 a side: the words keep 4 px clear at 2/3 size (L54)
+    var box = el('rect', { y: -2, height: 26, rx: 2 }, chip);      // 26 high, 16 a side: the words keep 4 px clear at 2/3 size (L54)
     var txt = el('text', { y: 15.5, 'text-anchor': 'middle' }, chip);
     fig.fit(function (k) {                          // the header grows with its words (the 12.5 px floor)
       if (ttl) ttl.setAttribute('y', 29 + 12 * (k - 1));
       rule.setAttribute('y1', 44 + 14 * (k - 1)); rule.setAttribute('y2', 44 + 14 * (k - 1));
-      box.setAttribute('height', 26 * k); box.setAttribute('rx', 13 * k); txt.setAttribute('y', 15.5 * k);
+      box.setAttribute('height', 26 * k); txt.setAttribute('y', 15.5 * k);
       part.alarms(fig.alarms);
     });
     part.alarms = function (list) {

@@ -1526,8 +1526,8 @@ REVIEW = [
 ]
 RES_LOOK = ("var L=[].slice.call(document.querySelectorAll('#resList > li'));"
             "out.res=L.map(function(li){var o={cls:li.className,fix:li.querySelector('.fix')?li.querySelector('.fix').textContent.replace(/\\s+/g,' ').trim():''};"
-            "o.mine=[].map.call(li.querySelectorAll('s.mine'),function(x){return x.textContent;});"
-            "o.good=[].map.call(li.querySelectorAll('em.good'),function(x){return x.textContent;});"
+            "o.mine=[].map.call(li.querySelectorAll('.mine'),function(x){return x.textContent;});"
+            "o.good=[].map.call(li.querySelectorAll('span.good'),function(x){return x.textContent;});"
             "o.order=[].map.call(li.querySelectorAll('.ord ol'),function(ol){return [].map.call(ol.children,function(x){return (x.className==='moved'?'*':'')+x.textContent;});});return o;});"
             "var r=document.getElementById('resScr');"
             "out.press=[].filter.call(r.querySelectorAll('#resList a, #resList button, #resList input, #resList [onclick], #resList [tabindex], #resList [role=button]'),function(){return true;}).length;"
