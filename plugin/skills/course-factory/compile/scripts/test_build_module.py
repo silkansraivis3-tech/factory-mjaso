@@ -146,6 +146,16 @@ def loop_part():
         b.main(["c", "--module", "1"])
         b.build = real_build
         check("main removes them again whatever the build did", os.listdir(pres) == ["index.html"], os.listdir(pres))
+        cm_.module_folder = orig
+        master = os.path.join(tmp_c, "master")      # a master folder (its knowledge base beside course\), as an operator passes it
+        os.makedirs(os.path.join(master, "KNOWLEDGE_BASE"))
+        pres2 = os.path.join(master, "course", "modules", "module01", "presentation")
+        os.makedirs(pres2)
+        for n in names + ["index.html"]:
+            io.open(os.path.join(pres2, n), "w", encoding="utf-8").write("<p>x</p>")
+        gone = b.sweep_temp_pages(master, 1)
+        check("given the master folder, the sweep finds the module under course\\ (IGF M01: three pages survived 13 builds)",
+              gone == 4 and os.listdir(pres2) == ["index.html"], os.listdir(pres2))
     finally:
         cm_.module_folder = orig
         shutil.rmtree(tmp_c, ignore_errors=True)

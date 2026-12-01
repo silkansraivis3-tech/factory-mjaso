@@ -1306,7 +1306,8 @@ def sweep_temp_pages(course, module):
     build left behind: removed, so they are never in the package. -> how many were removed"""
     try:
         import compile_module as cm
-        mdir, _ = cm.module_folder(course, module)
+        import workspace
+        mdir, _ = cm.module_folder(workspace.work_folder(course, create=False), module)   # the master folder's course\
         pres = os.path.join(mdir, "presentation")
         names = [n for n in os.listdir(pres) if TEMP_PAGES.match(n)]
     except Exception:                                    # noqa: BLE001 - no folder, nothing to sweep
