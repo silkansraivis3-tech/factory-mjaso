@@ -1686,8 +1686,8 @@ def patterns_part(exe, tmp):
           t.get("chips") == 0 and t.get("attr") == "Cards not placed" and t.get("before") == '"Cards not placed"' and t.get("display") != "none", t)
     f = r.get("fix") or {}
     check("a) ... after Check, with nothing left in it, the bank is gone", f.get("tray") == "none", f)
-    check("c) two cards moved to their place: the edge is the right-answer green (that of a right card), the wash stays amber, an amber bar on the left",
-          f.get("nfixed") == 2 and f.get("fb") == f.get("rb") and f.get("fbg") != f.get("rbg") and f.get("fs", "none") != "none"
+    check("c) two cards moved to their place: edge and wash amber (not the right card's green), no stripe down one side",
+          f.get("nfixed") == 2 and f.get("fb") != f.get("rb") and f.get("fbg") != f.get("rbg") and f.get("fs", "none") == "none"
           and f.get("rb", "").startswith("rgb(") and f.get("fb", "").startswith("rgb("), f)
     check("b) the options not chosen after the check: opacity .8 or more (was .55)", (r.get("dim") or [0]) and min(r.get("dim") or [0]) >= 0.8, r.get("dim"))
     for k, when in (("sc1", "step 2 open"), ("sc2", "the last step checked")):
@@ -1696,8 +1696,8 @@ def patterns_part(exe, tmp):
         check("f) a scenario, %s: it has the left and right edge of the folded step above it (one centred column)" % when,
               a and b and "past" in q["cls"][0] and "past" not in q["cls"][1] and abs(a["l"] - b["l"]) <= 1 and abs(a["r"] - b["r"]) <= 1, q)
     g = r.get("gap") or {}
-    check("c) a gap the check filled with the right words: green edge as a right gap's, amber bar kept",
-          g.get("fb") == g.get("rb") and g.get("fb", "").startswith("rgb(") and g.get("fs", "none") != "none", g)
+    check("c) a gap the check filled with the right words: amber edge, not a right gap's green, and no stripe down one side",
+          g.get("fb") != g.get("rb") and g.get("fb", "").startswith("rgb(") and g.get("fs", "none") == "none", g)
     m0, m1 = r.get("many0") or {}, r.get("many1") or {}
     check("a) eight places beside the bank (data-many): the empty bank, in its right-hand column, says \"Cards not placed\" there too",
           m0.get("many") == "1" and m0.get("label") == '"Cards not placed"' and m0["tray"]["l"] > m0["rows"]["r"] - 1, m0)
@@ -2237,15 +2237,9 @@ def look_part(exe, page, tmp):
           css and css[-1] == "gb_task_look.css" and io.open(os.path.join(os.path.dirname(page), "..", "assets", "gb_task_look.css"), "rb").read()
           == io.open(os.path.join(tcm.SKILLS, "course-task-ux", "assets", "gb_task_look.css"), "rb").read(), css)
     themes = re.findall(r'<section class="scr (th-[wn])" data-script="', text)
-    check("every question's screen is white or Navy, and no two neighbours look the same",
-          len(themes) == 10 and all(x != y for x, y in zip(themes, themes[1:])), themes)
-    check("... the result is on Navy", '<section class="scr th-n" id="resScr">' in text)
-    r = drive(exe, page, [["eval", THEME_LOOK]], tmp, look=False)
-    got = r.get("theme") or []
-    navy, white = [x for x in got if x[0] == "th-n"], [x for x in got if x[0] == "th-w"]
-    check("on a Navy screen the page is Navy, on a white one white, and the big button follows the screen",
-          navy and white and all(x[1] == "rgb(10, 36, 99)" for x in navy) and all(x[1] == "rgb(247, 248, 250)" for x in white)
-          and {x[2] for x in navy}.isdisjoint({x[2] for x in white}), got)
+    check("one surface to a page: every question's screen is white unless the build sheet asks for the dark",
+          len(themes) == 10 and set(themes) == {"th-w"}, themes)
+    check("... the result is white too", '<section class="scr th-w" id="resScr">' in text)
     pages = [page]
     for name, screens in (("cr", REVIEW), ("cf", FIXES)):       # the other ways of answering: order, match, sort, tap, label ...
         os.makedirs(os.path.join(tmp, name))
@@ -2287,6 +2281,12 @@ def look_part(exe, page, tmp):
     th2 = re.findall(r'<section class="scr (th-[wn])" data-script="', t2)
     check("a question's build sheet may ask for its theme; a theme that is not white or Navy is reported",
           th2[:2] == ["th-n", "th-n"] and '"theme": \'purple\'' in out, (th2, out[-600:]))
+    r = drive(exe, os.path.join(md, "tasks", "sc1_every_way.html"), [["eval", THEME_LOOK]], tmp, look=False)
+    got = r.get("theme") or []
+    navy, white = [x for x in got if x[0] == "th-n"], [x for x in got if x[0] == "th-w"]
+    check("on a Navy screen the page is Navy, on a white one white, and the big button follows the screen",
+          navy and white and all(x[1] == "rgb(10, 36, 99)" for x in navy) and all(x[1] == "rgb(247, 248, 250)" for x in white)
+          and {x[2] for x in navy}.isdisjoint({x[2] for x in white}), got)
     check("a screen that shows no picture, or a flat drawing as its picture, is said at build (blueprints.json, L67)",
           re.search(r"Note: q01 \(cloze\) has no picture", out) and "Note: q04" not in out and "Note: q10" not in out, out[-1500:])
 
