@@ -3156,8 +3156,11 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
         ask = '\n      <p class="lt-ask lt-in" style="--i:1" data-script-field="ask">%s</p>' % e(s.get("ask")) if s.get("ask") and s.get("reveal") else ""
         if ask:
             why += "".join('<p class="ans" data-script-field="reveal">%s</p>' % e(x) for x in lt("reveal"))
-        why_box = ('<div class="lt-why" data-k="1"><span class="stamp" data-script-ignore>%s</span><div>%s</div></div>'
-                   % (e(w["true" if right == "t" else "false"]), why))
+        verdict = w["true" if right == "t" else "false"]
+        # the verdict is a plain word with a glyph; when the first line already opens with it, the word is not said twice
+        said = bool(lines) and re.match(r"\W*" + re.escape(verdict) + r"\b", re.sub(r"<[^>]+>", "", marked(lines[0], False)), re.I)
+        why_box = ('<div class="lt-why" data-k="1">%s<div>%s</div></div>'
+                   % ("" if said else '<span class="stamp" data-v="%s" data-script-ignore>%s</span>' % (right, e(verdict)), why))
         tfk = ""
         if fig and re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', side):
             # 2.137.0 - beside a drawing, why never opens over it: over it the stamp and the lines hid the drawing's own answer
@@ -3516,15 +3519,15 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             chips = ([w["minutes"].format(n="%g" % cs.minutes(s))] if cs.minutes(s) else []) + \
                     ([w["questions"].format(n=set_questions(script, code))] if set_questions(script, code) else []) + \
                     [w["team"].format(n=team) if team else w["alone"]]
-            left = ([] if pic else [icon]) + body + ['<div class="act-lines">'] + \
+            left = body + ['<div class="act-lines">'] + \
                    ['  <p class="act-inst" data-script-field="text">%s</p>' % e(x) for x in lines] + ["</div>"] + \
                    ['<div class="lt-chips" data-script-ignore>%s</div>' % "".join("<span>%s</span>" % e(c) for c in chips)]
             before = cs.lines_of(s.get("before"))
             # the few things to check before the self-check, ticked off on the way to it - under both columns, so its
             # words have the slide's width (in the words' column they wrapped to six lines and the slide scrolled)
-            path = ('    <div class="lt-path">%s<div class="st mc" style="--d:%d" data-script-ignore><i>%s</i></div></div>\n' % (
+            path = ('    <div class="lt-path">%s</div>\n' % (
                 "".join('<div class="st" style="--d:%d"><i data-script-ignore>%d</i><span data-script-field="before">%s</span></div>'
-                        '<div class="bar" style="--d:%d"></div>' % (j, j + 1, e(x), j) for j, x in enumerate(before)), len(before), e(code))
+                        % (j, j + 1, e(x)) for j, x in enumerate(before)))
                     if before else "")
             # no photograph: the words take the slide's width - a decorative tablet mock-up teaches nothing (IGF M01 t01)
             right = ('    <div class="lt-tab3d lt-3dbox lt-photo lt-in" style="--i:1">%s</div>\n' % pic) if pic else ""

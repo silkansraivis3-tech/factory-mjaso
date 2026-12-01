@@ -732,8 +732,8 @@ def fixes_part(exe, tmp):
     code, out = tcm.run(tcm.COMPILE, c, "--module", "1", "--only", "deck")
     dk = tcm.deck(md)
     icons = re.findall(r'<svg class="act-ico" data-icon="(\w+)"', dk)
-    check("the deck's task slides show what the trainees will do: choose for SC1, drag for the module check - not one generic tablet",
-          icons == ["choose", "drag"], icons or out)
+    check("the deck's task slides carry no icon tile (the owner's order: no AI slop)",
+          icons == [], icons or out)
 
 
 def picture_part(exe, tmp):

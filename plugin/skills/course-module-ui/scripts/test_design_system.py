@@ -503,10 +503,11 @@ def main():
           'data-at="' not in lay and "#p" not in re.sub(r"#[0-9a-fA-F]{3,8}\b", "", bodies))
     check("no flat-drawing motion left in the template bodies - a picture box is a live scene, a render or a photograph",
           not re.search(r"\.lt-show\s*>\s*svg|\.lt-show \.(gas|wave|fan|air|flow|wheel)\b", lay))
-    fg, bg = rule_colours(".lt-why .stamp")
-    check("the True / False stamp's white on its red is at least 4.5:1 (it was 4.27:1 on #d9473b)",
-          fg.startswith("#") and bg.startswith("#") and contrast(fg, bg) >= 4.5,
-          (fg, bg, round(contrast(fg, bg), 2) if fg.startswith("#") and bg.startswith("#") else None))
+    fg, bg = rule_colours(".lt-why .stamp"), "#FFFFFF"
+    fg = fg[0]
+    check("the True / False verdict is plain words, not a pill: no background, its red on white at least 4.5:1",
+          fg.startswith("#") and contrast(fg, bg) >= 4.5 and not rule_colours(".lt-why .stamp")[1],
+          (fg, round(contrast(fg, bg), 2) if fg.startswith("#") else None))
     check("gb_steps.js finds a slide by its marks, not by its id",
           "getElementById" not in steps and "[data-stop]" in steps and "data-stops" in steps)
     body = json.load(io.open(os.path.join(SKILLS, "course-module-ux", "measure", "knowledge", "floor.json"),

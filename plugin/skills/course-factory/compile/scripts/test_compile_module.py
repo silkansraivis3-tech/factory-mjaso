@@ -316,7 +316,7 @@ def shapes_part(tmp):
     t = section(page, "s30")
     check("true or false: the claim, the room's vote (the right button marked), why after Next, the stamp outside the approved words",
           'data-script-field="claim">If you cannot see the cloud' in t and '<button type="button" data-v="f" class="ok">False</button>' in t
-          and 'class="lt-why" data-k="1"><span class="stamp" data-script-ignore>False</span>' in t and 'src="../assets/img/ship2.jpg"' in t, t[:1400])
+          and 'class="lt-why" data-k="1"><span class="stamp" data-v="f" data-script-ignore>False</span>' in t and 'src="../assets/img/ship2.jpg"' in t, t[:1400])
     check("... beside a picture, why opens over the picture's column, not under the vote (the factory trial: M01 s04's why cut)",
           re.search(r'<div class="lt-in fill fig[^"]*"[^>]*>.*<div class="lt-why" data-k="1">', t, re.S) is not None
           and '<div class="copy lt-tf">' in t and t.split('<div class="copy lt-tf">', 1)[1].split("</div>\n")[0].count("lt-why") == 0, t[:1400])
@@ -375,7 +375,7 @@ def shapes_part(tmp):
           r.count('class="lt-q2" data-script-field="asks"') == 2 and "How is the gas kept liquid?</span>" in r, r[:1200])
     t1 = section(page, "t01")
     check("before the self-check: what to check, ticked off on the way to the set",
-          'class="lt-path"' in t1 and t1.count('data-script-field="before"') == 2 and "<i>SC1</i>" in t1, t1[:1600])
+          'class="lt-path"' in t1 and t1.count('data-script-field="before"') == 2 and "<i>SC1</i>" not in t1, t1[:1600])
     code, out = run(MATCH, c, "--module", "1", "--part", "instructor")
     check("... and check_script_match finds exactly the approved words on every one of them", code == 0, out[-1800:])
     sc2 = json.loads(json.dumps(sc))
@@ -508,7 +508,7 @@ def upgrade_part(tmp):
           and 'class="lt-tap" data-label="Tap to open"' in r and r.count('class="lt-shine"') == 2 and ">Tap to open<" not in r, r[:900])
     t = section(page, "t01")
     check("the task slide: the words left with how long, how many questions and alone - the chips outside the approved words",
-          'class="slide-body lt-task2' in t and '<div class="act-lines">' in t and 'class="act-ico"' in t
+          'class="slide-body lt-task2' in t and '<div class="act-lines">' in t and 'class="act-ico"' not in t
           and '<div class="lt-chips" data-script-ignore><span>4 min</span><span>Questions: 2</span><span>On your own</span></div>' in t, t[:1200])
     check("... no photograph: no tablet mock-up, the words take the width; the list before it shows numbers, never ticks",
           'lt-tab3d' not in t and 'task_tablet' not in t and "lt-solo" in t and "✓" not in t, t[:1200])
@@ -3660,12 +3660,11 @@ def main():
         check("L52: fewer than half the teaching slides with a real photograph -> a suggestion; a real photo beside a drawing counts",
               len(few) == 1 and few[0]["level"] != "fail" and "1 of 3" in few[0]["detail"]
               and not [f for f in cs.media_findings(script(screens=more)) if f["rule"] == "v_few_photos"], few)
-        check("a task slide carries the tablet sign and its lines grouped",
-              'class="act-ico"' in section(page, "t01") and '<div class="act-lines">' in section(page, "t01"))
+        check("a task slide has its lines grouped and no icon tile (the owner's order: no AI slop)",
+              'class="act-ico"' not in section(page, "t01") and '<div class="act-lines">' in section(page, "t01"))
         # 2.63.0 (the instructors' review: "bad iconography - an exercise photo or better icons")
-        check("... a tablet task's sign is a tablet - its bezel, screen and camera - with the way of answering on the screen, "
-              "the module check's too", 'data-icon="choose"' in section(page, "t01") and 'r="1.2"' in section(page, "t01")
-              and 'scale(.78)' in section(page, "t01") and 'r="1.2"' in section(page, "t02"), section(page, "t02")[:900])
+        check("... a tablet task shows no tablet sign: the module check's slide neither",
+              'data-icon=' not in section(page, "t01") and 'data-icon=' not in section(page, "t02"), section(page, "t02")[:900])
         sp = dict(script(), screens=json.loads(json.dumps(SCREENS)))
         pg = cm.compile_deck(sp, {"screens": {"t02": {"photo": "assets/img/ship.jpg"}}}, md, None, "x", True)[0]
         t2 = re.search(r'<section [^>]*data-activity="MC".*?</section>', pg, re.S).group(0)

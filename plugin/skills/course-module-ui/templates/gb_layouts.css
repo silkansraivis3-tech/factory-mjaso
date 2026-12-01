@@ -766,8 +766,10 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-split > .fig:has(> .lt-why){position:relative}
 .lt-split > .fig > .lt-why{position:absolute;inset:auto 0 0 0;max-height:100%;z-index:3;flex-direction:column;justify-content:center;overflow:hidden;
   padding:min(3.4vmin,27px) min(3.6vmin,29px);border-radius:inherit}
-.lt-why .stamp{flex:none;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--lt-white);background:var(--lt-stamp);padding:.4em .7em;border-radius:8px;transform:rotate(-4deg);
-  font-size:clamp(13px,1.9vmin,21px);animation:lt-stamp .45s cubic-bezier(.2,.8,.3,1.4) both}
+.lt-why .stamp{flex:none;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--lt-stamp);
+  font-size:clamp(14px,1.9vmin,21px)}
+.lt-why .stamp[data-v="t"]{color:var(--good-d)}
+.lt-why .stamp::before{content:"\2715\00a0"}.lt-why .stamp[data-v="t"]::before{content:"\2713\00a0"}
 .lt-why p{margin:0;font-size:var(--lt-fs);line-height:1.4;color:var(--lt-steel)}.lt-why p b{color:var(--lt-navy)}
 @keyframes lt-stamp{from{transform:rotate(-4deg) scale(2);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
 

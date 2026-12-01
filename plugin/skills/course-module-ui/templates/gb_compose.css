@@ -902,7 +902,7 @@ figure{margin:0}
 .slide .lt-task2 .lt-path .st{flex-direction:row;align-items:baseline;gap:.6em;padding-top:min(1.2vmin,10px)}
 .slide .lt-task2 .lt-path .st i,.slide .lt-task2 .lt-path .st.mc i{width:auto;height:auto;border-radius:0;background:none;color:var(--lt-navy);
   transform:none;opacity:1;font-size:clamp(16px,2.2vmin,24px)}
-.slide .lt-task2 .lt-path .st span{text-align:left;opacity:1;font-size:clamp(14px,1.9vmin,20px)}
+.slide .lt-task2 .lt-path .st span{text-align:left;opacity:1;font-size:clamp(20px,2.4vmin,26px);line-height:1.3}
 .slide.active .lt-task2 .lt-path .st i,.slide.active .lt-task2 .lt-path .st.mc i,.slide.active .lt-task2 .lt-path .st span,
 .slide.active .lt-task2 .lt-path .bar::after{animation:none}
 }
