@@ -547,6 +547,7 @@ def main():
         check("2.67.0: the sheet's panels are the templates' figure column (504 / 392 px - the old two-col 682 / 443 showed a "
               "drawing larger than its slide does)", studio.PANEL_W == {1280: 504, 1024: 392}, studio.PANEL_W)
         floor_parts_part(tmp)
+        engine_room_part(tmp)
         small_only_part(tmp)
         probe_cache_part(tmp)
         flammability_part(tmp)
@@ -617,6 +618,23 @@ def probe_cache_part(tmp):
             os.environ.pop("CF_PROBE_CACHE", None)
         else:
             os.environ["CF_PROBE_CACHE"] = old
+
+
+def engine_room_part(tmp):
+    """an engine grown for its words at a small panel stays in the room it stands in (a ship's engine room, 469 x 317 px)"""
+    print("\n-- an engine stays inside its room at small panel sizes")
+    spec = {"size": [592, 390], "label": "engine room", "idle": "Press Next step", "parts": [
+        {"id": "G", "type": "ga", "x": 12, "y": 200, "w": 568, "h": 150, "draft": 0.6,
+         "house": {"x": 20, "w": 90, "h": 80}, "funnel": {"x": 44, "w": 26, "h": 34}},
+        {"id": "ER", "type": "space", "x": 58, "y": 208, "w": 144, "h": 122, "label": "Engine room"},
+        {"id": "E", "type": "engine", "in": "ER", "at": 0.56, "gap": 6, "w": 66, "h": 56, "cylinders": 4}]}
+    p = os.path.join(tmp, "er.kit.json")
+    io.open(p, "w", encoding="utf-8").write(json.dumps(spec))
+    for panel in ("469x317", "424x297", "560x380"):
+        r, why = studio.run(p, panel=panel, sizes=((1280, 800),), out=os.path.join(tmp, "er_" + panel), shots=False)
+        v = ((r or {}).get("sizes") or {}).get("1280x800") or {}
+        out = [f for st in v.get("states") or [] for f in st.get("findings") or [] if f.get("check") == "inside" and "[part E]" in f.get("part", "")]
+        check("%s panel: the engine is inside its room" % panel, r and not out, out[:2] or why)
 
 
 def floor_parts_part(tmp):

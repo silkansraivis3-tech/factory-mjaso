@@ -2678,7 +2678,7 @@
        ran past a narrow block's sides. */
     /* 2.52.0: the word stands on a dark name plate (it reads on the paint), the plate clear of the stroke, the block round
        the plate, the bedplate under the block and the name under the bedplate */
-    var lt = null;
+    var lt = null, lifted = 0, slid = 0, wrote = '';
     fig.fit(function (k) {
       var keep = st.textContent, pad = PAD_PX * k, bb = null, px = 5 * k, py = 3 * k;
       st.textContent = 'RUNNING';
@@ -2694,7 +2694,29 @@
       plate.setAttribute('y', base - up - py); plate.setAttribute('height', up + down + 2 * py);
       reshape(block, { x: x0, width: bw, height: bh });
       reshape(bed, { x: x0 - 4, width: bw + 8, y: bh - 3 });
-      var own = { x: X + x0, y: Y - 10, x2: X + x0 + bw, y2: Y + bh + 5 };
+      /* a block grown for its words rises off its floor by what it grew and slides in from a wall it now reaches, so it stays
+         in the room it was placed in (the layout placed it by its size before the words) */
+      var lift = Math.max(0, bh - h - (+p.gap || 0)), now = g.getAttribute('transform') || '', dx = 0;
+      var tr = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(now), same = now === wrote;
+      if (tr) {
+        var bx = +tr[1] - (same ? slid : 0), by = +tr[2] + (same ? lifted : 0), room = null;
+        q(fig.svg, '.kit-part').forEach(function (o) {
+          if (o === g || !o.getBBox) return;
+          var m = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(o.getAttribute('transform') || ''), b;
+          try { b = o.getBBox(); } catch (e) { return; }
+          if (!b.width || !b.height) return;
+          var R = { x: (m ? +m[1] : 0) + b.x, y: (m ? +m[2] : 0) + b.y };
+          R.x2 = R.x + b.width; R.y2 = R.y + b.height;
+          if (R.x <= bx + w / 2 && R.x2 >= bx + w / 2 && R.y <= by + h / 2 && R.y2 >= by + h / 2 && R.x2 - R.x > w && (!room || b.width * b.height < (room.x2 - room.x) * (room.y2 - room.y))) room = R;
+        });
+        if (room) lift = Math.min(Math.max(0, by + bh + 5 - (room.y2 - 1)), Math.max(0, by - 10 - (room.y + 1)));
+        if (room) dx = Math.max(0, room.x + 1 - (bx + x0 - 4)) - Math.max(0, bx + x0 + bw + 4 - (room.x2 - 1));
+        wrote = 'translate(' + (bx + dx).toFixed(2) + ' ' + (by - lift).toFixed(2) + ')';
+        g.setAttribute('transform', wrote);
+        slid = dx;
+      }
+      lifted = lift;
+      var own = { x: X + dx + x0, y: Y - 10 - lift, x2: X + dx + x0 + bw, y2: Y + h + 5 };
       var side = !taken({ x: X + x0 - 32, y: Y + 10, x2: X + x0 - 1, y2: Y + 34 }, own) ? -1 :
                  !taken({ x: X + x0 + bw + 1, y: Y + 10, x2: X + x0 + bw + 32, y2: Y + 34 }, own) ? 1 : 0;
       tg.style.display = side ? '' : 'none';
