@@ -204,9 +204,15 @@
     show(at + 1);
   }, false);
   back.addEventListener('click', function () { if (at > 0 && !sent) { show(at - 1); } }, false);
-  (function () {                                       /* the Android Back button clicks the hidden link: one screen back */
+  (function () {                                       /* the Android Back button clicks the hidden link: one screen back, from the first one back in history */
     var b = $('.gbt-topback');
-    if (b) { b.addEventListener('click', function (e) { e.preventDefault(); if (at > 0 && !sent) { show(at - 1); } }, false); }
+    if (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (at > 0 && !sent) { show(at - 1); return; }
+        try { if (W.history.length > 1) { W.history.back(); } } catch (x) { /* nothing to go back to */ }
+      }, false);
+    }
   }());
 
   /* ---------------------------------------------------------------- handing in */

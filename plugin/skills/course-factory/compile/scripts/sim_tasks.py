@@ -415,7 +415,9 @@ def grading_sheet(script, sp, code, version, approved, w=None):
          '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
          "<title>%s</title>" % e(w["g_title"].format(code="%s %s" % (m, code))),
          '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_sim.css">',
-         "</head>", '<body class="sim-sheet">', '<main class="sg">',
+         "</head>", '<body class="sim-sheet">',
+         '<a class="gbt-topback" href="../START_HERE_EXTENDED.html"><span aria-hidden="true">&#9664;</span> %s</a>' % e(w["back"]),
+         '<main class="sg">',
          '<p class="sg-only">%s</p>' % e(w["g_only"]),
          '<header class="sg-head"><p class="sim-kick">%s · %s · %s</p><h1>%s</h1><p>%s</p></header>' % (
              e(m), e(code), e(sp["sim_name"]), e(sp["title"]), e(w["g_made"].format(v=version, m=m) if approved else w["g_draft"])),

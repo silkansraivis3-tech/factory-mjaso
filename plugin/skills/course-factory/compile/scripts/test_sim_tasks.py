@@ -155,6 +155,16 @@ def pages_part(tmp):
     check("the debrief questions, the injects and the manual pages", "What did the system do at the second detector?" in sheet
           and "rises to its shutdown level" in sheet and "LNGBunk p62" in sheet)
     check("evidence named in words", "step 1" in sheet and "Gas at the shutdown" in sheet)
+    # the navigation check passes both pages: the trainee page is not trapped, the sheet has its way back
+    import subprocess
+    nav = os.path.join(SKILLS, "course-module-ux", "measure", "scripts", "check_navigation.py")
+    r = subprocess.run([sys.executable, nav, os.path.join(md, "tasks"), os.path.join(md, "instructor"), "--strict"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    check("the navigation check passes the trainee page and the grading sheet (strict: no warning either)",
+          r.returncode == 0 and "no link out" not in r.stdout and "no a.gbt-topback" not in r.stdout, r.stdout[-900:])
+    check("the sheet's back link is the other instructor pages' one", '<a class="gbt-topback" href="../START_HERE_EXTENDED.html">' in sheet)
+    check("the engine's Back steps out of the page from the first screen", "history.back" in page and "gb_sim.js" in page
+          or "history.back" in io.open(os.path.join(md, "assets", "gb_sim.js"), encoding="utf-8").read())
     return md
 
 
