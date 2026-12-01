@@ -1071,6 +1071,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide:not(.dark):not(.photo) .lt-work li.lit .n{color:var(--lt-navy)}
 .slide[data-template^="name-parts."] .lt-spot.lit i{background:var(--lt-navy);color:var(--lt-white)}
 .slide[data-template^="name-parts."] .lt-spot.cur i::after{display:block}
+.slide[data-template^="name-parts."] .lt-spot.cur i{background:var(--amber);color:var(--lt-navy);transform:scale(1.3);outline:3px solid var(--lt-white)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans{color:var(--lt-navy)}
 .slide:not(.dark):not(.photo) .lt-work li.cur,.slide:not(.dark):not(.photo) .lt-opt.picked{background:var(--lt-wash);border-color:var(--lt-blue)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you,.slide[data-last]:not(.dark):not(.photo) .lt-opt.ok{background:var(--lt-green-wash);border-color:var(--lt-green-line)}
