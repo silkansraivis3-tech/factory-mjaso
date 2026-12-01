@@ -369,6 +369,12 @@ def figures_only_round(fails, full, last, key):
     return fails == ["figures"] and not full and bool(last.get("only_figures")) and last.get("inputs") == key
 
 
+def walks_tasks(no_review, full, real, fast):
+    """does this build photograph the task pages? --full runs every stage, a failed figure or compile included - the review
+    would otherwise refuse the stale task pictures; a plain build waits until nothing it would measure is about to change"""
+    return not no_review and (full or (not real and not fast))
+
+
 def figure_slides(text):
     """the slide ids the figure pre-check already reported (their compile drawing findings say the same thing again)"""
     return set(re.findall(r"^  (s\d+\w*) \(", text, re.M))
@@ -1292,7 +1298,47 @@ def pull_first(course):
     return 0
 
 
+TEMP_PAGES = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?|_layout_precheck_\d+)\.html?$", re.I)
+
+
+def sweep_temp_pages(course, module):
+    """the working pages the checks write beside the deck (_audit_<pid>_WxH.html, _layout_precheck_<pid>.html) and a stopped
+    build left behind: removed, so they are never in the package. -> how many were removed"""
+    try:
+        import compile_module as cm
+        mdir, _ = cm.module_folder(course, module)
+        pres = os.path.join(mdir, "presentation")
+        names = [n for n in os.listdir(pres) if TEMP_PAGES.match(n)]
+    except Exception:                                    # noqa: BLE001 - no folder, nothing to sweep
+        return 0
+    gone = 0
+    for n in names:
+        try:
+            os.remove(os.path.join(pres, n))
+            gone += 1
+        except OSError:
+            pass
+    return gone
+
+
 def main(argv=None):
+    """the build, and its own working files removed whatever happens"""
+    args = list(sys.argv[1:] if argv is None else argv)
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("course")
+    ap.add_argument("--module", required=True)
+    try:
+        known, _ = ap.parse_known_args(args)
+    except SystemExit:
+        return build(args)                               # the build's own parser says what is wrong
+    sweep_temp_pages(known.course, known.module)
+    try:
+        return build(args)
+    finally:
+        sweep_temp_pages(known.course, known.module)
+
+
+def build(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("course")
     ap.add_argument("--module", required=True)
@@ -1608,7 +1654,7 @@ def main(argv=None):
     # beside the deck's stops - the walk review judges both. Each page's fingerprint is stamped first: a page changed
     # after this walk is stale to the review. A page walked clean and unchanged since keeps its pictures. A draft is walked
     # too (its only fails the approval and what follows from it): its task pages are what walk_review.py prepare needs
-    want_review = not o.no_review and not real and not fast
+    want_review = walks_tasks(o.no_review, o.full, real, fast)
     if want_review:
         walking = not (slots_left or o.no_walk)
         jobs["task pages"] = task_job(mdir, walk_review_py().stamp_tasks(course, o.module) if walking else "", logdir)

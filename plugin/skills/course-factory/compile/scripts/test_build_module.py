@@ -97,12 +97,45 @@ def main():
 def loop_part():
     """a build that fails fast, and measures 1280x800 before the other sizes (IT M01, 2026-12-01: 3-9 minutes a build, every
     size walked even when the compile had failed)"""
+    import shutil
     import tempfile
     import time
     print("-- fail fast; 1280x800 first")
     check("the figures failed: the audits and the walks do not run", b.stops_before_checks(["figures"], False))
     check("... nor when the compile did", b.stops_before_checks(["compile"], False))
     check("... --full runs every stage anyway", not b.stops_before_checks(["figures", "compile"], True))
+    check("--full photographs the task pages even when a figure failed (the review refused stale task pictures)",
+          b.walks_tasks(False, True, ["figures"], False) and b.walks_tasks(False, True, ["compile", "figures"], False))
+    check("... a plain build waits for the figures, and --no-review never walks",
+          not b.walks_tasks(False, False, ["figures"], True) and b.walks_tasks(False, False, [], False)
+          and not b.walks_tasks(True, True, [], False))
+    check("--full: a course package finding about the course id and title does not fail a module built --no-course-pages",
+          b.own_package_findings(1, "Course folder: x\n\n2 thing(s) to fix before it goes into the classroom:\n"
+                                 "  - the classroom's importer: The course ID must be a unique name without spaces.\n"
+                                 "  - the classroom's importer: Give the course title.\n", "module01")[0] == 0)
+    tmp_c = tempfile.mkdtemp(prefix="temp_pages_")
+    try:
+        import compile_module as cm_
+        orig = cm_.module_folder
+        pres = os.path.join(tmp_c, "module01", "presentation")
+        os.makedirs(pres)
+        cm_.module_folder = lambda course, module: (os.path.join(tmp_c, "module01"), None)
+        names = ["_audit_40700_1296x895.html", "_audit_40700.html", "_layout_precheck_40700.html"]
+        for n in names + ["index.html"]:
+            io.open(os.path.join(pres, n), "w", encoding="utf-8").write("<p>x</p>")
+        gone = b.sweep_temp_pages("c", 1)
+        check("the build's own temp pages are removed from presentation\\, the deck is not",
+              gone == 3 and os.listdir(pres) == ["index.html"], os.listdir(pres))
+        for n in names:
+            io.open(os.path.join(pres, n), "w", encoding="utf-8").write("<p>x</p>")
+        real_build = b.build
+        b.build = lambda argv=None: 0
+        b.main(["c", "--module", "1"])
+        b.build = real_build
+        check("main removes them again whatever the build did", os.listdir(pres) == ["index.html"], os.listdir(pres))
+    finally:
+        cm_.module_folder = orig
+        shutil.rmtree(tmp_c, ignore_errors=True)
     check("... a draft whose only compile problem is the approval is not a failed compile (nothing real failed)",
           not b.stops_before_checks([], False))
     check("... a build whose only fails are the audits or the words runs on to the rest",
