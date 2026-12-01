@@ -778,7 +778,8 @@ async function tasks(tiles, failures) {
   for (const d of ['tasks', 'assessment']) {
     const dir = join(MDIR, d);
     if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).sort()) if (f.endsWith('.html') && !/answer_key/i.test(f)) pages.push(join(dir, f));
+    // a simulator task (sim1_*.html, sim_tasks.py) has no questions to answer and grade here: test_sim_tasks.py drives it
+    for (const f of readdirSync(dir).sort()) if (f.endsWith('.html') && !/answer_key/i.test(f) && !/^sim\d+_/i.test(f)) pages.push(join(dir, f));
   }
   for (const page of pages) {
     const url = pathToFileURL(page).href, name = basename(page), tp = Date.now(), sp = slept, wp = waited;

@@ -92,6 +92,19 @@ briefing and debriefing): `"debrief": {"questions": ["What did you decide at the
 will you do first next time?"], "minutes": 10}` - 2-4 questions the instructor asks, its minutes inside the activity's own
 (the skeleton writes the slot with the cycle's debrief minutes). They are printed on the practical's debrief card.
 
+**A simulator activity says which simulator, and its report as fields.** Where an outcome maps to one of the school's
+simulators (intake.json `"sim_outcomes": {"1.c": ["LNG"]}`, beside `"simulators"`), the module has at least one activity
+screen tagged to that outcome with `"simulator"`: the code from `coverage/knowledge/simulators.json`, and the block the
+tablet page and the grading sheet are built from - `"scenario"`, `"start"`, `"goal"`, `"run_minutes"`, `"pages"` (the
+manual pages, instructor only), `"steps"` (`{"do", "who"}`, else the numbered lines of `"text"`), `"report"` (fields:
+`"number"` with `"unit"` and `"expect"` / `"tol"`, `"choice"` and `"multi"` with `"options"` and `"answer"`, `"time"` with
+`"within_s"`) and `"criteria"` (`{"text", "ilo", "critical", "evidence": ["s2", "<field id>"]}`). The screen's `"safety"`
+is the briefing's limits, its `"roles"` the roles, its `"events"` the instructor's injects (never on the trainee's page),
+its `"debrief"` the sheet's debrief. Expected values and right options are course facts - from the script's own slides or
+the simulator's manual, approved with the script. `compile/scripts/sim_tasks.py` (its docstring has the whole block)
+builds `tasks/sim<N>_<title>.html` and `instructor/MNN_SIM<N>_grading.html`; `python compile/scripts/sim_tasks.py check
+<course>` says a module where an outcome maps to a simulator and no simulator task is there.
+
 **A doing outcome is practised, not only shown (L73).** An outcome with an action verb - "perform" and the like - cannot
 be taught from slides; something else is needed. Every
 Sub-ILO whose verb asks for Apply or higher (build, make, prepare, perform, plan, present ... - `knowledge/bloom.json`, or

@@ -278,6 +278,7 @@ colours in the set; adding one is an owner decision (`knowledge/tokens.json` § 
 | `gb_task_look.css` | the task screens in the brandbook's look, loaded last: each question's screen marked th-w (white, the NA pattern at its right edge) or th-n (Navy), picked by `task_pages.py` so neighbouring screens do not repeat (build sheet `"theme"`); the page round it follows the screen on show. Changes no size or place of `gb_answer.css` |
 | `kbd_escape.js` + `kbd_escape.css` | the three ways out of the soft keyboard (`course-task-ux` §5) |
 | `task_complete.js` + `task_complete.css` | the one shared ending for every task (`course-task-ux` §9) |
+| `gb_sim.js` + `gb_sim.css` | the simulator task page - briefing, checklist with a clock, report as fields, handed in - and the instructor's grading sheet (`course-factory/compile/scripts/sim_tasks.py`) |
 | `novikontas_logo.svg` | the logo for the landing screen, and the top right of every light slide |
 | `novikontas_logo_white.svg` | the same official logo, its one colour switched to white: the top right of every dark (blue) or photo slide, no plate (owner, 2026-10-21) |
 | `task_tablet.png` | a task slide's picture when the exercise has no photograph: the tablet in 3D with an empty task screen, no words (2.89.0) |

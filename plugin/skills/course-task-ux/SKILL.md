@@ -305,6 +305,23 @@ routes: `enterkeyhint="done"` on every single-line input · **Enter blurs a sing
 never covering the field — the one route that must never be dropped. Engine-level, not per-page:
 load `assets/kbd_escape.js` + `assets/kbd_escape.css`; the wiring is in `references/typed-input.md`.
 
+### 5a · A simulator task is four screens, built - never hand-made
+
+The trainee is away from the tablet while the simulator runs, so the page asks for what can be done in passing and graded
+without reading prose. `course-factory/compile/scripts/sim_tasks.py` builds it from the activity's `"simulator"` block
+(`script/GUIDE.md`); the engine is `assets/gb_sim.js` + `assets/gb_sim.css`.
+- **Briefing** - the scenario, the start state, the goal, the time, the safety limits, the roles. Nothing to answer.
+- **Checklist** - the actions on the simulator, each a row with **Done** and **Could not do it**; the whole row shows its
+  state with a glyph and a word ("✓ Done at 02:14"). A clock: started by its button or the first mark, paused, "Over time"
+  past the run's minutes; the classroom's timer at 0 hands the report in as it stands.
+- **Report** - numbers with their unit (the decimal pad, the keyboard's way out), one or several choices, times taken from
+  the clock. Hand in opens when every field is answered. Choices and numbers carry answer keys; the page shows no right or
+  wrong - the class checks the run at the debrief. `gb-task-done` carries `kind: "simulator"`, ok / total over the fields
+  the tablet grades, and every step's state and time.
+- **Grading sheet** - `instructor/MNN_SIM<N>_grading.html`, never on a trainee tablet: the outcomes with their Bloom
+  level, the set-up, the manual pages and the injects, pass / fail per criterion (a critical one fails the run), the
+  expected report, the debrief.
+
 ---
 
 ## The look of a task page is not this skill's to invent
