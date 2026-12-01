@@ -845,3 +845,33 @@ figure{margin:0}
   .slide.recap *,.slide.recap *::before,.slide.recap *::after{animation:none}
 }
 }
+
+/* ---- the recap as a printed list: one hairline row per take-away, no card, no shadow, no icon. The row keeps its height
+   whether it is closed or open (the question and the answer share one place), so nothing moves when Next opens a row; the
+   row now is `.cur`, washed whole. Last in the state layer so it settles every older recap rule above and in gb_layouts.css */
+@layer state{
+.slide.recap .rc-grid{display:grid;grid-template-columns:1fr;grid-template-rows:none;grid-auto-rows:auto;gap:0;
+  border-bottom:1px solid var(--line-d)}
+.slide.recap:not(.dark) .rc-grid{border-bottom-color:var(--line-l)}
+.slide.recap .rc-grid[data-n] > .rc-item,.slide.recap.lt-ask4 .rc-grid .rc-item{grid-column:auto;display:grid;
+  grid-template-columns:min(7vmin,64px) minmax(0,1fr);grid-template-rows:auto auto;column-gap:min(1.6vmin,14px);row-gap:.2em;
+  align-items:start;background:transparent;border:0;border-top:1px solid var(--line-d);border-radius:0;box-shadow:none;
+  padding:min(1.7vmin,15px) min(1.2vmin,10px);overflow:visible;transform:none;cursor:pointer}
+.slide.recap:not(.dark) .rc-grid .rc-item{border-top-color:var(--line-l)}
+.slide.recap.lt-ask4 .rc-grid .rc-item::before{grid-area:1/1/3/2;align-self:start;box-shadow:none;background:none;animation:none}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .lt-q2{grid-area:1/2/3/3;align-self:start;opacity:1;font-size:clamp(16px,2.7vmin,30px);
+  transition:opacity .3s}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-t{grid-area:1/2/2/3;clip-path:none;filter:none;transform:none;opacity:0;transition:opacity .35s}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-d{grid-area:2/2/3/3;clip-path:none;filter:none;transform:none;opacity:0;transition:opacity .35s .1s}
+.slide.recap.lt-ask4 .rc-grid .rc-item.cur > .lt-q2,.slide.recap.lt-ask4 .rc-grid .rc-item.lit > .lt-q2{grid-area:1/2/3/3;opacity:0;
+  font-size:clamp(16px,2.7vmin,30px)}
+.slide.recap.lt-ask4 .rc-grid .rc-item.cur > .rc-t,.slide.recap.lt-ask4 .rc-grid .rc-item.cur > .rc-d,
+.slide.recap.lt-ask4 .rc-grid .rc-item.lit > .rc-t,.slide.recap.lt-ask4 .rc-grid .rc-item.lit > .rc-d{opacity:1;clip-path:none}
+.slide.recap.lt-ask4 .rc-grid .rc-item.cur{background:var(--amber-wash-l);box-shadow:none}
+.slide.dark.recap.lt-ask4 .rc-grid .rc-item.cur{background:var(--amber-wash-d)}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-t{font-size:clamp(18px,2.7vmin,34px)}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-d{font-size:clamp(16px,2.2vmin,28px);line-height:1.4}
+/* "Tap to open" is a line of words at the row's right, not an icon */
+.slide.recap.lt-ask4 .rc-grid .lt-tap i{display:none}
+.slide.recap.lt-ask4 .rc-grid .lt-tap{top:min(1.7vmin,15px);bottom:auto;right:min(1.2vmin,10px)}
+}
