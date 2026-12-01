@@ -642,6 +642,23 @@ def long_layouts_part(tmp):
           "1024x768" in aout and not bad, bad or aout[-800:])
 
 
+def task_link_part(tmp):
+    """a task page no slide opens fails the compile; an activity with its own figure keeps its simulator link"""
+    print("\n-- every task page is opened by a slide")
+    import compile_module as cm
+    sc = {"module": 1, "title": "T", "screens": [{"id": "a01", "kind": "activity", "title": "Simulator run", "simulator": {"simulator": "LNG"},
+                                                 "text": "Run it.\nReport.", "minutes": 10}]}
+    h = cm.slide_html(sc, sc["screens"][0], 1, 1, {"figure": "assets/fig/x.svg"}, tmp, tmp, "f", [])
+    check("an activity laid out with its figure still opens its simulator task page (data-task-href)",
+          'data-task-href="../tasks/sim1_simulator_run.html"' in h, h[:300])
+    deck_html = '<section data-task-href="../tasks/sim1_run.html"></section>'
+    check("a task page that a slide opens is no problem",
+          not cm.unopened_task_problems({"tasks/sim1_run.html", "instructor/g.html"}, deck_html))
+    got = cm.unopened_task_problems({"tasks/sim1_run.html", "tasks/sc2_gaps.html"}, deck_html)
+    check("a task page no slide opens is a compile problem naming the page",
+          len(got) == 1 and "tasks/sc2_gaps.html" in got[0], got)
+
+
 def tasks_part(tmp):
     """the trainee task pages built from the same script, with the one shared engine (gb_answer.js)"""
     print("\n-- the task pages")
@@ -4154,6 +4171,7 @@ def main():
         review_fixes_part(tmp)
         shapes_part(tmp)
         reveal_part(tmp)
+        task_link_part(tmp)
         tasks_part(tmp)
         figures_part(tmp)
         every_way_part(tmp)

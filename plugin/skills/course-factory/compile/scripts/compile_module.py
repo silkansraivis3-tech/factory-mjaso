@@ -2331,6 +2331,14 @@ def exercise_proposal(course, script):
     return out
 
 
+def unopened_task_problems(keys, deck_html):
+    """every task page the build writes (tasks/...) is opened by a slide of the deck (data-task-href) - a page no slide
+    opens cannot be reached from a tablet. -> problems, one per page"""
+    opened = {os.path.basename(h.split("#")[0].split("?")[0]) for h in re.findall(r'data-task-href="([^"]*)"', deck_html or "")}
+    return ["%s is opened by no slide of the deck - its slide has no data-task-href (a template without the task link?)" % k
+            for k in sorted(keys) if k.startswith("tasks/") and os.path.basename(k) not in opened]
+
+
 def exercise_problems(course, script):
     """a module whose practical exercise has no slide - a build problem, with the slide proposed to approve"""
     import exercises
@@ -3801,6 +3809,12 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         code = (s.get("opens") or "").strip() or sid.upper()
         d.update({"data-kind": "Task", "data-activity": code, "data-track": "practice", "data-block": "%s · %s" % (m, code),
                   "data-link-hint": b.get("link_hint") or (lines[0] if lines else "")})
+        if s.get("simulator"):                   # the page the trainees' tablets open must stay linked in any template
+            import sim_tasks
+            d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
+        elif (s.get("opens") or "").strip():
+            ttl = s.get("title") or ""
+            d["data-task-href"] = task_href(code, ttl.split(" - ", 1)[1] if " - " in ttl else ttl, mdir, script)
         label = "Task"
     head = '  <div class="slide-kind"><b>%s</b> · %s · %d / %d</div>' % (label, m, n, total)
     h2 = '<h2 data-script-field="title">%s</h2>' % e(s.get("title"))
@@ -6369,6 +6383,13 @@ def main(argv=None):
         probs += tprobs
         import sim_tasks                               # a simulator activity: its trainee page and the instructor's grading sheet
         pages.update(sim_tasks.module_pages(script, mdir, o.course, plugin_version(), approved, probs))
+        try:
+            deck_on_disk = page if o.only in ("all", "deck") else io.open(
+                os.path.join(mdir, "presentation", "index.html"), encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            deck_on_disk = None
+        if deck_on_disk:
+            probs += unopened_task_problems({os.path.relpath(p, mdir).replace("\\", "/") for p in pages}, deck_on_disk)
         for path, page in sorted(pages.items()):
             key = os.path.relpath(path, mdir).replace("\\", "/")
             probs += credit_path_problems(page, key)
