@@ -369,6 +369,17 @@ def levels_part():
                    {"id": "N", "type": "text", "x": 120, "y": 230, "text": "the vent mast stays shut"}],
                   [{"title": "Nitrogen into the vent mast - the flame goes out", "play": [["T", 1, 300]]}])
     check("\"the vent mast\" in a step's words is a name, not \"the gas vents\"", not has(lines(named), "NO GAS"), lines(named))
+    for words in ("no venting", "the gas is not vented", "relief without venting", "nothing is released", "no gas escapes"):
+        neg = small([{"id": "T", "type": "tank", "x": 40, "y": 250, "w": 160, "h": 60},
+                     {"id": "N", "type": "text", "x": 120, "y": 230, "text": words},
+                     {"id": "V", "type": "vent", "x": 300, "y": 80, "mast": 160}],
+                    [{"title": "The valve is closed - " + words, "play": [["T", 1, 300]]}])
+        check("NO GAS: \"%s\" is a negation, not the gas venting" % words, not has(lines(neg), "NO GAS"), lines(neg))
+    real = small([{"id": "T", "type": "tank", "x": 40, "y": 250, "w": 160, "h": 60},
+                  {"id": "N", "type": "text", "x": 120, "y": 230, "text": "no leak, and the gas vents"},
+                  {"id": "V", "type": "vent", "x": 300, "y": 80, "mast": 160}],
+                 [{"title": "The tank is filled", "play": [["T", 1, 300]]}])
+    check("NO GAS: a negation beside a real \"the gas vents\" still fails", has(lines(real), "NO GAS"), lines(real))
     if CALIB and os.path.isdir(CALIB):
         specs = sorted(glob.glob(os.path.join(CALIB, "*.kit.json")))
         nb = sum(len(km.analyse(load(f), os.path.basename(f))["block"]) for f in specs)
