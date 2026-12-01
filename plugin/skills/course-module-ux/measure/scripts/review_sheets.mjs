@@ -720,9 +720,11 @@ window.__rv = (function(){
       function lit(v){ var c = cparse(v); return !!c && c.a > 0.05; }
       function px(v){ return parseFloat(v) || 0; }
       $$('body *').forEach(function(e){
-        if (e.closest('button, [role=button], input, select, svg, .bar, .dial, .lo-tok, .dw-mark, .grp-dot, .rip, .try-tap, .tl-ghost, #dock, .state .bar')) return;
+        if (e.closest('svg, .bar, .dial, .lo-tok, .dw-mark, .grp-dot, .rip, .try-tap, .tl-ghost, #dock, .state .bar')) return;
         if (!e.getClientRects().length) return;
+        var control = e.matches('button, [role=button], input, select');      // a control's own shape is its button; what it holds counts
         ['', '::before', '::after'].forEach(function(ps){
+          if (control && !ps) return;
           var cs = getComputedStyle(e, ps);
           if (cs.display === 'none' || cs.visibility === 'hidden') return;
           var words = '', w, h;
