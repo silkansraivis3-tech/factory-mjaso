@@ -122,6 +122,13 @@
                        (parseFloat(own.getPropertyValue("--lt-fs-lead-max")) || maxOf(root.getPropertyValue("--lt-fs-lead"))) / lead);
     var last = slide.hasAttribute("data-last"), best = 1, k;
     if (!last) { slide.setAttribute("data-last", ""); }
+    /* the last stop is measured with its own lines showing (a reveal, an answer): data-last alone leaves a reveal hidden,
+       and the type grew until the reveal was cut (IGF M01 s03) */
+    var shown = [], top_k = -1;
+    Array.prototype.forEach.call(slide.querySelectorAll("[data-k]"), function (x) { top_k = Math.max(top_k, +x.getAttribute("data-k")); });
+    Array.prototype.forEach.call(slide.querySelectorAll("[data-k]"), function (x) {
+      if (+x.getAttribute("data-k") === top_k && !x.classList.contains("cur")) { x.classList.add("cur"); shown.push(x); }
+    });
     function set(f) {
       slide.style.setProperty("--lt-fs", (fs * f).toFixed(2) + "px");
       slide.style.setProperty("--lt-fs-lead", (lead * f).toFixed(2) + "px");
@@ -144,6 +151,7 @@
       slide.classList.add("lt-spread");
       if (!fits()) { slide.classList.remove("lt-spread"); }
     }
+    shown.forEach(function (x) { x.classList.remove("cur"); });
     if (!last) { slide.removeAttribute("data-last"); }
   }
   var queued = false;

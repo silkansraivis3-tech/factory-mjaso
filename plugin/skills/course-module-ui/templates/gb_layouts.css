@@ -1009,11 +1009,14 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* true or false: the room's vote, then the verdict and why */
 .lt-vote button.picked{border-color:var(--lt-blue);background:var(--lt-wash);transform:translateY(-2px)}
 .slide[data-last] .lt-vote button.ok{border-color:var(--lt-green-line);background:var(--lt-green-wash);color:var(--lt-green-ink)}
-.slide[data-last] .lt-vote button:not(.ok){opacity:.45;text-decoration:line-through}
+.slide[data-last] .lt-vote button:not(.ok){text-decoration:line-through}
+.slide[data-last] .lt-vote button.ok::before{content:"\2713  "}
+.slide[data-last] .lt-vote button:not(.ok)::before{content:"\2717  "}
 .lt-why.cur{display:flex;animation:lt-rise .5s both}
-/* beside a drawing (lt-tfk) why opens under the claim in the place of the vote; its stamp sits above its lines */
-.lt-tfk:has(> .lt-why:is(.cur,.lit)) > .lt-vote{display:none}
-.lt-tfk > .lt-why:is(.cur,.lit){display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:min(1vmin,8px)}
+/* the reveal takes the place of the vote and of the question asked under the claim, so the claim and the verdict fit one screen;
+   its stamp sits above its lines */
+.lt-tf:has(> .lt-why:is(.cur,.lit)) > :is(.lt-vote,.lt-ask){display:none}
+.lt-tf > .lt-why:is(.cur,.lit){display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:min(1vmin,8px)}
 
 /* what would you do: the room's pick, then why each */
 .lt-opt.picked{border-color:var(--lt-blue);background:var(--lt-blue-16)}.lt-opt.picked .l{background:var(--lt-blue);color:var(--lt-navy)}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture - the layouts as shipped: true-false reveal, name-parts numbers, worked-example step labels</title>
+<link rel="stylesheet" href="../../../../course-module-ui/templates/gb_tokens.css">
+<link rel="stylesheet" href="../../../../course-module-ui/templates/gb_shell.css">
+<link rel="stylesheet" href="../../../../course-module-ui/templates/gb_compose.css">
+<link rel="stylesheet" href="../../../../course-module-ui/templates/gb_layouts.css">
+</head>
+<body>
+<!-- Regression fixture, three slides of IGF Basic M01 (the 6th full build) on the factory's own CSS and gb_steps.js:
+     s03 a true-false slide with an ask and a reveal: its last step must fit 1280x800 and the vote keeps its contrast;
+     s06 name-parts, four numbered spots: each number sits on its own point of the photograph, none at 0,0 on another;
+     s07 worked example: the current step's small words keep 4.5:1 on the light blue of the current step. -->
+<div id="landing"><button id="startBtn" type="button">Start</button></div>
+<div id="progress"></div>
+<div id="blockTag"></div>
+<div id="overview"><button class="fbtn" id="ovClose" type="button">Close</button><div class="ov-grid" id="ovGrid"></div></div>
+<div id="cue"></div>
+<div id="chrome">
+  <button class="cbtn" id="btnPrev" type="button" aria-label="Back">&lt;</button>
+  <span id="counter"><b>1</b> / 1</span>
+  <button class="cbtn" id="btnNext" type="button" aria-label="Next">&gt;</button>
+</div>
+<main id="stage">
+<section class="slide" data-title="How the Code is built" data-kind="Theory" data-block="M01 · 3" data-visual="none" id="s03" data-script="s03" data-track="theory" data-mins="3" data-active="3" data-foot="M01 · SHIPS SUBJECT TO THE IGF CODE: DESIGN · NOVIKONTAS"  data-template="true-false.v1" data-variant="text-only">
+  <div class="slide-kind"><b>Theory</b> · M01 · 3 / 18</div>
+  <h2 data-script-field="title">How the Code is built</h2>
+  <div class="slide-body lt-split" style="--cols:1fr"><div class="copy lt-tf">
+      <p class="lt-claim lt-in" style="--i:1" data-script-field="claim">True or false? "A methanol-fuelled ship cannot meet the IGF Code: Part A-1 has rules for natural gas only."</p>
+      <p class="lt-ask lt-in" style="--i:1" data-script-field="ask">So how can a methanol ship meet the IGF Code?</p>
+      <div class="lt-vote lt-in" style="--i:2"><button type="button" data-v="t">True</button><button type="button" data-v="f" class="ok">False</button></div>
+      <div class="lt-why" data-k="1"><span class="stamp" data-script-ignore>False</span><div><p data-script-field="text" data-i="1">False - the Code is built to take other fuels.</p><p data-script-field="text" data-i="2">Goal: safe, environmentally-friendly design, construction and operation.</p><p data-script-field="text" data-i="3">Each section: its goals and functional requirements.</p><p data-script-field="text" data-i="4">Part A-1: detailed regulations for natural gas.</p><p data-script-field="text" data-i="5">Methanol, ammonia, hydrogen: the alternative design route, with IMO interim guidelines (MSC.1/Circ.1621, 1687, 1701).</p><p class="ans" data-script-field="reveal">By the alternative design route: it shows it meets the goal and functional requirements, with IMO's interim guidelines.</p></div></div></div></div>
+</section>
+<section class="slide" data-title="Bunkering a ferry" data-kind="Theory" data-block="M01 · 9" data-visual="photo" id="s06" data-script="s06" data-track="theory" data-mins="2" data-active="0" data-foot="M01 · SHIPS SUBJECT TO THE IGF CODE: DESIGN · NOVIKONTAS"  data-template="name-parts.v1" data-variant="picture">
+  <div class="slide-kind"><b>Theory</b> · M01 · 9 / 18</div>
+  <h2 data-script-field="title">Bunkering a ferry</h2>
+  <div class="slide-body lt-split" style="--cols:30fr 70fr"><div class="copy"><p class="lt-ask lt-in" style="--i:0" data-script-field="ask">Name each numbered part on the photograph.</p>
+      <ol class="lt-name lt-in" style="--i:1">
+        <li data-k="1"><span class="n" data-script-ignore>1</span><span class="blank"></span><b data-script-field="text" data-i="1">LNG road tanker</b></li>
+        <li data-k="2"><span class="n" data-script-ignore>2</span><span class="blank"></span><b data-script-field="text" data-i="2">Bunker hose</b></li>
+        <li data-k="3"><span class="n" data-script-ignore>3</span><span class="blank"></span><b data-script-field="text" data-i="3">Bunkering station at the ship's side</b></li>
+        <li data-k="4"><span class="n" data-script-ignore>4</span><span class="blank"></span><b data-script-field="text" data-i="4">Cold vapour cloud</b></li>
+      </ol></div>
+    <figure class="lt-pic lt-in" style="--i:1"><img data-px-w="1600" src="wide.png" alt="Real photograph: LNG road tanker under a yellow gantry, the white bunker hose to the side of the ferry BERGENSFJORD, a cold vapour plume." data-about="The ferry BERGENSFJORD alongside; an LNG road tanker on the quay under a yellow bunkering gantry, a white hose running to the ship&#x27;s side, a cold vapour plume at the tanker." data-credit="Photo: Bunkering a ferry: the road tanker and its hose · Tholme · Wikimedia Commons · CC BY-SA 4.0" style="object-position:60% 50%"><div class="lt-spots" data-script-ignore><span class="lt-spot" data-k="1" data-x="1130" data-y="700"><i>1</i></span><span class="lt-spot" data-k="2" data-x="990" data-y="610"><i>2</i></span><span class="lt-spot" data-k="3" data-x="860" data-y="550"><i>3</i></span><span class="lt-spot" data-k="4" data-x="1230" data-y="790"><i>4</i></span></div></figure></div>
+</section>
+<section class="slide" data-title="Reading the ship&#x27;s plan" data-kind="Theory" data-block="M01 · 7" data-visual="none" id="s07" data-script="s07" data-track="theory" data-mins="3" data-active="3" data-foot="M01 · SHIPS SUBJECT TO THE IGF CODE: DESIGN · NOVIKONTAS"  data-stops="5" data-template="worked-example.v1" data-variant="text-only">
+  <div class="slide-kind"><b>Theory</b> · M01 · 7 / 18</div>
+  <h2 data-script-field="title">Reading the ship's plan</h2>
+  <div class="slide-body lt-split" style="--cols:1fr"><div class="copy"><ol class="lt-work">
+        <li data-k="0"><span class="n" data-script-ignore>1</span><div data-script-field="text" data-i="1"><b>Find the bunkering station</b><span class="lt-sep"> | </span><span>fuel comes on board</span></div></li>
+        <li data-k="1"><span class="n" data-script-ignore>2</span><div data-script-field="text" data-i="2"><b>Follow the bunker line</b><span class="lt-sep"> | </span><span>fuel tank and tank connection space</span></div></li>
+        <li data-k="2"><span class="n" data-script-ignore>3</span><div data-script-field="text" data-i="3"><b>Follow the pipe onward</b><span class="lt-sep"> | </span><span>fuel preparation room</span></div></li>
+        <li data-k="3"><span class="n" data-script-ignore>4</span><div data-script-field="text" data-i="4"><b>Follow the double-walled pipe</b><span class="lt-sep"> | </span><span>engine room</span></div></li>
+        <li data-k="4" class="you"><span class="n" data-script-ignore>?</span><div><b class="ask" data-script-field="ask">Your turn: a tank relief valve lifts. Where does the gas leave the ship, and how high?</b><span class="ans" data-script-field="reveal">Through the vent mast.</span><span class="ans" data-script-field="reveal">At least B/3 or 6 m above the weather deck, whichever is greater, and 6 m above working areas.</span></div></li>
+      </ol></div>
+    </div>
+</section>
+<section class="slide" id="s99" data-title="End"><h2>End</h2><div class="slide-body"><p>The walk ends on a slide with no steps.</p></div></section>
+</main>
+<script src="../../../assets/gb_steps.js"></script>
+<script src="../../../assets/gb_deck.js"></script>
+<script>GBDeck.init({ hooks: window.GB_HOOKS || {} });</script>
+</body></html>
