@@ -62,5 +62,19 @@ warn = []
 tp.svg_unlabel(DRAW, {"unlabel": ["nope"]}, warn, "q01", "d.svg")
 check("an unlabel that takes nothing off says so", len(warn) == 1 and "takes no words off" in warn[0], warn)
 
+# "panel": "light" on an authored drawing in a template of its own (worked-example)
+import compile_module as cm  # noqa: E402
+
+WSLIDE = {"id": "s1", "title": "T", "text": "Step one\nStep two", "active": "worked-example", "ask": "Why?", "reveal": "Because"}
+
+
+def worked(b):
+    return cm.shaped_html({"screens": [WSLIDE]}, WSLIDE, b, "worked-example", "figure", '<svg viewBox="0 0 1 1"></svg>',
+                          ["Step one", "Step two"], {}, "M01", 1, 3, ".", None, [], "s1", "svg") or ""
+
+
+check("a worked example's .svg gets the light panel", 'lt-light' in worked({"panel": "light"}))
+check("... and the Navy panel when the build sheet does not ask", 'lt-light' not in worked({}))
+
 print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

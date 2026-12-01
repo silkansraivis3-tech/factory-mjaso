@@ -2460,6 +2460,12 @@ def fill(fig):
     return '<div class="fill fig">%s</div>' % (fig or "")
 
 
+def light_panel(box, b):
+    """the picture's box on the light panel when the build sheet says "panel": "light" - a drawing made for a white page
+    (an authored .svg too, in a template of its own as well as in the plain layout)"""
+    return box.replace('class="fill fig"', 'class="fill fig lt-light"', 1) if b.get("panel") == "light" else box
+
+
 def inset_html(mdir, ins, probs, where):
     """a real photograph under the words (L52): {"photo": "assets/img/x.jpg", "caption": "..."} - the caption is
     instructor-chosen context with the credit, marked data-script-ignore so QA sees it counted"""
@@ -3122,7 +3128,7 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
     """the slide built in the template its information asks for - None when it cannot be (the slide is then built as before)"""
     w = words_of(script)
     lt = lambda f: cs.lines_of(s.get(f))
-    side = fill(fig).replace('class="fill', 'class="lt-in fill', 1) if fig else ""
+    side = light_panel(fill(fig), b).replace('class="fill', 'class="lt-in fill', 1) if fig else ""
     if fig and 'style="' not in side.split(">", 1)[0]:
         side = side.replace(">", ' style="--i:1">', 1)
     d = {"class": "slide" + (" dark" if b.get("dark") else ""), "data-title": s.get("title"), "data-kind": "Theory",
@@ -3697,7 +3703,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         probs.append("%s: \"panel\": %s - the picture's panel is the Navy one, or \"light\" for a drawing made for a white page (L61)"
                      % (where, b.get("panel")))
     light = b.get("panel") == "light"                         # a drawing made for a white page: the light panel (gb_layouts.css)
-    box_of = lambda f: fill(f).replace('class="fill fig"', 'class="fill fig lt-light"', 1) if light else fill(f)
+    box_of = lambda f: light_panel(fill(f), b)
     emph = {k: b[k] for k in ("boxes", "box_alt", "conclusion", "groups", "hooks") if k in b}
     if tid == "three-content-blocks":
         emph["groups"] = [{"lines": [lo, hi], "class": "lt-block"} for lo, hi in line_ranges(b.get("blocks"), len(lines), 3)]
