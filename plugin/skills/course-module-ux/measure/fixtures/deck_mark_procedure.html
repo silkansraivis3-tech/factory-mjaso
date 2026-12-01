@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a procedure slide stepped by its figure: the highlight follows the step (audit_deck.js "mark")</title>
+<link rel="stylesheet" href="../../../course-module-ui/templates/gb_tokens.css">
+<link rel="stylesheet" href="../../../course-module-ui/templates/gb_compose.css">
+<link rel="stylesheet" href="../../../course-module-ui/templates/gb_layouts.css">
+<style>
+  html,body{margin:0;height:100%}
+  .slide{display:none;position:absolute;inset:0}
+  .slide.active{display:block}
+  .slide-body{position:absolute;inset:0;overflow:auto}
+  /* ?old: the look before 2.150.5 - step 1 carded and its number filled at every stop (IT M01 s08) */
+  .old .slide[data-template^="procedure."] .support.seq li:first-child{background:var(--lt-white);border-color:var(--lt-line);
+    color:var(--lt-navy);box-shadow:0 8px 24px rgba(10,36,99,.06)}
+  .old .slide[data-template] .support.seq li:first-child .n{background:var(--lt-navy);color:var(--lt-white);border-color:var(--lt-navy)}
+</style></head>
+<body>
+<main id="stage">
+  <section class="slide" id="s1" data-template="procedure.v1" data-variant="with-figure"><div class="slide-body two-col">
+    <div class="fill fig n2d-fig"><div class="n2d-stage" data-n2d="#n2-s1"></div></div>
+    <div class="copy"><ol class="support seq">
+      <li data-i="1"><span class="n">1</span> A sensor measures something real: a temperature, a position.</li>
+      <li data-i="2"><span class="n">2</span> The sensor gives an electrical signal; the system turns it into a number.</li>
+      <li data-i="3"><span class="n">3</span> The number is packed in a message in an agreed format and sent on.</li>
+      <li data-i="4"><span class="n">4</span> The receiving computer shows the number and may save it in a file.</li>
+    </ol></div>
+  </div></section>
+</main>
+<pre id="out"></pre>
+<script src="../scripts/audit_deck.js"></script>
+<script>
+  if (location.search.indexOf("old") >= 0) { document.body.className = "old"; }
+  AuditDeck.all().then(function (res) {
+    var f = (res.failingSlides || [])[0] || {};
+    document.getElementById("out").textContent = JSON.stringify({mark: (res.totals || {}).mark, verdict: res.verdict || "",
+      marks: f.mark || [], totals: res.totals || {}});
+  });
+</script>
+</body></html>

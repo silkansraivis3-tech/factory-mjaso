@@ -103,6 +103,13 @@ screenshots are identical pixel for pixel. A deliberate one-shade change to one 
 both (2) and (3). `test_design_system.py` now asserts the strict check passes on a freshly set-up
 module, so this cannot quietly return.
 
+## The highlight follows the step — 2.150.5 (2026-12-01)
+
+`gb_layouts.css` marked step 1 by its place - the procedure card and the filled number on `li:first-child` - at every stop,
+and out-ranked the amber `.cur` look (IT M01 s08). The number now fills on `li.cur`, the procedure card is gone, and the
+current step's words go navy. `gb_compose.css`: no amber top rule on every second summary block. No rule marks a line or
+block by its position; `audit_deck.js` fails one that looks selected at rest (course-module-ux).
+
 ## One shape source, legacy photo records — 2.150.2 (2026-11-30)
 
 `layout-templates.json` shapes now names what a teaching slide is (`not_teaching`) and says that the script check, the

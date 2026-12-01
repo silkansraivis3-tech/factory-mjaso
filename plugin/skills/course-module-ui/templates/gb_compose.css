@@ -369,7 +369,6 @@ h2.bigcall{font-size:clamp(28px,6vmin,86px);line-height:1.02}
   gap:min(1.8vmin,18px);flex:1;align-content:center}
 .sum .item{border-top:3px solid var(--blue);padding-top:min(1.8vmin,18px);display:flex;
   flex-direction:column;gap:.6em}
-.sum .item:nth-child(even){border-top-color:var(--amber)}
 .sum .k{font-family:var(--mono);color:var(--steel);font-size:clamp(12.5px,1.5vmin,20.1px);
   font-weight:700}
 .slide.dark .sum .k{color:var(--blue)}

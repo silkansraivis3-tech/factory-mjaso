@@ -7,6 +7,13 @@ this bundle up cold, including a session with no memory of why any of it is the 
 
 ---
 
+## 2.150.5 · A line marked by its place fails (2026-12-01)
+
+`audit_deck.js` mark: `markStepSel` takes `[data-n2d]`, so a slide stepped only by its n2d figure is checked (IT M01 s08
+was not). New rule: with no line `.cur` and none `.lit`, three or more lines of one kind under one parent must look alike
+(background, left border, shadow, outline, and the number's fill) - one that differs fails as "selected at rest". Test:
+`test_audit_deck.py`, fixture `deck_mark_procedure.html` (fails on the 2.150.4 procedure look).
+
 ## 2.150.2 · Worked-example budgets measured; the deck check shares the one shape source (2026-11-30)
 
 `measure_word_budgets.py` gained `worked-beside` and `worked-band` (a worked example's steps and the room's question,

@@ -10,6 +10,8 @@ animation paused (what a hidden / preview pane does). Pinned:
   * an endless animation on the slide does not stop the audit;
   * (deck_mark.html) a line a stepping figure marks .cur must look selected: the old blue/amber boxes fail, the
     shipped gb_compose.css passes (IGF M05, 2026-10-19);
+  * (deck_mark_procedure.html) a procedure slide stepped only by its n2d figure is checked too, and a step marked by its
+    place - carded and numbered at every stop - fails as "selected at rest" (IT M01 s08);
   * (deck_call_dark.html) a conclusion on a dark stepping slide passes contrast: its bold term takes the callout's
     colour, and the mark check restores the last line with no fade left running (M01 benchmark run 4);
   * (deck_svg_floor.html) drawing words 0.03 px under the floor pass, as in audit_drawing.js (2.72.7, one rule);
@@ -34,6 +36,7 @@ from test_audit_drawing import browser, browser_slots  # noqa: E402
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 FIX = Path(__file__).resolve().parent.parent / "fixtures" / "deck_rise_in.html"
 MARK = FIX.parent / "deck_mark.html"
+PROC = FIX.parent / "deck_mark_procedure.html"
 CALL = FIX.parent / "deck_call_dark.html"
 LOGO = FIX.parent / "deck_logo_overhang.html"
 FLOOR = FIX.parent / "deck_svg_floor.html"
@@ -75,6 +78,13 @@ def main():
         new = run(exe, prof, "", MARK)
         check("gb_compose.css as shipped: every line marked .cur changes and looks like no line at rest",
               bool(new) and new.get("mark") == 0 and new.get("verdict") == "VERDICT: PASS", new)
+        # a procedure slide stepped by its n2d figure: the highlight follows the step, no step is marked by its place
+        pold = run(exe, prof, "?old", PROC)
+        check("the old procedure look: step 1 carded at rest - mark fails on a slide only its n2d figure steps (IT M01 s08)",
+              bool(pold) and any(m.get("looksLike") == "selected at rest" for m in pold.get("marks", [])), pold)
+        pnew = run(exe, prof, "", PROC)
+        check("gb_layouts.css as shipped: every step looks alike at rest and changes when it is the step the slide is on",
+              bool(pnew) and pnew.get("mark") == 0 and not pnew.get("marks"), pnew)
         # the conclusion on a dark stepping slide: its bold term reads, and the mark check leaves no fade behind it
         call = run(exe, prof, "", CALL)
         check("a conclusion on a dark stepping slide passes contrast - its bold term and its words (M01 run 4, s02 / s07)",

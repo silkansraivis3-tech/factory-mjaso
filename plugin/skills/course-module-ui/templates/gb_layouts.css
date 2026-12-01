@@ -167,8 +167,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
   font-size:clamp(12.5px,1.85vmin,22px);font-weight:700;display:flex;align-items:center;justify-content:center;
 }
 .slide[data-template].dark .support.seq .n{background:transparent;color:var(--lt-white);border-color:var(--lt-line-d)}
-.slide[data-template] .support.seq li:first-child .n{background:var(--lt-navy);color:var(--lt-white);border-color:var(--lt-navy)}
-.slide[data-template].dark .support.seq li:first-child .n{background:var(--lt-blue);color:var(--lt-navy);border-color:var(--lt-blue)}
+/* the number fills on the step the slide is on (.cur, set by the stepping figure or the walk), never on a fixed position */
+.slide[data-template] .support.seq li.cur .n{background:var(--lt-navy);color:var(--lt-white);border-color:var(--lt-navy)}
+.slide[data-template].dark .support.seq li.cur .n{background:var(--lt-blue);color:var(--lt-navy);border-color:var(--lt-blue)}
 
 /* boxes and the conclusion keep their meaning, in brand colours */
 .slide[data-template] .copy .box{border-left-color:var(--lt-blue);background:var(--lt-box);border-radius:min(1vmin,8px)}
@@ -239,14 +240,14 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide[data-template][data-variant="text-only"] .slide-body > .copy{max-width:min(118vmin,950px);align-items:flex-start;align-self:flex-start;text-align:left}
 .slide[data-template][data-variant="text-only"] .copy .lead:first-child{font-size:clamp(17px,2.9vmin,35px);color:var(--lt-navy);line-height:1.45}
 
-/* a sequence of actions: each step a row, the first one the active step (the reference's procedure) */
+/* a sequence of actions: each step a row. The step the slide is on is marked by .cur (gb_compose.css: amber wash and
+   ring) and moves with every Next; no row is marked by its position (IT M01 s08: step 1 stayed carded at every stop) */
 .slide[data-template^="procedure."] .support.seq{gap:min(1.5vmin,12px);width:100%}
 .slide[data-template^="procedure."] .support.seq li{display:flex;align-items:center;min-height:max(44px,min(9vmin,72px));padding:min(1.8vmin,14px) min(2.4vmin,20px)
   min(1.8vmin,14px) min(9.4vmin,76px);border:1px solid transparent;border-radius:min(1.5vmin,12px);font-size:clamp(16px,2.75vmin,32px);color:var(--lt-steel)}
 .slide[data-template^="procedure."] .support.seq .n{left:min(2.4vmin,20px);top:50%;transform:translateY(-50%)}
-.slide[data-template^="procedure."] .support.seq li:first-child{background:var(--lt-white);border-color:var(--lt-line);color:var(--lt-navy);
-  box-shadow:0 8px 24px rgba(10,36,99,.06)}
-.slide[data-template^="procedure."].dark .support.seq li:first-child{background:var(--lt-blue-08);border-color:var(--lt-line-d);color:var(--lt-white)}
+.slide[data-template^="procedure."] .support.seq li.cur{color:var(--lt-navy)}
+.slide[data-template^="procedure."].dark .support.seq li.cur{color:var(--lt-white)}
 .slide[data-template^="procedure."][data-variant="text-only"] .slide-body > .copy{width:min(100%,110vmin)}
 
 /* ---------------------------------------------------------------- large figure */

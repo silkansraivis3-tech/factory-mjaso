@@ -97,7 +97,7 @@
                                    /* CHANGE: what counts as a touch target */
     markSel: "[data-i]",           /* a line a stepping figure marks .cur (the step it is on) */
     markCurClass: "cur",
-    markStepSel: ".kit-tap, .mediabar, [data-act=next]",
+    markStepSel: ".kit-tap, .mediabar, [data-act=next], [data-n2d]",
                                    /* a slide with one of these steps; only there is .cur ever set */
 
     /* --- timing --- */
@@ -394,6 +394,31 @@
       }
       if (same) { bad.push({ sel: label(k.el), looksLike: same, txt: (k.el.textContent || "").trim().slice(0, CONFIG.txtSample) }); }
     });
+    /* A LINE THAT LOOKS SELECTED WITH NOTHING SELECTED. The procedure template carded its first step and filled its
+       number whatever step the figure was on, so the highlight never moved (IT M01 s08). With no line .cur and none
+       .lit, three or more lines of one kind side by side must look alike - the one that differs is marked by its place */
+    var lit = kept.map(function (k) { var h = k.el.classList.contains("lit"); k.el.classList.remove("lit"); return h; });
+    var groups = [];
+    kept.forEach(function (k) {
+      var kind = k.el.tagName + "." + k.el.className, g = null;
+      for (var x = 0; x < groups.length && !g; x++) { if (groups[x].p === k.el.parentNode && groups[x].kind === kind) { g = groups[x]; } }
+      if (!g) { g = { p: k.el.parentNode, kind: kind, els: [] }; groups.push(g); }
+      g.els.push(k.el);
+    });
+    groups.forEach(function (g) {
+      if (g.els.length < 3) { return; }
+      var looks = g.els.map(function (el) {
+        var n = el.querySelector(".n");
+        return markLook(getComputedStyle(el)) + (n ? " | " + getComputedStyle(n).backgroundColor : "");
+      });
+      g.els.forEach(function (el, i) {
+        var others = looks.filter(function (l, j) { return j !== i; });
+        if (looks[i] !== others[0] && others.every(function (l) { return l === others[0]; })) {
+          bad.push({ sel: label(el), looksLike: "selected at rest", txt: (el.textContent || "").trim().slice(0, CONFIG.txtSample) });
+        }
+      });
+    });
+    kept.forEach(function (k, i) { if (lit[i]) { k.el.classList.add("lit"); } });
     kept.forEach(function (k) {
       if (k.had) { k.el.classList.add(cls); }
     });
