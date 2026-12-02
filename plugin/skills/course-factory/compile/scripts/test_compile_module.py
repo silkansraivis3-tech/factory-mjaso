@@ -2613,7 +2613,7 @@ def why_part(tmp):
         code, out = run(COMPILE, c, "--module", "1")
         return c, md, code, out
 
-    spec = dict(PLANT_KIT)
+    spec = dict(PLANT_KIT, steps=[dict(x, line=i + 1) for i, x in enumerate(PLANT_KIT["steps"])])
     _c, md, code, out = built("w1", "s04.kit.json", spec, {"figure": "s04.kit.json"})
     check("a kit figure with a why its steps serve builds", code == 0 and "data-kit" in section(deck(md), "s04"), out[-500:])
     nospec = {k: v for k, v in spec.items() if k not in ("why", "why_text")}
@@ -2709,7 +2709,7 @@ def idea_starter_part(tmp):
     import compile_module as cm
     proc = {"id": "s05", "kind": "slide", "visual_kind": "process_animation", "title": "Handling a change",
             "visual": "The steps of a change request.", "text": "Request - the change is written down.\nAssess - cost, time and risk.\nDecide - approve or escalate.\nPlan - the plan is updated."}
-    fb = cm.n2d_fallback(proc)
+    fb = cm.n2d_fallback(dict(proc, text="Plan - set the goal.\nDo - try it.\nCheck - measure it.\nAct - keep what works, and round again."))
     check("an idea slide is drawn by n2d: kit2d_slide says so, and its 2D fallback is an n2d starter (a form, one step a line, a brief)",
           cm.kit2d_slide({"module": 1}, proc) and fb and fb.get("form") and fb.get("steps") and fb.get("_brief"), fb)
     lay = dict(proc, id="s08", visual_kind="interactive_diagram", text="Fuel tank.\nTank connection space.\nFuel preparation room.")
