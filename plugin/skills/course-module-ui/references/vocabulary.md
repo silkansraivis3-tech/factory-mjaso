@@ -67,6 +67,7 @@ third of a module.
 - A 3D scene: `.gb-fs3d` is its box, `.gb-fs3d-btn` the button that fills the screen with it (`.gb-fs3d-on` while it
   does; `html.gb-fs3d-faked` where the browser has no full screen of its own). `.gb3d-lbl` is a tappable label on the
   scene, `.gb3d-on` the one picked.
+- `.kit-tap` is a control drawn inside a figure; on a slide it keeps the 44 px touch target.
 
 ## The frame
 

@@ -197,7 +197,7 @@ def main():
     check("a line a step is on is marked by a tint behind it, on the light and the dark ground",
           re.search(r"\.slide \[data-i\]\.cur\{background:var\(--amber-wash-l\)\}", css)
           and re.search(r"\.slide\.dark \[data-i\]\.cur\{background:var\(--amber-wash-d\)\}", css))
-    q = re.search(r"\.L-recap \.q\{[^}]*font-size:var\(--fs\)", css)
+    q = re.search(r"\.L-recap \.asks\{[^}]*font-size:var\(--fs\)", css)
     check("recap: the summary question is at the body size, not a fraction of the line's", bool(q))
     check("a 4:3 tablet gives the words more room on a half-and-half slide",
           re.search(r"max-aspect-ratio:7/5\)[^{]*\{\.side\[data-share=\"half\"\]\{--pw:4[0-9]vw\}", css))
