@@ -41,6 +41,8 @@ WRITES = {
     "scene:pump_line": "the two tanks' names and levels, the parts on the line, and for each step whether the pump runs "
                        "and the valve is open",
     "scene:crossing": "the two ships' names and which step shows the bearing, the lights, the alteration",
+    "scene:fuel_gas": "the parts to add (bunker, vent, detector), any names the course uses, the tank's level, and for each "
+                      "step what flows (engine, bunker), a leak (tcs, engine), the shutdown (esd), the relief valve (vent)",
     "custom": "a custom figure for this slide (compile/GUIDE.md \"Custom figures\"): one self-contained offline file, "
               "working_claude\\figures\\MNN\\assets\\figures\\<slide>.html, named in the build sheet as \"custom_figure\" with "
               "\"why\" and \"why_text\"; its steps (data-custom-steps) light the slide's lines in their order and walk the "
@@ -73,6 +75,9 @@ def _choices(s, t):
     yield (bool(re.match(r"(a )?real photograph", str(s.get("visual") or ""), re.I))
            or str(s.get("visual_kind") or "") in ("photo", "annotated_photo", "photo_to_take"), "photo",
            "The trainee must recognise real equipment: a real photograph shows it, a drawing would not.")
+    yield (bool(re.search(r"\b(lng|fuel gas|gas valve unit|gvu|tank connection space|vaporiser|vaporizer|gas supply)\b", t)
+                and re.search(r"\b(flow|flows|path|supply|feeds?|leak|shut ?down|esd|bleed|vent|bunker\w*)\b", t)), "scene:fuel_gas",
+           "Gas fuel moving from the tank to the engine, and what stops it: the scene shows the flow and the valves, which a camera cannot.")
     yield (bool(re.search(r"\b(pump|discharge valve|suction)\b", t) and re.search(r"\b(start|flow|pressure)\b", t)), "scene:pump_line",
            "A machine and what flows through it: the scene shows the insides moving, which a camera cannot.")
     yield (bool(re.search(r"\b(crossing|give way|give-way|stand-on|risk of collision)\b", t)), "scene:crossing",
@@ -189,6 +194,8 @@ def starter(s, choice=None):
         spec.update(img="", credit="", callouts=[])
     elif form == "scene:pump_line":
         spec.update({"from": {"name": "", "level": 0.8}, "to": {"name": "", "level": 0.2}, "parts": ["pump", "gauge", "valve"]})
+    elif form == "scene:fuel_gas":
+        spec.update(parts=["vent", "detector"], level=0.6)
     elif form == "scene:crossing":
         spec.update(own={"name": "Own ship"}, other={"name": "Other ship"})
     spec["steps"] = steps

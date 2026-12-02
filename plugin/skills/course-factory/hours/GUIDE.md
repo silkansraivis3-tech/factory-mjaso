@@ -73,7 +73,7 @@ stopped being delivered under a theory label and became drills V1–V6 in the pr
 Nothing about the programme changed; the build stopped misdescribing itself.
 
 **Track B — modality.** Put `data-active="N"` on the same screens: the minutes of that block in
-which the trainee does, decides, produces or says something. Target 80 % across the module. Where
+which the trainee does, decides, produces or says something. Target two-thirds across the module. Where
 the programme's *practical* share is small — GAS BASIC allocates 19 % — the theory hours are
 **delivered as active learning**: a trainee activity inside the theory block. A passive run of
 more than 15 minutes, or more than 20 % of a module's theory, needs a one-line reason (L68).

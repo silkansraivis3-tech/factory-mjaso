@@ -51,6 +51,29 @@ window.N2D_DEMOS = [
   }
  },
  {
+  "topic": "Gas as fuel",
+  "title": "The fuel's path, and the shutdown",
+  "lines": [
+   "LNG leaves the tank as a liquid, through the tank valve in the tank connection space.",
+   "The vaporiser turns it into gas; the gas valve unit feeds it to the engine.",
+   "A leak in the tank connection space: the gas detector alarms.",
+   "Shutdown: the block valves shut, the gas between them bleeds to the vent mast, the engine stops."
+  ],
+  "spec": {
+   "form": "scene",
+   "scene": "fuel_gas",
+   "say": "LNG flows from the tank through the vaporiser and the gas valve unit to the engine; a leak shuts it all down.",
+   "parts": ["bunker", "vent", "detector"],
+   "level": 0.62,
+   "steps": [
+    {"line": 1, "flow": "engine", "tag": {"tank": "Liquid out"}},
+    {"line": 2, "tag": {"gvu": "Gas to engine"}},
+    {"line": 3, "leak": "tcs", "tag": {"detector": "Gas detected"}},
+    {"line": 4, "esd": true, "tag": {"gvu": "Blocks shut, bleed open"}}
+   ]
+  }
+ },
+ {
   "topic": "Navigation",
   "title": "Crossing: who gives way?",
   "lines": [

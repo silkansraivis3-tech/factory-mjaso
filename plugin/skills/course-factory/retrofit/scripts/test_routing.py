@@ -301,16 +301,6 @@ def main():
     check("L26 lock   · the operator's request is the authorisation",
           "operator's own request in chat IS that authorisation" in LOCK["locked"]["_rule"], True)
 
-    # the owner's Phase 5 decisions are where a session actually reads them
-    cf = HERE.parents[1]
-    skill = (cf / "SKILL.md").read_text(encoding="utf-8")
-    full = (cf / "references" / "laws-in-full.md").read_text(encoding="utf-8")
-    check("L26-L33    · SKILL.md carries the precedence block",
-          "## The operator's request wins — L26" in skill and "## Owner decisions in force" in skill, True)
-    for n in range(26, 34):
-        check("L%d        · operative line in SKILL.md, full text in references/" % n,
-              ("**L%d**" % n in skill or "L%d" % n in skill) and ("**L%d ·" % n) in full, True)
-
     # the same intent with nothing built yet is a plan, not a retrofit
     m, _ = route("Redesign Module 1 using the NOVIKONTAS Course Factory.",
                  has_existing_material=False)

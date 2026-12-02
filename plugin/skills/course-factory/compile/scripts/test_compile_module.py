@@ -706,6 +706,23 @@ CUSTOM_FIG = ('<svg viewBox="0 0 400 200" role="img" aria-label="A pump and its 
               '<script>window.GB_HOOKS = window.GB_HOOKS || {}; GB_HOOKS.s04 = {enter: function () {}, leave: function () {}, step: function () { return false; }};</script>')
 
 
+def idea_starter_part(tmp):
+    """a drawing slide about an idea, a sequence or numbers starts from an n2d figure (n2d_starter); a 3D slide's 2D
+    fallback on such a slide is an n2d starter too; equipment keeps the figure kit's starter"""
+    print("\n-- idea slides start from n2d")
+    sys.path.insert(0, HERE)
+    import compile_module as cm
+    proc = {"id": "s05", "kind": "slide", "visual_kind": "process_animation", "title": "Handling a change",
+            "visual": "The steps of a change request.", "text": "Request - the change is written down.\nAssess - cost, time and risk.\nDecide - approve or escalate.\nPlan - the plan is updated."}
+    fb = cm.n2d_fallback(dict(proc, text="Plan - set the goal.\nDo - try it.\nCheck - measure it.\nAct - keep what works, and round again."))
+    check("an idea slide is drawn by n2d: kit2d_slide says so, and its 2D fallback is an n2d starter (a form, one step a line, a brief)",
+          cm.kit2d_slide({"module": 1}, proc) and fb and fb.get("form") and fb.get("steps") and fb.get("_brief"), fb)
+    lay = dict(proc, id="s08", visual_kind="interactive_diagram", text="Fuel tank.\nTank connection space.\nFuel preparation room.")
+    check("... a slide whose lines are mostly equipment and spaces (a layout) keeps the figure kit's starter",
+          not cm.kit2d_slide({"module": 1}, lay) and not cm.kit2d_slide({"module": 1}, dict(proc, visual_kind="schematic")))
+    check("... no 2D kit is left to ship", not hasattr(cm, "KIT2D_FILES") and not hasattr(cm, "starter_kit2d"))
+
+
 def v2520_part(tmp):
     """2.52.0 (IGF M01 + M02 benchmark, 2026-10-20) - six things a trainee or an instructor saw"""
     print("\n-- 2.52.0: what the deck says is what was built; only what is shown ships")
@@ -1163,6 +1180,7 @@ def main():
         groups_part(tmp)
         language_part(tmp)
         v2520_part(tmp)
+        idea_starter_part(tmp)
         exercise_part(tmp)
         practical_part(tmp)
         sme_figures_part(tmp)

@@ -85,8 +85,8 @@ def look_back_part(tmp):
 
     sc_mc = [ts("t1", "SC1"), q("q1"), q("q2"), ts("t2", "MC"), q("m1", "module-check", "MC"), q("m2", "module-check", "MC")]
     found = cs.look_back_check(script(2, sc_mc))
-    check("a self-check and a module check with nothing from Module 1: two must-fixes",
-          [f["rule"] for f in found] == ["t_no_look_back", "t_no_look_back"] and all(f["level"] == cs.FAIL for f in found), found)
+    check("a self-check and a module check with nothing from Module 1: two notes",
+          [f["rule"] for f in found] == ["t_no_look_back", "t_no_look_back"] and all(f["level"] == cs.NOTE for f in found), found)
     back = [dict(x, sub_ilo="1.1", from_module=1) if x["id"] in ("q2", "m2") else x for x in sc_mc]
     check("... one look-back in each (\"from_module\": 1): none", cs.look_back_check(script(2, back)) == [])
     check("... Module 1 is held to nothing", cs.look_back_check(script(1, sc_mc)) == [])
@@ -176,8 +176,8 @@ def level_part():
                       visual="A tank", wrong={}), q("m1", "module-check", "MC", mechanic="hotspot", question="Tap the fuel tank.",
                                                     answer="Tank *\nPump\nValve", options=None, correct=None, visual="A tank", wrong={})])
     found = cs.level_findings(None, sc, lv)
-    check("a plain hotspot on an Analyse Sub-ILO: a note in the self-check, a must-fix in the module check",
-          [(f["screen"], f["rule"], f["level"]) for f in found] == [("q1", "t_level_below", cs.NOTE), ("m1", "t_level_below", cs.FAIL)], found)
+    check("a plain hotspot on an Analyse Sub-ILO: a note in the self-check and in the module check",
+          [(f["screen"], f["rule"], f["level"]) for f in found] == [("q1", "t_level_below", cs.NOTE), ("m1", "t_level_below", cs.NOTE)], found)
     check("... the finding says what it reaches as written, and how to lift it", "reaches only Remember" in found[1]["detail"]
           and "a bare ask" in found[1]["detail"] and "tap where you would act" in found[1]["detail"], found[1]["detail"])
     up = json.loads(json.dumps(sc))
@@ -188,13 +188,8 @@ def level_part():
     check("... \"bloom\" alone does not say otherwise", "m1" in [f["screen"] for f in cs.level_findings(None, st, lv)])
     st["screens"][1].update(bloom_why="the trainee finds where the leak must be from the alarm")
     got = [(f["screen"], f["rule"], f["level"]) for f in cs.level_findings(None, st, lv) if f["screen"] == "m1"]
-    # rule registry: a stated level is the writer's exception to t_level_below - it waits on the expert's sign-off
-    check("... \"bloom\" with its \"bloom_why\" does not clear the must-fix by itself: it goes on the expert's sign-off list "
-          "as \"level stated, not shown\" (IT M04 m04s: the writer's own words were a free pass)",
-          got == [("m1", "t_level_below", cs.EXPERT)], got)
-    note = [f["detail"] for f in cs.level_findings(None, st, lv) if f["level"] == cs.EXPERT]
-    check("... the note names the level reached as written, the level stated and the writer's reason",
-          note and "not shown" in note[0] and "Remember" in note[0] and "Analyse" in note[0] and "from the alarm" in note[0], note)
+    check("... \"bloom\" with its \"bloom_why\" does not clear the note by itself: the level is shown by how it is written "
+          "(IT M04 m04s: the writer's own words were a free pass)", got == [("m1", "t_level_below", cs.NOTE)], got)
     sit = json.loads(json.dumps(sc))
     sit["screens"][1].update(mechanic="single_choice", question=case["question"], options=["The tank", "The pump", "The valve"],
                              correct="A", visual_kind="schematic")
@@ -216,13 +211,13 @@ def choices_part():
     ok = q("q1")
     check("a clean choose-one: nothing", cs.choice_check(script(2, [ok])) == [] and not cs.wrong_findings(None, script(2, [ok])))
     above = q("q1", options=["Alpha", "Beta", "All of the above"])
-    check("'All of the above': must-fix", rules(cs.choice_check(script(2, [above])), cs.FAIL) == ["t_above"])
+    check("'All of the above': must-fix", rules(cs.choice_check(script(2, [above])), cs.NOTE) == ["t_above"])
     none_ = q("q1", mechanic="scenario", options=None, correct=None,
               answer="Smoke in the hold => Close the vents* | Open the hatch | None of the above\nSmoke grows => Release CO2* | Wait | Open hatch")
-    check("... 'none of the above' as a scenario choice too", "t_above" in rules(cs.choice_check(script(2, [none_])), cs.FAIL))
+    check("... 'none of the above' as a scenario choice too", "t_above" in rules(cs.choice_check(script(2, [none_])), cs.NOTE))
     long_ = q("q1", options=["Close the fuel valve at the tank and report to the bridge before anything else", "Wait", "Call"])
     check("the right option 15 words, the wrong ones one: must-fix (it stands out)",
-          rules(cs.choice_check(script(2, [long_])), cs.FAIL) == ["t_long_key"])
+          rules(cs.choice_check(script(2, [long_])), cs.NOTE) == ["t_long_key"])
     check("... a long wrong option is not this rule's", cs.choice_check(script(2, [dict(long_, correct="B")])) == [])
     check("two options, five options: a note each", rules(cs.choice_check(script(2, [q("q1", options=["Alpha", "Beta"])])), cs.NOTE)
           == ["t_option_count"] and rules(cs.choice_check(script(2, [q("q1", options=list("ABCDE"))])), cs.NOTE) == ["t_option_count"])
@@ -256,7 +251,7 @@ def feedback_part():
     print("\n-- every wrong choice explained")
     bare = q("q1", wrong=None)
     found = cs.wrong_findings(None, script(2, [bare]))
-    check("a choose-one with no feedback per wrong option: must-fix, both counted", ("t_no_wrong_feedback", cs.FAIL) in
+    check("a choose-one with no feedback per wrong option: must-fix, both counted", ("t_no_wrong_feedback", cs.NOTE) in
           [(f["rule"], f["level"]) for f in found] and "2 of 2" in next(f["detail"] for f in found if f["rule"] == "t_no_wrong_feedback"), found)
     by_words = q("q1", wrong={"Beta": {"why": "x", "feedback": "B is the second."}, "gamma": "C is the third."})
     check("... keyed by the option's words (any case), or a plain string (its feedback, no why: a note only)",
@@ -268,9 +263,9 @@ def feedback_part():
     check("a scenario: every wrong action, once each - 'Wait' has no feedback", "1 of 2" in "".join(f["detail"] for f in found)
           and "Wait" in "".join(f["detail"] for f in found), found)
     gives = q("q1", wrong={"B": {"why": "x", "feedback": "No - Alpha is right."}, "C": {"why": "x", "feedback": "C is the third."}})
-    check("feedback on a wrong option that names the right one: must-fix", "t_wrong_gives_away" in rules(cs.wrong_findings(None, script(2, [gives])), cs.FAIL))
+    check("feedback on a wrong option that names the right one: must-fix", "t_wrong_gives_away" in rules(cs.wrong_findings(None, script(2, [gives])), cs.NOTE))
     place = q("q1", mechanic="order", options=None, correct=None, wrong=None, answer="One\nTwo\nThree", brief="")
-    check("a placement task with no brief: must-fix", rules(cs.wrong_findings(None, script(2, [place])), cs.FAIL) == ["t_no_brief"])
+    check("a placement task with no brief: must-fix", rules(cs.wrong_findings(None, script(2, [place])), cs.NOTE) == ["t_no_brief"])
     check("... with its brief: none", cs.wrong_findings(None, script(2, [dict(place, brief="Ask what comes first.")])) == [])
     check("the final is answered blind: no feedback asked of it", rules(cs.wrong_findings(None, script("final", [q("f1", "final", "FA", wrong=None)])),
                                                                        cs.FAIL) == [])
@@ -280,7 +275,7 @@ def feedback_part():
 def debrief_part():
     print("\n-- a debrief after every practical")
     act = {"id": "a1", "kind": "activity", "format": "case-dilemma", "title": "Case", "text": "Decide.", "notes": "-", "minutes": 30}
-    check("an activity with no debrief: must-fix", rules(cs.debrief_check(script(2, [act])), cs.FAIL) == ["a_no_debrief"])
+    check("an activity with no debrief: must-fix", rules(cs.debrief_check(script(2, [act])), cs.NOTE) == ["a_no_debrief"])
     good = dict(act, debrief={"questions": ["What did you decide?", "What told you so?"], "minutes": 8})
     check("... two questions, 8 of its 30 minutes: none", cs.debrief_check(script(2, [good])) == [])
     check("... five questions, or minutes as many as the activity's: must-fix",

@@ -237,15 +237,15 @@ words. A photograph with no `"shows"`, or one off its slide's topic, is a proble
 blocks did nothing without it). A sheet that names a template, or a layout other than the starter's `two-col`, keeps its
 own way. Every build prints the templates the deck is built in, most used first - `Templates in M02: 9
 reading-with-figure, 4 photo-explain, ... (5 of 21 templates)` - and, when the script check finds the module mostly plain
-with slides that fit a template, `MUST FIX (the slide for the information)`: the writer's finding, as `v_paged_slide` is
-(`script/GUIDE.md`, "The check reads the plain slides for you").
+with slides that fit a template, a note for the writer (`t_fits_template`). Only the eight gates of
+`docs/FACTORY_LAWS.md` stop a build; every other finding here is a note.
 
 **A repeat of a look is a note (L62).** The compiler never builds a slide another way to avoid a repeat; a repeat, or more
 than a fifth of slides on the dark ground, is a `Note:` line, never a problem. Since 2.148.0 a repeat is one **shape class**
 on two neighbours (`layout-templates.json` `"shapes"`, worked out from the blueprints' grids by
 `course-module-ui/scripts/slide_mix.py`): `reading-with-figure`, `worked-example` and `photo-explain column` are all
 `words-beside-picture`, and the picture on the other side is the same shape. Every build prints the shapes of the
-teaching slides after the templates; the must-fix is the script check's (`t_shape_cap`, `t_shape_neighbours`) and the built
+teaching slides after the templates; the note is the script check's (`t_shape_cap`, `t_shape_neighbours`) and the built
 deck's (`course-module-ux/measure/scripts/check_slide_mix.py`). A slide whose OWN layout does not fit (the
 larger logo can cost a long title its first line beside it) is yours: give it `"parts"` or a shorter picture column, as for
 any slide that spills. A photograph under
@@ -616,8 +616,8 @@ three browser slots serialised the work; a build with no agent refused to start 
 blanks - fill s07: its picture"). Choosing a picture is the one judgement in a build, so it is split off:
 
 - **The script fixes each slot** (`script/GUIDE.md`): `"picture": {"kind": "photo|figure|3d|none", "aspect": "4:3",
-  "shows": "..."}` - the kind decides the layout template before anything is built; the words a layout holds are a
-  must-fix at render (a line over a part's 75 words), not a build note.
+  "shows": "..."}` - the kind decides the layout template before anything is built; words that do not fit beside the
+  picture are a gate (`t_overfull`), measured at render.
 - **Phase A, no agent** (`phase_a.py`, or `--init-build` then `build_module.py`): a photo slot and a question's picture hold
   a placeholder (`placeholder.py`: a grey PNG of the slot's shape, 1600 px, marked in the file itself; a question's
   answers on a grid), a figure slot its starter spec, a 3D slot its kit3d starter. Every check that does not depend on the
@@ -695,10 +695,9 @@ block.
 **Content in parts is the writer's finding, not a layout trick (2.109.0; 2.116.0: the factory never pages by itself).** A slide
 with a picture and more words than its column holds would need parts with number tabs (1 2 ...); the factory does not make them any more - no
 automatic `content-in-parts`, no automatic `points`, no pre-check fallback; trainees find the switching confusing (Aigars: "just 3-4
-bullet points"). The review page (`content_script.paged_findings`, rule `v_paged_slide`) lists such a slide as a must-fix: cut
-it to 3-4 short lines (by proposal - the build never cuts, L61), or keep the parts on purpose with `"parts"` (or
-`"template": "content-in-parts.v1"`) in the build sheet, which also silences the finding. The compile prints the same
-as `MUST FIX (too many words for the picture)`.
+bullet points"). The review page (`content_script.paged_findings`, rule `v_paged_slide`) lists such a slide as a note:
+move the explanation to the notes and keep 3-4 short lines (by proposal - the build never cuts), or keep the parts on
+purpose with `"parts"` (or `"template": "content-in-parts.v1"`) in the build sheet, which also silences the note.
 
 ## 2i · Every figure has a reason, custom figures, and the walk review (2.116.0)
 

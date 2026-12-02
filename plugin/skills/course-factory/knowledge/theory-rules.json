@@ -1,139 +1,211 @@
 {
-  "_authority": "How much theory a module carries, and how much must be taught before a trainee is asked anything (L36). Read by scripts/content_script.py (Stage 3 - every finding is shown on the review page and must be fixed before approval, unless the operator approves despite it, L26) and scripts/make_architecture_page.py (Stage 2 - whether the planned self-checks fit the module's theory time). Change a number here and both follow. The writer's rules that use them are in script/GUIDE.md; why each number is what it is: knowledge/HISTORY.md.",
-
-  "slide": {
-    "target_words": 45,
-    "merge_words": 45,
-    "_merge_words": "Two plain theory slides in a row on one Sub-ILO whose words together are this many or fewer (the slide's target) fit one slide: a note suggests the one slide."
+ "slide": {
+  "target_words": 35,
+  "merge_words": 35
+ },
+ "points": {
+  "min": 2,
+  "max": 6,
+  "max_words_each": 14
+ },
+ "notes": {
+  "min_words": 20
+ },
+ "before_self_check": {
+  "min_minutes": 5,
+  "min_words": 125
+ },
+ "answer": {
+  "max_words": 70
+ },
+ "answers_taught_first": {
+  "min_share": 0.6
+ },
+ "self_check": {
+  "min_questions": 3,
+  "max_questions": 6,
+  "minutes_per_question": 1,
+  "basic_max": 2,
+  "rich_min": 3,
+  "basic_families": [
+   "choose",
+   "arrange"
+  ],
+  "rich_families": [
+   "locate",
+   "operate",
+   "investigate",
+   "build"
+  ],
+  "rich_mechanics": [
+   "scenario",
+   "predict"
+  ],
+  "rich_visual_families": [
+   "3d",
+   "moving",
+   "interactive",
+   "video"
+  ]
+ },
+ "task_variety": {
+  "max_family_share": 0.4,
+  "min_families": 3,
+  "from_questions": 4
+ },
+ "task_plan": {
+  "challenge_from_level": 3,
+  "by_task_type": {
+   "fixed_sequence": [
+    "operate",
+    "locate",
+    "arrange",
+    "investigate",
+    "decide",
+    "build",
+    "choose"
+   ],
+   "decision": [
+    "decide",
+    "investigate",
+    "build",
+    "locate",
+    "arrange",
+    "choose",
+    "operate"
+   ],
+   "real_time_judgement": [
+    "decide",
+    "operate",
+    "investigate",
+    "locate",
+    "arrange",
+    "build",
+    "choose"
+   ],
+   "team_behaviour": [
+    "decide",
+    "investigate",
+    "build",
+    "arrange",
+    "locate",
+    "choose",
+    "operate"
+   ]
   },
-  "points": {
-    "min": 2,
-    "max": 6,
-    "max_words_each": 14
-  },
-  "notes": {
-    "min_words": 20,
-    "max_words": 150
-  },
-  "module": {
-    "min_words_per_theory_minute": 25,
-    "_plain_only": "Counted over PLAIN theory only - the slides without \"active\"."
-  },
-  "before_self_check": {
-    "min_minutes": 5,
-    "min_words": 125,
-    "_cycles": "Short cycles: about 5 minutes of theory, then the trainees do something. Active slides count as theory taught here."
-  },
-  "answer": {
-    "max_words": 70
-  },
-  "_beside_picture": "whether a scenario's situation, its question and choices, or a worked example's steps fit beside the slide's picture is measured from their lines (course-module-ui fill_estimate.beside, rule t_overfull in knowledge/rules.json), no longer counted in words: the model's shares of the body were fitted to the word budgets measure_word_budgets.py measured (53, 75, 55 beside / 75 under a band).",
-  "answers_taught_first": {
-    "min_share": 0.6
-  },
-  "self_check": {
-    "min_questions": 3,
-    "max_questions": 6,
-    "minutes_per_question": 1,
-    "basic_max": 2,
-    "rich_min": 3,
-    "basic_families": ["choose", "arrange"],
-    "rich_families": ["locate", "operate", "investigate", "build"],
-    "rich_mechanics": ["scenario", "predict"],
-    "rich_visual_families": ["3d", "moving", "interactive", "video"],
-    "_rich": "Rich is a task of the locate, operate, investigate or build family (media-and-tasks.json mechanics \"family\"), a scenario or a prediction (a choice with a consequence), or any question on a 3D model, an animation or a simulator. At most basic_max basic questions (the choose and arrange families), the rest rich up to rich_min. Always a must-fix: \"basic_why\" does not turn it into a note."
-  },
-  "task_variety": {
-    "max_family_share": 0.4,
-    "min_families": 3,
-    "from_questions": 4,
-    "_what": "Counted by family (media-and-tasks.json mechanics \"family\") in every set - each self-check, the module check, the final. No two neighbouring questions of one family - the note names the order that breaks the runs (a self-check keeps Part A before Part B where it can) or, when no order does, asks for another kind (content_script.py t_family_run); from from_questions questions on, no family takes more than max_family_share of the set (rounded to a whole question) and the set uses at least min_families families (t_family_share, t_few_families). Notes everywhere; task_plan.py plans the variety before the script is written."
-  },
-  "task_plan": {
-    "challenge_from_level": 3,
-    "by_task_type": {
-      "fixed_sequence": ["operate", "locate", "arrange", "investigate", "decide", "build", "choose"],
-      "decision": ["decide", "investigate", "build", "locate", "arrange", "choose", "operate"],
-      "real_time_judgement": ["decide", "operate", "investigate", "locate", "arrange", "build", "choose"],
-      "team_behaviour": ["decide", "investigate", "build", "arrange", "locate", "choose", "operate"]
-    },
-    "equipment_task_types": ["fixed_sequence", "real_time_judgement"],
-    "equipment_mechanics": ["read_instrument", "set_value", "panel_operate", "line_up", "inspect_round", "take_apart", "test_atmosphere", "deck_round", "dress_for_job", "lay_out", "explore"],
-    "_what": "task_plan.py, printed by instructor_led.py plan before a module's script is written: per Sub-ILO a self-check kind (rich from challenge_from_level up) and a module-check kind of another family, the families its task type prefers and the ones least used in the module first, one that reaches the Sub-ILO's Bloom level (bloom.json ceiling); one challenge mechanic (media-and-tasks.json part) where a Sub-ILO asks Apply or higher; the module check's slots in an order with no two neighbours of one family. The equipment mechanics only for Sub-ILOs whose task type is done with the hands. The writer fills the slots; another kind of the same family is fine."
-  },
-  "skeleton": {
-    "block_size": 2,
-    "block_alone_from_minutes": 60,
-    "plain_max_per_sub_ilo": 12,
-    "active_slide_max_minutes": 8,
-    "figure_kinds": ["schematic", "step_animation", "comparison", "chart"],
-    "plain_slide_max_minutes": 6,
-    "plain_slide_min_minutes": 3,
-    "active_slide_minutes": 4,
-    "activity_max_minutes": 45,
-    "activity_min_minutes": 10,
-    "activity_minutes_from_theory": 12,
-    "recap_minutes": 2,
-    "task_slide_extra_minutes": 1,
-    "team_minutes": 6,
-    "team_questions": 2,
-    "text_words": 40,
-    "active_notes_words": 60,
-    "_what": "module_skeleton.py, before a module's script is written: the blocks in teaching order (block_size Sub-ILOs each, a self-check closing each), the minutes adding up to the programme's (the practical hours to the activity screens, the theory hours to the slides and task slides), each plain slide's words (text_words on screen, the rest of min_words_per_theory_minute x its minutes in the notes), an active slide where the plan picked one or a task works something out, the activity screens in their planned formats, the self-check, team task and module check questions in task_plan.py's mechanics, the recap and the module check last. Its word fields are empty; content_script.py check lists them as words to write."
-  },
-  "team_task": {
-    "from_module_minutes": 90,
-    "roles": ["Leader", "Recorder", "Checker"],
-    "_what": "One team task a module where a Sub-ILO asks for Bloom 3 or higher, in place of one self-check's Part B: a task slide with \"team\": {\"size\", \"roles\", \"scope\"} that opens its own set (TT1, TT2 ...). Module checks and finals stay individual. It follows its self-check, so it is held to no self-check size (min_questions) or theory-first rule (before_self_check) and is no block of its own for spacing. A note when a module of from_module_minutes or more has none (content_script.py t_no_team)."
-  },
-  "module_check": {
-    "min_questions": 5,
-    "minutes_per_question": 1
-  },
-  "look_back": {
-    "from_module": 2,
-    "_what": "Spaced re-asking (retrieval spread over days, d about 0.5): from Module 2 on, every self-check and the module check carry at least one question on an earlier module's Sub-ILO, tagged \"from_module\": <its module> beside its \"sub_ilo\". task_plan.py look_back() plans it, module_skeleton.py writes the slot; a set without one is a must-fix (content_script.py t_no_look_back). A team task is a self-check's Part B and needs none. A course's written final assessment asks at least one question on every teaching module (t_final_uncovered). A look-back question is held to the level of its own Sub-ILO, not to this module's slides being taught first."
-  },
-  "level_match": {
-    "_what": "The question reaches its outcome's level (Agarwal 2019: retrieval at the level the outcome asks transfers to it, recall questions do not lift higher-order learning). The level a question can reach is read from how it is written (bloom.json mechanics, \"reach\"): a bare ask, a situation to work from, a situation on a real scene. Below its Sub-ILO's level (Evaluate at most - Create is the practical's) it is a must-fix in the module check and a note in a self-check or the final (content_script.py t_level_below), unless the question states \"bloom\" at the Sub-ILO's level or higher with its \"bloom_why\"."
-  },
-  "choices": {
-    "min_options": 3,
-    "max_options": 4,
-    "multi_max_options": 6,
-    "long_ratio": 1.5,
-    "long_extra_words": 4,
-    "above": ["all of the above", "all the above", "none of the above", "none of these", "all of these"],
-    "_what": "Choice questions as the item-writing evidence asks (Rodriguez 2005: three options are as good as four or five; Haladyna, Downing & Rodriguez 2002). Must-fix: an option \"all / none of the above\" (t_above), the keyed option long_ratio times the mean of the others and long_extra_words longer (t_long_key - the right one stands out), more than one keyed answer where one is asked (validate). Notes: fewer than min_options or more than max_options options (multi_max_options for choose-all; t_option_count), a wrong option without a \"why\" naming the mistake it stands for (t_no_wrong_why) - in the question's \"wrong\" or in the module's debrief tags (debrief_map.py). The skeleton writes three options."
-  },
-  "wrong_feedback": {
-    "_what": "Elaborated feedback (feedback that explains, about d 0.49 against 0.05 for right/wrong only): every wrong option or wrong choice of a self-check or module-check question has its own feedback saying why it is wrong, never which answer is right - \"wrong\": {\"B\": {\"why\": \"<the mistake it stands for>\", \"feedback\": \"<what the trainee reads>\"}}, keyed by the option's letter or by the choice's words (a scenario action, a tap area, a card). A placement task (order, match, sort, a table) has no wrong choice of its own: its \"brief\" is the reason a wrong placement gets. Must-fix (content_script.py t_no_wrong_feedback, t_wrong_gives_away); the task page shows the feedback of each wrong choice the trainee made under the answer after Check (task_pages.py q_why, gb_answer.js)."
-  },
-  "debrief": {
-    "min_questions": 2,
-    "max_questions": 4,
-    "_what": "A debrief after every practical (debriefing d about 0.67; STCW A-I/12 names briefing and debriefing): every activity screen has \"debrief\": {\"questions\": [2-4 questions the instructor asks], \"minutes\": n}, its minutes inside the activity's own and fewer than them (content_script.py a_no_debrief, a must-fix); every practical in instructor_led.json has its debrief row in \"cycle\" and 2-4 questions in its \"debrief\" (\"questions\", or \"prompt_1\" and \"prompt_2\") - instructor_led.py check C23. The skeleton writes the empty slot with the cycle's debrief minutes."
-  },
-
-  "recap": {
-    "min_points": 3,
-    "max_points": 6,
-    "max_words_per_point": 24,
-    "_what": "L51: every teaching module closes with ONE recap slide - \"what to take away\" - straight before the task slide that opens the module check, in the same animated design in every module (course-module-ui gb_compose.css section 11, markup in course-module-ux build/GUIDE.md). In the script it is a slide with \"recap\": true; its text is the points, one line each, \"Short title - one sentence\". Its visual_kind is none - the design is the picture. It is checked by its points, not by slide.target_words; its notes are checked like every slide's."
-  },
-  "split": {
-    "_authority": "The programme's hours never change (L1); what changes is how the class spends them. Measured on the Stage 2 page and every Stage 3 review page. A suggestion, not a rule.",
-    "_keep_theory": "The target is reached with TIME, never by cutting theory: every good theory slide stays (more may be added), its minutes shrink and the minutes it frees go to active learning. No suggestion ever says to remove a slide or cut its teaching: words that leave the screen go to the instructor (short points, the full text to the panel; or the notes' Say:), never out of the module. The density floor still applies.",
-    "target_active_share": 0.8,
-    "_counts": "PLAIN = minutes of slides without \"active\" (the instructor explaining). ACTIVE = slides with \"active\" (one of the techniques below) + task slides (self-checks, module check, team tasks) + activities (practice, simulator, equipment). Stage 2: plain = the module's theory minutes less its self-checks, module check and the planned theory-as-activity minutes; active = those + the programme's practical minutes.",
-    "active_techniques": ["explain-then-reveal", "predict-then-reveal", "worked-example", "scenario", "explore"],
-    "_techniques": "What makes a SLIDE active - the trainees do something on it, not only listen: explain-then-reveal (they explain first, then the slide shows it), predict-then-reveal (they predict what happens, then see), worked-example (one worked through, then their own attempt), scenario (what would you do), explore (they work the interactive diagram or 3D model themselves - turn it, open it, find the part). The instructor notes say what the trainees do. Marking a slide active that is only shown is not allowed: the operator reads it on the review page."
-  },
-
-  "tablets": {
-    "_law": "L35. The course runs on two tablets.",
-    "instructor_tablet": "Shows the slides; the instructor terminal mirrors them to the classroom screen through the web view. The instructor notes are on the instructor's panel only. When it is time for a task, the slide on the screen only says that a task starts now and what it is about - the task itself is never on a slide - and the instructor's panel carries one button, OPEN TASK.",
-    "trainee_tablet": "Carries only tasks: self-checks, the module check and the final assessment. A task opens on every trainee tablet automatically when the instructor presses OPEN TASK - and only then. The trainee cannot see a list of tasks, cannot browse or open another task, and there is no 'all tasks', 'module tasks' or 'back to tasks' button. One question per screen, Next -> Next; at the end the trainee sees their own score.",
-    "scores": "Self-check: the trainee sees their own score, no pass mark. Module check: the score only, no pass mark and no verdict - its words say 'You see how many you got right - it shows what to review, it is not a grade.' The final assessment is the only official grade."
-  }
+  "equipment_task_types": [
+   "fixed_sequence",
+   "real_time_judgement"
+  ],
+  "equipment_mechanics": [
+   "read_instrument",
+   "set_value",
+   "panel_operate",
+   "line_up",
+   "inspect_round",
+   "take_apart",
+   "test_atmosphere",
+   "deck_round",
+   "dress_for_job",
+   "lay_out",
+   "explore"
+  ]
+ },
+ "skeleton": {
+  "block_size": 2,
+  "block_alone_from_minutes": 60,
+  "plain_max_per_sub_ilo": 12,
+  "active_slide_max_minutes": 8,
+  "figure_kinds": [
+   "schematic",
+   "step_animation",
+   "comparison",
+   "chart"
+  ],
+  "plain_slide_max_minutes": 6,
+  "plain_slide_min_minutes": 3,
+  "active_slide_minutes": 4,
+  "activity_max_minutes": 45,
+  "activity_min_minutes": 10,
+  "activity_minutes_from_theory": 12,
+  "recap_minutes": 2,
+  "task_slide_extra_minutes": 1,
+  "team_minutes": 6,
+  "team_questions": 2,
+  "text_words": 35,
+  "note_words_per_minute": 40,
+  "active_notes_words": 60
+ },
+ "team_task": {
+  "from_module_minutes": 90,
+  "roles": [
+   "Leader",
+   "Recorder",
+   "Checker"
+  ]
+ },
+ "module_check": {
+  "min_questions": 5,
+  "minutes_per_question": 1
+ },
+ "look_back": {
+  "from_module": 2
+ },
+ "level_match": {},
+ "choices": {
+  "min_options": 3,
+  "max_options": 4,
+  "multi_max_options": 6,
+  "long_ratio": 1.5,
+  "long_extra_words": 4,
+  "above": [
+   "all of the above",
+   "all the above",
+   "none of the above",
+   "none of these",
+   "all of these"
+  ]
+ },
+ "wrong_feedback": {},
+ "debrief": {
+  "min_questions": 2,
+  "max_questions": 4
+ },
+ "recap": {
+  "min_points": 3,
+  "max_points": 6,
+  "max_words_per_point": 24
+ },
+ "split": {
+  "target_active_share": 0.67,
+  "active_techniques": [
+   "explain-then-reveal",
+   "predict-then-reveal",
+   "worked-example",
+   "scenario",
+   "explore"
+  ]
+ },
+ "tablets": {
+  "instructor_tablet": "Shows the slides; the instructor terminal mirrors them to the classroom screen through the web view. The instructor notes are on the instructor's panel only. When it is time for a task, the slide on the screen only says that a task starts now and what it is about - the task itself is never on a slide - and the instructor's panel carries one button, OPEN TASK.",
+  "trainee_tablet": "Carries only tasks: self-checks, the module check and the final assessment. A task opens on every trainee tablet automatically when the instructor presses OPEN TASK - and only then. The trainee cannot see a list of tasks, cannot browse or open another task, and there is no 'all tasks', 'module tasks' or 'back to tasks' button. One question per screen, Next -> Next; at the end the trainee sees their own score.",
+  "scores": "Self-check: the trainee sees their own score, no pass mark. Module check: the score only, no pass mark and no verdict - its words say 'You see how many you got right - it shows what to review, it is not a grade.' The final assessment is the only official grade."
+ },
+ "variety": {
+  "self_check_min_mechanics": 2,
+  "module_check_min_mechanics": 3,
+  "single_choice_max_share": 0.4,
+  "hands_on_min_per_module": 1,
+  "max_same_in_a_row": 2,
+  "module_min_mechanics": 4,
+  "module_mechanics_from_questions": 8
+ },
+ "pictures": {
+  "real_photo_min_share": 0.5
+ },
+ "scorecard": {
+  "empty_slides_max": 0,
+  "figure_form_max_share": 0.34,
+  "figure_form_min_figures": 4
+ }
 }

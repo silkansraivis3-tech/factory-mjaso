@@ -73,7 +73,7 @@ Tints (hull spaces, panels): amber, green, blue, grey, red, violet - or any `#he
 | `zone` | centre | `level` 0 / 1 / 2, `shape` sphere / capsule / box, `r`, `half`, `axis`, `size`, `floor` (world y it stops at); state **on** (1) | M07, M15 |
 | `gas` | the leak (or outlet) | `kind` rise / sink / spread / plume, `to` (height it rises to / falls to), `area` [x0, z0, x1, z1], `fuel` natural_gas (yellow, default) / cold_methane / propane / methanol / ammonia / hydrogen / vented (the hand-made M04 colours) or `color`, `n`, `dur`, `opacity`, `size` (a plume's: times larger), `wind` (plume), `delay` (seconds after on), `until` (fades away then) - two clouds in turn tell a fuel's story (cold methane sinks, then rises); state **on** plays it | M04, M05, M09, M15 |
 | `arrow` | origin of `a` / `b` | `a`, `b`, `r`, `color`; state **on** | M15 wind |
-| `flow` | the path's origin | `path`, `color`, `spacing`, `speed`, `r`; state **on** | M06 |
+| `flow` | the path's origin | `path`, `what` "liquid" (LNG, blue) / "gas" (the gas colour n2d uses) - else Amber, `spacing`, `speed`, `r`; state **on** - cones moving along the line | M01, M06 |
 
 ## Adding a part (L55, as the 2D kit)
 

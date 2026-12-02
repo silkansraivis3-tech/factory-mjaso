@@ -33,68 +33,92 @@ LABELS = json.load(io.open(os.path.join(rules.SKILL, "knowledge", "page-labels.j
 
 
 def test_registry():
-    print("every rule is written once, with what a judge needs")
-    R, reg = rules.RULES, rules.REGISTRY
-    bad = [k for k, r in R.items() if not all(r.get(f) for f in ("says", "measure", "severity", "basis", "ref", "exception", "judges"))]
-    check("every rule has its statement, measure, severity, basis and reference, exception and judges", not bad, bad)
-    check("severity, basis and exception are each one of the registry's words",
-          all(r["severity"] in rules.LEVEL and r["basis"] in ("evidence", "standard", "law", "convention")
-              and r["exception"] in reg["exceptions"] for r in R.values()))
-    check("an escape field belongs only to a rule whose exception is the expert's",
-          all(r["exception"] == "expert" for r in R.values() if r.get("escape")))
-    lim = [(k, n) for k, r in R.items() for n in (r.get("limits") or {}) if not isinstance(rules.limit(k, n), (int, float, list))]
-    check("every number a rule names is found where it says", not lim, lim)
-    msg = [k for k, r in R.items() if r["severity"] != "scorecard-only" and k not in LABELS]
-    check("every rule a writer can see has its words (page-labels.json, en)", not msg, msg)
-    gone = set(reg["merged"]) | set(reg["deleted"])
-    check("a merged or deleted rule is not a rule any more", not gone & set(R), gone & set(R))
+    print("about fifteen rules, each owning its finding codes; only the eight gates are must-fix")
+    R, reg, C = rules.RULES, rules.REGISTRY, rules.CODES
+    check("about fifteen rules (%d), owning %d codes" % (len(R), len(C)), 12 <= len(R) <= 18 and len(C) > len(R) * 3)
+    bad = [k for k, r in R.items() if not (r.get("says") and r.get("severity") in ("must-fix", "note") and r.get("codes"))]
+    check("every rule has its statement, its severity and its codes", not bad, bad)
+    check("the registry holds the eight gates", sorted(reg["gates"]) == [str(i) for i in range(1, 9)], sorted(reg["gates"]))
+    must = sorted(k for k, r in R.items() if r["severity"] == "must-fix")
+    check("a rule is must-fix exactly when it is a gate - one rule a gate, gates 1-7 (8 is the package check)",
+          must == sorted(k for k, r in R.items() if r.get("gate"))
+          and sorted(r["gate"] for r in R.values() if r.get("gate")) == list(range(1, 8)), must)
+    nums = [(k, n, ref) for k, e in C.items() for n, ref in (e.get("limits") or {}).items()
+            if not (isinstance(ref, str) and ref.split(":")[0] in ("theory-rules.json", "layout-templates.json"))]
+    check("every number a code names lives in the one numbers file (theory-rules.json; the layouts' own in "
+          "layout-templates.json)", not nums, nums)
+    lim = [(k, n) for k, e in C.items() for n in (e.get("limits") or {}) if not isinstance(rules.limit(k, n), (int, float, list))]
+    check("every number a code names is found where it says", not lim, lim)
+    check("67 % never fails a 67 % limit: shares are compared in whole percent, as printed",
+          not rules.below(2 / 3, rules.limit("g_active_share", "min")) and rules.below(0.65, rules.limit("g_active_share", "min")))
+    shown = [k for k, e in C.items() if e["severity"] != "scorecard-only" and k[:2] in ("t_", "v_", "m_", "a_", "i_")
+             and k not in LABELS and not any(x.startswith(k + "_") for x in LABELS)]
+    check("every code the script check shows has its words (page-labels.json, en)", not shown, shown)
+    allsrc = "".join(io.open(os.path.join(d, f), encoding="utf-8").read() for d, _, fs in os.walk(os.path.dirname(rules.SKILL))
+                     for f in fs if f.endswith(".py") and not f.startswith("test_"))
+    dead = [k for k in C if not re.search(r'["\']%s["\']' % re.escape(k), allsrc)]
+    check("no code in the registry that no judge prints", not dead, dead)
+    printed = set(re.findall(r'\.append\(\(\s*"([a-z]+_[a-z0-9_]+)"', io.open(os.path.join(HERE, "make_architecture_page.py"),
+                                                                                encoding="utf-8").read()))
+    printed |= set(re.findall(r'append\(\("(b_[a-z_]+)"', io.open(os.path.join(HERE, "bloom_map.py"), encoding="utf-8").read()))
+    check("every code the Stage 2 page and the Bloom map print is owned by a rule",
+          not [k for k in printed if k not in C], sorted(k for k in printed if k not in C))
+    try:
+        cs.media_findings({"module": 1, "screens": []}) and None
+        cs.gated(lambda: [{"rule": "x_not_a_code", "level": "NOTE"}])()
+        refused = False
+    except KeyError:
+        refused = True
+    check("a finding whose code no rule owns is refused, not printed", refused)
     emitted = set(re.findall(r'RULED, (?:rule|"([a-z]_[a-z_0-9]+)")', SRC["content_script.py"])) | \
         set(re.findall(r'"([a-z]_[a-z_0-9]+)"', " ".join(re.findall(r"(?:module|expert_finding)\([^)]*", SRC["content_script.py"]))))
     emitted |= {"v_3d_propose", "v_ai_propose", "t_family_run", "t_family_share", "t_few_families", "t_shape_cap",
                 "t_shape_neighbours", "t_visual_mix", "t_visual_neighbours", "t_text_only_share", "t_text_only_pair"}
     emitted.discard("")
-    unknown = sorted(k for k in emitted if k not in R)
+    unknown = sorted(k for k in emitted if k not in C)
     check("every rule the script check levels by the registry is in it", not unknown, unknown)
-    for f in ("content_script.py", "check_slide_mix.py", "gold_standard.py"):
+    for f in ("check_slide_mix.py", "gold_standard.py"):
         lit = re.findall(r'(?:FAIL|NOTE), "((?:t|v|m|a)_[a-z_0-9]+)"', SRC[f])
-        check("%s gives no registered rule a level of its own" % f, not [k for k in lit if k in R], lit)
-    dead = [k for k in gone if re.search(r'["\']%s["\']' % k, SRC["content_script.py"] + SRC["check_slide_mix.py"])
-            and k not in reg["fragments"]]
-    check("no judge still finds a merged or deleted rule", not dead, dead)
+        check("%s gives no registered code a level of its own" % f, not [k for k in lit if k in C], lit)
     try:
         cs.finding({}, None, "", cs.FAIL, "t_shape_cap")
         second = False
     except ValueError:
         second = True
     check("a registered rule handed a level of its own is refused - its level has one source", second)
-    g = [(k, r) for k, it in rules.gold_items() for r in it["rules"] if r not in R]
-    check("every gold-standard item is made of registered rules", not g, g)
+    g = [(k, r) for k, it in rules.gold_items() for r in it["rules"] if r not in C]
+    check("every gold-standard item is made of registered codes", not g, g)
     own = [(k, f) for k, it in rules.gold_items() for f in it if f not in ("part", "rules", "says")]
     check("a gold-standard item holds no number or rule of its own - only which registered rules make it", not own, own)
 
 
 def test_levels():
-    print("a rule's level is the registry's, and a writer's reason goes to the expert")
-    check("must-fix, note and scorecard-only map to FAIL, NOTE and nothing",
-          rules.level("t_shape_cap") == "FAIL" and rules.level("t_long_slide") == "NOTE" and rules.level("g_active_share") is None)
-    check("a severity that depends on the place: below its level is a must-fix in the module check, a note elsewhere",
-          rules.level("t_level_below", "module-check") == "FAIL" and rules.level("t_level_below", "self-check") == "NOTE")
-    check("a reason given for a rule whose exception is the expert's: EXPERT; for one with none, the reason changes nothing",
-          rules.level("t_shape_cap", kept="Old course.") == rules.EXPERT and rules.level("t_text_only_share", kept="x") == "FAIL")
-    check("an old script's escape field is read, so it still loads - its words go on the expert's list",
-          rules.escape_text({"shape_why": " Old course. "}, "t_shape_cap") == "Old course."
-          and rules.escape_text({"shape_why": "x"}, "t_text_only_share") == "")
+    print("a rule's level is the registry's: a gate's check is a must-fix, everything else a note")
+    check("a gate's check, a note and scorecard-only map to FAIL, NOTE and nothing",
+          rules.level("t_not_taught") == "FAIL" and rules.level("t_shape_cap") == "NOTE" and rules.level("g_active_share") is None
+          and rules.gate("t_not_taught") == 4 and rules.gate("t_shape_cap") == 0 and rules.gate("p_kind") == 0)
+    check("a writer's reason changes no level", rules.level("t_shape_cap", kept="Old course.") == "NOTE")
     q = {"id": "q1", "kind": "module-check", "sub_ilo": "1.1", "mechanic": "single_choice", "question": "Which one?",
-         "options": ["A", "B", "C"], "correct": "B", "bloom": 4, "bloom_why": "It asks them to weigh the options."}
+         "options": ["A", "B", "C"], "correct": "B"}
     got = cs.level_findings(None, {"module": 1, "screens": [q]}, {"1.1": 4})
-    check("a Bloom level the writer states does not pass the question: it waits on the expert's sign-off",
-          [(f["rule"], f["level"]) for f in got] == [("t_level_below", rules.EXPERT)] and "weigh the options" in got[0]["detail"], got)
+    check("a module-check question below its Sub-ILO's level is a note",
+          [(f["rule"], f["level"]) for f in got] == [("t_level_below", "NOTE")], got)
     old = {"module": 1, "shape_why": "Old.", "pictures_removed": [{"screen": "s01", "why": "It showed the wrong ship."}],
            "screens": [{"id": "s01", "kind": "slide", "title": "T", "text": "x", "visual_kind": "none", "notes": "n", "minutes": 2}]}
-    ex = cs.expert_list(None, old)
-    check("a script carrying the old fields still loads, and a picture taken away with its reason is on the expert's list",
-          not [p for p in cs.validate(old) if "shape_why" in p or "pictures_removed" in p]
-          and [(f["rule"], f["level"]) for f in ex] == [("t_picture_removed", rules.EXPERT)] and "wrong ship" in ex[0]["detail"], ex)
+    check("a script carrying the old reason fields still loads",
+          not [p for p in cs.validate(old) if "shape_why" in p or "pictures_removed" in p])
+    gen = lambda visual: cs.media_findings({"module": 1, "screens": [
+        {"id": "s01", "kind": "slide", "title": "T", "text": "x", "visual_kind": "ai_illustration", "visual": visual,
+         "notes": "n", "minutes": 2}]})
+    eq = [(f["rule"], f["level"]) for f in gen("The relief valve on the manifold") if f["rule"].startswith("v_generated")]
+    scene = [(f["rule"], f["level"]) for f in gen("The crew at work on deck at night") if f["rule"].startswith("v_generated")]
+    check("gate 7: a generated picture of equipment is a must-fix; a generated scene is a note",
+          eq == [("v_generated_equipment", "FAIL")] and scene == [("v_generated", "NOTE")], (eq, scene))
+    nogate = cs.picture_findings({"module": 1, "screens": [
+        {"id": "s01", "kind": "slide", "title": "T", "text": "x", "notes": "n", "minutes": 2, "visual_kind": "photo",
+         "visual": "a pump", "picture": {"kind": "poster", "aspect": "4:3", "shows": "a pump"}}]})
+    check("a check outside the gates that once said FAIL is a note (a picture slot of no known kind)",
+          nogate and all(f["level"] == "NOTE" for f in nogate), nogate)
 
 
 # ------------------------------------------------------------------ the same slides, three judges
@@ -132,7 +156,7 @@ def sl(i, tid, variant, visual="schematic", pic=True, text="The pump moves the f
             "title": title or "Fuel line part %d" % i}
 
 
-SHARED = [k for k, r in rules.RULES.items() if "script" in r["judges"] and "deck" in r["judges"]]
+SHARED = [k for k, r in rules.CODES.items() if "script" in r["judges"] and "deck" in r["judges"]]
 CASES = {
     "nine slides of one shape": [sl(i, "reading-with-figure", "figure-right") for i in range(1, 10)],
     "a varied module": [sl(1, "opening", "photo", "photo", title="Fuel"), sl(2, "reading-with-figure", "figure-right"),
@@ -173,7 +197,7 @@ def test_parity():
                       (off, sorted(hit)))
             finally:
                 shutil.rmtree(root, ignore_errors=True)
-    pairs = [k for k, r in rules.RULES.items() if "script" in r["judges"] and "scorecard" in r["judges"] and k not in SHARED]
+    pairs = [k for k, r in rules.CODES.items() if "script" in r["judges"] and "scorecard" in r["judges"] and k not in SHARED]
     check("a question or activity rule the scorecard shows is the script check's own finding (%s)" % ", ".join(pairs),
           all(any(r in it["rules"] for _, it in rules.gold_items()) for r in pairs)
           and "content_script" in SRC["gold_standard.py"] and "def per_option_feedback" not in SRC["gold_standard.py"])
@@ -244,8 +268,8 @@ def test_task_variety():
         dict({"id": "q%d%s" % (i, g), "kind": "self-check", "set": "SC1", "mechanic": m, "group": g})
         for i, m in enumerate(["match", "order", "hotspot", "scenario"], 1) for g in "NT"]}
     run = [f for f in csm.task_checks(grouped) if f["rule"] == "t_family_run"]
-    check("a must-fix run in a script with group versions still names the order that clears it",
-          run and run[0]["level"] == "FAIL" and run[0]["fix"].startswith("the questions in this order:"), run)
+    check("a run in a script with group versions still names the order that clears it",
+          run and run[0]["level"] == "NOTE" and run[0]["fix"].startswith("the questions in this order:"), run)
     print("simulator tasks where the course has a simulator")
     qs = sc(["hotspot", "order", "scenario"]) + mc(["calculate", "match", "spot_the_error"])
     for sim, acts, want in ((True, [("a01", "Discuss the bunkering case in teams")], True),

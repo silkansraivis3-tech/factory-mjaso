@@ -1,0 +1,45 @@
+{
+  "_about": "The fuel's path on an LNG-fuelled ship in the studio look: the type C tank cut open at its level, the tank connection space opened, the vaporiser, the gas valve unit and the engine on a grid floor, numbered stops walked by Next, LNG then gas moving through the line; the last step is a leak in the tank connection space and the shutdown. 1 unit = 1 m; the valves drawn 1.2x larger.",
+  "label": "3D cutaway of an LNG fuel system: the fuel tank, its tank connection space with the tank valve and vaporiser, the gas valve unit and the engine; LNG leaves the tank as a liquid, becomes gas in the vaporiser and reaches the engine through the gas valve unit; a leak in the tank connection space trips the gas detector and the tank valve shuts.",
+  "units": "m",
+  "view": {"az": 24, "el": 24, "fill": 0.95},
+  "ground": "grid",
+  "parts": [
+    {"id": "tank", "type": "tank_c", "at": [0, 3.2, 0], "r": 2.4, "len": 8, "head": 1.2, "rings": 3, "saddles": [-2.6, 2.6], "base": -3.2,
+     "cut": true, "fill": 0.55, "insulation": 0.3, "dome": true},
+    {"id": "vent", "type": "vent_mast", "at": [-2.8, 5.9, 0], "h": 6, "r": 0.16},
+    {"id": "tcs", "type": "enclosure", "at": [7.8, 0, 0], "size": [4.4, 5, 5], "wall": 0.2, "keep_frame": true, "open_opacity": 0.12},
+    {"id": "line", "type": "pipe", "mat": "cold", "r": 0.16, "path": [[5.2, 3.2, 0], [7.0, 3.2, 0], [7.0, 1.6, 0], [7.3, 1.6, 0]], "flanges": [0]},
+    {"id": "tankvalve", "type": "valve", "at": [6.2, 3.2, 0], "scale": 1.2},
+    {"id": "vap", "type": "vessel", "at": [8.3, 1.6, 0], "r": 0.6, "len": 1.8, "base": 0},
+    {"id": "gasline", "type": "pipe", "mat": "gas", "r": 0.16, "path": [[9.4, 1.6, 0], [11.4, 1.6, 0]]},
+    {"id": "gvu", "type": "cabinet", "at": [12.5, 0, 0], "size": [2.2, 2.6, 1.4], "band": true},
+    {"id": "gasline2", "type": "pipe", "mat": "gas", "r": 0.16, "path": [[13.6, 1.6, 0], [15.6, 1.6, 0]]},
+    {"id": "engine", "type": "engine", "at": [17.6, 0, 0], "n": 4, "gas_rail": true, "scale": 0.6},
+    {"id": "det", "type": "detector", "at": [9.4, 4.9, -1.6], "face": "down"},
+    {"id": "liquid_flow", "type": "flow", "path": [[3.6, 2.4, 0], [5.2, 3.2, 0], [7.0, 3.2, 0], [7.0, 1.6, 0], [7.4, 1.6, 0]], "what": "liquid", "r": 0.3},
+    {"id": "gas_flow", "type": "flow", "path": [[9.4, 1.6, 0], [11.4, 1.6, 0], [13.6, 1.6, 0], [15.6, 1.6, 0]], "what": "gas", "r": 0.3},
+    {"id": "leak", "type": "gas", "at": [6.5, 3.2, 0.4], "kind": "sink", "fuel": "cold_methane", "to": 0.3, "area": [5.8, -2.2, 9.8, 2.2]}
+  ],
+  "labels": [
+    {"part": "tank", "n": 1, "text": "Fuel tank", "up": 70},
+    {"part": "tcs", "n": 2, "text": "Tank connection space", "up": 110, "side": 1},
+    {"part": "vap", "n": 3, "text": "Vaporiser", "up": -120},
+    {"part": "gvu", "n": 4, "text": "Gas valve unit", "up": 70},
+    {"part": "engine", "n": 5, "text": "Engine", "up": 60},
+    {"part": "vent", "text": "Vent mast", "up": 40},
+    {"part": "tankvalve", "text": "Tank valve: shut", "up": 60, "side": -1, "tone": "red", "steps": [5]},
+    {"part": "det", "text": "Gas detector: alarm", "up": 50, "tone": "red", "steps": [5]}
+  ],
+  "states": {"tcs.open": 1},
+  "steps": [
+    {"view": {"az": 24, "el": 24}},
+    {"select": "tank", "state": {"liquid_flow.on": 1}, "view": {"az": 24, "el": 22, "frame": ["tank", "tcs"]}, "line": 1},
+    {"select": "tcs", "view": {"az": 26, "el": 22, "frame": ["tcs", "tank"]}, "line": 2},
+    {"select": "vap", "state": {"gas_flow.on": 1}, "view": {"az": 24, "el": 22, "frame": ["tcs", "gvu"]}, "line": 3},
+    {"select": "gvu", "view": {"az": 24, "el": 24, "frame": ["gasline", "gvu", "gasline2", "engine"]}, "line": 4},
+    {"select": "tankvalve", "state": {"leak.on": 1, "det.alarm": 1, "tankvalve.shut": 1, "liquid_flow.on": 0, "gas_flow.on": 0},
+     "view": {"az": 26, "el": 18, "frame": ["tcs"], "zoom": 1.35}, "labels": ["tcs", "tankvalve", "det"], "line": 5}
+  ],
+  "reset": true
+}

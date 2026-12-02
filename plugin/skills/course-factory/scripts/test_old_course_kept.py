@@ -76,8 +76,8 @@ def main():
 
         moved = copy.deepcopy(base)
         moved["screens"] = [moved["screens"][2], moved["screens"][0], moved["screens"][1]]
-        check("a slide moved before its old place is a must-fix (GAS BASIC M01: the airlock slides moved)",
-              ("o_moved", cs.FAIL, "s01") in rules(c, moved), rules(c, moved))
+        check("a slide moved before its old place is found - a note (GAS BASIC M01: the airlock slides moved)",
+              ("o_moved", cs.NOTE, "s01") in rules(c, moved), rules(c, moved))
         moved["screens"][1]["moved_why"] = "The expert: airlocks after the ship types, agreed 2026-11-06."
         check("... unless moved_why gives the expert's reason", not [r for r in rules(c, moved) if r[0] == "o_moved"], rules(c, moved))
         joined = copy.deepcopy(base)
@@ -88,7 +88,7 @@ def main():
 
         dropped = copy.deepcopy(base)
         dropped["screens"][2]["from_old"] = "%s, slide 5 - kept" % DECK
-        check("an old slide that taught something and no module cites is a must-fix", ("o_dropped", cs.FAIL, "") in rules(c, dropped)
+        check("an old slide that taught something and no module cites is a note", ("o_dropped", cs.NOTE, "") in rules(c, dropped)
               and any("slide 4" in f["detail"] for f in cs.old_course_findings(c, dropped)), rules(c, dropped))
         dropped["dropped_old"] = [{"from": "%s, slide 4" % DECK, "why": "Repeated on slide 5."}]
         check("... unless dropped_old says why", not [r for r in rules(c, dropped) if r[0] == "o_dropped"], rules(c, dropped))
@@ -102,8 +102,8 @@ def main():
         thin = copy.deepcopy(base)
         for s in thin["screens"]:
             s["text"] = "Pressure\nCold\nBoth"
-        check("slides showing under 60 % of the old slides' words are a must-fix (GAS BASIC M01: 35 %; L71)",
-              ("o_thinner", cs.FAIL, "") in rules(c, thin), rules(c, thin))
+        check("slides showing under 60 % of the old slides' words are a note (GAS BASIC M01: 35 %)",
+              ("o_thinner", cs.NOTE, "") in rules(c, thin), rules(c, thin))
         some = copy.deepcopy(base)
         for s in some["screens"]:
             s["text"] = " ".join(["the tank holds the cargo liquid under pressure"] * 8)
@@ -122,8 +122,8 @@ def main():
         cut["screens"][0]["text"] = "Type C tanks are pressure vessels. They carry LPG and need no secondary barrier."
         cut["screens"][0]["points"] = "Pressure vessel\nNo barrier"
         lost = [f for f in cs.old_course_findings(ct, cut) if f["rule"] == "o_lost"]
-        check("an old slide's number or key term the new slides no longer carry is a must-fix, naming them (18, IGC)",
-              lost and lost[0]["level"] == cs.FAIL and "18" in lost[0]["detail"] and "IGC" in lost[0]["detail"], lost)
+        check("an old slide's number or key term the new slides no longer carry is a note naming them (18, IGC)",
+              lost and lost[0]["level"] == cs.NOTE and "18" in lost[0]["detail"] and "IGC" in lost[0]["detail"], lost)
         check("... an inventory from before the old slides' words were kept: nothing to compare, nothing said",
               not [f for f in cs.old_course_findings(c, base) if f["rule"] == "o_lost"])
 

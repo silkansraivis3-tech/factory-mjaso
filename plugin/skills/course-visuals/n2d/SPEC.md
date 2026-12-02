@@ -5,7 +5,9 @@ what happens at each step. It never has positions, sizes, rates, delays or state
 whatever box it gets (the projector, the tablet, full screen), with type sized for the back of the room, and the deck's
 Next walks its steps. Open `demos.html` to see every form and scene step by step. `scripts/test_n2d.py` walks them all.
 
-Courses already built keep today's 2D kit (`../kit2d/`); their `.kit2d.json` figures build as before.
+The old 2D kit is gone: a course that still names a `.kit2d.json` figure converts it once with
+`scripts/kit2d_to_n2d.py` (the build refuses it and names the command), then finishes what the starter's `"_todo"` lists.
+Plant and equipment schematics placed part by part (tanks, valves, pumps, pipes) stay in the figure kit (`../kit/`).
 
 ## Who decides what
 
@@ -269,6 +271,14 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   `{"valve": "Discharge valve"}`, and `"liquid": "water"` makes it water. Per step: `"pump": "on" / "off"` and
   `"valve": "open" / "shut"`. Code works out the flow, the pressure on the gauge and the tank levels. A `"tag"` keyed by
   part (pump, gauge, valve) hangs from the top.
+- **`fuel_gas`**: the fuel's path on a gas-fuelled ship - the LNG tank cut open at its level, the tank connection
+  space round its end (tank valve, vaporiser), the gas valve unit (two block valves, the bleed between them), the
+  engine, and with `"parts"` the `vent` mast, the `bunker` station and the gas `detector`s. `"names"` renames any of
+  bunker, tank, tcs, gvu, engine, vent; `"level"` is the tank's level. Per step: `"flow": "engine" / "bunker" / "none"`,
+  `"valve": "open" / "shut"`, `"leak": "tcs" / "engine" / false`, `"esd": true` (the shutdown), `"vent": true` (the
+  relief valve lifts). Code works out the rest: liquid then gas moving through the line, the block valves shut with a
+  bar, the engine running or stopped, the gas between the blocks bleeding to the mast, the detector by the leak
+  alarming. A `"tag"` keyed by part hangs from the top.
 - **`crossing`**: two power-driven vessels crossing (COLREG). Set `"own"` and `"other"` to `{"name"}`. Per step,
   `"show"` is `"start"`, `"bearing"` (the steady bearing as parallel lines), `"lights"` (the sidelights, give way and
   stand on) or `"alter"` (own ship alters to starboard and passes astern).

@@ -509,8 +509,7 @@ def main(argv=None):
     for f in specs:
         spec, err = load_spec(f)
         probs += [err] if err else check_spec(spec, types, os.path.basename(f)) + why_problems(spec, os.path.basename(f))
-    for f in (sorted(glob.glob(os.path.join(o.figures, "*.kit2d.json")) + glob.glob(os.path.join(o.figures, "*.kit3d.json")))
-              if o.figures else []):                       # 2.116.0: the 2D and 3D kits' specs carry a why too
+    for f in (sorted(glob.glob(os.path.join(o.figures, "*.kit3d.json"))) if o.figures else []):    # a 3D scene carries a why too
         spec, err = load_spec(f)
         probs += [err] if err else why_problems(spec, os.path.basename(f))
         specs.append(f)

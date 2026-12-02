@@ -1,12 +1,13 @@
-# The gold standard (L77)
+# The gold standard
 
 A course for any topic is measured against one list. Each item says what is measured and its basis: **evidence** (a
 study or meta-analysis), **standard** (STCW / IMO / WCAG guidance), **law** (`docs/FACTORY_LAWS.md`) or **convention**
-(expert practice: the number is a choice, not a finding).
+(expert practice: the number is a choice, not a finding). Every item is a measurement shown on the scorecard and to the
+visual reviewer as a note; only the eight gates of `docs/FACTORY_LAWS.md` stop a script or a build.
 
 Every item is made of rules in the one rule registry, `plugin/skills/course-factory/knowledge/rules.json`: there each
-rule has its statement, its number (or where the number lives), its severity, its basis and reference, and its exception
-policy. `knowledge/gold-standard.json` only says which rules make each item. `scripts/gold_standard.py score <course>` is
+rule has its statement, its number (or where the number lives) and its severity. `knowledge/gold-standard.json` only
+says which rules make each item. `scripts/gold_standard.py score <course>` is
 a view of those rules' results: an item is met in a module when none of its rules has a finding there, and the findings
 come from the same checks the writer and the build get - the script check (`content_script.py`) for the questions and
 activities, the deck check (`check_slide_mix.py`, worded and levelled by the same function as the script check) for the
@@ -31,24 +32,24 @@ for slide). The research behind every item, with sources and effect sizes, is `d
 
 | Item | Rules | Target | Basis |
 |---|---|---|---|
-| Families | `t_few_families` | A set of 4+ questions uses at least three task families | convention (L38; A4) |
-| Ways of answering | `m_module_mechanics`, `m_mix`, `m_too_much_choice`, `m_no_hands_on` | 2+ ways per self-check, 3+ in the module check, 4+ across a module of 8+ questions, tap-to-choose at most 40 %, one hands-on question - read from the built task pages | law (L38) + convention (the module-wide 4) |
-| Task runs | `m_same_in_a_row`, `t_family_run` | Never three questions in a row answered the same way across the module, nor two of one family side by side in a set - read from the built task pages | convention (L38) |
-| Basic questions | `t_sc_mix` | At most two basic questions (choose, arrange) in a self-check, the rest rich | convention (L38; A3) |
+| Families | `t_few_families` | A set of 4+ questions uses at least three task families | convention (A4) |
+| Ways of answering | `m_module_mechanics`, `m_mix`, `m_too_much_choice`, `m_no_hands_on` | 2+ ways per self-check, 3+ in the module check, 4+ across a module of 8+ questions, tap-to-choose at most 40 %, one hands-on question - read from the built task pages | convention |
+| Task runs | `m_same_in_a_row`, `t_family_run` | Never three questions in a row answered the same way across the module, nor two of one family side by side in a set - read from the built task pages | convention |
+| Basic questions | `t_sc_mix` | At most two basic questions (choose, arrange) in a self-check, the rest rich | convention (A3) |
 | Level | `t_level_below` | A question reaches the Bloom level its outcome asks; a level the writer only states is the course expert's to sign off | evidence (Agarwal 2019; A2) |
 | Re-asking | `t_no_look_back` | From Module 2 on, every set asks at least one question on an earlier module, tagged `from_module` | evidence (spaced retrieval, about d 0.5; A6) |
 | Choice questions | `t_option_count`, `t_above` (and `t_long_key`, `t_no_wrong_why` on the review page) | 3 or 4 options; never "all / none of the above" | evidence (Rodriguez; Haladyna; A7) |
 | Feedback | `t_no_wrong_feedback`, `t_no_brief` | Every wrong option says why it is wrong; a placement task its brief | evidence (elaborated feedback about 0.49 against 0.05; A8) |
 | Worked example first | `t_no_worked_example` (review page) | A question that has the trainee work something out comes after a slide that works one with the room | evidence (g 0.48; A10) |
-| Photos in tasks | `t_task_photo`, `v_room_bare` | In a module whose slides show real photographs: every set whose questions name things a camera can show asks one of them on a real photograph, and a room activity about such things shows them on its screen | law (L52) + evidence-inference (S7) |
+| Photos in tasks | `t_task_photo`, `v_room_bare` | In a module whose slides show real photographs: every set whose questions name things a camera can show asks one of them on a real photograph, and a room activity about such things shows them on its screen | law (real photographs) + evidence-inference (S7) |
 
 ## Class
 
 | Item | Rules | Target | Basis |
 |---|---|---|---|
-| Active time | `g_active_share` (the built deck), `t_active_share` (the script, must-fix; `active_why` goes on the expert's list) | Trainees are doing something for at least two-thirds of class time (the factory aims at 80 %) | evidence (L1 of the research) |
+| Active time | `g_active_share` (the built deck), `t_active_share` (the script) | Trainees are doing something for at least two-thirds of class time | evidence (L1 of the research) |
 | Debrief | `a_no_debrief` | Every practical activity ends with a debrief of 2-4 questions inside its own minutes | evidence + standard (debriefing d about 0.67; STCW A-I/12; L5) |
-| Simulator tasks | `t_no_sim_task` | In a course with a simulator, a module with practical activities runs one on the simulator | law (L66) |
+| Simulator tasks | `t_no_sim_task` | In a course with a simulator, a module with practical activities runs one on the simulator | law (simulators) |
 
 ## Variety: one family of rules
 
@@ -84,10 +85,10 @@ What the factory's own sets give a writer to vary with (counted from the bluepri
 
 ## Checked elsewhere, not in the registry yet
 
-These are measured, but by checks whose rules are not yet in `rules.json`: passive runs over 15 minutes (L68,
-`instructor_led.py check`), doing outcomes practised (L73, the ILO map check `i_*`), contrast 4.5:1 / 3:1
-(`audit_contrast`, S8), a figure's steps in reading order and one highlight at a time (the compiler and the n2d kit, S10),
-motion only where the change is learned (L67, `v_why` and the motion audit, S9).
+These are measured, but by checks whose rules are not yet in `rules.json`: passive runs over 15 minutes
+(`instructor_led.py check`), doing outcomes practised (`i_not_practised`), contrast 4.5:1 / 3:1 (`audit_contrast`, S8,
+gate 5), a figure's steps in reading order and one highlight at a time (the compiler and the n2d kit, S10), motion only
+where the change is learned (`v_why` and the motion audit, S9).
 
 ## Gaps: what the research supports that no rule checks
 

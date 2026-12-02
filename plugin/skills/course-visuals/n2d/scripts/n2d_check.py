@@ -18,7 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 THINGS = json.load(io.open(os.path.join(HERE, "..", "things.json"), encoding="utf-8"))
 LIMIT = {"name": 3, "chars": 24, "tag": 4, "act": 4, "read": 14, "words": 2}
 FORMS = ("path", "zones", "steps", "options", "amounts", "layers", "timeline", "cycle", "tree", "matrix", "gantt", "chart", "screen")
-SCENES = {"pump_line": ("filter", "pump", "gauge", "valve"), "crossing": ()}
+SCENES = {"pump_line": ("filter", "pump", "gauge", "valve"), "crossing": (),
+          "fuel_gas": ("bunker", "tank", "tcs", "gvu", "engine", "vent", "detector")}
 WORLDS_FILE = "worlds.n2d.json"
 
 
@@ -510,6 +511,22 @@ def check_scene(spec):
             _name(P, k, (spec.get(k) or {}).get("name"))
         P += ["step %d: crossing shows start, bearing, lights or alter" % i for i, x in enumerate(spec.get("steps") or [], 1)
               if (x.get("show") or "start") not in ("start", "bearing", "lights", "alter")]
+    if name == "fuel_gas":
+        parts = SCENES[name]
+        for k, v in (spec.get("names") or {}).items():
+            if k not in parts:
+                P.append('fuel_gas has no part "%s" (%s)' % (k, ", ".join(parts)))
+            _name(P, "name " + k, v)
+        P += ["fuel_gas adds only bunker, vent or detector (the tank, its space, the gas valve unit and the engine are always drawn)"
+              for p in spec.get("parts") or [] if p not in ("bunker", "vent", "detector")]
+        for i, x in enumerate(spec.get("steps") or [], 1):
+            if x.get("flow") not in (None, "engine", "bunker", "none"):
+                P.append("step %d: flow is engine, bunker or none" % i)
+            if x.get("valve") not in (None, "open", "shut"):
+                P.append("step %d: valve is open or shut" % i)
+            if x.get("leak") not in (None, False, "tcs", "engine"):
+                P.append("step %d: a leak is in the tcs or the engine room (or false)" % i)
+            P += ['step %d tag names "%s", not drawn' % (i, k) for k in (x.get("tag") or {}) if k not in parts]
     return P
 
 
