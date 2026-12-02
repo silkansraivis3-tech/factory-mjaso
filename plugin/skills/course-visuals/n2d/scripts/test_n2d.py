@@ -299,9 +299,28 @@ REGRESSION = """async () => { const out = [];
         if (Math.hypot(nx - cx, ny - cy) < r0 + 2) out.push('cycle ' + w + ': "' + t.textContent + '" touches a ring'); }); });
     host.remove();
   }
+  const lumOf = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  { const [f, host] = mk(cycle, 620, 420); f.go(0, true);
+    host.querySelectorAll('path.td').forEach(p => { const c = p.getAttribute('stroke'); if (/^#[0-9a-f]{6}$/i.test(c) && (lumOf('#66768F') + 0.05) / (lumOf(c) + 0.05) < 3) out.push('cycle: lit line ' + c + ' is under 3 : 1 on its track'); });
+    host.remove(); }
+  const loop = { form: 'path', say: 'A loop.', things: [['ps', 'socket', '24 V supply'], ['cb', 'cable', 'Field cable'], ['tr', 'sensor', 'Transmitter'], ['ic', 'controller', 'Input card'], ['hm', 'screen', 'HMI']].map(a => ({ id: a[0], is: a[1], name: a[2] })),
+    links: ['ps>cb>tr>ic>hm'], steps: [{ go: 'ps>cb', tag: { cb: 'Measure 24 V' } }, { go: 'tr>ic>hm', tag: { ic: 'Simulate 4, 20 mA' } }] };
+  const lim = { form: 'amounts', say: 'Years fall.', x: { name: 'Year' }, y: { name: 'Resistance', unit: 'MOhm' }, limit: { value: 5, name: 'Limit of 5 MOhm' },
+    series: [{ name: 'Fan', pts: [[2023, 90], [2024, 75], [2025, 55], [2026, 25]] }], steps: [{ upto: 2023 }, { upto: 2026, span: [2025, 2026], tag: 'Still above' }] };
+  for (const [name, spec, sizes] of [['path', loop, [[313, 226], [400, 291], [313, 291]]], ['amounts', lim, [[400, 291], [313, 291], [460, 300]]]]) {
+    for (const [w, h] of sizes) {
+      const [f, host] = mk(spec, w, h);
+      for (let n = 0; n < f.count; n++) {
+        f.go(n, true); await new Promise(r => setTimeout(r, 450));
+        N2D.audit(f).forEach(x => out.push(name + ' ' + w + 'x' + h + ' step ' + (n + 1) + ': ' + x));
+        [...host.querySelectorAll('text')].forEach(t => { if (t.textContent.trim() && !t.closest('.n2-pic') && +t.getAttribute('font-size') < 18) out.push(name + ' ' + w + 'x' + h + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      }
+      host.remove();
+    }
+  }
   return out; }"""
 
-AUDIT = """async () => { const out = []; const F = window.__demos.figs();
+AUDIT ="""async () => { const out = []; const F = window.__demos.figs();
   for (let i = 0; i < F.length; i++) { const f = F[i];
     for (let n = 0; n < f.count; n++) { f.go(n, true); await new Promise(r => setTimeout(r, 40));
       N2D.audit(f).forEach(x => out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 1) + ': ' + x)); } }
