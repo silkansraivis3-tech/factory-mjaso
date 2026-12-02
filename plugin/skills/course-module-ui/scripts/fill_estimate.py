@@ -26,7 +26,7 @@ import re
 
 # the slide body of a text-only template, px, and the body type (--lt-fs: clamp(22px, 2.75vmin, 33px)) at each size
 BODY = {"1920x1080": (1792, 768), "1280x800": (1152, 538), "1280x720": (1165, 475), "1024x768": (901, 513)}
-TYPE_MAX = 44.0          # --lt-fs-max of a text-only template (gb_upgrade.css)
+TYPE_MAX = 44.0          # --lt-fs-max of a text-only template (gb_layouts.css)
 LINE = 1.32              # line height, in type sizes
 CHAR = 0.50              # mean width of a character, in type sizes (Raleway, with its space)
 # a row's own padding and the gap after it, in lines: a worked example's step card, a scenario's situation line, the

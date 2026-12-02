@@ -3464,7 +3464,7 @@ def render_html(course, script):
 .panel{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .result{border:2px dashed var(--line-l);border-radius:var(--r-l);padding:12px 16px;max-width:520px}
 dl{display:grid;grid-template-columns:12em 1fr;gap:6px 14px;margin:8px 0 0} dt{color:var(--dim-l);font-weight:700} dd{margin:0}
-.instr{border-left:4px solid var(--amber);background:var(--amber-wash-l);padding:8px 12px;border-radius:0 var(--r-s) var(--r-s) 0}
+.instr{background:var(--amber-wash-l);padding:8px 12px;border-radius:var(--r-s)}
 .nums td{padding:4px 12px 4px 0}
 .slidebox{display:grid;grid-template-columns:55fr 45fr;gap:12px;align-items:stretch}
 .slidebox.l-visual_wide{grid-template-columns:35fr 65fr} .slidebox.l-visual_full{grid-template-columns:1fr}
@@ -3484,7 +3484,7 @@ dl{display:grid;grid-template-columns:12em 1fr;gap:6px 14px;margin:8px 0 0} dt{c
 .gap{border-bottom:2px solid var(--navy);padding:0 4px} .ok{color:var(--good)}
 .slider{display:flex;align-items:center;gap:10px} .track{position:relative;flex:1;height:8px;background:var(--line-l);border-radius:4px}
 .knob{position:absolute;top:-7px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--navy)}
-.step{border-left:3px solid var(--line-l);padding-left:10px;margin:8px 0}
+.step{margin:8px 0}
 .mech{display:inline-block;padding:.15em .6em;border-radius:var(--r-s);font-size:13px;font-weight:700;background:var(--blue-wash-l);color:var(--navy)}
 .mech.hands{background:var(--amber-wash-l);color:var(--amber-ink)}
 .grp{display:inline-block;padding:.15em .6em;border-radius:var(--r-s);font-size:13px;font-weight:700;border:1px solid var(--navy);color:var(--navy)}

@@ -1,6 +1,6 @@
 /* ==========================================================================
    gb_shell.css — the canonical NOVIKONTAS module shell
-   Extracted from GAS BASIC Module_01 on 2026-09-11 and generalised.
+   Extracted from GAS BASIC Module_01 and generalised.
 
    This is the PRODUCT FOUNDATION: the branded landing, the full-screen stage,
    the header band, the footer strip, the progress bar, the touch chrome, the
@@ -24,7 +24,12 @@
                course-module-ui/templates/gb_shell.html   (markup skeleton)
 
    LOAD ORDER  gb_tokens.css -> gb_shell.css -> gb_compose.css
+   LAYERS      the shell is `base`; its state looks (.on, .cur, the slide on screen) are in `state` at the end
+               of this file, so a later file can never out-rank them (gb_tokens.css)
    ========================================================================== */
+@layer tokens, base, components, templates, state, motion;
+
+@layer base{
 
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;
@@ -35,18 +40,11 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
    A module supplies it by setting --na-mark to a data: URI; if it does not,
    the watermark simply does not paint. */
 :root{--na-mark:none;
-  /* Phase 5 step 11c (2.11.2): every colour this file paints with, named. Values are the
-     exact text that used to be written inline, so nothing renders differently. Names that
-     equal a canonical token follow it, with the old value as fallback so the file still
-     works on its own. */
-  --shl-black-36: rgba(0,0,0,.36);
-  --shl-blue-07: rgba(46,182,248,.07);
+  /* every colour this file paints with that is not a canonical token, named */
   --shl-deep-82: rgba(10,24,46,.82);
-  --shl-navy-6: rgba(10,36,99,.6);
   --shl-navy-94: rgba(10,36,99,.94);
   --shl-night-94: rgba(6,14,28,.94);
   --shl-night-96: rgba(6,14,28,.96);
-  --shl-white-02: rgba(255,255,255,.02);
   --shl-white-035: rgba(255,255,255,.035);
   --shl-white-16: rgba(255,255,255,.16);
 }
@@ -56,10 +54,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
    ========================================================================== */
 #landing{
   position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
-  background:
-    radial-gradient(1200px 700px at 78% -12%,rgba(46,182,248,.15),transparent 60%),
-    radial-gradient(900px 600px at 10% 112%,rgba(233,165,30,.08),transparent 55%),
-    linear-gradient(180deg,var(--deep),#070F1F);
+  background:var(--deep);
   transition:opacity .45s ease,visibility .45s;overflow:auto;color:var(--txt-d);
 }
 /* pointer-events, not just opacity and visibility.
@@ -77,7 +72,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
 .landing-card{max-width:min(900px,93vw);text-align:center;padding:4vmin 4vmin 5vmin}
 .brand-chip{
   display:inline-flex;align-items:center;justify-content:center;background:var(--white);
-  border-radius:14px;padding:2.2vmin 3vmin;box-shadow:0 10px 34px var(--shl-black-36);
+  border-radius:var(--r-s);padding:2.2vmin 3vmin;
   margin-bottom:2.6vmin;
 }
 .brand-chip img,.brand-chip svg{width:clamp(120px,15vmin,182px);height:auto;display:block}
@@ -86,7 +81,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
   font-size:clamp(12.5px,1.5vmin,18.8px);letter-spacing:.3em;text-transform:uppercase;font-weight:600;
 }
 .landing-rule::before,.landing-rule::after{content:"";height:1px;width:min(120px,13vw);
-  background:linear-gradient(90deg,transparent,var(--line-d))}
+  background:var(--line-d)}
 .landing-rule::after{transform:scaleX(-1)}
 .landing-mod{margin-top:3vmin;color:var(--amber);font-size:clamp(12.5px,1.85vmin,24.1px);
   letter-spacing:.22em;text-transform:uppercase;font-weight:600}
@@ -94,7 +89,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
   line-height:1.05;letter-spacing:-.015em}
 .landing-title em{font-style:normal;color:var(--blue)}
 .chip{
-  border:1px solid var(--line-d);background:var(--shl-blue-07);border-radius:999px;
+  border:1px solid var(--line-d);border-radius:var(--r-s);
   padding:.55em 1.1em;font-size:clamp(12.5px,1.55vmin,20.1px);color:var(--dim-d);font-weight:600;
 }
 #startBtn{
@@ -102,7 +97,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
   background:var(--navy);color:var(--white);border:0;border-radius:14px;cursor:pointer;
   padding:1.05em 2.8em;font-size:clamp(15px,2.1vmin,29.5px);font-weight:700;
   letter-spacing:.12em;text-transform:uppercase;
-  box-shadow:0 14px 40px var(--shl-navy-6);transition:transform .16s ease,box-shadow .16s ease;
+  transition:transform .16s ease;
   min-height:62px;min-width:min(420px,80vw);
 }
 #startBtn:active{transform:translateY(1px)}
@@ -113,19 +108,13 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
   display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 .landing-links a{color:var(--blue);text-decoration:none;border-bottom:1px solid var(--line-d);
   min-height:44px;display:inline-flex;align-items:center}
-.landing-note{
-  margin:3.4vmin auto 0;max-width:640px;border:1px solid var(--line-d);border-radius:var(--r-m);
-  padding:1.1em 1.3em;color:var(--faint-d);font-size:clamp(12.5px,1.42vmin,18.1px);line-height:1.55;
-  text-align:left;background:var(--shl-white-02);
-}
-.landing-note b{color:var(--dim-d)}
 
 /* ==========================================================================
    STAGE / CHROME
    ========================================================================== */
 #stage{position:fixed;inset:0}
 #progress{position:fixed;top:0;left:0;height:3px;background:var(--blue);z-index:40;
-  width:0;transition:width .32s ease;box-shadow:0 0 12px rgba(46,182,248,.7)}
+  width:0;transition:width .32s ease}
 #blockTag{
   position:fixed;top:16px;left:20px;z-index:38;font-size:12.5px;letter-spacing:.18em;
   text-transform:uppercase;font-weight:600;color:var(--faint-d);
@@ -172,7 +161,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   position:fixed;inset:0;z-index:55;background:var(--shl-night-96);display:none;
   padding:34px 26px;overflow:auto;backdrop-filter:blur(4px);color:var(--txt-d);
 }
-#overview.on{display:block}
 .ov-head{display:flex;align-items:baseline;gap:16px;margin-bottom:20px;color:var(--dim-d);
   flex-wrap:wrap}
 .ov-head b{color:var(--white);font-size:19px}
@@ -182,7 +170,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   background:var(--shl-white-035);text-align:left;color:var(--dim-d);transition:all .14s ease;
   min-height:76px;display:flex;flex-direction:column;gap:5px;font-family:var(--font);
 }
-.ov-item.cur{background:var(--deep-3);border-color:var(--blue);color:var(--white)}
 .ov-item .n{font-size:12.5px;color:var(--blue);font-weight:700;letter-spacing:.12em}
 .ov-item .t{font-size:13.5px;font-weight:600;line-height:1.3}
 .ov-item .k{font-size:12.5px;color:var(--faint-d);text-transform:uppercase;letter-spacing:.1em}
@@ -195,7 +182,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   border-top:2px solid var(--amber);padding:13px 90px 13px 22px;display:none;
   font-size:14.5px;line-height:1.5;color:var(--on-navy);backdrop-filter:blur(6px);
 }
-#cue.on{display:block}
 #cue .tag{color:var(--amber);font-weight:700;letter-spacing:.16em;text-transform:uppercase;
   font-size:12.5px;margin-right:10px}
 
@@ -214,7 +200,6 @@ body:not(.dark-active) #counter{color:var(--dim-l)}
   overflow:hidden;
   animation:slideIn .38s cubic-bezier(.22,.7,.28,1);
 }
-.slide.active{display:flex}
 @keyframes slideIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
 .slide.dark,.slide.photo{background:var(--deep);color:var(--txt-d)}
 .slide.dark::before{
@@ -312,7 +297,7 @@ a.gbt-topback{display:inline-flex;align-items:center;gap:8px;min-height:48px;pad
   background:var(--navy);color:var(--white);font:700 15px/1 var(--font);text-decoration:none}
 
 /* ==========================================================================
-   A 3D SCENE FULL SCREEN, ITS LABELS AS CONTROLS (2.63.2, gb_deck.js)
+   A 3D SCENE FULL SCREEN, ITS LABELS AS CONTROLS (gb_deck.js)
    The scene's own box goes full screen; its stage fills it and the renderer
    follows. The button is 44 px, in the corner the engine finds free. A label
    is a button for its part: a 44 px tap area around it, the words unchanged.
@@ -334,7 +319,22 @@ html.gb-fs3d-faked .gb-fs3d.gb-fs3d-on{position:fixed;inset:0;z-index:1000}
 .gb3d-lbl.gb3d-on{outline:2px solid var(--blue);outline-offset:2px}
 .gb3d-lbl:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
+}
+
+/* ==========================================================================
+   STATE - the slide on screen, the overview and cue when open, the current
+   screen in the overview
+   ========================================================================== */
+@layer state{
+.slide.active{display:flex}
+#overview.on{display:block}
+.ov-item.cur{background:var(--deep-3);border-color:var(--blue);color:var(--white)}
+#cue.on{display:block}
+}
+
+@layer motion{
 @media (prefers-reduced-motion: reduce){
   .slide{animation:none}
   #landing,#progress,#chrome{transition:none}
+}
 }

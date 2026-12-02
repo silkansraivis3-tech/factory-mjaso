@@ -69,11 +69,12 @@ code{font-family:var(--mono);font-size:.92em;background:var(--white);
 .card h3{margin:0 0 6px}
 .card h4{margin:0 0 6px;font-size:clamp(14px,1.85vmin,17px);color:var(--navy);font-weight:700}
 .card p:last-child,.card ul:last-child,.card ol:last-child{margin-bottom:0}
-.card.key{border-left:5px solid var(--blue)}
-.card.step{border-left:5px solid var(--amber)}
-.card.hot{border-left:5px solid var(--amber)}
-.card.good{border-left:5px solid var(--good)}
-.card.warn{border-left:5px solid var(--warn)}
+/* a card's meaning is its whole outline, never a stripe down one side */
+.card.key{border-color:var(--blue)}
+.card.step{border-color:var(--amber)}
+.card.hot{border-color:var(--amber)}
+.card.good{border-color:var(--good)}
+.card.warn{border-color:var(--warn)}
 
 .grid{display:grid;gap:12px;grid-template-columns:1fr;margin:0 0 14px}
 @media (min-width:720px){
@@ -86,17 +87,17 @@ code{font-family:var(--mono);font-size:.92em;background:var(--white);
   padding:5px 12px;font-size:clamp(12.5px,1.6vmin,15px);color:var(--dim-l)}
 
 /* what the instructor is judging — blue, because it is information */
-.crit{background:var(--blue-wash-l);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;
+.crit{background:var(--blue-wash-l);border-radius:8px;
   padding:10px 14px;margin:10px 0 0;font-size:clamp(14px,1.8vmin,16px);line-height:1.5}
 .crit b{color:var(--navy)}
 
 /* a hard stop — red, and never used for merely important things */
-.stop{background:var(--warn-wash-l);border-left:4px solid var(--warn);border-radius:0 8px 8px 0;
+.stop{background:var(--warn-wash-l);border:1px solid var(--warn);border-radius:8px;
   padding:10px 14px;margin:10px 0 0;font-size:clamp(14px,1.8vmin,16px);line-height:1.5}
 .stop b{color:var(--warn)}
 
-.law{background:var(--amber-wash-l);border:1px solid var(--amber);border-left:4px solid var(--amber);
-  border-radius:0 var(--r-s) var(--r-s) 0;padding:11px 15px;margin:0 0 14px}
+.law{background:var(--amber-wash-l);border:1px solid var(--amber);
+  border-radius:var(--r-s);padding:11px 15px;margin:0 0 14px}
 .law p{margin:0 0 5px;color:var(--amber-ink)}
 .law .ref{margin:0;font-size:clamp(12.5px,1.6vmin,14px);font-weight:700;color:var(--amber-ink)}
 

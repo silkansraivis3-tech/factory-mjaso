@@ -126,7 +126,7 @@ import layout_fit  # noqa: E402
 import workspace  # noqa: E402
 
 SHELL = os.path.join(SKILLS, "course-module-ui", "templates", "gb_shell.html")
-STYLES = ("gb_tokens.css", "gb_shell.css", "gb_compose.css", "gb_layouts.css", "gb_upgrade.css")   # gb_layouts.css: the owner's templates (L61); gb_upgrade.css: their upgraded bodies (2.88.0)
+STYLES = ("gb_tokens.css", "gb_shell.css", "gb_compose.css", "gb_layouts.css")   # one cascade in layers (gb_tokens.css); gb_layouts.css: the owner's templates (L61) and their bodies
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 KIT_SPEC = ".kit.json"                       # a figure made from the figure kit (course-visuals/kit)
 KIT_FILES = ("kit.css", "kit.js")             # shipped with the module by design_system.py, like gb_deck.js
@@ -5668,18 +5668,22 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
             "<!-- %s -->" % stamp, '<meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
             "<title>%s — %s</title>" % (m, e(title))]
-    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in STYLES + ("gb_zoom.css",)]
+    # one cascade in layers (gb_tokens.css): the zoom viewer and the kits are components, a module's own sheets adjust
+    # its templates, and neither can out-rank the state layer
+    layered = lambda href, layer: '<style>@import url("%s") layer(%s);</style>' % (href, layer)
+    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in STYLES]
+    head.append(layered("../assets/gb_zoom.css", "components"))
     if uses_kit:
-        head.append('<link rel="stylesheet" href="../assets/kit.css">')
+        head.append(layered("../assets/kit.css", "components"))
         if deck_floor(build):                          # 2.63.3 (item 4): a course's projector floor for its deck figures
             head.append("<style>.slide .kit-fig{--kit-floor:%g}</style>" % deck_floor(build))
     if uses_kit3d:
-        head.append('<link rel="stylesheet" href="../assets/kit3d.css">')
+        head.append(layered("../assets/kit3d.css", "components"))
     if uses_kit2d:
-        head.append('<link rel="stylesheet" href="../assets/kit2d.css">')
+        head.append(layered("../assets/kit2d.css", "components"))
     if uses_n2d:
-        head.append('<link rel="stylesheet" href="../assets/n2d.css">')
-    head +=['<link rel="stylesheet" href="../%s">' % a(x) for x in build.get("styles", [])]
+        head.append(layered("../assets/n2d.css", "components"))
+    head += [layered("../" + a(x), "templates") for x in build.get("styles", [])]
     head.append("</head>")
     rule = build.get("landing_rule") or ""
     landing = ['<div id="landing">', '  <div class="landing-card">',
