@@ -111,16 +111,15 @@ def refit_part(md, out):
 def shots_part(md, tmp):
     """2.63.3 (the 2.63.2 full-course run: every screen photographed in every round, 3,406 shots / 3,334 s; the earlier parts
     of 103 paged slides never photographed; M11's last slide looped 381 times) - --shots keeps the picture of a screen
-    unchanged in everything it loads; every part of a paged slide is its own picture, changed together; the walk stops"""
-    print("\n-- 2.63.3: only changed screens are photographed; every part of a paged slide; a Next that never stops")
+    unchanged in everything it loads; a slide is one picture (the deck pages no slide: its words fit); the walk stops"""
+    print("\n-- 2.63.3: only changed screens are photographed; one picture per slide; a Next that never stops")
     pd = os.path.join(tmp, "parts_module")
     shutil.copytree(md, pd)
     deck = os.path.join(pd, "presentation", "index.html")
     text = io.open(deck, encoding="utf-8").read()
     sec = re.search(r'(<section[^>]*id="s02"[^>]*>)(.*?)(</section>)', text, re.S)
-    parted = sec.group(1) + sec.group(2) + ('<div class="lt-part on" data-part="1"><p>PART ONE words</p></div>'
-                                            '<div class="lt-part" data-part="2"><p>PART TWO words</p></div>') + sec.group(3)
-    io.open(deck, "w", encoding="utf-8").write(text.replace(sec.group(0), parted))
+    marked = sec.group(1) + sec.group(2) + '<p class="note">SLIDE TWO words</p>' + sec.group(3)
+    io.open(deck, "w", encoding="utf-8").write(text.replace(sec.group(0), marked))
     shots, base = os.path.join(tmp, "shots"), os.path.join(tmp, "nobase")
 
     def go(out, base=base):
@@ -132,7 +131,7 @@ def shots_part(md, tmp):
         return p.returncode, p.stdout + p.stderr, man, sh, time.time() - t
     c1, o1, m1, s1, t1 = go(os.path.join(tmp, "sh1"))
     parts = [k for k in m1 if k.startswith("deck/s02")]
-    check("a paged slide gets one picture per part (deck/s02 and deck/s02#2)", c1 == 0 and sorted(parts) == ["deck/s02", "deck/s02#2"],
+    check("a slide is one picture (deck/s02)", c1 == 0 and parts == ["deck/s02"],
           (c1, parts, o1[-300:]))
     c2, o2, m2, s2, t2 = go(os.path.join(tmp, "sh2"))
     m = re.search(r"(\d+) photographed, (\d+) unchanged kept", o2)
@@ -144,14 +143,14 @@ def shots_part(md, tmp):
           (list(m1), list(m2), s2.get("failures")))
     check("... and it is faster (%.1f s, the first %.1f s)" % (t2, t1), t2 < t1, (t1, t2))
     text = io.open(deck, encoding="utf-8").read()
-    io.open(deck, "w", encoding="utf-8").write(text.replace("PART TWO words", "PART TWO words, changed"))
+    io.open(deck, "w", encoding="utf-8").write(text.replace("SLIDE TWO words", "SLIDE TWO words, changed"))
     c3, o3, m3, s3, t3 = go(os.path.join(tmp, "sh3"), os.path.join(tmp, "sh2"))       # compared with the run before
     m = re.search(r"(\d+) photographed", o3)
     shown = [s for x in s3.get("sheets", []) for s in x.get("screens", [])]
-    check("one part's words changed: only that slide is photographed again (%s)" % (m and m.group(0)),
-          c3 == 0 and m and m.group(1) == "2", o3[-300:])
-    check("... and both of its parts are on the sheets, nothing else (parts change together)",
-          len(shown) == 2 and all("(s02)" in s for s in shown), shown)
+    check("one slide's words changed: only that slide is photographed again (%s)" % (m and m.group(0)),
+          c3 == 0 and m and m.group(1) == "1", o3[-300:])
+    check("... and it alone is on the sheets",
+          len(shown) == 1 and all("(s02)" in s for s in shown), shown)
     # a last slide whose Next never turns off: the walk stops instead of looping 400 times
     loop = ("<script>setInterval(function(){var b=document.getElementById('btnNext');if(b)b.disabled=false;},5);</script>")
     text = io.open(deck, encoding="utf-8").read()
