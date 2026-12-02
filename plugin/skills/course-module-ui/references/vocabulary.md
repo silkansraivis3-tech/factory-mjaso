@@ -70,7 +70,7 @@ third of a module.
 `#landing` (`.landing-card`, `.brand-chip`, `.landing-rule`, `.landing-mod`, `.landing-title`, `#startBtn`,
 `.landing-hint`, `.landing-links`; `.gone` once started), `#progress`, `#blockTag`, `#chrome` (`.cbtn` buttons,
 `#btnPrev`, `#btnNext`, `#counter`; `.idle` fades it), `#overview` (`.on`; `.ov-head`, `.ov-grid` of `.ov-item` with
-`.n`, `.t`, `.k`; `.fbtn` closes it), `#cue` (`.on`; its `.tag`), `.gbt-topback` (the Android Back hook), `#stage`.
+`.n`, `.t`, `.k`; `.fbtn` closes it - on a slide `.fbtn` is a figure's own step button, `.primary` its Next), `#cue` (`.on`; its `.tag`), `.gbt-topback` (the Android Back hook), `#stage`.
 `body.dark-active` while a `.dark` slide is on screen; `.active` is the slide on screen.
 
 ## The tokens (`tokens.css`)

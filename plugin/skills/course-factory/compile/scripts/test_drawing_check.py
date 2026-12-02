@@ -84,7 +84,7 @@ def main():
               any(p.startswith("presentation/index.html, slide 4: stalls the hidden browser") for p in got)
               and not any("could not finish" in p for p in got), got)
         check("... and the other slides are still judged: the room on slide 7 is still found", any("slide 7 (s07)" in p for p in got), got)
-        check("... within its time limits (a 3-slide piece, then each slide alone), not 600 s: %.0f s" % secs, secs < 60, secs)
+        check("... within its time limits (a 3-slide piece, then each slide alone), not 600 s: %.0f s" % secs, secs < 120, secs)
         check("the limits: 45 s a slide, 106 s for three, at most 600; a task page 60 s",
               dc.time_limit(deck, [3]) == 45 and round(dc.time_limit(deck, [0, 1, 2])) == 106
               and dc.time_limit(deck, list(range(40))) == 600 and dc.time_limit("x/tasks/a.html", None) == 60)

@@ -74,6 +74,12 @@ body.dark-active #counter b{color:var(--navy)}
 .ov-item .k{font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;opacity:.8}
 .fbtn{min-height:44px;padding:0 18px;border:1px solid var(--line-d);border-radius:var(--r-s);background:transparent;
   color:var(--white);font:700 15px/1 var(--font);cursor:pointer}
+.slide .fbtn{border-color:var(--navy);color:var(--navy)}
+.slide .fbtn.primary{background:var(--navy);color:var(--white)}
+.slide.dark .fbtn{border-color:var(--white);color:var(--white)}
+.slide.dark .fbtn.primary{background:var(--white);color:var(--navy)}
+.slide .fbtn:disabled{background:transparent;border-color:var(--line-l);color:var(--dim-l);cursor:default}
+.slide.dark .fbtn:disabled{border-color:var(--line-d);color:var(--dim-d)}
 
 #cue{position:fixed;left:0;right:0;bottom:0;z-index:41;display:none;max-height:42vh;overflow:auto;padding:16px 240px 16px 24px;
   background:var(--deep);color:var(--on-navy);border-top:3px solid var(--amber);font-size:16px;line-height:1.5;white-space:pre-line}
