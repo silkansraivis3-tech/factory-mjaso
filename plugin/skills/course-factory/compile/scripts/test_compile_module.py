@@ -133,6 +133,35 @@ def new_course(tmp, sc, build=True):
     return c, md
 
 
+def final_script(variants=("FA", "FB")):
+    """a final assessment's script: a slide, one task slide per variant, two graded questions per variant"""
+    screens = [{"id": "s01", "kind": "slide", "title": "The final assessment", "layout": "split", "visual_kind": "comparison",
+                "text": "Two variants, 60 minutes.\nYou need 70 %.", "visual": "A table.", "notes": "- Hand out one variant.", "minutes": 5}]
+    for i, v in enumerate(variants, 1):
+        screens.append({"id": "t%02d" % i, "kind": "task-slide", "opens": v, "title": "Final assessment %s - the whole course" % v[1],
+                        "text": "Final assessment on your tablet.", "notes": "- Press OPEN TASK.", "minutes": 10})
+    for v in variants:
+        for k in (1, 2):
+            screens.append({"id": "%s%02d" % (v.lower(), k), "kind": "final", "set": v, "question": "Which space surrounds the tank valves? (%s%d)" % (v, k),
+                            "options": ["Tank connection space", "Galley"], "correct": "A", "feedback": "It holds every tank connection.",
+                            "mechanic": "single_choice"})
+    s = script(approved=False, screens=screens)
+    s.update(module="final", title="Final assessment")
+    s.update(status="approved", approved_hash=cs.content_hash(s), approved_by="Test")
+    return s
+
+
+def final_course(tmp, name, sc, architecture=True):
+    c = os.path.join(tmp, name, "course")
+    os.makedirs(os.path.join(c, "working_claude", "script"))
+    cs.save(os.path.join(c, "working_claude", "script", "FINAL.json"), sc)
+    if architecture:
+        cs.save(os.path.join(c, "working_claude", "architecture.json"), {
+            "course": {"title": "IGF", "course_language": "English"},
+            "modules": [{"module": 1, "title": "One"}, {"module": 2, "title": "Two"}], "final_assessment": {"topic": "3"}})
+    return c
+
+
 def deck(md):
     return io.open(os.path.join(md, "presentation", "index.html"), encoding="utf-8").read()
 

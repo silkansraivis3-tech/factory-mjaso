@@ -121,8 +121,8 @@ def main():
         check("... and the instructor's start page links it", 'href="handout/index.html"' in read(md, "START_HERE_EXTENDED.html"))
         check("... it has a way back: a hidden a.gbt-topback that steps back in history, so a trainee is never trapped on it",
               re.search(r'<a class="gbt-topback" href="#" hidden>[^<]+</a>', hand) and "history.back()" in hand, hand[:900])
-        check("... and it loads the one picture viewer, gb_zoom.css and gb_zoom.js (L51), with no viewer of its own",
-              'href="../assets/gb_zoom.css"' in hand and 'src="../assets/gb_zoom.js"' in hand and "classList.toggle" not in hand, hand[:900])
+        check("... and it loads the one picture viewer, gb_deck.js (L51), with no viewer of its own",
+              'src="../assets/gb_deck.js"' in hand and "classList.toggle" not in hand, hand[:900])
         nav = os.path.join(t.SKILL, "..", "course-module-ux", "measure", "scripts", "check_navigation.py")
         code, out = run(nav, os.path.join(md, "handout"))
         check("... and check_navigation.py passes it", code == 0 and "FAIL" not in out and "WARN" not in out, out)
@@ -136,7 +136,7 @@ def main():
               '<a href="module01/START_HERE.html">M01 · IGF ships · 25 min</a>' in page, page)
         check("... a planned module not built yet is named, never listed", "Modules 2 to 3 are added" in page and "module02" not in page, page)
         check("... it wears the shared look, copied into _course_shell", all(os.path.isfile(os.path.join(root, "_course_shell", x))
-                                                                             for x in ("gb_tokens.css", "gb_page.css")))
+                                                                             for x in ("tokens.css", "gb_page.css")))
         cmap = read(root, "_course_shell", "course_map.js")
         mm = re.match(r"window\.COURSE_MAP = (\[[\s\S]*\]);\n$", cmap)
         data = json.loads(mm.group(1)) if mm else None

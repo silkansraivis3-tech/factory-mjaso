@@ -89,14 +89,14 @@ def layouts_state(deck):
             page.evaluate("() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } }")
             page.wait_for_timeout(300)
         go("s03", lambda g: g[2])
-        out["vote_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s03 .lt-vote button:not(.ok)')).opacity")
-        out["vote_glyph"] = page.evaluate("getComputedStyle(document.querySelector('#s03 .lt-vote button:not(.ok)'), '::before').content") not in ("none", "normal", '""')
+        out["vote_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s03 .vote button:not(.ok)')).opacity")
+        out["vote_ok_filled"] = page.evaluate("getComputedStyle(document.querySelector('#s03 .vote button.ok')).backgroundColor !== getComputedStyle(document.querySelector('#s03 .vote button:not(.ok)')).backgroundColor")
         go("s06", lambda g: g[2])
-        out["lit_unseen"] = page.evaluate("[...document.querySelectorAll('#s06 .lt-spot.lit i')].filter(i => getComputedStyle(i).color === getComputedStyle(i).backgroundColor).length")
-        out["spots"] = page.evaluate("[...document.querySelectorAll('#s06 .lt-spot')].map(s => [parseFloat(s.style.left) || 0, parseFloat(s.style.top) || 0])")
+        out["lit_unseen"] = page.evaluate("[...document.querySelectorAll('#s06 .pin.lit')].filter(i => getComputedStyle(i).color === getComputedStyle(i).backgroundColor).length")
+        out["spots"] = page.evaluate("[...document.querySelectorAll('#s06 .pin')].map(s => [parseFloat(s.style.left) || 0, parseFloat(s.style.top) || 0])")
         go("s07", lambda g: g[2])
-        out["step_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s07 .lt-work li.lit')).opacity")
-        out["step_ratio"] = page.evaluate("""(lum => { const s = document.querySelector('#s07 .lt-work li.lit div > span'), li = s.closest('li');
+        out["step_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s07 .pts li.lit')).opacity")
+        out["step_ratio"] = page.evaluate("""(lum => { const s = document.querySelector('#s07 .pts li.lit'), li = s;
           const L = c => { const f = %s; return f(c); }; const a = L(getComputedStyle(s).color), b = L((() => { for (let e = li; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(.*, 0\)$|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; })());
           return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); })()""" % LUM)
     return out
@@ -152,7 +152,7 @@ def main():
               sorted(p.name for p in wdir.iterdir()))
     finally:
         shutil.rmtree(wdir, ignore_errors=True)
-    print("-- three slides of IGF Basic M01 on the shipped CSS and gb_steps.js (fixtures/deck_layouts_real.html)")
+    print("-- three slides of IGF Basic M01 on the shipped CSS and gb_deck.js (fixtures/deck_layouts_real.html)")
     LDECK = HERE / "fixtures" / "deck_layouts_real.html"
     code, out = cli(str(LDECK))
     check("a true-false slide with an ask and a reveal fits at its last step at 1280x800, 1024x768 and 1280x720 (s03)",
@@ -164,8 +164,8 @@ def main():
     check("a number already named is still readable: not navy on navy (s06: 1 : 1)", state["lit_unseen"] == 0, state)
     check("audit_collide.js opens the name-parts slide without the deck's hooks and the numbers still sit apart (s06: 10 collisions)",
           collide_verdict(LDECK, 1) == "VERDICT: PASS", collide_verdict(LDECK, 1))
-    check("the vote's button that was not picked keeps its text at full strength at the reveal - state is a glyph, not a fade (s03)",
-          state["vote_opacity"] == "1" and state["vote_glyph"], state)
+    check("the vote's button that was not picked keeps its text at full strength at the reveal; the right one is filled, not faded (s03)",
+          state["vote_opacity"] == "1" and state["vote_ok_filled"], state)
     check("a step already read keeps its words at full strength, not faded to .85 (steel over the pale ground was 4.33:1), and 4.5:1 on its card (s07)",
           state["step_opacity"] == "1" and state["step_ratio"] >= 4.5, state)
     print("-- the walk review's input (2.116.0): every stop saved at 1280x800 only")

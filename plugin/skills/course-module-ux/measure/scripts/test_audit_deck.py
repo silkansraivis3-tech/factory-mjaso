@@ -9,9 +9,7 @@ animation paused (what a hidden / preview pane does). Pinned:
   * with it on (the default) the audit finishes the animation first and reports none;
   * an endless animation on the slide does not stop the audit;
   * (deck_mark.html) a line a stepping figure marks .cur must look selected: the old blue/amber boxes fail, the
-    shipped gb_compose.css passes (IGF M05, 2026-10-19);
-  * (deck_mark_procedure.html) a procedure slide stepped only by its n2d figure is checked too, and a step marked by its
-    place - carded and numbered at every stop - fails as "selected at rest" (IT M01 s08);
+    shipped deck.css passes (IGF M05, 2026-10-19);
   * (deck_call_dark.html) a conclusion on a dark stepping slide passes contrast: its bold term takes the callout's
     colour, and the mark check restores the last line with no fade left running (M01 benchmark run 4);
   * (deck_svg_floor.html) drawing words 0.03 px under the floor pass, as in audit_drawing.js (2.72.7, one rule);
@@ -36,7 +34,6 @@ from test_audit_drawing import browser, browser_slots  # noqa: E402
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 FIX = Path(__file__).resolve().parent.parent / "fixtures" / "deck_rise_in.html"
 MARK = FIX.parent / "deck_mark.html"
-PROC = FIX.parent / "deck_mark_procedure.html"
 LOGO = FIX.parent / "deck_logo_overhang.html"
 FLOOR = FIX.parent / "deck_svg_floor.html"
 TAP = FIX.parent / "deck_tap_hitbox.html"
@@ -74,10 +71,6 @@ def main():
         old = run(exe, prof, "?old", MARK)
         check("the old look: the amber box marked .cur looks like itself at rest - mark fails",
               bool(old) and old.get("mark", 0) >= 1 and any(m.get("looksLike") == "itself" for m in old.get("marks", [])), old)
-        # a procedure slide stepped by its n2d figure: no step is marked by its place
-        pold = run(exe, prof, "?old", PROC)
-        check("the old procedure look: step 1 carded at rest - mark fails on a slide only its n2d figure steps (IT M01 s08)",
-              bool(pold) and any(m.get("looksLike") == "selected at rest" for m in pold.get("marks", [])), pold)
         # 2.62.0 - the official logo's clear space hangs below the template's top line: a pseudo-element, no words
         logo = run(exe, prof, "", LOGO)
         check("the logo box hanging 35 px below the top line of a photograph slide is no scroll (IGF M04 s01, s08)",

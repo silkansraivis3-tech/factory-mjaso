@@ -447,9 +447,9 @@ def main(argv=None):
         return True
 
     # the course files
-    for c in SHELL_CSS:
+    for c in SHELL_CSS + ("fonts/raleway-variable.ttf",):
         src = os.path.join(cm.SKILLS, "course-module-ui", "templates", c)
-        dst = os.path.join(root, "_course_shell", c)
+        dst = os.path.join(root, "_course_shell", os.path.basename(c))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
     put(os.path.join(root, "_course_shell", "course_map.js"), course_map(infos), rec, "_course_shell/course_map.js")
