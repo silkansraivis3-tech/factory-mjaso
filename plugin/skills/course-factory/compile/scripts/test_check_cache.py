@@ -39,8 +39,8 @@ FAILS = []
 SHELL = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>check cache fixture</title>
-<link rel="stylesheet" href="../assets/gb_tokens.css"><link rel="stylesheet" href="../assets/gb_shell.css">
-<link rel="stylesheet" href="../assets/gb_compose.css"><link rel="stylesheet" href="../assets/extra.css">
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/deck.css">
+<link rel="stylesheet" href="../assets/extra.css">
 </head><body>
 <div id="landing"><button id="startBtn" type="button">Start</button></div>
 <div id="progress"></div><div id="blockTag"></div>
@@ -89,7 +89,7 @@ def module(root):
     mdir = os.path.join(root, "module01")
     for d in ("presentation", "assets/img", "tasks"):
         os.makedirs(os.path.join(mdir, d), exist_ok=True)
-    for f in ("gb_tokens.css", "gb_shell.css", "gb_compose.css"):
+    for f in ("tokens.css", "deck.css"):
         shutil.copy(os.path.join(TEMPLATES, f), os.path.join(mdir, "assets", f))
     if os.path.isdir(os.path.join(TEMPLATES, "fonts")):
         shutil.copytree(os.path.join(TEMPLATES, "fonts"), os.path.join(mdir, "assets", "fonts"))

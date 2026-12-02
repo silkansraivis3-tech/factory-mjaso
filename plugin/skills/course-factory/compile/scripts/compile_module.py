@@ -2372,7 +2372,7 @@ def task_html(script, s, b, base, m, mdir, probs, where):
         d["data-task-href"] = task_href(code, short, mdir, script)
         team = s.get("team") or {}
         if team:
-            d.update({"data-mode": "team", "data-team-size": team.get("size", ""), "data-roles": "|".join(cs.team_roles(team))})
+            d.update({"data-mode": "team", "data-team-size": team.get("size", ""), "data-roles": "|".join(r.partition(":")[0].strip() for r in cs.team_roles(team))})
     else:
         d["data-link-hint"] = b.get("link_hint") or (lines[0] if lines else "")
         if s.get("simulator"):

@@ -337,7 +337,7 @@ def over(fg, bg, a):
     return "#" + "".join("%02x" % round(int(fg.lstrip("#")[i:i + 2], 16) * a + int(bg.lstrip("#")[i:i + 2], 16) * (1 - a)) for i in (0, 2, 4))
 
 
-tokens = dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6})", ck.read(os.path.join(HERE, "..", "..", "..", "course-module-ui", "templates", "gb_tokens.css"))))
+tokens = dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6})", ck.read(os.path.join(HERE, "..", "..", "..", "course-module-ui", "templates", "tokens.css"))))
 kit_src = ck.read(os.path.join(os.path.dirname(HERE), "kit.js"))
 bands_css = re.search(r"/\* kit-part: bands \*/.*?css: '([^']*)'", kit_src, re.S).group(1)
 low = []

@@ -238,16 +238,12 @@ def real_slide(ctx):
             # the figure: the L57 photo row under it, an inset (IGF M01 benchmark: the studio drew s05 in a 369 x 361 panel,
             # the build in 369 x 239 under its photo row - a figure clean in the studio failed the build twice)
             build = dict(ctx["build"], screens=dict(ctx["build"].get("screens") or {}, **{s["id"]: ctx["entry"]}))
-            # 2.62.1 - with the layouts build_module.py measured out, as the compile builds the deck: without them a figure
-            # was fitted to a column the deck no longer gave it after a layout retry
-            mid_ = "M%02d" % ctx["module"]
-            deck, _, _ = cm.compile_deck(script, build, mdir, figdir, "STUDIO", True, cm.load_layout_avoid(ctx["work"], mid_),
-                                         cm.load_layouts(ctx["work"], mid_))
+            deck, _, _ = cm.compile_deck(script, build, mdir, figdir, "STUDIO", True)
             m = re.search(r'<section [^>]*\bid="%s"[^>]*>.*?</section>' % re.escape(s["id"]), deck, re.S)
             page = m.group(0) if m else cm.slide_html(script, s, 1, len(screens), ctx["entry"], mdir, figdir, "STUDIO", probs)
         finally:
             cm.OVERRIDE.clear()
-    styles = list(cm.STYLES) + ["gb_zoom.css", "kit.css"]
+    styles = list(cm.STYLES) + ["kit.css"]
     extra = ["../" + x for x in ctx["build"].get("styles", [])]
     chrome = ('<div id="landing"><div class="landing-card"><button id="startBtn" type="button"><span class="btn-label">Start'
               '</span></button></div></div>' + cm.chrome_block())
@@ -357,7 +353,7 @@ PROBE = r"""
 
 def generic_head(panel):
     """the stylesheets of a generic frame (no course): the tokens, the shell, the kit - and the frame's own few rules"""
-    css = [os.path.join(TOKENS, x) for x in ("gb_tokens.css", "gb_shell.css", "gb_compose.css")] + [os.path.join(KIT, "kit.css")]
+    css = [os.path.join(TOKENS, x) for x in ("tokens.css", "deck.css")] + [os.path.join(KIT, "kit.css")]
     if panel == "task":
         css.insert(2, os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.css"))
     head = "".join('<link rel="stylesheet" href="%s">' % uri(x) for x in css if os.path.isfile(x))
@@ -452,7 +448,7 @@ def page_html(spec, ctx, panel, parts_js, shot, only=None):
         if not real:
             print("  (drawn in a generic frame: %s)" % why)
     if real:
-        # the deck's cascade (gb_tokens.css): its own sheets linked, the zoom viewer and the kit in `components`, the
+        # the deck's cascade (tokens.css): its own sheets linked, the zoom viewer and the kit in `components`, the
         # module's own sheets in `templates` - as compile_module.py writes the deck's head
         import compile_module as cm
         head ="".join('<link rel="stylesheet" href="../assets/%s">' % x for x in real["styles"] if x in cm.STYLES)
@@ -464,7 +460,7 @@ def page_html(spec, ctx, panel, parts_js, shot, only=None):
             fl = 0
         if fl > 12.5:
             head += "<style>.slide .kit-fig{--kit-floor:%g}</style>" % fl
-        scripts = ["../assets/gb_deck.js", "../assets/gb_fit.js", "../assets/gb_zoom.js", uri(os.path.join(KIT, "kit.js"))]
+        scripts = ["../assets/gb_deck.js", uri(os.path.join(KIT, "kit.js"))]
         local = os.path.join(real["mdir"], "assets", "kit_parts.js")
         if parts_js or os.path.isfile(local):
             scripts.append(uri(parts_js) if parts_js else "../assets/kit_parts.js")
