@@ -138,7 +138,7 @@ def pages_part(tmp):
     import task_variety as tv
     v = tv.from_pages(os.path.join(tmp, "course", "modules", "module01"))
     check("task_variety counts the built pages by way of answering: all seven, a team task, a simulator task",
-          not v["unused_ways"] and v["team_tasks"] == 1 and v["simulator_tasks"] == 1 and v["questions"] == 11, v)
+          not v["unused_ways"] and v["team_tasks"] == 1 and v["simulator_tasks"] == 1 and v["questions"] == 12, v)
     lines = {q["id"]: ak.right_answer(q, {}, ak.WORDS["en"]) for q in qs}
     check("the answer key has the right answer of every question", all(lines.values()), [k for k, v in lines.items() if not v])
     check("... and a scenario's right action with what follows it", "the transfer stops" in " ".join(lines["q06"]), lines["q06"])

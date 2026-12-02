@@ -4,8 +4,8 @@
     python test_check_navigation.py
 
 A compiled task page has no inline script: its Back link (a.gbt-topback, href="#") is wired by the shared
-course-task-ux/assets/gb_answer.js. Judged on inline JS alone the page was "trapped". Pinned:
-  * a task page that loads gb_answer.js is not trapped (the engine is read from the page's own assets folder);
+course-task-ux/assets/gb_task.js. Judged on inline JS alone the page was "trapped". Pinned:
+  * a task page that loads gb_task.js is not trapped (the engine is read from the page's own assets folder);
   * the same page with the engine file missing from disk is still not trapped (a known shared engine, by name);
   * a page with no script and no link out is still trapped; so is one loading an unknown script with no way out.
 """
@@ -20,7 +20,7 @@ import tempfile
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHECK = os.path.join(HERE, "check_navigation.py")
-ENGINE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "course-task-ux", "assets", "gb_answer.js")
+ENGINE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "course-task-ux", "assets", "gb_task.js")
 PASS, FAIL = [], []
 
 PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
@@ -44,13 +44,13 @@ def main():
     try:
         os.makedirs(os.path.join(tmp, "assets"))
         os.makedirs(os.path.join(tmp, "tasks"))
-        shutil.copy(ENGINE, os.path.join(tmp, "assets", "gb_answer.js"))
+        shutil.copy(ENGINE, os.path.join(tmp, "assets", "gb_task.js"))
         with_engine = os.path.join(tmp, "tasks", "t1.html")
-        open(with_engine, "w", encoding="utf-8").write(PAGE % '<script src="../assets/gb_answer.js"></script>\n')
+        open(with_engine, "w", encoding="utf-8").write(PAGE % '<script src="../assets/gb_task.js"></script>\n')
         code, out = run(with_engine)
-        check("a task page that loads the shared gb_answer.js is not trapped", code == 0 and "trapped" not in out, out)
+        check("a task page that loads the shared gb_task.js is not trapped", code == 0 and "trapped" not in out, out)
 
-        os.remove(os.path.join(tmp, "assets", "gb_answer.js"))
+        os.remove(os.path.join(tmp, "assets", "gb_task.js"))
         code, out = run(with_engine)
         check("... nor when the engine file cannot be read from here (a known shared engine, by name)",
               code == 0 and "trapped" not in out, out)

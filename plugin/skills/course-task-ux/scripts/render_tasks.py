@@ -49,6 +49,10 @@ def build(out, fixture=FIXTURE):
     if os.path.isdir(course):
         shutil.rmtree(course)
     os.makedirs(os.path.join(md, "assets", "img"))
+    sdir = os.path.join(course, "working_claude", "script")                    # where the compiler and its tools read it
+    os.makedirs(sdir)
+    cs.save(os.path.join(sdir, "M01.json"), sc)
+    cs.save(os.path.join(sdir, "M01.build.json"), fx.get("build") or {"module": 1, "screens": {}})
     r = subprocess.run([sys.executable, os.path.join(SKILLS, "course-module-ui", "scripts", "design_system.py"), "install", md],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     probs = [] if r.returncode == 0 else ["design_system.py install: " + r.stdout[-400:]]
