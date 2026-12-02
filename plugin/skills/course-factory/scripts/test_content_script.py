@@ -1595,7 +1595,7 @@ def main():
         code, out = cs_run("render", ng, "--module", "1")
         check("an ILO map nobody approved, and no KB decision: still stopped - both named",
               code == 2 and "has not approved the Stage 2 page" in out and "--approve --by" in out
-              and "Nobody has decided yet whether this course gets a knowledge base" in out and "ILO map yet" not in out, out)
+              and "There is no knowledge base for this course yet" in out and "ILO map yet" not in out, out)
         gate_fixture.open_gate(ng, kb=False)
         code, out = cs_run("render", ng, "--module", "1")
         check("approved, but no KB decision: still stopped", code == 2 and "knowledge base" in out and "Stage 2 page yet" not in out, out)

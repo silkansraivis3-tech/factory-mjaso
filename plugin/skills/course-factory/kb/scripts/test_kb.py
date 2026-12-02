@@ -403,7 +403,7 @@ def main():
         master = os.path.join(tmp, "m", "IGF basic")
         for rel in ("source_files/regulations/IGF CODE 2016.pdf", "source_files/model_course/IMO_Model_Course_7.13.pdf",
                     "source_files/Study programme 13-51-306.pdf", "source_files/equipment/gas detector.pdf",
-                    "old course/ch1.pptx", "source_files/notes.txt", "course/to_review/M01_SCRIPT.docx"):
+                    "old course/ch1.pptx", "source_files/notes.csv", "course/to_review/M01_SCRIPT.docx"):
             w(os.path.join(master, rel), "x")
         before = snapshot(os.path.join(tmp, "m"))
         code, out = run("find", master, "--json")
@@ -412,8 +412,8 @@ def main():
         check("the suggestion names the files it would be built from, sorted as the operator knows them",
               code == 1 and sg.get("files") == 5 and len(g.get("programme", [])) == 1 and len(g.get("model_course", [])) == 1
               and len(g.get("codes", [])) == 1 and len(g.get("old_course", [])) == 1 and len(g.get("other", [])) == 1, sg)
-        check("... from source_files and the old course - never the factory's own course\\ folder or a .txt",
-              not any("course" + os.sep + "to_review" in f or f.endswith(".txt") for v in g.values() for f in v)
+        check("... from source_files and the old course - never the factory's own course\\ folder or a .csv",
+              not any("course" + os.sep + "to_review" in f or f.endswith(".csv") for v in g.values() for f in v)
               and os.path.normcase(sg.get("source_root", "")) == os.path.normcase(os.path.join(master, "source_files")), sg)
         q = sg.get("question") or {}
         check("--json carries the ready pop-up question, making one first and marked Recommended",
@@ -436,7 +436,7 @@ def main():
         check("build with no builder stops (exit 3), says what the builder is, and makes nothing",
               code == 3 and "was not found" in out and snapshot(os.path.join(tmp, "m")) == before, out)
         bare = os.path.join(tmp, "bare")
-        w(os.path.join(bare, "notes.txt"), "x")
+        w(os.path.join(bare, "notes.csv"), "x")
         code, out = run("build", bare, builder=tool)
         check("build with nothing to read stops (exit 2)", code == 2 and "nothing to make a knowledge base from" in out, out)
         made = os.path.join(tmp, "made", "IGF basic")
@@ -471,14 +471,27 @@ def main():
         code, out = run("decision", master, "--yes", os.path.join(master, "source_files"))
         check("--yes refuses a folder that is not a knowledge base", code == 2 and "not a knowledge base" in out, out)
         code, out = run("decision", master, "--declined", "the programme is two pages; we read it directly")
-        intake = json.load(io.open(os.path.join(wc, "working_claude", "intake.json"), encoding="utf-8"))
-        d = intake.get("knowledge_base_decision") or {}
-        check("declined with the reason is recorded in course\\working_claude\\intake.json, and in 'asked'",
-              code == 0 and d.get("answer") == "declined" and d.get("reason", "").startswith("the programme is two pages")
-              and any(x.get("question") == "knowledge base" for x in intake.get("asked", [])), (out, intake))
+        check("declined is refused while source_files holds files to build from: no knowledge base, no script",
+              code == 2 and "built, not declined" in out and "kb_tool.py build" in out
+              and not os.path.exists(os.path.join(wc, "working_claude", "intake.json")), out)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts"))
         import course_gate
-        check("course_gate reads the decision", (course_gate.kb_decision(wc) or {}).get("answer") == "declined")
+        w(os.path.join(wc, "working_claude", "intake.json"), json.dumps({"knowledge_base_decision": {
+            "answer": "declined", "reason": "written by hand", "decided": "2026-12-02"}}))
+        check("... and course_gate does not take one written by hand either",
+              course_gate.kb_decision(wc) is None and "source_files holds files" in course_gate.kb_problem(wc))
+        bare = os.path.join(tmp, "nosources")
+        os.makedirs(os.path.join(bare, "source_files"))
+        code, out = run("decision", bare, "--declined", "the programme is two pages; we read it directly")
+        ip = next((p for p in (os.path.join(bare, "course", "working_claude", "intake.json"),
+                               os.path.join(bare, "working_claude", "intake.json")) if os.path.isfile(p)), None)
+        check("... a folder with nothing to build from may decline", ip is not None, out)
+        intake = json.load(io.open(ip, encoding="utf-8")) if ip else {}
+        d = intake.get("knowledge_base_decision") or {}
+        check("with nothing to build from, declined with the reason is recorded in course\\working_claude\\intake.json, and in 'asked'",
+              code == 0 and d.get("answer") == "declined" and d.get("reason", "").startswith("the programme is two pages")
+              and any(x.get("question") == "knowledge base" for x in intake.get("asked", [])), (out, intake))
+        check("course_gate reads the decision", (course_gate.kb_decision(os.path.dirname(os.path.dirname(ip)) if ip else bare) or {}).get("answer") == "declined")
         code, out = run("decision", master, "--built", os.path.join(course, "materials", "KNOWLEDGE_BASE"))
         d = json.load(io.open(os.path.join(wc, "working_claude", "intake.json"), encoding="utf-8")).get("knowledge_base_decision")
         check("--built records the new knowledge base with its kind", code == 0 and d["answer"] == "built"
