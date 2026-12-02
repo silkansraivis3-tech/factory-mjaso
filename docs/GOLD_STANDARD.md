@@ -11,7 +11,7 @@ a view of those rules' results: an item is met in a module when none of its rule
 come from the same checks the writer and the build get - the script check (`content_script.py`) for the questions and
 activities, the deck check (`check_slide_mix.py`, worded and levelled by the same function as the script check) for the
 built slides and the built task pages. A judge never keeps a number or a verdict of its own (`test_rule_registry.py` proves the three agree, slide
-for slide). The research behind every item, with sources and effect sizes, is `docs/GOLD_STANDARD_RESEARCH.md`
+for slide). The research behind every item, with sources and effect sizes, is `docs/research/GOLD_STANDARD_RESEARCH.md`
 (2026-11-30); its check ids (S1, A7 ...) are named below.
 
 ## Slides and visuals

@@ -1,0 +1,70 @@
+# Factory rework (branch `factory-rework`, target 3.0.0)
+
+Started 2026-12-02. The owner's brief: delete what does not help a course, keep what is really good, test everything
+with our own eyes, stop looping. This file is the plan and the verdict behind it. When the rework is done it shrinks to
+the "How the factory works" section and moves into `00_READ_ME_FIRST.md`.
+
+## What we found (measured 2026-12-02, factory 2.153.0)
+
+| Area | Today | Effect on courses |
+|---|---|---|
+| Rules | 77 laws written four times (SKILL table, `laws-in-full.md` 79 KB, `owner-decisions.md` 44 KB, `FACTORY_LAWS.md` 69 KB); 74 rule codes; 19 knowledge JSON files, 464 KB, 19 % of it `_why`/history | A module writer reads ~45K tokens of rules; rules contradict each other (text on slide vs notes, 80 % vs two-thirds active time, "lift one level" vs elevation) |
+| Text | Notes capped at 50 words (must-fix), a words-per-minute density rule, "every tested fact on screen" | Built slides median ~100 words on screen, max 263. The opposite of "instructor talks, slide shows" |
+| Layouts | 20 templates; 4 of them make 65 % of 1,205 built slides; before-after never used | Slides look the same (owner's complaint no. 1) |
+| Render | `compile_module.py` 413 KB; 5 deck CSS files (193 KB, 6 cascade layers), 6 task CSS files, 4 deck JS files | Every fix is a patch on a patch |
+| Figures | Three 2D engines (kit 933 KB, kit2d 442 KB "legacy", n2d 182 KB) + kit3d; kits hard-code ~500 colours, three different "warning" reds | Labelled boxes and icons that name parts but do not teach |
+| Tasks | 33 mechanics over 7 engines; by how the trainee answers: ~45 % tap an option, ~35 % drag cards; 0 team tasks in four courses | Tasks feel the same |
+| Cost | PM build 2026-11-05: 75 agents, 6.7M tokens, 3 modules, all failed QA | Slow, expensive, still not good |
+| Paperwork | Each fix written into 4-6 release records (MANIFEST 285 KB, CONTEXT 107 KB ...) | Time spent on records, not courses |
+
+Good and kept: the knowledge-base builder and the fact check against it; the programme/hours/ILO discipline; the LND
+package and overview (`course_overview.py`, `check_course_package.py`); one brand (Raleway, navy, logo) that is already
+consistent across courses; real photographs where used; stepped reveals with instructor cues; n2d and kit3d as the two
+figure engines; the cold-trainee and fact-checker agents; the gold-standard research (`docs/research/`).
+
+## The new shape (same stages, same folders, same course package)
+
+1. **Intake + knowledge base.** The KB is built automatically from `source_files/` the moment a course starts
+   (`kb_tool.py build`); no KB, no writing. Every passage has an id.
+2. **Outcomes.** Programme -> modules, hours, ILOs (verbatim), Sub-ILOs. The factory may propose better Sub-ILOs
+   (clearer verb, right Bloom level, measurable); the expert accepts or rejects in editor mode; nothing else changes them.
+3. **Script.** One writer per module reads one short writer card (target under 8K tokens) and the KB. Each slide is a
+   visual plus at most ~35 words on screen; the talk goes to the instructor notes (Say / Ask / Show, as long as needed).
+   Every fact cites a KB passage id. The AI chooses layouts, visuals and task kinds freely inside the card.
+4. **Build.** A deterministic renderer: one `tokens.css`, one `deck.css`, one `deck.js`, one task engine with a
+   mechanic registry, n2d for 2D and kit3d for spatial figures. ~10 layouts that each look clearly different.
+5. **Review.** Four reviewers, each short: fact check against the KB; the cold trainee (can I answer from the slides
+   before?); a visual reviewer that looks at a contact sheet of every rendered slide and task page and judges with a
+   one-page rubric; and the scorecard (measured variety, words, pictures, active time) as notes.
+6. **Package + publish.** Unchanged contract with LND and the tablets.
+
+### Hard gates (the only must-fix list)
+
+1. Programme topics 1:1 and accredited hours add up.
+2. Main ILOs verbatim; Sub-ILO changes only expert-accepted.
+3. Every claim traced to a KB passage; no KB = no script.
+4. Every Sub-ILO is taught and assessed; a tested answer is on a slide or in a worked example before the task.
+5. Nothing spills, scrolls or overlaps; text at least 22 px on the tablet; contrast 4.5:1.
+6. Every task is gradeable and has its answer key; nothing instructor-only reaches a trainee.
+7. No AI image of equipment a trainee must recognise.
+8. The LND package check passes.
+
+Everything else (variety, word counts, picture share, active time, Bloom reach) is measured and shown as notes on the
+scorecard and to the visual reviewer. A note never blocks; a reviewer can turn it into a fix.
+
+## Work streams
+
+Each runs in its own worktree session; file ownership is disjoint. Each deletes what it replaces and runs its tests.
+
+| Stream | Owns | Done when |
+|---|---|---|
+| A. Rules diet + writer card | `course-factory/SKILL.md`, `script/`, `compile/GUIDE.md` + `BUILDER_CARD.md`, `references/`, `bloom/`, `knowledge/*.json` except layout/design files, `content_script.py` rule code, `rules.json`, `docs/FACTORY_LAWS.md`, `docs/RETROFIT_MODE.md` | One `LAWS.md` (the 8 gates + short principles), one writer card < 8K tokens, knowledge JSON without `_why`/history, contradictions gone, text/notes rules as above |
+| B. Deck render + layouts | `course-module-ui/`, `course-module-ux/`, `compile_module.py` (deck part), `layout-templates.json`, `design-system*.json`, `design/` | One tokens/deck CSS and deck JS; ~10 clearly different picture-first layouts; photo shape picks the layout; dead `gb_run`, `scene`, `runscript`, `design/` gone |
+| C. Tasks | `course-task-ux/`, `task_pages.py`, `interact_formats.py`, task engines and CSS | One task engine + one task CSS; families counted by how the trainee answers; photo tasks, scenario with consequences, team task, simulator task |
+| D. Figures | `course-visuals/` (kit, kit2d, n2d, kit3d, scene, decide), `plugin/resources/` | n2d + kit3d only (kit's HMI parts ported or kit kept with a reason); all colours from tokens; figures that show flow/state, not boxes |
+| E. Pipeline + review (after A) | `orchestration/`, `kb/`, `pedagogy_review.py`, `walk_review.py`, `agents/` | KB built unasked; Sub-ILO proposals in editor mode; the visual contact-sheet reviewer; one lean workflow |
+| F. Proof (last) | a copy of IGF Basic NEW M01 and PM M01 | Built from source on 3.0.0, looked at slide by slide, compared with the 2.153 build; numbers and screenshots |
+
+## Records from now on
+
+One line per change in `CHANGELOG.md` and the version in `plugin/.claude-plugin/plugin.json`. Nothing else.

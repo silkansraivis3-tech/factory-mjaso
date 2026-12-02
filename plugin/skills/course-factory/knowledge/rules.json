@@ -7,7 +7,7 @@
     "severity": "must-fix (stops approval and the build's pass), note (shown, stops nothing) or scorecard-only (scored on the built course, no finding)",
     "severity_by": "a severity that depends on the screen's kind",
     "basis": "evidence (a study or meta-analysis), standard (STCW / IMO / WCAG), law (docs/FACTORY_LAWS.md) or convention (expert practice: the number is a choice)",
-    "ref": "where the basis is written: a law (L36) or a section of docs/GOLD_STANDARD_RESEARCH.md (research: <heading>)",
+    "ref": "where the basis is written: a law (L36) or a section of docs/research/GOLD_STANDARD_RESEARCH.md (research: <heading>)",
     "exception": "none (fixed, or the operator approves despite it, recorded - L26), measured (cleared only by a measured fact the check reads itself) or expert (the writer's reason goes on the expert's sign-off list on the review page; the approval signs it)",
     "escape": "the script field a writer once used to clear the rule; it is still read, and its words now go on the expert's list",
     "judges": "script (content_script.py check), deck (check_slide_mix.py: the built deck and the built task pages), scorecard (gold_standard.py)",

@@ -1,8 +1,8 @@
 # NOVIKONTAS course factory
 
 The `course-factory` and `nano-banana` Claude Code plugins that build accredited maritime training courses for the
-NOVIKONTAS tablets. Read `_claude/CONTEXT.md` before changing anything: the current version, the laws and the history
-of every release are there, and `00_READ_ME_FIRST.md` is the short version.
+NOVIKONTAS tablets. Read `_claude/CONTEXT.md` (short: the current state) and, while the rework runs,
+`docs/REWORK_PLAN.md` before changing anything.
 
 ## A factory request
 
@@ -14,9 +14,8 @@ a built course that the factory itself should do differently. The issue says wha
 - Change as little as the request needs. Follow the code around you: its naming, its comment density, its idiom.
 - Run the tests of what you change (`python <test>.py` beside the script, `node --test` for `.mjs`), and add a check
   that would have caught this.
-- Record the release: `plugin/.claude-plugin/plugin.json` (patch version for a fix, minor for something new), the
-  header of `00_READ_ME_FIRST.md`, the current line and a new row in `_claude/CONTEXT.md`, and the owning skill's
-  `MANIFEST.md`.
+- Record the release in two places only: the version in `plugin/.claude-plugin/plugin.json` (patch for a fix, minor
+  for something new) and one line in `CHANGELOG.md`.
 - Open a pull request that says what changed and how it was checked. Never merge it: the owner reviews every change.
 - If the request is unclear, or would break a law in `docs/FACTORY_LAWS.md`, say so on the issue instead of guessing.
 
