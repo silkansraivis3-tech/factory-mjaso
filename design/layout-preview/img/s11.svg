@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 14 1160 392" class="s11-fx" role="img" aria-label="An LNG fuel tank with its relief valve and vent mast, and the tank pressure gauge with the relief valve setting marked on the dial. Heat leaks in, the fuel boils and the needle rises. The pressure is held by reliquefaction, thermal oxidation, pressure accumulation or fuel cooling, below the relief valve setting for 15 days with the ship idle. The relief valve stays shut: no venting, except in an emergency." font-family="Raleway,'Segoe UI',Arial,sans-serif">
+<style>
+#s11 .s11-fx text{fill:#06173D}
+#s11 .s11-fx text.red{fill:#B0281A}
+#s11 .s11-fx .halo{display:none;fill:#53A7DB;fill-opacity:.2}
+#s11 .s11-fx .cur .halo{display:inline}
+#s11 .s11-fx .st:not(.cur):not(.lit){opacity:0}
+#s11 .s11-fx .dim:not(.cur):not(.lit){opacity:.6}
+#s11 .s11-fx .cur .sig{stroke:#2E86C1}
+</style>
+<defs>
+<clipPath id="s11-tank"><rect x="40" y="150" width="460" height="160" rx="80"/></clipPath>
+<marker id="s11-heat" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="16" markerHeight="16" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#B0281A"/></marker>
+<marker id="s11-ar" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="16" markerHeight="16" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#2E86C1"/></marker>
+</defs>
+<rect y="14" width="1160" height="392" fill="#fff"/>
+
+<!-- vent mast and relief valve (normally shut: filled) -->
+<path d="M120 150 V40" stroke="#B8860B" stroke-width="5" fill="none"/>
+<path d="M110 50 L120 30 L130 50" fill="none" stroke="#B8860B" stroke-width="3"/>
+<g transform="translate(120,118) rotate(90)"><path d="M-13 -10 L13 10 V-10 L-13 10 Z" fill="#06173D" stroke="#06173D" stroke-width="2"/></g>
+<path d="M134 118 h8 l4 -8 l7 16 l7 -16 l4 8 h6" fill="none" stroke="#06173D" stroke-width="2"/>
+<text x="142" y="40" font-size="20">vent mast</text>
+<text x="176" y="116" font-size="20">relief valve</text>
+
+<!-- the tank -->
+<rect x="40" y="150" width="460" height="160" rx="80" fill="#fff" stroke="#06173D" stroke-width="2.5"/>
+<rect x="40" y="232" width="460" height="80" fill="#53A7DB" fill-opacity=".22" clip-path="url(#s11-tank)"/>
+<path d="M500 230 H527" stroke="#06173D" stroke-width="2"/>
+
+<!-- the gauge: 0 at 225 deg, full scale at -45 deg; the relief valve setting at 0.8 of the scale -->
+<circle cx="630" cy="215" r="105" fill="#fff" stroke="#06173D" stroke-width="3"/>
+<g stroke="#06173D" stroke-width="2">
+<path d="M555.8 289.2 L564.2 280.8 M530.1 247.4 L541.6 243.7 M526.3 198.6 L538.1 200.5 M545.1 153.3 L554.8 160.3 M582.3 121.4 L587.8 132.1 M630.0 110.0 L630.0 122.0 M677.7 121.4 L672.2 132.1 M714.9 153.3 L705.2 160.3 M729.9 247.4 L718.4 243.7 M704.2 289.2 L695.8 280.8"/>
+</g>
+<path d="M725.8 199.8 A97 97 0 0 1 698.6 283.6" fill="none" stroke="#B0281A" stroke-width="10"/>
+<path d="M733.7 198.6 L709 202.5" stroke="#B0281A" stroke-width="4"/>
+<circle cx="630" cy="215" r="7" fill="#06173D"/>
+
+<!-- stop 0: the tank and its pressure gauge -->
+<g data-k="0">
+<rect class="halo" x="180" y="178" width="180" height="32"/>
+<rect class="halo" x="540" y="328" width="180" height="30"/>
+<text x="270" y="202" font-size="20" font-weight="700" text-anchor="middle">LNG FUEL TANK</text>
+<text x="630" y="350" font-size="20" font-weight="700" text-anchor="middle">TANK PRESSURE</text>
+</g>
+<text class="red" x="748" y="196" font-size="20" font-weight="700">relief valve</text>
+<text class="red" x="748" y="220" font-size="20" font-weight="700">setting</text>
+<g class="st" data-k="0 0"><path d="M630 215 L565.3 168" stroke="#06173D" stroke-width="5" stroke-linecap="round"/></g>
+
+<!-- line 1: heat leaks in, the fuel boils, the pressure rises -->
+<g class="st" data-k="1">
+<rect class="halo" x="100" y="316" width="340" height="88"/>
+<path d="M140 366 V322" stroke="#B0281A" stroke-width="4" marker-end="url(#s11-heat)"/>
+<path d="M270 366 V322" stroke="#B0281A" stroke-width="4" marker-end="url(#s11-heat)"/>
+<path d="M400 366 V322" stroke="#B0281A" stroke-width="4" marker-end="url(#s11-heat)"/>
+<path d="M0 230 H32" stroke="#B0281A" stroke-width="4" marker-end="url(#s11-heat)"/>
+<text class="red" x="270" y="398" font-size="20" font-weight="700" text-anchor="middle">heat leaks in</text>
+<g fill="#fff" stroke="#06173D" stroke-width="1.8"><circle cx="300" cy="286" r="6"/><circle cx="318" cy="262" r="5"/><circle cx="342" cy="292" r="7"/><circle cx="364" cy="256" r="5"/><circle cx="388" cy="282" r="6"/><circle cx="412" cy="250" r="5"/><circle cx="430" cy="276" r="6"/></g>
+<text x="110" y="282" font-size="20" font-weight="700">the fuel boils</text>
+<path d="M630 215 L694.7 168" stroke="#06173D" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g class="st" data-k="1 1">
+<path d="M581.5 179.7 A60 60 0 0 1 678.5 179.7" fill="none" stroke="#2E86C1" stroke-width="4" marker-end="url(#s11-ar)"/>
+<text x="630" y="272" font-size="20" font-weight="700" text-anchor="middle">pressure rises</text>
+</g>
+
+<!-- line 2: held by reliquefaction, thermal oxidation, pressure accumulation or fuel cooling -->
+<g class="st" data-k="2 3 4"><text x="630" y="272" font-size="20" font-weight="700" text-anchor="middle">held</text></g>
+<g class="dim" data-k="2">
+<rect class="halo" x="890" y="74" width="250" height="296"/>
+<path class="sig" d="M630 110 V64 H885 V340 M885 100 H895 M885 180 H895 M885 260 H895 M885 340 H895" fill="none" stroke="#06173D" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="652" y="54" font-size="20" font-weight="700">held by</text>
+<circle cx="915" cy="100" r="18" fill="#fff" stroke="#06173D" stroke-width="2.2"/>
+<path d="M899 100 l5 -9 l7 18 l7 -18 l7 18 l5 -9" fill="none" stroke="#06173D" stroke-width="2"/>
+<text x="945" y="107" font-size="20">reliquefaction</text>
+<text x="945" y="143" font-size="20">or</text>
+<rect x="899" y="160" width="32" height="38" fill="#fff" stroke="#06173D" stroke-width="2.2"/>
+<path d="M915 192 C904 184 910 176 915 166 C918 176 926 182 915 192 Z" fill="none" stroke="#B0281A" stroke-width="2"/>
+<text x="945" y="187" font-size="20">thermal oxidation</text>
+<text x="945" y="223" font-size="20">or</text>
+<rect x="895" y="248" width="40" height="24" rx="12" fill="#fff" stroke="#06173D" stroke-width="2.2"/>
+<path d="M915 266 V254 M910 259 L915 253 L920 259" fill="none" stroke="#06173D" stroke-width="2"/>
+<text x="945" y="258" font-size="20">pressure</text>
+<text x="945" y="282" font-size="20">accumulation</text>
+<text x="945" y="307" font-size="20">or</text>
+<circle cx="915" cy="340" r="18" fill="#fff" stroke="#06173D" stroke-width="2.2"/>
+<path d="M899 340 l5 -9 l7 18 l7 -18 l7 18 l5 -9" fill="none" stroke="#2E86C1" stroke-width="2.4"/>
+<text x="945" y="347" font-size="20">fuel cooling</text>
+</g>
+
+<!-- line 3: below the relief valve setting for 15 days, ship idle -->
+<g class="st" data-k="3">
+<rect class="halo" x="690" y="150" width="190" height="80"/>
+<rect class="halo" x="530" y="362" width="200" height="30"/>
+<text x="630" y="384" font-size="20" font-weight="700" text-anchor="middle">15 days, ship idle</text>
+</g>
+
+<!-- line 4: no venting to control pressure, except in an emergency: the relief valve stays shut -->
+<g class="st" data-k="4">
+<rect class="halo" x="96" y="46" width="290" height="100"/>
+<text class="red" x="142" y="64" font-size="20" font-weight="700">no venting,</text>
+<text x="142" y="88" font-size="20">except in an emergency</text>
+<text x="176" y="140" font-size="20" font-weight="700">stays shut</text>
+</g>
+</svg>

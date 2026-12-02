@@ -1,20 +1,22 @@
-/* deck.css - the NOVIKONTAS deck: the frame (landing, chrome, overview, cue) and the slide layouts.
-   Colours, typeface and radii come from tokens.css (load it first). Every slide is one <section class="slide L-name">;
-   compile_module.py picks the layout from the slide's visual and the photo's real shape (deck_render.py).
-   A slide is what the instructor talks over: one strong visual, a few words. Flat, editorial: type, hairlines and the
-   picture carry it - no shadows, no gradients, no side stripes, no pills. */
+/* deck.css - the NOVIKONTAS deck: the frame (landing, chrome, overview, cue) and the twelve slide layouts.
+   Colours, typeface and radii come from tokens.css (load it first). A slide is one <section class="slide L-<layout>">
+   with the writer's settings on it: data-side (left | right - where the picture goes), data-share (third | half | most
+   - how much of the slide the picture takes), class "dark" (the Navy ground) and data-items (how many lines, pins,
+   pictures or steps). A slide is what the instructor talks over: one strong visual, a few words. Flat, editorial:
+   type, hairlines and the picture carry it - no shadows, no gradients, no side stripes, no pills. */
 
 :root{
   --pad-x:clamp(28px,4.2vw,88px);
-  --pad-t:clamp(20px,4.4vh,52px);
+  --pad-t:clamp(20px,4.6vh,56px);
   --pad-b:clamp(76px,9.5vh,100px);      /* clears #chrome, bottom right */
-  --gap:clamp(20px,2.6vw,52px);
+  --gap:clamp(20px,2.8vw,56px);
   --fs:clamp(22px,2.85vmin,34px);       /* body text: 22 px at the tablet (1280 x 800, 1024 x 768) */
-  --fs-lead:clamp(24px,3.3vmin,40px);
-  --fs-h:clamp(30px,4.9vmin,60px);
+  --fs-lead:clamp(24px,3.4vmin,42px);
+  --fs-h:clamp(30px,5vmin,62px);
   --fs-kick:clamp(12.5px,1.55vmin,17px);
-  --fs-big:clamp(90px,19vmin,230px);
+  --fs-big:clamp(96px,21vmin,250px);
   --rule:2px solid var(--navy);
+  --hair:1px solid var(--line-l);
 }
 
 /* ------------------------------------------------------------------ frame */
@@ -53,8 +55,8 @@ body.dark-active .cbtn{background:var(--white);color:var(--navy)}
 .cbtn svg{width:23px;height:23px;fill:currentColor;pointer-events:none}
 .cbtn[disabled]{opacity:.35;pointer-events:none}
 #btnNext,#btnPrev{width:64px}
-#counter{min-width:76px;height:52px;display:flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap;border-radius:var(--r-s);text-align:center;font-size:15px;
-  font-weight:600;background:var(--navy);color:var(--on-navy);font-variant-numeric:tabular-nums}
+#counter{min-width:76px;height:52px;display:flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap;
+  border-radius:var(--r-s);font-size:15px;font-weight:600;background:var(--navy);color:var(--on-navy);font-variant-numeric:tabular-nums}
 body.dark-active #counter{background:var(--white);color:var(--navy)}
 #counter b{color:var(--white);font-size:18px}
 body.dark-active #counter b{color:var(--navy)}
@@ -86,40 +88,40 @@ body.dark-active #counter b{color:var(--navy)}
   grid-template-areas:"kick" "head" "body"}
 .slide.active{display:grid;animation:slideIn .35s cubic-bezier(.2,.7,.3,1)}
 @keyframes slideIn{from{opacity:0}to{opacity:1}}
-.slide.dark{background:var(--navy);color:var(--white)}
 .slide *{box-sizing:border-box}
+.slide.dark{background:var(--navy);color:var(--white)}
 
-.slide-kind{grid-area:kick;margin:0 0 .55em;font-size:var(--fs-kick);font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+.slide-kind{grid-area:kick;margin:0 0 .6em;font-size:var(--fs-kick);font-weight:700;letter-spacing:.16em;text-transform:uppercase;
   color:var(--steel)}
 .slide-kind b{color:var(--navy);font-weight:800}
 .dark .slide-kind{color:var(--on-navy)}
 .dark .slide-kind b{color:var(--blue)}
 .slide h2{grid-area:head;margin:0 0 .5em;font-size:var(--fs-h);line-height:1.06;font-weight:800;letter-spacing:-.015em;color:var(--navy);
-  max-width:24ch;text-wrap:balance}
+  max-width:22ch;text-wrap:balance}
 .dark h2{color:var(--white)}
 
 /* words */
-.words{grid-area:body;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.6em}
+.words{grid-area:body;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:.65em}
 .words p{margin:0}
-.lead{font-size:var(--fs-lead);line-height:1.22;font-weight:600;color:var(--navy);max-width:30ch}
+.lead{font-size:var(--fs-lead);line-height:1.22;font-weight:600;color:var(--navy);max-width:28ch}
 .dark .lead{color:var(--white)}
-.pts{margin:0;padding:0;list-style:none;display:grid;gap:.5em}
+.pts{margin:0;padding:0;list-style:none;display:grid;gap:.55em}
 .pts>li{position:relative;padding-left:1.1em;max-width:34ch}
-.pts>li::before{content:"";position:absolute;left:0;top:.56em;width:.42em;height:.42em;background:var(--blue)}
-.pts b,.steps b,.lead b{font-weight:800;color:var(--navy)}
-.dark .pts b,.dark .steps b{color:var(--white)}
-.steps{margin:0;padding:0;list-style:none;display:grid;gap:.55em;counter-reset:st}
+.pts>li::before{content:"";position:absolute;left:0;top:.55em;width:.42em;height:.42em;background:var(--blue)}
+.words b{font-weight:800;color:var(--navy)}
+.dark .words b{color:var(--white)}
 /* a numbered line: the number hangs in the margin (never a grid - a line's <b> and its words are one flow) */
-.steps>li,.legend>li,.before>li{position:relative;padding-left:2.1em;max-width:36ch}
-.steps>li{counter-increment:st}
-.steps>li::before,.legend>li::before,.before>li::before{position:absolute;left:0;top:0;font-weight:800;color:var(--blue)}
-.steps>li::before{content:counter(st,decimal-leading-zero);font-size:.92em;letter-spacing:.02em;top:.06em}
-.steps>li .n{display:none}
-.words .note{font-size:.86em;color:var(--dim-l)}
-.dark .words .note{color:var(--on-navy)}
+.steps,.legend{margin:0;padding:0;list-style:none;display:grid;gap:.6em;counter-reset:st}
+.steps>li,.legend>li{position:relative;padding-left:2.1em;max-width:34ch;counter-increment:st}
+.steps>li::before,.legend>li::before{position:absolute;left:0;top:.04em;font-weight:800;color:var(--blue);
+  content:counter(st,decimal-leading-zero);font-size:.92em;letter-spacing:.02em}
+.legend>li::before{content:counter(st)}
+.steps .n{display:none}
+.note{font-size:.86em;color:var(--dim-l)}
+.dark .note{color:var(--on-navy)}
 
-/* stepped reveal: what is not reached yet waits, faint; the line now is full ink */
-.slide[data-at] [data-k]{transition:opacity .25s ease,color .25s ease}
+/* stepped reveal: what is not reached yet waits faint; the line now is full ink */
+.slide[data-at] [data-k]{transition:opacity .25s ease}
 .slide[data-at] [data-k]:not(.cur):not(.lit){opacity:.22}
 .slide[data-at] .pts>li.cur::before{background:var(--amber)}
 .slide[data-at] .steps>li.cur::before{color:var(--amber-ink)}
@@ -129,191 +131,180 @@ body.dark-active #counter b{color:var(--navy)}
 /* pictures */
 .pic{grid-area:pic;position:relative;min-width:0;min-height:0;margin:0;overflow:hidden}
 .pic>img{display:block;width:100%;height:100%;object-fit:cover}
-.pic>.fill,.pic>svg,.pic .fill>svg,.pic>div{width:100%;height:100%}
-.pic svg{display:block;max-width:100%;max-height:100%}
+.pic>svg,.pic>.fill,.pic>div{display:block;width:100%;height:100%}
 .pic .fill{display:flex;align-items:center;justify-content:center}
-.pic.panel{background:var(--navy)}
-.pic.sheet{background:var(--white);border:1px solid var(--line-l)}
+.pic svg{max-width:100%;max-height:100%}
 .pic.photo{background:var(--deep)}
-.pic figcaption,.cap-line{font-size:max(12.5px,.6em);color:var(--dim-l);margin-top:.4em}
-.inset{margin:0;max-height:34%;min-height:0;overflow:hidden}
-.inset img{display:block;width:100%;height:100%;object-fit:cover}
+.pic.sheet{display:flex;align-items:center;justify-content:center;padding:clamp(16px,2vmin,32px)}
+.pic.sheet>svg{width:100%;height:100%}
+.pic.panel{background:var(--deep-2)}
+.pic figcaption,.cap-line{font-size:max(12.5px,.6em);color:var(--dim-l)}
 
-/* ---------- 1 photo-full: the photograph is the slide; the words on a solid block in its corner */
-.L-photo-full{padding:0;grid-template:1fr/1fr;grid-template-areas:"pic"}
-.L-photo-full .pic{grid-area:1/1}
-.L-photo-full .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;max-width:min(52%,900px);
-  padding:clamp(20px,3vmin,40px) clamp(24px,3.4vw,56px) clamp(24px,3.6vmin,48px);background:var(--navy);color:var(--white);
-  margin-bottom:var(--pad-b)}
-.L-photo-full .cap h2{margin-bottom:.3em}
-.L-photo-full .cap .words{gap:.4em}
+/* ------------------------------------------------------------------ settings shared by the side layouts */
+/* the picture column: data-share third | half | most; data-side left | right (right unless said) */
+.side{--pw:50vw;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:"kick pic" "head pic" "body pic"}
+.side[data-share="third"]{--pw:34vw}
+.side[data-share="half"]{--pw:50vw}
+.side[data-share="most"]{--pw:62vw}
+.side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
+/* a photograph bleeds to the slide's edges; a drawing keeps a margin */
+.side>.pic.photo,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
+.side[data-side="left"]>.pic.photo,.side[data-side="left"]>.pic.panel{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
+.side[data-share="most"] h2{max-width:16ch}
 
-/* ---------- 2 photo-side: a tall or square photograph bleeds top to bottom; its width follows its real shape */
-.L-photo-side{--pw:clamp(34vw,calc(var(--ar,1) * 100vh),58vw);grid-template-columns:minmax(0,1fr) var(--pw);
-  grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick pic" "head pic" "body pic"}
-.L-photo-side .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
-.L-photo-side.flip{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
-.L-photo-side.flip .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
-.L-photo-side .words{justify-content:flex-start;padding-top:.4em}
+/* ---------- 1 photo-full: the photograph is the slide; title and a line on a solid block in a bottom corner */
+.L-photo-full{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
+.L-photo-full>.pic{grid-area:1/1}
+.L-photo-full .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;width:min(46vw,900px);margin:0 0 var(--pad-b);
+  padding:clamp(20px,3.2vmin,44px) clamp(24px,3vw,56px) clamp(22px,3.4vmin,46px);background:var(--navy);color:var(--white)}
+.L-photo-full[data-side="right"] .cap{justify-self:end;margin-bottom:calc(var(--pad-b) + 8px)}
+.L-photo-full .cap h2{color:var(--white);margin-bottom:.3em}
+.L-photo-full .cap .slide-kind{color:var(--on-navy)}
+.L-photo-full .cap .slide-kind b{color:var(--blue)}
+.L-photo-full .cap .lead{color:var(--white);font-size:var(--fs)}
+.L-photo-full:not(.dark) .cap{background:var(--white);color:var(--ink)}
+.L-photo-full:not(.dark) .cap h2,.L-photo-full:not(.dark) .cap .lead{color:var(--navy)}
+.L-photo-full:not(.dark) .cap .slide-kind{color:var(--steel)}
+.L-photo-full:not(.dark) .cap .slide-kind b{color:var(--navy)}
 
-/* ---------- 3 photo-band: a wide photograph runs edge to edge; the words under it */
-.L-photo-band{grid-template-rows:auto auto minmax(0,var(--bh,58vh)) minmax(0,1fr);grid-template-areas:"kick" "head" "pic" "body"}
-.L-photo-band .pic{margin:0 calc(-1 * var(--pad-x))}
-.L-photo-band .words{padding-top:.8em;justify-content:flex-start}
-.L-photo-band .pts{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:.5em var(--gap)}
-.L-photo-band .pts>li{max-width:none}
+/* ---------- 2 section: opens the module or a part of it - half the slide its photograph, or the photograph as ground */
+.L-section{grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,.4fr);grid-template-areas:"pic ." "pic kick" "pic head" "pic body" "pic ."}
+.L-section[data-side="left"]{grid-template-areas:"pic ." "pic kick" "pic head" "pic body" "pic ."}
+.L-section[data-side="right"]{grid-template-areas:". pic" "kick pic" "head pic" "body pic" ". pic"}
+.L-section h2{font-size:clamp(40px,7.4vmin,96px);max-width:13ch;line-height:1}
+.L-section .num{grid-area:kick;font-size:clamp(14px,2vmin,24px)}
+.L-section .words{gap:.4em}
+.L-section[data-share="most"]{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
+.L-section[data-share="most"]>.pic{grid-area:1/1;margin:0}
+.L-section[data-share="most"] .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;width:min(58vw,1100px);margin:0 0 var(--pad-b);
+  padding:clamp(24px,3.6vmin,52px) clamp(28px,3.6vw,68px);background:var(--navy);color:var(--white)}
+.L-section[data-share="most"][data-side="right"] .cap{justify-self:end}
+.L-section[data-share="most"]:not(.dark) .cap{background:var(--white)}
+.L-section[data-share="most"]:not(.dark) .cap h2{color:var(--navy)}
+.L-section .cap h2{color:inherit}
 
-/* ---------- 4 pins: numbered points on a photograph, their names beside it */
-.L-pins{--pw:min(64vw,calc(var(--ar,1.5) * (100vh - var(--pad-t) - var(--pad-b))));grid-template-columns:var(--pw) minmax(0,1fr);
-  grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
-.L-pins .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
-.L-pins .pic>img{object-fit:contain}
-.L-pins .words{justify-content:flex-start}
-.pin{position:absolute;left:0;top:0;width:clamp(36px,4.4vmin,52px);height:clamp(36px,4.4vmin,52px);margin:-22px 0 0 -22px;display:grid;
-  place-items:center;background:var(--navy);color:var(--white);border:3px solid var(--white);border-radius:50%;
-  font-weight:800;font-size:clamp(17px,2.2vmin,24px);line-height:1;z-index:2}
+/* ---------- 3 pins: numbered points on a photograph, their names beside it, one per Next */
+.L-pins{--pw:58vw}
+.L-pins .pic>img{object-fit:cover}
+.pin{position:absolute;left:0;top:0;width:clamp(38px,4.6vmin,56px);height:clamp(38px,4.6vmin,56px);margin:calc(-.5 * clamp(38px,4.6vmin,56px)) 0 0 calc(-.5 * clamp(38px,4.6vmin,56px));
+  display:grid;place-items:center;background:var(--navy);color:var(--white);border:3px solid var(--white);border-radius:50%;
+  font-weight:800;font-size:clamp(17px,2.3vmin,26px);line-height:1;z-index:2}
 .pin.cur{background:var(--amber);color:var(--ink)}
-.slide[data-at] .pin:not(.cur):not(.lit){opacity:.35}
-.L-pins .legend{margin:0;padding:0;list-style:none;display:grid;gap:.5em;counter-reset:pn}
-.L-pins .legend>li{counter-increment:pn;max-width:none}
-.L-pins .legend>li::before{content:counter(pn)}
-.L-pins .legend>li.ask::before{content:"?";color:var(--amber-ink)}
+.slide[data-at] .pin:not(.cur):not(.lit){opacity:.4}
+.L-pins .legend{gap:.75em}
+.L-pins .legend>li{max-width:none;padding-bottom:.6em;border-bottom:var(--hair)}
+.dark.L-pins .legend>li{border-bottom-color:var(--line-d)}
 
-/* ---------- 5 figure-stage: one drawing or 3D scene fills the slide; a caption line under it */
+/* ---------- 4 figure-stage: one drawing or 3D scene across the slide; its numbered names in a row under it */
 .L-figure-stage{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"kick" "head" "pic" "body"}
 .L-figure-stage h2{max-width:none}
-.L-figure-stage .pic.panel{margin:0 calc(-1 * var(--pad-x))}
-.L-figure-stage .words{padding-top:.6em;flex-direction:row;flex-wrap:wrap;gap:.3em var(--gap);justify-content:flex-start}
-.L-figure-stage .words>*{flex:1 1 22ch;max-width:none}
-.L-figure-stage .legend{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.3em var(--gap);
-  counter-reset:lg;width:100%;font-size:.9em}
-.L-figure-stage .legend>li{counter-increment:lg;padding-left:1.6em;max-width:none}
-.L-figure-stage .legend>li::before{content:counter(lg)}
+.L-figure-stage>.pic{background:var(--white);border:var(--hair)}
+.dark.L-figure-stage>.pic{border:0}              /* a drawing keeps its white sheet on the Navy ground */
+.L-figure-stage .words{padding-top:.7em}
+.L-figure-stage .legend{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap);font-size:.92em}
+.L-figure-stage .legend>li{max-width:none;padding-top:.45em;border-top:var(--rule)}
+.dark.L-figure-stage .legend>li{border-top-color:var(--blue)}
+.L-figure-stage .legend>li::before{top:.5em}
 
-/* ---------- 6 figure-side: a drawing beside its steps */
-.L-figure-side{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);grid-template-rows:auto auto minmax(0,1fr);
-  grid-template-areas:"kick pic" "head pic" "body pic"}
-.L-figure-side .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0;padding:var(--pad-t) var(--pad-x) var(--pad-b) var(--gap)}
-.L-figure-side.flip{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
-.L-figure-side.flip .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x));padding:var(--pad-t) var(--gap) var(--pad-b) var(--pad-x)}
-.L-figure-side .pic:not(.panel){padding:0;margin-top:0;margin-bottom:0}
-.L-figure-side .words{justify-content:flex-start;padding-top:.3em}
+/* ---------- 5 steps: a photograph or drawing beside its numbered steps */
+.L-steps .steps{gap:.85em}
+.L-steps .steps>li{padding-bottom:.7em;border-bottom:var(--hair)}
+.dark.L-steps .steps>li{border-bottom-color:var(--line-d)}
+.L-steps .steps>li:last-child{border-bottom:0}
 
-/* ---------- 7 compare: two or three pictures side by side, a name and a line under each */
-.L-compare{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"kick" "head" "body" "foot"}
+/* ---------- 6 compare: two or three pictures side by side, a name and a line under each */
+.L-compare{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
 .L-compare h2{max-width:none}
-.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:var(--gap);min-height:0}
-.col{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;gap:.6em}
-.col .pic{grid-area:auto;background:var(--deep)}
-.col h3{margin:0;font-size:var(--fs-lead);line-height:1.15;font-weight:800;color:var(--navy);padding-top:.35em;border-top:var(--rule)}
-.col .pts{gap:.3em}
-.col .pts>li{max-width:none}
-.L-compare .foot{grid-area:foot;padding-top:.6em}
-.L-compare .foot .pts{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em var(--gap)}
-.L-compare .foot .pts>li{max-width:none}
+.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:var(--gap);min-height:0;align-content:center}
+.col{display:grid;grid-template-rows:auto auto auto;align-content:start;min-height:0;gap:.5em}
+/* each picture keeps a landscape box, never a tall slot; two pictures a little taller than three */
+.col .pic{grid-area:auto;background:var(--deep);aspect-ratio:3/2;max-height:56vh}
+.L-compare[data-items="2"] .col .pic{aspect-ratio:16/10}
+.col h3{margin:.25em 0 0;padding-top:.35em;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--navy);border-top:var(--rule)}
+.col p{margin:0;max-width:30ch}
+.dark .col h3{color:var(--white);border-top-color:var(--blue)}
 
-/* ---------- 8 number: one figure to remember, very large, its picture beside it */
-.L-number{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
-  grid-template-areas:"kick pic" "head pic" "body pic"}
-.L-number .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
-.big{font-size:var(--fs-big);line-height:.92;font-weight:800;letter-spacing:-.04em;color:var(--navy);margin:0}
-.big small{font-size:.36em;letter-spacing:0;margin-left:.08em}
+/* ---------- 7 number: one value to remember, very large, its picture beside it */
 .L-number .words{justify-content:center}
-.L-number.solo{grid-template-columns:1fr;grid-template-areas:"kick" "head" "body"}
+.big{margin:0;font-size:var(--fs-big);line-height:.88;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
+.big small{font-size:.34em;letter-spacing:0;margin-left:.06em}
+.dark .big{color:var(--white)}
+.L-number .lead{font-size:var(--fs-lead);max-width:20ch}
+.L-number[data-share="most"] .big{font-size:clamp(72px,9vw,180px)}
 
-/* ---------- 9 table: a table, its picture beside it */
-.L-table{grid-template-columns:minmax(0,1fr) var(--pw,0px);grid-template-rows:auto auto minmax(0,1fr);
-  grid-template-areas:"kick pic" "head pic" "body pic"}
-.L-table.with-pic{--pw:min(32vw,calc(var(--ar,1) * 100vh))}
-.L-table .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
-.L-table .words{justify-content:flex-start;padding-top:.3em}
-.L-table.wide-pic{grid-template-columns:minmax(0,1fr);grid-template-rows:30vh auto auto minmax(0,1fr);
-  grid-template-areas:"pic" "kick" "head" "body";padding-top:0}
-.L-table.wide-pic .pic{margin:0 calc(-1 * var(--pad-x)) .9em}
-.L-table.wide-pic .slide-kind{margin-top:0}
-.L-table h2{max-width:none}
+/* ---------- 8 table: a table beside its picture */
+.L-table{--pw:34vw}
+.L-table h2{max-width:20ch}
 .tbl{width:100%;border-collapse:collapse;line-height:1.25}
-.L-table:not(.with-pic) .tbl,.L-table.wide-pic .tbl{font-size:var(--fs-lead)}
-.tbl th,.tbl td{text-align:left;vertical-align:top;padding:.55em 1em .55em 0;border-bottom:1px solid var(--line-l)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:.6em 1em .6em 0;border-bottom:var(--hair)}
 .tbl th{color:var(--steel);font-weight:800;border-bottom:var(--rule)}
 .tbl td:first-child{font-weight:700;color:var(--navy)}
+.dark .tbl th{color:var(--on-navy);border-bottom-color:var(--blue)}
+.dark .tbl td{border-bottom-color:var(--line-d)}
+.dark .tbl td:first-child{color:var(--white)}
 .tbl .lt-sep{display:none}
 
-/* ---------- 10 case: a claim or a question to the room, the picture beside it, the answer on the last Next */
-.L-case{grid-template-columns:minmax(0,.95fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
-  grid-template-areas:"pic kick" "pic head" "pic body"}
-.L-case .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
-.L-case.solo{grid-template-columns:minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
-.L-case.solo .words{max-width:min(1300px,100%)}
-.L-case.solo .claim{font-size:clamp(30px,4.6vmin,56px);line-height:1.15;max-width:28ch}
-.claim{font-size:var(--fs-lead);line-height:1.25;font-weight:700;color:var(--navy);max-width:32ch;margin:0}
-.L-case .ask{font-weight:700;color:var(--navy)}
-.vote{display:flex;gap:12px;flex-wrap:wrap}
-.vote button,.opt{min-height:56px;min-width:150px;padding:0 1.1em;border:2px solid var(--navy);border-radius:var(--r-s);background:transparent;
+/* ---------- 9 case: a claim to vote on or a question to the room beside its picture; the answer on the last Next */
+.L-case .claim{margin:0;font-size:var(--fs-lead);line-height:1.22;font-weight:700;color:var(--navy);max-width:26ch}
+.dark.L-case .claim{color:var(--white)}
+.L-case .ask{font-weight:700;color:var(--steel)}
+.dark.L-case .ask{color:var(--on-navy)}
+.vote,.opts{display:flex;gap:12px;flex-wrap:wrap}
+.opts{flex-direction:column;align-items:stretch;max-width:34em}
+.vote button,.opt{min-height:56px;min-width:150px;padding:.4em 1.1em;border:2px solid var(--navy);border-radius:var(--r-s);background:transparent;
   color:var(--navy);font-size:var(--fs);font-weight:800;cursor:pointer;text-align:left}
+.dark .vote button,.dark .opt{border-color:var(--white);color:var(--white)}
 .vote button.picked,.opt.picked{background:var(--navy);color:var(--white)}
-.opts{display:grid;gap:10px}
 .answer{border-top:var(--rule);padding-top:.6em}
+.dark .answer{border-top-color:var(--blue)}
 .answer p{margin:0 0 .3em}
-.answer .verdict{font-weight:800;color:var(--good)}
 .slide[data-last] .vote button.ok,.slide[data-last] .opt.ok{background:var(--good);border-color:var(--good);color:var(--white)}
 
-/* ---------- 11 section: opens the module or a part of it */
-.L-section{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;
-  grid-template-areas:"pic ." "pic kick" "pic head" "pic body"}
-.L-section .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
-.L-section h2{font-size:clamp(38px,7vmin,88px);max-width:14ch}
-.L-section .words{justify-content:flex-start}
-.L-section.solo{grid-template-columns:1fr;grid-template-areas:"." "kick" "head" "body"}
-.L-section.wide{padding:0;grid-template:1fr/1fr;grid-template-areas:"pic"}
-.L-section.wide .pic{grid-area:1/1;margin:0}
-.L-section.wide .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;max-width:min(62%,1080px);margin-bottom:var(--pad-b);
-  padding:clamp(22px,3.4vmin,48px) clamp(24px,3.6vw,64px);background:var(--navy);color:var(--white)}
-.L-section.wide h2{margin-bottom:.35em}
+/* ---------- 10 band: a wide photograph across the slide, the stages of a sequence in a row under it */
+.L-band{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"kick" "head" "pic" "body"}
+.L-band h2{max-width:none}
+.L-band>.pic{margin:0 calc(-1 * var(--pad-x))}
+.L-band .words{padding-top:.9em}
+.L-band .steps{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap);font-size:.94em}
+.L-band .steps>li{max-width:none;padding:.9em 0 0;border-top:var(--rule)}
+.L-band .steps>li::before{position:static;display:block;margin-bottom:.15em}
+.dark.L-band .steps>li{border-top-color:var(--blue)}
 
-/* ---------- 12 task: a task the trainees open on the tablet, or do in the room */
-.L-task{grid-template-columns:minmax(0,1fr) var(--pw,38vw);grid-template-rows:auto auto auto minmax(0,1fr);
-  grid-template-areas:"kick pic" "code pic" "head pic" "body pic"}
-.L-task .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
-.L-task.solo{grid-template-columns:1fr;grid-template-areas:"kick" "code" "head" "body"}
-.L-task .code{grid-area:code;margin:0;font-size:clamp(64px,13vmin,160px);line-height:.9;font-weight:800;color:var(--blue);letter-spacing:-.03em}
-.L-task h2{max-width:22ch}
-.L-task .words{justify-content:flex-start}
-.L-task .meta{font-weight:700;color:var(--steel);letter-spacing:.02em}
+/* ---------- 11 task: a task the trainees open on the tablet, or do in the room */
+.L-task{--pw:40vw;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"kick pic" "code pic" "head pic" "body pic"}
+.L-task[data-side="left"]{grid-template-areas:"pic kick" "pic code" "pic head" "pic body"}
+.L-task .code{grid-area:code;margin:0;font-size:clamp(64px,13vmin,170px);line-height:.9;font-weight:800;color:var(--blue);letter-spacing:-.03em}
+.L-task .meta{margin:0;font-weight:700;color:var(--steel);letter-spacing:.02em}
+.dark.L-task .meta{color:var(--on-navy)}
 .L-task .meta span+span::before{content:" \00B7 ";color:var(--blue)}
-.L-task .before{margin:0;padding:.5em 0 0;list-style:none;display:grid;gap:.3em;counter-reset:bf;border-top:1px solid var(--line-l)}
-.L-task .before>li{counter-increment:bf;max-width:none}
-.L-task .before>li::before{content:counter(bf)}
-.L-task.solo .words{max-width:min(1400px,100%)}
-.L-task.solo .lead{font-size:clamp(26px,3.8vmin,46px);max-width:34ch}
 .L-task .pic.tablet{background:var(--grey);display:grid;place-items:center}
-.L-task .pic.tablet img{width:72%;height:auto;object-fit:contain}
+.dark.L-task .pic.tablet{background:var(--deep-2)}
+.L-task .pic.tablet img{width:74%;height:auto;object-fit:contain}
 .act-now{margin:0}
 
-/* ---------- 13 recap: what to take away */
+/* ---------- 12 recap: what to take away, numbered, across the slide */
 .L-recap h2{max-width:none}
-.L-recap .steps{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:.9em var(--gap)}
-.L-recap .steps{font-size:calc(var(--fs) * 1.3);gap:1.1em var(--gap);align-content:space-evenly}
-.L-recap .steps>li{max-width:none;padding-top:.7em;border-top:1px solid var(--line-l)}
-.L-recap .steps>li::before{font-size:1em;top:.7em}
-.L-recap .words{justify-content:flex-start;padding-top:.6em}
-.L-recap .words>.steps{flex:1;min-height:0}
-
-/* ---------- text: a slide whose words stand alone (a note on the scorecard: no visual) */
-.L-text .words{max-width:min(1400px,100%)}
-.L-text .pts{grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:.5em var(--gap)}
+.L-recap .steps{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:1.6em var(--gap);font-size:var(--rs,1.15em);line-height:1.25}
+.L-recap[data-items="3"]{--cols:3;--rs:1.5em}
+.L-recap[data-items="4"]{--cols:2;--rs:1.35em}
+.L-recap[data-items="5"],.L-recap[data-items="6"]{--cols:3;--rs:1.18em}
+.L-recap .steps>li{max-width:none;padding:.7em 0 0;border-top:var(--rule);font-weight:500}
+.L-recap .steps>li::before{position:static;display:block;margin-bottom:.25em;font-size:1.9em;line-height:1;letter-spacing:-.02em}
+.dark.L-recap .steps>li{border-top-color:var(--blue)}
+.L-recap .words{justify-content:center}
 
 /* ------------------------------------------------------------------ dense: more words than the layout holds */
 .slide.dense{--fs:clamp(22px,2.45vmin,30px);--fs-lead:clamp(22px,2.8vmin,34px);--fs-h:clamp(28px,4.2vmin,52px)}
-.slide.dense .pts,.slide.dense .steps{gap:.3em}
+.slide.dense .pts,.slide.dense .steps{gap:.35em}
 
 /* ------------------------------------------------------------------ portrait / narrow: one column, picture first */
 @media (max-aspect-ratio:1/1){
   /* #stage outranks every layout's own grid and picture margins */
   #stage .slide.active{overflow:auto}
-  #stage .slide:not(.L-photo-full):not(.wide){grid-template-columns:1fr;grid-template-rows:auto;
-    grid-template-areas:"kick" "head" "pic" "code" "body" "foot"}
-  #stage .slide:not(.L-photo-full):not(.wide) .pic{margin:0 calc(-1 * var(--pad-x));padding:0;height:42vh}
+  #stage .slide:not(.L-photo-full):not([data-share="most"]){grid-template-columns:1fr;grid-template-rows:auto;
+    grid-template-areas:"kick" "head" "pic" "code" "body"}
+  #stage .slide:not(.L-photo-full):not([data-share="most"]) .pic{margin:0 calc(-1 * var(--pad-x));height:42vh}
   .cols{grid-template-columns:1fr}
 }
 
