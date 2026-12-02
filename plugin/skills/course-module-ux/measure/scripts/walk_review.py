@@ -826,6 +826,13 @@ SHEET_TILES = 12      # tiles a sheet: at 3 columns of 600 px a slide's body tex
 SHEET_COLS = 3
 
 
+def result_tile_file(stops):
+    """the picture a task page's result stands for on the module sheet: the last one taken at the top of the screen; the
+    picture scrolled to the screen's end is the way onward, and as a tile it shows the score ring cut off by the header"""
+    top = [s for s in stops if "the end of the last screen" not in (s.get("state") or "")]
+    return (top or stops)[-1]["file"]
+
+
 def module_sheet(course, module, out_path=None, width=600):
     """-> (exit code, [lines]). The module's contact sheet: every slide at its last stop (its fullest state) and every
     task page at its first question as asked and its last screen, in module order, each tile labelled - SHEET_TILES a
@@ -852,7 +859,7 @@ def module_sheet(course, module, out_path=None, width=600):
         if first:
             tiles.append(("task %d q1 of %d" % (k, sum(1 for u in units if not u.endswith(".result"))), d.stops[first][0]["file"], pid))
         if d.stops.get(pid + ".result"):
-            tiles.append(("task %d end" % k, d.stops[pid + ".result"][-1]["file"], pid))
+            tiles.append(("task %d end" % k, result_tile_file(d.stops[pid + ".result"]), pid))
     tiles = [t if len(t) == 3 else t + (t[0],) for t in tiles]
     ims = []
     for label, f, unit in tiles:

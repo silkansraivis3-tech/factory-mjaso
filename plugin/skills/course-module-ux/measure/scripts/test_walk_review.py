@@ -576,6 +576,11 @@ def fix_check(course, module, slides):
 
 def tasks_part(tmp):
     """the trainee's task pages: walked, reviewed and gated like the deck's slides"""
+    stops = [{"file": "r.png", "state": "the last screen, after every answer RIGHT"},
+             {"file": "r_end.png", "state": "the end of the last screen, after every answer RIGHT"}]
+    check("module sheet: a task page's end tile is the result at the top of the screen, never the picture scrolled to its end "
+          "(the score ring cut off by the header)",
+          wr.result_tile_file(stops) == "r.png" and wr.result_tile_file(stops[1:]) == "r_end.png")
     course, deck = fixture(tmp, "tasks")
     mdir = add_tasks(course)
     page = Path(mdir, "tasks", "check.html")
