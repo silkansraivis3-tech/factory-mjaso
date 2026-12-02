@@ -283,16 +283,13 @@ def photo_task_part():
     office = json.loads(json.dumps(base))
     screen(office, "s01")["visual_kind"] = "schematic"
     check("a module whose slides show no photograph is not asked (an office course's \"panel\" is a screen's)", rules(office) == [], rules(office))
-    check("both are must-fixes", all(f["level"] == cs.FAIL for f in cs.photo_task_findings(base)))
+    check("both are notes", all(f["level"] == cs.NOTE for f in cs.photo_task_findings(base)))
     low = cs.active_findings(base)
     check("4 of 19 minutes plain (79 % active): no finding", low == [], low)
     lazy = json.loads(json.dumps(base))
     screen(lazy, "s02")["minutes"] = 6
     low = cs.active_findings(lazy)
-    check("8 of 23 minutes plain (65 % active, IGF M01's share) is a must-fix", [f["level"] for f in low] == [cs.FAIL], low)
-    lazy["active_why"] = "the programme's theory block"
-    check("a reason in \"active_why\" puts it on the expert's list, it does not clear it",
-          [f["level"] for f in cs.active_findings(lazy)] == ["EXPERT"], cs.active_findings(lazy))
+    check("8 of 23 minutes plain (65 % active, IGF M01's share) is under two-thirds - a note", [f["level"] for f in low] == [cs.NOTE], low)
 
 
 def theory_before_task_part():
@@ -333,10 +330,16 @@ def theory_before_task_part():
     pick = q("q18", mechanic="single_choice", question="What does the cash balance add to the money at the start?",
              options=["The receipts", "The invoices", "The budget"], correct="A")
     pts = sl("s15", rule, points="Money at the start\nPlus what comes in\nMinus what goes out")
-    check("a slide of short points: its full words count as taught (the instructor says them), but a key term on no point is a must-fix",
-          found(mod(pts, pick)) == [("t_term_not_shown", "q18")], found(mod(pts, pick)))
-    pts["points"] = "Money at the start\nPlus the receipts\nMinus the payments"
-    check("... the term on a point: nothing to say", found(mod(pts, pick)) == [], found(mod(pts, pick)))
+    check("a slide of short points: its full words count as taught - the instructor says them",
+          found(mod(pts, pick)) == [], found(mod(pts, pick)))
+    said = q("q19", mechanic="single_choice", question="Which document fixes the dock hire rate?",
+             options=["The charter party", "The invoice", "The budget"], correct="A")
+    bare = sl("s15", "Dock hire is paid by the day.", notes="Say: The charter party fixes the dock hire rate.")
+    check("an answer taught only in a slide's instructor notes is taught (the notes count)",
+          found(mod(bare, said)) == [], found(mod(bare, said)))
+    check("... and an answer taught nowhere is a gate must-fix",
+          [f["level"] for f in cs.theory_check(mod(sl("s15", "Dock hire is paid by the day."), said))[0]
+           if f["rule"] == "t_not_taught"] == [cs.FAIL])
 
 
 def readiness_part():
@@ -524,13 +527,13 @@ def main():
               lv("s_sum_alloc", a="23") in page and lv("s_sum_title") in page)
         th_card = page.split(lv("s_theory_title"), 1)[-1].split("</div>", 1)[0] if lv("s_theory_title") in page else ""
         check("a clean module: the theory check found no must-fix - only its long slides' notes and no challenge task's",
-              lv("s_textcheck_clean") in page and th_card.count(lv("s_textcheck_note")) == 4 and lv("s_textcheck_must") not in th_card,
+              lv("s_textcheck_clean") in page and th_card.count(lv("s_textcheck_note")) == 5 and lv("s_textcheck_must") not in th_card,
               th_card[:600])
         # 2.109.0 (F1): the three long fixture slides (90-99 words beside a picture) would be paged with number tabs - the
         # review page says so, and nothing else is found
         paged = cs.paged_findings(SCRIPT)
         check("... and the pictures-and-tasks check found only the slides that would be paged into number tabs (F1, 2.109.0)",
-              [f["screen"] for f in paged] == ["s01", "s02", "s03"] and all(f["level"] == cs.FAIL for f in paged)
+              [f["screen"] for f in paged] == ["s01", "s02", "s03"] and all(f["level"] == cs.NOTE for f in paged)
               and not cs.media_findings(SCRIPT) and lv("s_media_clean") not in page)
         check("F1: the same slides with the build sheet's \"parts\" are not found",
               not cs.paged_findings(SCRIPT, {"screens": {x: {"parts": [[1, 2], [3, 9]]} for x in ("s01", "s02", "s03")}}))
@@ -577,7 +580,7 @@ def main():
               "of the module is the shape cap's",
               [f["rule"] for f in tf] == ["t_fits_template", "t_fits_template"] and all(f["level"] == cs.NOTE for f in tf)
               and "three-content-blocks" in tf[1]["detail"]
-              and ("t_shape_cap", cs.FAIL) in [(f["rule"], f["level"]) for f in cs.mix_findings(mod(six))], tf)
+              and ("t_shape_cap", cs.NOTE) in [(f["rule"], f["level"]) for f in cs.mix_findings(mod(six))], tf)
         mixed = six[:3] + [sl(7, dull, claim="LNG burns as a liquid.", claim_is="false"), sl(8, "1 Isolate.\n2 Vent.\n3 Purge."),
                            sl(9, "LNG | -162 °C\nLPG | -42 °C\nMethanol | 20 °C")]
         check("... and nothing when no slide's words fit a template", not cs.template_findings(mod(mixed)), cs.template_findings(mod(mixed)))
@@ -608,17 +611,14 @@ def main():
               and cs.promoted_fit(mod([]), parts, "words-beside-picture")[0] == "three-content-blocks")
         rule = lambda fs: [(f["rule"], f["level"]) for f in fs]
         same = [sl(i, dull) for i in range(1, 7)]
-        check("2.148.0: six slides of one shape - over the cap and neighbours of one shape: must-fixes naming the class; "
+        check("six slides of one shape - over the cap and neighbours of one shape: notes naming the class; "
               "the module's first slide is told about the opening slide",
-              rule(cs.mix_findings(mod(same))) == [("t_shape_cap", cs.FAIL), ("t_shape_neighbours", cs.FAIL),
-                                                  ("t_visual_neighbours", cs.FAIL), ("t_opening", cs.NOTE)]
+              rule(cs.mix_findings(mod(same))) == [("t_shape_cap", cs.NOTE), ("t_shape_neighbours", cs.NOTE),
+                                                  ("t_visual_neighbours", cs.NOTE), ("t_opening", cs.NOTE)]
               and "words-beside-picture" in cs.mix_findings(mod(same))[0]["detail"], cs.mix_findings(mod(same)))
-        # rule registry: a writer's reason no longer turns a must-fix into a note - it goes on the expert's sign-off list
         kept = cs.mix_findings(mod(same, shape_why="Old course.", visuals_why="One drawing kind."))
-        check("... with the writer's reason (\"shape_why\", \"visuals_why\") they wait on the course expert's sign-off, the "
-              "reason beside them",
-              rule(kept) == [("t_shape_cap", cs.EXPERT), ("t_shape_neighbours", cs.EXPERT), ("t_visual_neighbours", cs.EXPERT),
-                             ("t_opening", cs.NOTE)] and "Old course." in kept[0]["detail"] and "One drawing kind." in kept[2]["detail"])
+        check("... an old script's reason fields (\"shape_why\", \"visuals_why\") change nothing",
+              rule(kept) == rule(cs.mix_findings(mod(same))), rule(kept))
         over = [sl(1, dull)] + [sl(i, nums["text"] if i == 3 else dull) for i in range(2, 7)]
         check("... the cap names a slide whose words fit an unused template, with that template",
               "fits key-numbers" in cs.mix_findings(mod(over))[0]["detail"], cs.mix_findings(mod(over))[0]["detail"])
@@ -632,13 +632,13 @@ def main():
               cs.mix_findings(mod(varied), vb) == [], cs.mix_findings(mod(varied), vb))
         bare = [sl(i, dull, **(none if i in (2, 3, 5) else photo)) for i in range(1, 9)]
         got = rule(cs.mix_findings(mod(bare, shape_why="kept", visuals_why="kept")))
-        check("2.150.2: three of eight teaching slides with no picture (over 20 %) and two of them in a row - must-fixes no "
-              "\"why\" keeps (the IT test bought variety by deleting pictures)",
-              ("t_text_only_share", cs.FAIL) in got and ("t_text_only_pair", cs.FAIL) in got, got)
+        check("three of eight teaching slides with no picture (over 20 %) and two of them in a row - both found "
+              "(the IT test bought variety by deleting pictures)",
+              ("t_text_only_share", cs.NOTE) in got and ("t_text_only_pair", cs.NOTE) in got, got)
         look = [sl(1, "Look at the photograph of the ship's office PC.\nName every port.", **none)]
-        check("2.150.2: words that point at a picture on a slide with none are a must-fix (IT M01 s04 \"Look at the photograph\")",
-              ("t_refers_to_picture", cs.FAIL) in rule(cs.mix_findings(mod(look)))
-              and ("t_refers_to_picture", cs.FAIL) not in rule(cs.mix_findings(mod([sl(1, look[0]["text"], **photo)]))))
+        check("words that point at a picture on a slide with none are found (IT M01 s04 \"Look at the photograph\")",
+              ("t_refers_to_picture", cs.NOTE) in rule(cs.mix_findings(mod(look)))
+              and ("t_refers_to_picture", cs.NOTE) not in rule(cs.mix_findings(mod([sl(1, look[0]["text"], **photo)]))))
         check("2.150.2: of two templates in other classes, the shape-variety suggestion names the one that carries a picture "
               "before the unused one that does not (procedure beside its drawing before key-numbers cards)",
               cs.slide_mix.picture_carrying("three-content-blocks") and not cs.slide_mix.picture_carrying("key-numbers")
@@ -650,10 +650,8 @@ def main():
               and cs.pictures_lost(before, after, [{"field": "p01.visual_kind", "new": "none",
                                                      "picture_removed_why": "It showed the wrong ship."}]) == [])
         two = [sl(i, dull) if i % 2 else sl(i, dull, **none) for i in range(1, 9)]
-        check("2.148.0: eight slides showing two kinds of visual - a must-fix (four kinds from eight teaching slides), the "
-              "expert's to sign off with \"visuals_why\"",
-              ("t_visual_mix", cs.FAIL) in rule(cs.mix_findings(mod(two)))
-              and ("t_visual_mix", cs.EXPERT) in rule(cs.mix_findings(mod(two, visuals_why="The subject is all drawings."))))
+        check("eight slides showing two kinds of visual - a note (four kinds from eight teaching slides)",
+              ("t_visual_mix", cs.NOTE) in rule(cs.mix_findings(mod(two))))
         rc = dict(sl(9, "The tank.\nThe pump.\nThe valve.", recap=True), asks="What holds it?\nWhat moves it?\nWhat stops it?")
         chk = {"id": "m01", "kind": "module-check", "title": "Module check", "text": "q", "minutes": 5}
         drill = sl(10, "Tank? | Holds it.", drill="quick-fire")
@@ -667,12 +665,12 @@ def main():
                act(2, "Project work: the schedule", "Your own project, in the template.")]
         rules = lambda f: [(x["rule"], x["level"]) for x in f]
         af_ = cs.activity_findings(None, mod(two))
-        check("2.128.0: two activities that are both project work are one direction - a must-fix that names the format and "
-              "what else to write", rules(af_) == [("a_one_direction", cs.FAIL)] and "Write the plan or brief" in af_[0]["detail"]
+        check("two activities that are both project work are one direction - a note that names the format and "
+              "what else to write", rules(af_) == [("a_one_direction", cs.NOTE)] and "Write the plan or brief" in af_[0]["detail"]
               and "[" in af_[0]["detail"], af_)
         unnamed = [act(1, "Exercise 1"), act(2, "Exercise 2")]
         check("... two activities of no named format are one direction too ('exercise')",
-              rules(cs.activity_findings(None, mod(unnamed))) == [("a_one_direction", cs.FAIL)])
+              rules(cs.activity_findings(None, mod(unnamed))) == [("a_one_direction", cs.NOTE)])
         check("... \"formats_why\" at the top of the script keeps it a note",
               rules(cs.activity_findings(None, mod(two, formats_why="One project carried through the course."))) == [("a_one_direction", cs.NOTE)])
         varied = [two[0], act(3, "Change board", "Role-play: the board pushes back.", format="challenge-response")]
@@ -680,7 +678,7 @@ def main():
               cs.activity_findings(None, mod(varied)) == [], cs.activity_findings(None, mod(varied)))
         same_slides = [sl(i, dull, active="scenario", ask="What do you do?", choices=["a", "b"], right="a") for i in range(1, 4)]
         check("... three practice moments that are all the same slide technique (case dilemma) are one direction as well",
-              rules(cs.activity_findings(None, mod(same_slides))) == [("a_one_direction", cs.FAIL)]
+              rules(cs.activity_findings(None, mod(same_slides))) == [("a_one_direction", cs.NOTE)]
               and "practice moments" in cs.activity_findings(None, mod(same_slides))[0]["detail"])
         check("... one activity alone, or a final assessment, is never one direction",
               cs.activity_findings(None, mod(two[:1])) == [] and cs.activity_findings(None, dict(mod(two), module="final")) == [])
@@ -696,8 +694,8 @@ def main():
                 {"module": "M01", "main_ilo_ids": ["1"], "sub_ilo_id": "1.2", "sub_ilo": "Communicates helm orders with closed-loop readback"}]})
             solo = [dict(two[0], sub_ilo="1.1"), act(4, "Read the plan", "Each trainee checks a plan.", format="walkthrough", sub_ilo="1.2")]
             got = cs.activity_findings(c_af, mod(solo))
-            check("2.128.0: a team Sub-ILO (read from its verb 'communicates') trained only by solo work is a must-fix naming "
-                  "the team formats", rules(got) == [("a_type_unserved", cs.FAIL)] and "1.2" in got[0]["detail"]
+            check("a team Sub-ILO (read from its verb 'communicates') trained only by solo work is a note naming "
+                  "the team formats", rules(got) == [("a_type_unserved", cs.NOTE)] and "1.2" in got[0]["detail"]
                   and "Closed-loop communication drill" in got[0]["detail"], got)
             team = solo[:1] + [act(5, "Helm orders", "Groups of three at the console.", format="closed-loop", sub_ilo="1.2", minutes=45)]
             check("... and served once an activity for it is a closed-loop drill", cs.activity_findings(c_af, mod(team)) == [],
@@ -738,8 +736,8 @@ def main():
 
         print("\n-- enough theory before every task (L36)")
         TR = cs.RULES
-        check("the example module is clean but for its three long slides and no challenge task (it asks Apply) - notes",
-              rules_of(SCRIPT) == ["t_long_slide"] * 3 + ["t_no_challenge_task"]
+        check("the example module is clean but for its four long slides (over 35 words) and no challenge task - notes",
+              rules_of(SCRIPT) == ["t_long_slide"] * 4 + ["t_no_challenge_task"]
               and all(f["level"] == cs.NOTE for f in cs.theory_findings(SCRIPT)[0]), rules_of(SCRIPT))
         thin = copy.deepcopy(SCRIPT)
         screen(thin, "s03")["text"] = "Type A, B, C and membrane."
@@ -786,20 +784,13 @@ def main():
         nr = TR["notes"]
         notes_rules = lambda n: [(f["rule"], f["level"]) for f in cs.theory_findings(one(text="Short.", notes=words(n)))[0]
                                  if f["field"] == "notes"]
-        check("notes of %d-%d words are no finding; under or over is a NOTE" % (nr["min_words"], nr["max_words"]),
-              notes_rules(nr["min_words"]) == [] and notes_rules(nr["max_words"]) == []
-              and notes_rules(nr["min_words"] - 1) == [("t_thin_notes", cs.NOTE)]
-              and notes_rules(nr["max_words"] + 1) == [("t_long_notes", cs.NOTE)],
-              (notes_rules(nr["min_words"] - 1), notes_rules(nr["max_words"] + 1)))
-        rate = TR["module"]["min_words_per_theory_minute"]
-        full = (at + nr["max_words"]) // rate
-        dense = lambda m: "t_density" in [f["rule"] for f in cs.theory_findings(one(text=words(at - 1), notes=words(nr["max_words"]),
-                                                                                       minutes=m))[0]]
-        check("the density still counts slides and notes: a slide on target with the fullest notes fills %d minutes, not %d"
-              % (full, full + 1), not dense(full) and dense(full + 1), (dense(full), dense(full + 1)))
+        check("notes of %d words or more are no finding, however long; under is a NOTE" % nr["min_words"],
+              notes_rules(nr["min_words"]) == [] and notes_rules(600) == []
+              and notes_rules(nr["min_words"] - 1) == [("t_thin_notes", cs.NOTE)], notes_rules(nr["min_words"] - 1))
         slow = copy.deepcopy(SCRIPT)
         screen(slow, "s03")["minutes"] = 25
-        check("a module whose words do not fill its minutes is found", "t_density" in rules_of(slow), rules_of(slow))
+        check("a module's words per minute are not judged (the instructor talks)", rules_of(slow) == rules_of(SCRIPT),
+              rules_of(slow))
         early = copy.deepcopy(SCRIPT)
         order = ["s01", "t01", "q01", "q02", "q03", "s02", "s03", "t02", "m01", "m02", "m03", "m04", "m05"]
         early["screens"] = [copy.deepcopy(screen(SCRIPT, x)) for x in order]
@@ -836,13 +827,13 @@ def main():
         check("the example self-check, two basic and one rich, meets the mix", "t_sc_mix" not in rules_of(SCRIPT), rules_of(SCRIPT))
         plain = copy.deepcopy(SCRIPT)
         screen(plain, "q03").update(mechanic="single_choice", options=["About -104 °C", "About -42 °C"], correct="A")
-        check("three basic questions in one self-check must be fixed (the first trial: mostly choose and match)",
-              any(f["rule"] == "t_sc_mix" and f["level"] == cs.FAIL for f in cs.theory_findings(plain)[0]), rules_of(plain))
+        check("three basic questions in one self-check are found - a note (the first trial: mostly choose and match)",
+              any(f["rule"] == "t_sc_mix" and f["level"] == cs.NOTE for f in cs.theory_findings(plain)[0]), rules_of(plain))
         opener = next(x for x in plain["screens"] if x.get("opens") and
                       any(f["rule"] == "t_sc_mix" and f["screen"] == x["id"] for f in cs.theory_findings(plain)[0]))
         opener["basic_why"] = "maritime law: nothing to tap or operate"
-        check("... and stays a must-fix when its task slide says the subject has nothing to tap (basic_why waives nothing)",
-              any(f["rule"] == "t_sc_mix" and f["level"] == cs.FAIL for f in cs.theory_findings(plain)[0]), rules_of(plain))
+        check("... and is still found when its task slide says the subject has nothing to tap (basic_why waives nothing)",
+              any(f["rule"] == "t_sc_mix" and f["level"] == cs.NOTE for f in cs.theory_findings(plain)[0]), rules_of(plain))
         five = copy.deepcopy(SCRIPT)
         at = next(i for i, x in enumerate(five["screens"]) if x["id"] == "q03") + 1
         five["screens"][at:at] = [dict(screen(SCRIPT, "q03"), id=i, mechanic=m) for i, m in (("q06", "choose_and_justify"), ("q07", "panel_operate"))]
@@ -864,9 +855,8 @@ def main():
         screen(drag, "q01").update(mechanic="match", answer="LNG = about -162 °C\nPropane = about -42 °C")
         fix = lambda sc, rule: [f["fix"] for f in cs.theory_findings(sc)[0] if f["rule"] == rule]
         fix_or_detail = lambda sc, rule: " ".join(f["fix"] + f["detail"] for f in cs.theory_findings(sc)[0] if f["rule"] == rule)
-        # rule registry (owner, 2026-12-01: tasks are all the same): runs and too few families are must-fixes, the final's notes
-        check("match then sort in a self-check - two drag tasks side by side - is a must-fix, though the names differ",
-              fam(drag, "t_family_run") == [("t01", cs.FAIL)], fam(drag, "t_family_run"))
+        check("match then sort in a self-check - two drag tasks side by side - is found, though the names differ",
+              fam(drag, "t_family_run") == [("t01", cs.NOTE)], fam(drag, "t_family_run"))
         check("... that names the order that keeps them apart", fix(drag, "t_family_run")[:1] and
               fix(drag, "t_family_run")[0].startswith("the questions in this order:"), fix(drag, "t_family_run"))
         check("... and says which family each pair is", "(drag cards)" in next(f["detail"] for f in cs.theory_findings(drag)[0]
@@ -876,12 +866,12 @@ def main():
         screen(mc, "m04").update(mechanic="categorise", answer="Cold: LNG\nPressure: LPG")
         f_run, f_share = fam(mc, "t_family_run"), fam(mc, "t_family_share")
         check("... in a module check too: drag, drag, drag (match, order, sort) in a row",
-              f_run == [("t02", cs.FAIL)], f_run)
+              f_run == [("t02", cs.NOTE)], f_run)
         check("... where four drags in five cannot be kept apart: make one another kind",
               fix(mc, "t_family_run") == [cs.T(mc, "t_family_none")], fix(mc, "t_family_run"))
         check("... and four of five questions dragging cards is over 40 % - a note", f_share == [("t02", cs.NOTE)], f_share)
-        check("... and a set of five with two kinds of task uses too few families - a must-fix",
-              fam(mc, "t_few_families") == [("t02", cs.FAIL)], fam(mc, "t_few_families"))
+        check("... and a set of five with two kinds of task uses too few families - a note",
+              fam(mc, "t_few_families") == [("t02", cs.NOTE)], fam(mc, "t_few_families"))
         fin = dict(mc, module="final", screens=[dict(s, kind="final") if s.get("kind") == "module-check" else s for s in mc["screens"]])
         check("... in the final, which keeps the programme's own format, both are notes",
               {lv for _, lv in fam(fin, "t_family_run") + fam(fin, "t_few_families")} == {cs.NOTE},
@@ -934,7 +924,9 @@ def main():
         screen(clear, "q03").update(question="How much boil-off does the tank lose a day?", unit="% vol", rounding="2 decimal places")
         check("... or gives them as \"unit\" and \"rounding\"", fam(clear, "t_calc_unit") == [], fam(clear, "t_calc_unit"))
         thin = copy.deepcopy(thin)
-        screen(thin, "s02")["text"] = "Four tank types carry LNG."      # too few words for the theory minutes (t_density)
+        q3 = screen(thin, "q03")
+        q3.clear()
+        q3.update(calc)                                                 # a calculation with no unit or rounding: gate 6
         cb = new_course(tmp, "thin", thin)
         code, out = cs_run("render", cb, "--module", "1")
         tpage = io.open(cs.paths(cb, 1)["review"], encoding="utf-8").read()
@@ -950,7 +942,7 @@ def main():
         code, out = cs_run("approve", cb, "--module", "1", "--by", "Anna", "--despite-findings")
         rec = cs.load(cs.paths(cb, 1)["script"])
         check("the operator may approve despite them (L26) - and that is recorded",
-              code == 0 and {"t_density"} <= {f["rule"] for f in rec.get("approved_despite_findings", [])}
+              code == 0 and {"t_calc_unit"} <= {f["rule"] for f in rec.get("approved_despite_findings", [])}
               and not {"t_thin_notes", "t_long_slide"} & {f["rule"] for f in rec.get("approved_despite_findings", [])}, out)     # notes are notes
 
         print("\n-- 2.18.0: every slide leaves room for a named picture, and the tasks are varied (L37, L38)")
@@ -970,8 +962,8 @@ def main():
         lv_ = {f["rule"]: f["level"] for f in cs.media_findings(nok)}
         # rule registry: v_none merged into t_text_only_share, which names the slides with no picture once, for the module
         check("2.18.1: a slide with no picture planned stops nothing by itself (no quota)", "v_none" not in lv_, lv_)
-        check("... but a picture named without what it shows, or of an unknown kind, must be fixed",
-              lv_.get("v_no_what") == cs.FAIL and lv_.get("v_no_kind") == cs.FAIL, lv_)
+        check("... but a picture named without what it shows, or of an unknown kind, is found",
+              lv_.get("v_no_what") == cs.NOTE and lv_.get("v_no_kind") == cs.NOTE, lv_)
         still = copy.deepcopy(SCRIPT)
         for x in ("s01", "s02", "s03"):
             screen(still, x)["visual_kind"] = "photo"
@@ -1023,13 +1015,13 @@ def main():
         f3 = {x["rule"]: x for x in cs.media_findings(d3)}
         check("... three slides of three in 3D is fine as a share (was 'over 80 % - must be fixed')", "v_3d_share" not in f3, f3.get("v_3d_share"))
         check("... three in a row is not flagged", "v_3d_in_a_row" not in f3, f3.get("v_3d_in_a_row"))
-        check("... a 3D model of a chart is now a MUST-FIX (was a suggestion): it is flat", f3.get("v_3d_flat", {}).get("level") == cs.FAIL
+        check("... a 3D model of a chart is found: it is flat", f3.get("v_3d_flat", {}).get("level") == cs.NOTE
               and f3["v_3d_flat"]["screen"] == "s02", f3.get("v_3d_flat"))
         import figure_why as fw
         check("v_why (script level): a declared why that is not one of the seven is refused; \"spatial\" on a flat idea too",
               [x for x in cs.media_findings(dict(copy.deepcopy(SCRIPT), screens=[dict(x, why="because") if x["id"] == "s01" else x
                                                                                  for x in SCRIPT["screens"]])) if x["rule"] == "v_why"
-               and x["level"] == cs.FAIL and x["screen"] == "s01"]
+               and x["level"] == cs.NOTE and x["screen"] == "s01"]
               and [x for x in cs.media_findings(d3 if screen(d3, "s02").update(why="spatial") is None else d3)
                    if x["rule"] == "v_why" and x["screen"] == "s02"], None)
         check("2.125.1: a scenario slide's \"why\" (the reasons of its choices) is not read as the figure's why",
@@ -1138,16 +1130,16 @@ def main():
         check("the example module's recap passes", not rules(SCRIPT), cs.recap_findings(SCRIPT))
         none = copy.deepcopy(SCRIPT)
         none["screens"] = [x for x in none["screens"] if x["id"] != "s04"]
-        check("no recap slide must be fixed", rules(none).get("r_no_recap", {}).get("level") == cs.FAIL, cs.recap_findings(none))
-        check("... and it blocks approval like any other must-fix", "r_no_recap" in [x["rule"] for x in cs.blocking(cs.all_findings(none))])
+        check("no recap slide is found - a note", rules(none).get("r_no_recap", {}).get("level") == cs.NOTE, cs.recap_findings(none))
+        check("... and it does not block approval", "r_no_recap" not in [x["rule"] for x in cs.blocking(cs.all_findings(none))])
         early = copy.deepcopy(SCRIPT)
         rc = screen(early, "s04")
         early["screens"].remove(rc)
         early["screens"].insert(0, rc)
-        check("a recap anywhere but straight before the module check must be fixed", rules(early).get("r_recap_place", {}).get("level") == cs.FAIL)
+        check("a recap anywhere but straight before the module check is found", rules(early).get("r_recap_place", {}).get("level") == cs.NOTE)
         few = copy.deepcopy(SCRIPT)
         screen(few, "s04")["text"] = "Kept liquid\nThree ship types"
-        check("two points are too few", rules(few).get("r_recap_points", {}).get("level") == cs.FAIL)
+        check("two points are too few", rules(few).get("r_recap_points", {}).get("level") == cs.NOTE)
         wordy = copy.deepcopy(SCRIPT)
         screen(wordy, "s04")["text"] += "\n" + " ".join(["word"] * 30)
         check("... a long point is a suggestion only", rules(wordy).get("r_recap_long", {}).get("level") == cs.NOTE)
@@ -1157,13 +1149,7 @@ def main():
         none["minutes_allocated"] = 21
         nc = new_course(tmp, "own_way", none)
         code, out = cs_run("approve", nc, "--module", "1", "--by", "Raivis")
-        check("without a recap the script is not approved", code == 1 and "(L51)" in out, out)
-        import design_choices as dc
-        dc.add(nc, "recap", "No recap slide - the module check follows the last teaching slide",
-               "the instructor sums up himself", "the modules end differently")
-        code, out = cs_run("approve", nc, "--module", "1", "--by", "Raivis")
-        check("... and after the operator chose so, having heard the risk, it is - the choice named, no --despite-findings needed",
-              code == 0 and "the operator's choice S1" in out, out)
+        check("without a recap the script is still approved - a missing recap is a note", code == 0, out)
         for kind in ("explain-then-reveal", "predict-then-reveal"):
             sl = {"id": "s09", "kind": "slide", "active": kind, "text": "x", "ask": "What happens next?", "reveal": "It boils."}
             check("%s with ask and reveal is the worked example's look, as the compiler builds it (L62)" % kind,
@@ -1212,10 +1198,7 @@ def main():
         check("... in the course language, whatever the operator's", "instructor notes" in md and "slaids" not in md)
         longn = copy.deepcopy(SCRIPT)
         screen(longn, "s02")["notes"] = "\n".join((S01_TEXT, S02_TEXT, S03_TEXT))
-        f = [x for x in cs.theory_findings(longn)[0] if x["rule"] == "t_long_notes"]
-        check("notes that are a text to read out, not a prompt, are a note", f and f[0]["level"] == cs.NOTE and f[0]["screen"] == "s02", f)
-        screen(longn, "s02")["notes"] = S01_TEXT
-        check("... a full explanation of a slide's words is not", "t_long_notes" not in rules_of(longn), rules_of(longn))
+        check("long notes - the full talk - are never a finding", rules_of(longn) == rules_of(SCRIPT), rules_of(longn))
         shortn = copy.deepcopy(SCRIPT)
         screen(shortn, "s02")["notes"] = "- Draw it."
         check("notes with nothing to go on are found too", "t_thin_notes" in rules_of(shortn), rules_of(shortn))
@@ -1677,8 +1660,8 @@ def main():
                 r["sub_ilo"] = "Build a Gantt schedule with dependencies and find the critical path."
         cs.save(mp, imap)
         fd = cs.ilo_findings(cd, SCRIPT)
-        check("slides and questions only: a must-fix naming the verb and its level",
-              [f["rule"] for f in fd] == ["i_not_practised"] and fd[0]["level"] == cs.FAIL
+        check("slides and questions only: a note naming the verb and its level",
+              [f["rule"] for f in fd] == ["i_not_practised"] and fd[0]["level"] == cs.NOTE
               and '"build"' in fd[0]["detail"] and "Create" in fd[0]["detail"] and "1.2" in fd[0]["detail"], fd)
         check("'build' and 'make' are read as doing verbs (they were missing from the list)",
               cs.bloom_map.ilo_level("Build a Gantt schedule", "en")["level"] == 6

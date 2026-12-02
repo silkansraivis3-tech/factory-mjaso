@@ -1,24 +1,141 @@
 {
-  "_authority": "The gold standard a course is measured against (L77), as a view of the rule registry (knowledge/rules.json): each item is met in a module when none of its rules has a finding there. The rules, their numbers, severity and basis are in the registry; scripts/gold_standard.py scores a built course by running the same checks the script and the deck are judged by. docs/GOLD_STANDARD.md says why each item is here; its \"Gaps\" section lists what the research supports that no rule checks yet.",
-  "version": 2,
-  "items": {
-    "shape_share": {"part": "slides", "rules": ["t_shape_cap"], "says": "no one slide shape on more than half of a module's teaching slides"},
-    "picture_share": {"part": "slides", "rules": ["t_text_only_share", "t_text_only_pair", "t_refers_to_picture"], "says": "at least 80 % of a module's teaching slides carry a picture, never two text-only slides in a row, and a slide whose words point at a picture has one - so the shape cap is never met by taking pictures away"},
-    "empty_slides": {"part": "slides", "rules": ["g_empty_slides"], "says": "no teaching slide more than about 40 % empty (the last build's compose audit)"},
-    "same_shape_neighbours": {"part": "slides", "rules": ["t_shape_neighbours"], "says": "never the same slide shape on two neighbouring teaching slides"},
-    "visual_kinds": {"part": "slides", "rules": ["t_visual_mix"], "says": "a module with 8 or more teaching slides mixes at least four kinds of visual"},
-    "same_kind_form_neighbours": {"part": "slides", "rules": ["t_visual_neighbours"], "says": "never the same kind of visual in the same shape or figure form on two neighbouring slides"},
-    "figure_form_share": {"part": "slides", "rules": ["g_figure_form_share"], "says": "no one 2D figure form on more than about a third of a module's figures"},
-    "families_per_set": {"part": "tasks", "rules": ["t_few_families"], "says": "a set of 4 or more questions uses at least three task families (L38)"},
-    "ways_of_answering": {"part": "tasks", "rules": ["m_module_mechanics", "m_mix", "m_too_much_choice", "m_no_hands_on"], "says": "the module's tasks use several ways of answering: 2+ per self-check, 3+ in the module check, 4+ across the module, tap-to-choose at most 40 %, one hands-on question (L38) - read from the built task pages"},
-    "task_runs": {"part": "tasks", "rules": ["m_same_in_a_row", "t_family_run"], "says": "never three questions in a row answered the same way, nor two of one task family side by side in a set - read from the built task pages"},
-    "simulator_tasks": {"part": "class", "rules": ["t_no_sim_task"], "says": "in a course with a simulator, every module with practical activities runs one on the simulator (L66)"},
-    "basic_per_self_check": {"part": "tasks", "rules": ["t_sc_mix"], "says": "at most two basic questions (choose, arrange) in a self-check (L38)"},
-    "reask_earlier_module": {"part": "tasks", "rules": ["t_no_look_back"], "says": "from Module 2 on, every set asks at least one question on an earlier module (spaced retrieval, about d 0.5)"},
-    "choice_options": {"part": "tasks", "rules": ["t_option_count", "t_above"], "says": "a choice question has 3 or 4 options (3 are as good as 4-5) and never 'all / none of the above'"},
-    "feedback_every_wrong_option": {"part": "tasks", "rules": ["t_no_wrong_feedback", "t_no_brief"], "says": "every question explains why each wrong option is wrong (elaborated feedback about 0.49 against 0.05 for right / wrong only)"},
-    "photos_in_tasks": {"part": "tasks", "rules": ["t_task_photo", "v_room_bare"], "says": "a tablet set whose questions name things a camera can show asks one on a real photograph, and a room activity about such things shows them on its screen (L52)"},
-    "active_share": {"part": "class", "rules": ["g_active_share", "t_active_share"], "says": "trainees are doing something for at least two-thirds of class time (the one measured threshold)"},
-    "debrief_every_activity": {"part": "class", "rules": ["a_no_debrief"], "says": "every practical activity ends with a debrief (debriefing d about 0.67; STCW A-I/12 names it for simulators)"}
+ "version": 2,
+ "items": {
+  "shape_share": {
+   "part": "slides",
+   "rules": [
+    "t_shape_cap"
+   ],
+   "says": "no one slide shape on more than half of a module's teaching slides"
+  },
+  "picture_share": {
+   "part": "slides",
+   "rules": [
+    "t_text_only_share",
+    "t_text_only_pair",
+    "t_refers_to_picture"
+   ],
+   "says": "at least 80 % of a module's teaching slides carry a picture, never two text-only slides in a row, and a slide whose words point at a picture has one - so the shape cap is never met by taking pictures away"
+  },
+  "empty_slides": {
+   "part": "slides",
+   "rules": [
+    "g_empty_slides"
+   ],
+   "says": "no teaching slide more than about 40 % empty (the last build's compose audit)"
+  },
+  "same_shape_neighbours": {
+   "part": "slides",
+   "rules": [
+    "t_shape_neighbours"
+   ],
+   "says": "never the same slide shape on two neighbouring teaching slides"
+  },
+  "visual_kinds": {
+   "part": "slides",
+   "rules": [
+    "t_visual_mix"
+   ],
+   "says": "a module with 8 or more teaching slides mixes at least four kinds of visual"
+  },
+  "same_kind_form_neighbours": {
+   "part": "slides",
+   "rules": [
+    "t_visual_neighbours"
+   ],
+   "says": "never the same kind of visual in the same shape or figure form on two neighbouring slides"
+  },
+  "figure_form_share": {
+   "part": "slides",
+   "rules": [
+    "g_figure_form_share"
+   ],
+   "says": "no one 2D figure form on more than about a third of a module's figures"
+  },
+  "families_per_set": {
+   "part": "tasks",
+   "rules": [
+    "t_few_families"
+   ],
+   "says": "a set of 4 or more questions uses at least three task families (L38)"
+  },
+  "ways_of_answering": {
+   "part": "tasks",
+   "rules": [
+    "m_module_mechanics",
+    "m_mix",
+    "m_too_much_choice",
+    "m_no_hands_on"
+   ],
+   "says": "the module's tasks use several ways of answering: 2+ per self-check, 3+ in the module check, 4+ across the module, tap-to-choose at most 40 %, one hands-on question (L38) - read from the built task pages"
+  },
+  "task_runs": {
+   "part": "tasks",
+   "rules": [
+    "m_same_in_a_row",
+    "t_family_run"
+   ],
+   "says": "never three questions in a row answered the same way, nor two of one task family side by side in a set - read from the built task pages"
+  },
+  "simulator_tasks": {
+   "part": "class",
+   "rules": [
+    "t_no_sim_task"
+   ],
+   "says": "in a course with a simulator, every module with practical activities runs one on the simulator (L66)"
+  },
+  "basic_per_self_check": {
+   "part": "tasks",
+   "rules": [
+    "t_sc_mix"
+   ],
+   "says": "at most two basic questions (choose, arrange) in a self-check (L38)"
+  },
+  "reask_earlier_module": {
+   "part": "tasks",
+   "rules": [
+    "t_no_look_back"
+   ],
+   "says": "from Module 2 on, every set asks at least one question on an earlier module (spaced retrieval, about d 0.5)"
+  },
+  "choice_options": {
+   "part": "tasks",
+   "rules": [
+    "t_option_count",
+    "t_above"
+   ],
+   "says": "a choice question has 3 or 4 options (3 are as good as 4-5) and never 'all / none of the above'"
+  },
+  "feedback_every_wrong_option": {
+   "part": "tasks",
+   "rules": [
+    "t_no_wrong_feedback",
+    "t_no_brief"
+   ],
+   "says": "every question explains why each wrong option is wrong (elaborated feedback about 0.49 against 0.05 for right / wrong only)"
+  },
+  "photos_in_tasks": {
+   "part": "tasks",
+   "rules": [
+    "t_task_photo",
+    "v_room_bare"
+   ],
+   "says": "a tablet set whose questions name things a camera can show asks one on a real photograph, and a room activity about such things shows them on its screen (L52)"
+  },
+  "active_share": {
+   "part": "class",
+   "rules": [
+    "g_active_share",
+    "t_active_share"
+   ],
+   "says": "trainees are doing something for at least two-thirds of class time (the one measured threshold)"
+  },
+  "debrief_every_activity": {
+   "part": "class",
+   "rules": [
+    "a_no_debrief"
+   ],
+   "says": "every practical activity ends with a debrief (debriefing d about 0.67; STCW A-I/12 names it for simulators)"
   }
+ }
 }

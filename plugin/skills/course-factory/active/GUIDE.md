@@ -4,7 +4,7 @@ Read this lane at Stage 2, when the architecture is written or corrected. The pa
 `knowledge/active-learning.json`; the page is `scripts/make_architecture_page.py`; the decisions are
 recorded with `scripts/active_plan.py`.
 
-**Why (owner, 2026-10-15):** the programme stays 80/20 on paper; in class we aim at 20/80. Theory
+**Why:** the programme's theory/practice split stays as written; in class we aim at two-thirds active. Theory
 that can be taught as a task, an interactive activity or active learning should be — *but first the
 person who uses the factory reviews it.* That person knows almost everything about ships and almost
 nothing about IT.
@@ -33,7 +33,7 @@ For every programme sub-topic that carries theory, add at least one line to that
 
 Choose the pattern by what the theory *is*: a process → predict-then-reveal; a reason → explain-then-
 reveal; numbers → worked example; a decision → scenario; something with a shape or an inside → explore.
-Aim at the module reaching about 80 % active with everything kept — but propose only what really
+Aim at the module reaching about two-thirds active with everything kept — but propose only what really
 teaches better; never an activity for its own sake.
 
 ## 2 · The operator decides on the page

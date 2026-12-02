@@ -20,7 +20,7 @@
       "needs": ["pins in image space, never baked into the pixels"],
       "tablet": "pin dots >= 44 px touch target; labels must not overlap body copy",
       "why_live_overlay": "annotation in the DOM survives any crop, aspect change or replaced photograph. Baked-in annotation invalidates the teaching the moment the image is re-cropped.",
-      "pattern": "resources/patterns/photo-pins/"
+      "engine": "n2d screen form (callouts on a real photograph)"
     },
     "source_technical_drawing": {
       "teaches": ["internal_structure", "system_relationships", "location"],
@@ -44,7 +44,7 @@
       "needs": ["component identity", "connection", "flow direction", "state per element"],
       "tablet": "one system per screen; label every element the learner is asked about",
       "rule": "Simplification is allowed. Misleading simplification is not. Dropping a branch is simplification; drawing a branch that does not exist, or implying a direction that is wrong, is not.",
-      "pattern": "resources/patterns/system-schematic/"
+      "engine": "kit plant parts (flow and valve state), or n2d path / pump_line"
     },
     "cutaway_section": {
       "teaches": ["internal_structure", "location", "comparison"],
@@ -67,7 +67,7 @@
       "source_level": "4",
       "needs": ["a motion declaration (see animate rules)", "play/pause/step/replay", "instructor pacing - never autoplay-and-move-on"],
       "gate": "must answer the four questions in SKILL.md before it is built",
-      "pattern": "resources/patterns/stepped-process/"
+      "engine": "n2d steps form"
     },
     "html_process_visualisation": {
       "teaches": ["state_change", "flow", "mechanism", "sequence"],

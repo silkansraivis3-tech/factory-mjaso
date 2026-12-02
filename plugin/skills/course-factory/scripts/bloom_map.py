@@ -234,8 +234,8 @@ def reach(q, mechanic=None):
     m = M.get(mechanic or q.get("mechanic") or "single_choice") or M["single_choice"]
     own = m.get("reach") or {}
     words = len(PART_LABEL.sub("", str(q.get("question") or "")).split())
-    situation = words >= M["_situation_words"]
-    scene = situation and _kind_id(q.get("visual_kind")) in M["_scene_kinds"]
+    situation = words >= B["reach_case"]["situation_words"]
+    scene = situation and _kind_id(q.get("visual_kind")) in B["reach_case"]["scene_kinds"]
     how = "situation_scene" if scene else "situation" if situation else "plain"
     lv = {"plain": own.get("plain", m["typical"]), "situation": own.get("situation", m["ceiling"]),
           "situation_scene": own.get("situation_scene", m["ceiling"])}

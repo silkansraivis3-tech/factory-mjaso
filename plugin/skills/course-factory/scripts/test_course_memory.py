@@ -110,18 +110,6 @@ def main():
         code, out = run("patterns", "--also", c, "--course-type", "EXPERIENCED")
         check("a different course type is shown as such", "a different course type" in out, out)
 
-        print("\n-- the rule is where a session reads it")
-        cf = os.path.join(SKILLS, "course-factory")
-        skill = rd(os.path.join(cf, "SKILL.md"))
-        full = rd(os.path.join(cf, "references", "laws-in-full.md"))
-        check("SKILL.md carries 'The course remembers — L32'", "## The course remembers — L32" in skill)
-        check("SKILL.md says to read COURSE_STATE.md first and show the pattern before saving",
-              "starts by reading `COURSE_STATE.md`" in skill and "show it to the operator in plain language" in skill)
-        check("the full L32 text carries the owner's three pattern conditions",
-              "shown to the operator in plain language before it is saved" in full
-              and "names the course, the course type and who made it" in full
-              and "guidance for future courses, never rules" in full)
-
         print("\n-- the memory never ships to a tablet")
         sys.path.insert(0, os.path.join(SKILLS, "course-tablet-publisher", "scripts"))
         import gates

@@ -1,78 +1,172 @@
 {
-  "_authority": "Stage 1 - intake. What the factory looks for in the folder first, the questions it may ask when something is genuinely missing, how they are asked, and what it records. SKILL.md 'The brief' points here. Written 2026-09-30 (2.13.0, Phase 5 step 2), replacing the old rule that only three questions could ever be asked.",
-  "_law": "Look in the folder before asking anybody anything. Ask only what the folder could not answer - batched, as pop-up questions with options (the ask-question tool: up to 4 questions per pop-up, 2-4 options each, a short header), most important first, never one question at a time and never a question whose answer is already on disk (L31). An option the factory would pick on the evidence goes first, marked (Recommended).",
-
-  "look_first": [
-    {"for": "the approved programme", "how": "file names containing programme / program / programma / study programme / mācību programma / программа, in the operator's folder and one level up. Read the hours table from the ORIGINAL document, never from a knowledge-base copy (an extraction can lose a row)."},
-    {"for": "the IMO model course", "how": "file names containing 'model course' / 'IMO' and a number like 1.04 or 1.35; the programme usually names it."},
-    {"for": "the knowledge base", "how": "run kb/scripts/kb_tool.py find <course folder> - it checks the folder, every sub-folder and one level up, and recognises a Course Source Processor knowledge base (SOURCE_MANIFEST.json + sources/) or an older docling one (00_INDEX/SOURCE_MANIFEST.json) by its files. It writes nothing. One found: use it, and record it (kb_tool.py decision <course> --yes <kb>); several: its --json output carries the ready question (2.13.1). NONE FOUND: the factory MAKES one itself, unasked: kb_tool.py build <course folder> --course <course> makes it with no window from the source files - with the Course KB Builder program found on this computer (BUILD_KNOWLEDGE_BASE.exe, the Course Source Processor), else with the factory's own builder (kb/builder/kb_build.py), which installs PyMuPDF and fetches the reading models for scanned pages by itself - and records the decision as built. It changes no source file; scanned books take a while, so start it in the background, go on with the rest of the intake, and tell the operator in one line that it is being made and how many sources it holds when it ends. ONLY WHEN build says no builder can run on this computer (exit 3): tell the operator, in plain words and in the three parts (L25), what find printed - what a knowledge base is, which of their files it would be built from, how to get the builder, and what the course loses without it - and put its ready question (--json: suggestion.question) into the intake pop-up; record the answer: --built <kb> once it exists, --yes <kb> if they point to one, --declined \"<their reason>\". No module starts before a decision is recorded (scripts/course_gate.py)."},
-    {"for": "the subject library", "how": "run course-visuals/scripts/subject_library.py ensure \"<programme title, STCW reference, module titles>\" --course \"<course>\" --json. The course libraries on the company's Drive (Course Libraries: one per subject - the NOVIKONTAS Gas Library for GAS BASIC / ADVANCED and IGF Basic / Advanced - and Common for STCW, SOLAS, MARPOL, ISM, the pedagogy guideline, brand) hold the cited facts, glossary, regulations, pictures with rights and reference PDFs the courses share. It returns the course's libraries in reading order, subject then common, and makes Common the first time. Exit 3 'choose an id': take an id, a name and subject words from the programme and call again with --subject-id <id> --name \"NOVIKONTAS <Subject> Library\" --subject-words w1,w2 --stcw <ref> - the library is made from the template, no question to the operator. Exit 3 'no Course Libraries folder': nothing to do, nothing said. Found: they are searched before the knowledge base and the internet (subject_library.py find \"<subject>\" --course \"<course>\"; CONFLICT rows are not settled - name them, point to the library's OPEN_DECISIONS.md, never pick a value); every new fact, term, regulation, picture or document goes back with subject_library.py contribute --course \"<course>\" <kind> ..., which picks the library and says why; and the course is REGISTERED in its subject library as soon as its modules folder exists, so the library harvests its pictures: subject_library.py contribute register-course <id> --title \"<programme title>\" --owner \"<owner>\" --module-root \"<course>/modules\" --module-glob \"<the module folders' pattern, e.g. M* or module*>\" --map T05=M03 ... (topic ids from find's Topics, one --map per topic the course teaches; ids of courses already in it: GAS BASIC gas-basic, IGF Basic igf-basic, IGF Advanced igf-advanced). Not a question for the operator - record it in intake.json as subject_library."},
-    {"for": "the work folder", "how": "the folder the operator gives is the MASTER folder - the course material (L40, owner 2026-10-01). Run scripts/workspace.py <folder>: it names course\\ beside the material and makes it. Everything the factory writes goes there; source_files, the knowledge base and the old course are read only."},
-    {"for": "the old course", "how": "sub-folders named old / previous / existing / current course / iepriekšējais / vecais / старый, or any folder holding module HTML, decks (.pptx) or handouts for the same course. When found, READ IT WHOLE (L41): scripts/old_course.py inventory <old course> --course <folder> lists every slide, exercise, handout, test and film; scripts/old_course.py images copies out every picture. It is the foundation the architecture is planned from."},
-    {"for": "COURSE_LANGUAGE", "how": "always English - every Novikontas course is in English (owner, 2026-09-30). Not looked for and not asked; the programme may be in another language and is still quoted in it word for word (L19)."},
-    {"for": "the course type", "how": "the programme's title and entry requirements: Basic / Familiarisation / no prior experience point to NEW_ENTRANT; Advanced / Refresher / Revalidation / Upgrade / required sea service point to EXPERIENCED. This is a proposal, shown to the operator as the (Recommended) option - never decided silently."},
-    {"for": "duplicate sources and editions", "how": "run kb/scripts/kb_tool.py sources <kb> --course <course>. Exact copies and .doc/.docx pairs need no question; each edition group becomes one pop-up question."}
-  ],
-
-  "questions": [
-    {"n": 1, "id": "programme", "header": "Programme", "ask_when": "no approved programme was found, or more than one candidate was",
-     "question": "Which document is the approved study programme for this course?",
-     "options": "the candidate files found (up to 3); the operator types a path with Other",
-     "blocking": "yes - without it there are no hours and no Main ILOs (L1, L2). Everything else can proceed around a missing answer; this cannot."},
-    {"n": 2, "id": "knowledge_base", "header": "Sources", "ask_when": "no knowledge base was detected AND kb_tool.py build could not make one (no builder on this computer) - and only after the suggestion has been made in plain words (look_first)",
-     "question": "There is no knowledge base for this course yet. Shall we make one before the modules are planned?",
-     "options": "taken as written from kb_tool.py find --json: suggestion.question - 'Yes - I will make it (Recommended)', 'There is one - I will point to it', 'No - use the source files'",
-     "rule": "Recorded once with kb_tool.py decision (yes / built / declined with the operator's reason, typed with Other if they give one). 'Yes - I will make it' is recorded as built when the folder exists. A declined knowledge base is allowed and stays visible on the Stage 2 page. Asked before 2.42.0 as 'Where is the knowledge base?' - an old intake that names one, or 'none', counts as the decision."},
-    {"n": 3, "id": "old_course", "header": "Old course", "ask_when": "no old course was found and the operator has not said there is none",
-     "question": "Is there an old version of this course the factory should learn from?",
-     "options": ["the candidate folders found", "No old course", "A Google Drive link (I will paste it)"],
-     "rule": "A local folder is preferred. A Google Drive link is optional: if it cannot be read reliably, say so in one sentence and ask the operator to download it and point to the folder. The old course is source material and a picture source (L33); it is never edited."},
-    {"n": 4, "id": "course_type", "header": "Course type", "ask_when": "always, unless the operator already said it",
-     "question": "Who is this course for?",
-     "options": [
-       {"label": "New entrants", "description": "No prior knowledge. More explanation, more screens, more worked examples, step-by-step (NEW_ENTRANT)."},
-       {"label": "Experienced seafarers", "description": "Upgrade, advanced or revalidation. Shorter theory anchored in real incidents; more scenario and digital tasks (EXPERIENCED)."}
-     ],
-     "rule": "Put the one the programme points to first, marked (Recommended). knowledge/course-type.json says what each changes."},
-    {"n": 5, "id": "model_course", "header": "Model course", "ask_when": "the programme names none and none was found, or several were found",
-     "question": "Which IMO model course sits behind this programme?",
-     "options": "the candidates found (up to 3); 'None - this programme has no model course'"},
-    {"n": 6, "id": "course_language", "header": "Language", "ask_when": "never - every Novikontas course is in English (owner, 2026-09-30). Kept here so nobody adds the question back.",
-     "question": "Which language are the slides, tasks and assessment in?",
-     "options": ["English", "Latvian", "English + Latvian"]},
-    {"n": 7, "id": "editions", "header": "Edition", "ask_when": "kb_tool.py sources found edition groups",
-     "question": "taken as written from working_claude/kb_sources.json - one question per group, 'which edition is current?'",
-     "options": "taken as written from working_claude/kb_sources.json",
-     "rule": "Record the answer with kb_tool.py decide. From then on the factory cites only the current edition; a search leaves the other out."},
-    {"n": 8, "id": "expert_edits", "header": "Hand edits", "ask_when": "retrofit only, and only when retrofit/scripts/detect_expert_edits.py says nothing-to-go-on (L24)",
-     "question": "Has anyone changed this module by hand since it was made?",
-     "options": ["No - nobody touched it", "Yes - I will say which screens"]},
-    {"n": 9, "id": "course_name", "header": "Course name", "ask_when": "always, in the first pop-up, unless the operator already gave the name",
-     "question": "What should this course be called in the training system? It must differ from every course already there - the same programme is often built again.",
-     "options": "two suggestions: the programme's title with what makes this one different - the year, the client, the ship type or the edition, e.g. 'GAS BASIC - IGF ships 2026' - the likelier first; the operator types another with Other",
-     "rule": "The classroom makes the course's ID from this name at the first build, and two courses with one name become one course there, their results mixed. Recorded as course_name; compile_course.py gives COURSE.html this title, and it never changes after the first build without --retitle. The programme's own title stays in the architecture and on every document for the auditor. Before recording it, scripts/course_portal.py name --title <name> checks it is free in the training app: a course there or a course in preparation with the same id makes it taken - ask again."}
-  ],
-
-  "never_ask": ["the module split", "the screen count", "the task codes", "the pass marks", "the file layout", "which lane or skill to load", "whether the school has an instrument or simulator the IMO model course lists - it is assumed available (L28)"],
-  "equipment": "Every instrument and simulator the IMO model course lists for this course is assumed available at Novikontas (L28). Practical tasks are designed for it. The factory asks only if the operator says something is not available.",
-  "no_web_search": "Never web-search during intake. Something not in the brief, the folder, the programme or the knowledge base is asked in the pop-up; UNKNOWN means it was asked and the operator did not know.",
-
-  "record": {
-    "file": "course\\working_claude\\intake.json - in the work folder beside the material (L40; internal - never shipped, see course-tablet-publisher internal_globs)",
-    "written": "at the end of Stage 1, before the architecture is designed; kb_tool.py decide adds the editions to it. At the same moment COURSE_STATE.md is started (scripts/course_memory.py start) and its course table and 'Decided' list are filled from these answers (L32).",
-    "fields": {
-      "programme": "path of the approved programme",
-      "model_course": "path, or 'none'",
-      "knowledge_base": {"path": "folder", "format": "course_source_processor | docling | none"},
-      "knowledge_base_decision": "written by kb_tool.py decision: {\"answer\": \"yes | built | declined\", \"path\", \"format\", \"reason\" (declined: the operator's own words), \"decided\"} - read by scripts/course_gate.py and the Stage 2 page (2.42.0)",
-      "old_course": "folder path, a Drive link that was downloaded to a folder, or 'none'",
-      "course_type": "NEW_ENTRANT | EXPERIENCED",
-      "course_language": "as L19",
-      "equipment": "assumed: everything the IMO model course lists - or the operator's stated exceptions",
-      "editions": "written by kb_tool.py decide",
-      "course_name": "the course's name in the training system, unique there (question 9) - COURSE.html's title",
-      "asked": "every question put to the operator, with the answer and the date - so nothing is asked twice",
-      "found_on_disk": "what was found without asking, with the path"
-    }
+ "look_first": [
+  {
+   "for": "the approved programme",
+   "how": "file names containing programme / program / programma / study programme / mācību programma / программа, in the operator's folder and one level up. Read the hours table from the ORIGINAL document, never from a knowledge-base copy (an extraction can lose a row)."
+  },
+  {
+   "for": "the IMO model course",
+   "how": "file names containing 'model course' / 'IMO' and a number like 1.04 or 1.35; the programme usually names it."
+  },
+  {
+   "for": "the knowledge base",
+   "how": "run kb/scripts/kb_tool.py find <course folder> - it checks the folder, every sub-folder and one level up, and recognises a Course Source Processor knowledge base (SOURCE_MANIFEST.json + sources/) or an older docling one (00_INDEX/SOURCE_MANIFEST.json) by its files. It writes nothing. One found: use it, and record it (kb_tool.py decision <course> --yes <kb>); several: its --json output carries the ready question (2.13.1). NONE FOUND: the factory MAKES one itself, unasked: kb_tool.py build <course folder> --course <course> makes it with no window from the source files - with the Course KB Builder program found on this computer (BUILD_KNOWLEDGE_BASE.exe, the Course Source Processor), else with the factory's own builder (kb/builder/kb_build.py), which installs PyMuPDF and fetches the reading models for scanned pages by itself - and records the decision as built. It changes no source file; scanned books take a while, so start it in the background, go on with the rest of the intake, and tell the operator in one line that it is being made and how many sources it holds when it ends. ONLY WHEN build says no builder can run on this computer (exit 3): tell the operator, in plain words and in the three parts (L25), what find printed - what a knowledge base is, which of their files it would be built from, how to get the builder, and what the course loses without it - and put its ready question (--json: suggestion.question) into the intake pop-up; record the answer: --built <kb> once it exists, --yes <kb> if they point to one, --declined \"<their reason>\". No module starts before a decision is recorded (scripts/course_gate.py)."
+  },
+  {
+   "for": "the subject library",
+   "how": "run course-visuals/scripts/subject_library.py ensure \"<programme title, STCW reference, module titles>\" --course \"<course>\" --json. The course libraries on the company's Drive (Course Libraries: one per subject - the NOVIKONTAS Gas Library for GAS BASIC / ADVANCED and IGF Basic / Advanced - and Common for STCW, SOLAS, MARPOL, ISM, the pedagogy guideline, brand) hold the cited facts, glossary, regulations, pictures with rights and reference PDFs the courses share. It returns the course's libraries in reading order, subject then common, and makes Common the first time. Exit 3 'choose an id': take an id, a name and subject words from the programme and call again with --subject-id <id> --name \"NOVIKONTAS <Subject> Library\" --subject-words w1,w2 --stcw <ref> - the library is made from the template, no question to the operator. Exit 3 'no Course Libraries folder': nothing to do, nothing said. Found: they are searched before the knowledge base and the internet (subject_library.py find \"<subject>\" --course \"<course>\"; CONFLICT rows are not settled - name them, point to the library's OPEN_DECISIONS.md, never pick a value); every new fact, term, regulation, picture or document goes back with subject_library.py contribute --course \"<course>\" <kind> ..., which picks the library and says why; and the course is REGISTERED in its subject library as soon as its modules folder exists, so the library harvests its pictures: subject_library.py contribute register-course <id> --title \"<programme title>\" --owner \"<owner>\" --module-root \"<course>/modules\" --module-glob \"<the module folders' pattern, e.g. M* or module*>\" --map T05=M03 ... (topic ids from find's Topics, one --map per topic the course teaches; ids of courses already in it: GAS BASIC gas-basic, IGF Basic igf-basic, IGF Advanced igf-advanced). Not a question for the operator - record it in intake.json as subject_library."
+  },
+  {
+   "for": "the work folder",
+   "how": "the folder the operator gives is the MASTER folder - the course material (L40, owner 2026-10-01). Run scripts/workspace.py <folder>: it names course\\ beside the material and makes it. Everything the factory writes goes there; source_files, the knowledge base and the old course are read only."
+  },
+  {
+   "for": "the old course",
+   "how": "sub-folders named old / previous / existing / current course / iepriekšējais / vecais / старый, or any folder holding module HTML, decks (.pptx) or handouts for the same course. When found, READ IT WHOLE (L41): scripts/old_course.py inventory <old course> --course <folder> lists every slide, exercise, handout, test and film; scripts/old_course.py images copies out every picture. It is the foundation the architecture is planned from."
+  },
+  {
+   "for": "COURSE_LANGUAGE",
+   "how": "always English - every Novikontas course is in English (owner, 2026-09-30). Not looked for and not asked; the programme may be in another language and is still quoted in it word for word (L19)."
+  },
+  {
+   "for": "the course type",
+   "how": "the programme's title and entry requirements: Basic / Familiarisation / no prior experience point to NEW_ENTRANT; Advanced / Refresher / Revalidation / Upgrade / required sea service point to EXPERIENCED. This is a proposal, shown to the operator as the (Recommended) option - never decided silently."
+  },
+  {
+   "for": "duplicate sources and editions",
+   "how": "run kb/scripts/kb_tool.py sources <kb> --course <course>. Exact copies and .doc/.docx pairs need no question; each edition group becomes one pop-up question."
   }
+ ],
+ "questions": [
+  {
+   "n": 1,
+   "id": "programme",
+   "header": "Programme",
+   "ask_when": "no approved programme was found, or more than one candidate was",
+   "question": "Which document is the approved study programme for this course?",
+   "options": "the candidate files found (up to 3); the operator types a path with Other",
+   "blocking": "yes - without it there are no hours and no Main ILOs (L1, L2). Everything else can proceed around a missing answer; this cannot."
+  },
+  {
+   "n": 2,
+   "id": "knowledge_base",
+   "header": "Sources",
+   "ask_when": "no knowledge base was detected AND kb_tool.py build could not make one (no builder on this computer) - and only after the suggestion has been made in plain words (look_first)",
+   "question": "There is no knowledge base for this course yet. Shall we make one before the modules are planned?",
+   "options": "taken as written from kb_tool.py find --json: suggestion.question - 'Yes - I will make it (Recommended)', 'There is one - I will point to it', 'No - use the source files'",
+   "rule": "Recorded once with kb_tool.py decision (yes / built / declined with the operator's reason, typed with Other if they give one). 'Yes - I will make it' is recorded as built when the folder exists. A declined knowledge base is allowed and stays visible on the Stage 2 page. Asked before 2.42.0 as 'Where is the knowledge base?' - an old intake that names one, or 'none', counts as the decision."
+  },
+  {
+   "n": 3,
+   "id": "old_course",
+   "header": "Old course",
+   "ask_when": "no old course was found and the operator has not said there is none",
+   "question": "Is there an old version of this course the factory should learn from?",
+   "options": [
+    "the candidate folders found",
+    "No old course",
+    "A Google Drive link (I will paste it)"
+   ],
+   "rule": "A local folder is preferred. A Google Drive link is optional: if it cannot be read reliably, say so in one sentence and ask the operator to download it and point to the folder. The old course is source material and a picture source (L33); it is never edited."
+  },
+  {
+   "n": 4,
+   "id": "course_type",
+   "header": "Course type",
+   "ask_when": "always, unless the operator already said it",
+   "question": "Who is this course for?",
+   "options": [
+    {
+     "label": "New entrants",
+     "description": "No prior knowledge. More explanation, more screens, more worked examples, step-by-step (NEW_ENTRANT)."
+    },
+    {
+     "label": "Experienced seafarers",
+     "description": "Upgrade, advanced or revalidation. Shorter theory anchored in real incidents; more scenario and digital tasks (EXPERIENCED)."
+    }
+   ],
+   "rule": "Put the one the programme points to first, marked (Recommended). NEW_ENTRANT explains more and assumes less; EXPERIENCED builds on practice at sea. Both use the professional terms, explained."
+  },
+  {
+   "n": 5,
+   "id": "model_course",
+   "header": "Model course",
+   "ask_when": "the programme names none and none was found, or several were found",
+   "question": "Which IMO model course sits behind this programme?",
+   "options": "the candidates found (up to 3); 'None - this programme has no model course'"
+  },
+  {
+   "n": 6,
+   "id": "course_language",
+   "header": "Language",
+   "ask_when": "never - every Novikontas course is in English (owner, 2026-09-30). Kept here so nobody adds the question back.",
+   "question": "Which language are the slides, tasks and assessment in?",
+   "options": [
+    "English",
+    "Latvian",
+    "English + Latvian"
+   ]
+  },
+  {
+   "n": 7,
+   "id": "editions",
+   "header": "Edition",
+   "ask_when": "kb_tool.py sources found edition groups",
+   "question": "taken as written from working_claude/kb_sources.json - one question per group, 'which edition is current?'",
+   "options": "taken as written from working_claude/kb_sources.json",
+   "rule": "Record the answer with kb_tool.py decide. From then on the factory cites only the current edition; a search leaves the other out."
+  },
+  {
+   "n": 8,
+   "id": "expert_edits",
+   "header": "Hand edits",
+   "ask_when": "retrofit only, and only when retrofit/scripts/detect_expert_edits.py says nothing-to-go-on (L24)",
+   "question": "Has anyone changed this module by hand since it was made?",
+   "options": [
+    "No - nobody touched it",
+    "Yes - I will say which screens"
+   ]
+  },
+  {
+   "n": 9,
+   "id": "course_name",
+   "header": "Course name",
+   "ask_when": "always, in the first pop-up, unless the operator already gave the name",
+   "question": "What should this course be called in the training system? It must differ from every course already there - the same programme is often built again.",
+   "options": "two suggestions: the programme's title with what makes this one different - the year, the client, the ship type or the edition, e.g. 'GAS BASIC - IGF ships 2026' - the likelier first; the operator types another with Other",
+   "rule": "The classroom makes the course's ID from this name at the first build, and two courses with one name become one course there, their results mixed. Recorded as course_name; compile_course.py gives COURSE.html this title, and it never changes after the first build without --retitle. The programme's own title stays in the architecture and on every document for the auditor. Before recording it, scripts/course_portal.py name --title <name> checks it is free in the training app: a course there or a course in preparation with the same id makes it taken - ask again."
+  }
+ ],
+ "never_ask": [
+  "the module split",
+  "the screen count",
+  "the task codes",
+  "the pass marks",
+  "the file layout",
+  "which lane or skill to load",
+  "whether the school has an instrument or simulator the IMO model course lists - it is assumed available (L28)"
+ ],
+ "equipment": "Every instrument and simulator the IMO model course lists for this course is assumed available at Novikontas (L28). Practical tasks are designed for it. The factory asks only if the operator says something is not available.",
+ "no_web_search": "Never web-search during intake. Something not in the brief, the folder, the programme or the knowledge base is asked in the pop-up; UNKNOWN means it was asked and the operator did not know.",
+ "record": {
+  "file": "course\\working_claude\\intake.json - in the work folder beside the material (L40; internal - never shipped, see course-tablet-publisher internal_globs)",
+  "written": "at the end of Stage 1, before the architecture is designed; kb_tool.py decide adds the editions to it. At the same moment COURSE_STATE.md is started (scripts/course_memory.py start) and its course table and 'Decided' list are filled from these answers (L32).",
+  "fields": {
+   "programme": "path of the approved programme",
+   "model_course": "path, or 'none'",
+   "knowledge_base": {
+    "path": "folder",
+    "format": "course_source_processor | docling | none"
+   },
+   "knowledge_base_decision": "written by kb_tool.py decision: {\"answer\": \"yes | built | declined\", \"path\", \"format\", \"reason\" (declined: the operator's own words), \"decided\"} - read by scripts/course_gate.py and the Stage 2 page (2.42.0)",
+   "old_course": "folder path, a Drive link that was downloaded to a folder, or 'none'",
+   "course_type": "NEW_ENTRANT | EXPERIENCED",
+   "course_language": "as L19",
+   "equipment": "assumed: everything the IMO model course lists - or the operator's stated exceptions",
+   "editions": "written by kb_tool.py decide",
+   "course_name": "the course's name in the training system, unique there (question 9) - COURSE.html's title",
+   "asked": "every question put to the operator, with the answer and the date - so nothing is asked twice",
+   "found_on_disk": "what was found without asking, with the path"
+  }
+ }
 }

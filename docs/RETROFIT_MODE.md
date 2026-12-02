@@ -26,7 +26,7 @@ to keep a layout was defensible.
 The existing module is **source material plus learning intent**. It is not the presentation
 template, and "the HTML works" is not an argument for keeping it.
 
-Recorded as **L18** in `FACTORY_LAWS.md`; the authority is
+A principle of `FACTORY_LAWS.md` (content is locked, delivery is free); the authority is
 `course-factory/retrofit/knowledge/content-lock.json`.
 
 | Locked — needs explicit authorisation | Free — redesign on the evidence |
@@ -63,7 +63,7 @@ Doing more than was asked is not generosity.
 
 ## What a retrofit actually runs
 
-`retrofit/GUIDE.md` is the lane; `knowledge/build-order.json` → `retrofit_order` is the order.
+`retrofit/GUIDE.md` is the lane, and the order is this:
 
 1. **COURSE_LANGUAGE** — detect, state, lock
 2. **Authoritative record** — programme, ILOs, hours: *read*, never rewritten
@@ -110,7 +110,7 @@ If a stronger representation is supported by the evidence, **build it**. Do not 
 recommended" when the evidence is enough to build it safely. Where the evidence genuinely is not
 there, raise `GENERATED_ASSET_REQUIRED` / `REAL_PHOTO_REQUIRED` and say what is blocked.
 
-The animation law (**L13**) is unchanged — motion must explain movement, process, flow, mechanism,
+The animation principle is unchanged — motion must explain movement, process, flow, mechanism,
 sequence, state change or cause/effect. What changes is that retrofit goes **looking**.
 
 ### Screen count follows the learning need
@@ -121,7 +121,7 @@ real teaching to look leaner.** Minutes are locked; screens are not.
 
 ---
 
-## COURSE_LANGUAGE — L19
+## COURSE_LANGUAGE
 
 Mandatory in every mode. Course-facing output — slides, tasks, handout, assessment, feedback,
 instructor cues, practical cards, START_HERE, run script — stays in COURSE_LANGUAGE unless

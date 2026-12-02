@@ -134,8 +134,7 @@ KIT_PARTS = "assets/kit_parts.js"             # parts this course added to the k
 KIT3D_SPEC = ".kit3d.json"                   # a 3D scene made from the 3D kit (course-visuals/kit3d/SPEC.md)
 KIT3D_FILES = ("kit3d.css", "kit3d.js")       # shipped with the module by design_system.py, like kit.js
 KIT3D_PARTS = "assets/kit3d_parts.js"         # 3D parts this course added to the kit (KIT3D.define), until they are merged
-KIT2D_SPEC = ".kit2d.json"                   # a 2D figure made from the 2D kit (course-visuals/kit2d/SPEC.md)
-KIT2D_FILES = ("kit2d.css", "kit2d.js")       # shipped with the module by design_system.py, like kit3d.js
+KIT2D_SPEC = ".kit2d.json"                   # an old 2D kit figure: refused, kit2d_to_n2d.py converts it
 N2D_SPEC = ".n2d.json"                       # a 2D figure written as words and data (course-visuals/n2d/SPEC.md)
 N2D_FILES = ("n2d.css", "n2d-things.js", "n2d.js")
 PHOTO_FILES = ("gb_zoom.css", "gb_zoom.js")    # every picture opens full screen with its record (L51, L56), like gb_deck.js
@@ -754,29 +753,8 @@ def kit3d_figure(text, s, probs, where, b=None):
             '<script type="application/json" id="%s">%s</script></div>' % (sid, img, sid, data))
 
 
-def kit2d_figure(text, s, probs, where):
-    """a 2D figure made from the 2D kit (course-visuals/kit2d, SPEC.md "Where it goes"): the spec goes into the page as it is
-    and kit2d.js draws it - depth, labels clear of each other, motion on the deck's Next, the controls beside it. Only what
-    would stop the page from drawing it is checked here; the fit gate runs the kit's own overlap check on every step."""
-    try:
-        spec = json.loads(text)
-    except ValueError as err:
-        probs.append("%s: its 2D kit figure is not valid JSON - %s" % (where, err))
-        return ""
-    if not isinstance(spec, dict) or not spec.get("parts"):
-        probs.append("%s: its 2D kit figure has no parts" % where)
-        return ""
-    if spec.get("_todo"):                              # --init-build's starter, its values still placeholders
-        probs.append("%s: its 2D kit figure is still the starter (\"_todo\": %s) - then delete the \"_todo\" key" % (where, spec["_todo"]))
-    if not spec.get("label"):
-        spec["label"] = first_sentence(s.get("visual")) or s.get("title") or ""
-    sid = "k2-" + s["id"]
-    data = json.dumps(spec, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    # 2.137.0 - a 2D figure is drawn on a light panel (the kit then takes its light bold look): on the dark panel its boxes
-    # were dark colours on dark (Aleksis, IT course: "i dont like dark colors on dark background"); "theme": "dark" keeps it
-    light = "" if spec.get("theme") == "dark" else " lt-light"
-    return ('<div class="fill fig kit2d-fig%s" data-script-ignore><div class="kit2d-stage" data-kit2d="#%s"></div>'
-            '<script type="application/json" id="%s">%s</script></div>' % (light, sid, sid, data))
+KIT2D_GONE = ("%s: %s is an old 2D kit figure, and that kit is gone - convert it once to an n2d figure: python "
+              "course-visuals\\n2d\\scripts\\kit2d_to_n2d.py %s, finish what its \"_todo\" lists, and name the .n2d.json in the build sheet")
 
 
 def n2d_figure(text, s, probs, where, figdir):
@@ -970,8 +948,8 @@ def figure_html(mdir, figdir, s, b, probs, where):
     if rel.lower().endswith(N2D_SPEC):                # its form is its reason: no separate why to declare
         return n2d_figure(body, s, probs, where, figdir), "", False
     if rel.lower().endswith(KIT2D_SPEC):
-        why_check("kit2d", body, s, b, probs, where)
-        return kit2d_figure(body, s, probs, where), "", False
+        probs.append(KIT2D_GONE % (where, rel, rel))
+        return "", "", False
     if rel.lower().endswith(KIT_SPEC):
         why_check("kit", body, s, b, probs, where)
         name = os.path.basename(rel)
@@ -4782,61 +4760,10 @@ def starter_track(script, s, lines, variant="v"):
                      "draws. Draw the real thing if it has one; else keep the track and check every step's words"}
 
 
-# a drawing slide about an idea, a sequence or numbers starts from the 2D kit (course-visuals/kit2d), drawn to
-# the two-col figure column's shape. Equipment (schematic, cutaway) and a slide one of the tested IGF patterns or a
-# molecule / curve starter fits keep the figure kit's starter until they become 3D (L67).
+# a drawing slide about an idea, a sequence or numbers starts from an n2d figure chosen by code (n2d_starter).
+# Equipment (schematic, cutaway) and a slide one of the tested IGF patterns or a molecule / curve starter fits keep the
+# figure kit's starter until they become 3D (L67).
 KIT2D_STARTER_KINDS = ("chart", "comparison", "step_animation", "flow_animation", "process_animation", "interactive_diagram")
-KIT2D_SIZE = (960, int(round(960 * STARTER_PANEL[1] / STARTER_PANEL[0])))
-KIT2D_APART = 5                     # two 2D figures that look alike are at least this many slides apart
-KIT2D_CYCLE = re.compile(r"(?i)\b(cycles?|round again|loop|repeats?|pdca|plan[- ]do)\b")
-KIT2D_TIME = re.compile(r"(?i)\b(schedule|timeline|time line|gantt|critical path|milestones?)\b")
-KIT2D_GRID = re.compile(r"(?i)\b(matrix|likelihood|quadrants?|grid)\b")
-KIT2D_LEVELS = re.compile(r"(?i)\b(hierarch\w*|pyramid|levels?|tiers?|layers? of|chain of command|most effective|least effective|priorit\w+)\b")
-KIT2D_VERSUS = re.compile(r"(?i)^(.{2,40}?)\s+(?:vs\.?|versus|or|compared with|against)\s+(.{2,40}?)[.?!]?$")
-KIT2D_SPLIT = re.compile(r"\s+(?:/|vs\.?|versus|\|)\s+")
-KIT2D_SAY = re.compile(r"^([^:\"“]{2,40}):\s*[\"“](.+?)[\"”]\s*$")
-KIT2D_NUM = re.compile(r"(?<![\w.])(\d+(?:[.,]\d+)?)\s*(%|[a-zA-Z°/][\w°/]*)?")
-KIT2D_CLOCK = re.compile(r"^\s*(\d{1,2})[:.](\d{2})\b")
-KIT2D_WHEN = re.compile(r"(?i)^\s*(?:(day|week|month|year|hour)\s+(\d+)|(?:t\s*\+\s*)?(\d+(?:\.\d+)?)\s*(min|minutes?|h|hours?|days?|weeks?|months?|years?)\b)")
-KIT2D_HEROES = (                    # words that say one of the kit's detailed scenes may tell this slide's story
-    (re.compile(r"(?i)\b(double[- ]hull|ballast tanks?|tanker|draught|midship)\b"), "tanker_section"),
-    (re.compile(r"(?i)\b(radar|arpa|cpa|tcpa|ppi|echo(es)?)\b"), "radar_ppi"),
-    (re.compile(r"(?i)\b(kanban|wip|backlog|sprint board)\b"), "kanban"),
-    (re.compile(r"(?i)\b(motherboard|cpu|ram|pcie|chipset|gpu)\b"), "motherboard"),
-    (re.compile(r"(?i)\b(pump|pumps|pipeline|tank level)\b"), "pump, pipe and tank"),
-)
-# 2.137.0 (Aleksis chose, on four IT course figures: a numbered track over a ring, do / don't beside each other over a
-# person reciting rules, a ship's compartments for segregation): the words that start the two new kinds
-KIT2D_DONT = re.compile(r"(?i)\b(never|do not|don't|must not|instead of|rather than|avoid)\b|, not\b")
-KIT2D_DONT_SPLIT = re.compile(r"(?i),?\s+(?:not|instead of|rather than)\s+")
-KIT2D_ZONES = re.compile(r"(?i)\b(segregat\w*|segment\w*|separat\w*|zones?|isolat\w*|compartments?|bulkheads?|kept apart)\b")
-KIT2D_KIND_WORDS = {"bars": "bars of the slide's own numbers", "events": "a time line of its times", "cycle": "a cycle",
-                    "track": "numbered stops on one line", "pairs": "don't beside do, row by row",
-                    "compartments": "a hull in watertight compartments",
-                    "pyramid": "a pyramid, top first", "compare": "two columns compared row by row", "person": "people speaking",
-                    "gantt": "a schedule", "matrix": "a grid", "chart": "a graph", "process:row": "a process across",
-                    "process:rows": "a process in two rows", "process:column": "a process down the page",
-                    "process:stair": "a process stepping down", "process:free": "boxes and arrows"}
-KIT2D_DETAIL = ("node", "arrow", "token", "callout", "curve", "point", "span")
-# 2.136.0 (Aleksis on the IT course: "there are so many the same elements ... no way to make them more interesting and
-# understandable?" - "fix the factory so it gives more diverse, more understandable visuals"). Boxes laid out in a column,
-# a staircase or two rows read as the same drawing to a trainee: they are one family for variety, and a module never has
-# two box drawings closer than KIT2D_BOXES_APART slides. The starter also reads more kinds from the words: a sorting
-# board when the slide asks to place things into named groups, a flow a token runs along when the lines say where
-# something goes, people speaking when the lines are "Role: what they say".
-KIT2D_BOXES_APART = 3
-KIT2D_SORT = re.compile(r"((?:[A-Z][\w/()-]*(?: [A-Za-z][\w/()-]*)?, ){1,6}[A-Z][\w/()-]*(?: [A-Za-z][\w/()-]*)?,? (?:or|and) "
-                        r"[A-Z][\w/()-]*(?: [A-Za-z][\w/()-]*)?)")
-KIT2D_SORT_ASK = re.compile(r"(?i)\b(place|sort|classify|put|match|mark|which|under|into)\b")
-KIT2D_FLOW = re.compile(r"(?i)(→|->|\bthen\b|\bpass(es)?\b|\bsends?\b|\bvia\b|\bthrough\b|\bgoes?\b|\bflows?\b|\bfrom\b.+\bto\b)")
-KIT2D_ROLE = re.compile(r"(?i)^(the )?(master|captain|chief (?:officer|engineer)|officer|engineer|cadet|crew|rating|pilot|operator|"
-                        r"superintendent|company|shore|instructor|trainee|agent|vendor|technician|it support|dpa|cso|sso|"
-                        r"navigator|watchkeeper|bosun|electrician|eto)\b[^:]{0,30}:\s*\S")
-
-
-def kit2d_family(look):
-    """boxes laid out any way are one family to the eye; every other look is its own"""
-    return "boxes" if str(look or "").startswith("process:") else look
 
 
 def kit2d_items(lines):
@@ -4846,335 +4773,6 @@ def kit2d_items(lines):
         m = TERM.match(line)
         out.append((m.group(1).strip(), line[m.end():].strip()) if m else (line.strip().rstrip("."), ""))
     return out
-
-
-def kit2d_look(spec):
-    """what a 2D figure looks like at a glance: its main part, and for boxes and arrows how they are laid out"""
-    parts = (spec or {}).get("parts") or []
-    main = next((p.get("type") for p in parts if p.get("type") not in KIT2D_DETAIL), None)
-    if main:
-        return main
-    nodes = [p for p in parts if p.get("type") == "node"]
-    if not nodes:
-        return "free"
-    ys = set(int(round(float(p.get("y", 0)) / 12.0)) for p in nodes)
-    xs = set(int(round(float(p.get("x", 0)) / 12.0)) for p in nodes)
-    if len(ys) == 1:
-        return "process:row"
-    if len(xs) == 1:
-        return "process:column"
-    if len(ys) == 2:
-        return "process:rows"
-    if len(ys) == len(xs) == len(nodes):
-        return "process:stair"
-    return "process:free"
-
-
-def kit2d_numbers(items):
-    """the items' own numbers, when every line has exactly one and they share a unit: [(name, value)], the unit"""
-    out, units = [], set()
-    for name, rest in items:
-        found = KIT2D_NUM.findall(rest or name)
-        if len(found) != 1:
-            return None, None
-        out.append((name, float(found[0][0].replace(",", "."))))
-        units.add((found[0][1] or "").strip())
-    return (out, units.pop()) if len(out) >= 3 and len(units) == 1 else (None, None)
-
-
-def kit2d_times(lines):
-    """the time each line starts with, all in one unit (a clock time, day 3, 5 min): [(value, rest)], the unit"""
-    out, units = [], set()
-    for line in lines:
-        c, w = KIT2D_CLOCK.match(line), KIT2D_WHEN.match(line)
-        if c:
-            out.append((int(c.group(1)) * 60 + int(c.group(2)), line[c.end():].strip(" -:,."), c.group(0).strip()))
-            units.add("clock")
-        elif w:
-            unit = (w.group(1) or w.group(4) or "").lower().rstrip("s")
-            out.append((float(w.group(2) or w.group(3)), line[w.end():].strip(" -:,."), w.group(0).strip()))
-            units.add(unit)
-        else:
-            return None, None
-    return (out, units.pop()) if len(out) >= 3 and len(units) == 1 else (None, None)
-
-
-def kit2d_process(items, lines, W, H, how):
-    """the steps of a process laid out four ways - across, in two rows, down the page, stepping down - one box per line,
-    an arrow to the next, each step bringing its box in and lighting it"""
-    its = items[:8]
-    n = len(its)
-    pos, bw, bh = [], 0, 74
-    if how == "row":
-        gap = (W - 40) / float(n)
-        bw = min(220, gap - 50)
-        pos = [(20 + gap * (i + 0.5), H / 2.0) for i in range(n)]
-    elif how == "rows":
-        per = (n + 1) // 2
-        gap = (W - 40) / float(per)
-        bw = min(220, gap - 50)
-        for i in range(n):
-            r, c = divmod(i, per)
-            pos.append((20 + gap * ((c if r == 0 else per - 1 - c) + 0.5), H * 0.3 if r == 0 else H * 0.72))
-    elif how == "column":
-        bw, bh = 380, 62
-        step = (H - 60) / float(n)
-        pos = [(W / 2.0, 30 + step * (i + 0.5)) for i in range(n)]
-    else:                                          # stair: left to right, top to bottom
-        gap = (W - 40) / float(n)
-        bw = min(210, gap * 1.4)
-        pos = [(20 + gap * (i + 0.5), 70 + (H - 140) * i / float(n - 1)) for i in range(n)]
-    parts, state, steps = [], {}, []
-    for i, (t, rest) in enumerate(its):
-        # 2.136.0 - every box is drawn at arrival, dim (a box hidden until its step left the arrival frame blank, and the
-        # build's blank check judges the arrival); its step brightens it, the boxes before it stay at 0.8
-        state["n%d" % (i + 1)], state["l%d" % (i + 1)] = 0.55, 0
-        parts.append({"id": "N%d" % (i + 1), "type": "node", "x": round(pos[i][0]), "y": round(pos[i][1]), "w": round(bw), "h": bh,
-                      "text": t, "show": "@n%d" % (i + 1), "lit": "@l%d" % (i + 1), "cat": i % 5 + 1})
-    for i in range(1, n):
-        state["a%d" % i] = 0
-        arrow = {"id": "A%d" % i, "type": "arrow", "from": "N%d" % i, "to": "N%d" % (i + 1), "draw": "@a%d" % i}
-        if how == "stair":
-            arrow["via"] = "h"
-        parts.append(arrow)
-    for i in range(n):
-        st = {"n%d" % (i + 1): 1, "l%d" % (i + 1): 1}
-        if i:
-            st.update({"a%d" % i: 1, "l%d" % i: 0, "n%d" % i: 0.8})
-        steps.append({"title": lines[i], "set": st, "line": i + 1, "after": {"n%d" % (i + 1): 300} if i else {}})
-    return {"state": state, "rates": {"a%d" % i: 4 for i in range(1, n)}, "parts": parts, "steps": steps}
-
-
-def kit2d_candidates(script, s):
-    """every 2D figure the slide's own words can make, best fit first: [(fit, look, why, make)] - make() gives the spec's
-    body. Nothing is invented: a value the words cannot give is left to "_todo"."""
-    lines = cs.lines_of(s.get("text")) or []
-    W, H = KIT2D_SIZE
-    kind = cs.parse_kind(s.get("visual_kind", ""))
-    head = " ".join([s.get("title") or "", s.get("visual") or ""])
-    words = " ".join([head] + lines)
-    items = kit2d_items(lines)
-    n, out = len(items), []
-    if not lines:
-        return out
-    if kind == "chart":
-        out.append((100, "chart", "the slide is a graph", lambda: {
-            "state": {"draw": 0}, "rates": {"draw": 3.6},
-            "parts": [{"id": "C", "type": "chart", "x": 110, "y": 60, "w": W - 200, "h": H - 150,
-                       "xaxis": {"min": 0, "max": 10, "step": 2, "label": "", "unit": ""},
-                       "yaxis": {"min": 0, "max": 10, "step": 2, "label": "", "unit": ""}},
-                      {"id": "F", "type": "curve", "on": "C", "pts": [[0, 0], [10, 10]], "draw": "@draw", "label": items[0][0]}],
-            "steps": [{"title": lines[0], "set": {"draw": 1}, "line": 1}],
-            "_todo": "the axes and the curve's points from the course's sources (SPEC.md: chart, curve, point, span)"}))
-    nums, unit = kit2d_numbers(items[:8])
-    if nums:
-        top = max(v for _, v in nums)
-        out.append((90, "bars", "each line gives one number in %s" % (unit or "the same unit"), lambda: {
-            "state": {"grow": 0, "pick": 0}, "rates": {"grow": 2.4},
-            "parts": [{"id": "B", "type": "bars", "x": 120, "y": 60, "w": W - 200, "h": H - 170, "unit": unit, "grow": "@grow", "pick": "@pick",
-                       "max": top * 1.15, "decimals": 0 if all(v == int(v) for _, v in nums) else 1,
-                       "items": [{"label": t, "value": v, "cat": i % 5 + 1} for i, (t, v) in enumerate(nums)]}],
-            "steps": [{"title": lines[0], "set": {"grow": 1}, "line": 1}] +
-                     [{"title": lines[i], "set": {"pick": i + 1}, "line": i + 1} for i in range(1, len(nums))]}))
-    times, tu = kit2d_times(lines[:8])
-    if times:
-        a, b = min(t[0] for t in times), max(t[0] for t in times)
-        tick = next(k for k in (1, 2, 5, 10, 15, 30, 60, 120, 240, 1e9) if (b - a) / k <= 5)
-        t0 = math.floor(a / tick) * tick - (tick if a - math.floor(a / tick) * tick < tick * 0.3 else 0)
-        t1 = math.ceil(b / tick) * tick + (tick if math.ceil(b / tick) * tick - b < tick * 0.3 else 0)
-        out.append((85, "events", "each line starts with its time", lambda: {
-            "state": {"t": t0}, "rates": {"t": 2.6},
-            "parts": [{"id": "E", "type": "events", "x": 80, "y": H / 2.0, "w": W - 160, "start": t0, "end": t1, "step": tick,
-                       "tick": "{v}" if tu == "clock" else "{v} %s" % tu, "clock": tu == "clock", "cursor": "@t",
-                       "events": [{"at": v, "label": (rest or lab)[:40], "sub": lab, "cat": i % 5 + 1} for i, (v, rest, lab) in enumerate(times)]}],
-            "steps": [{"title": lines[i], "set": {"t": times[i][0] + tick * 0.25}, "line": i + 1} for i in range(len(times))]}))
-    # 2.137.0 - a procedure that goes round is numbered stops on one line with a way back, not a ring: the current stop is
-    # amber, the ones done solid, the ones to come grey (Aleksis, IT course M05 s09)
-    if KIT2D_CYCLE.search(words) and 3 <= n <= 6:
-        out.append((80, "track", "the words say it goes round - numbered stops with a way back", lambda: {
-            "state": {"stage": 0}, "rates": {"stage": 3.4},
-            "parts": [{"id": "T", "type": "track", "x": 30, "y": 20, "w": W - 60, "h": H - 40, "at": "@stage", "loop": True,
-                       "steps": [{"text": t} for t, _ in items]}],
-            "steps": [{"title": lines[i], "set": {"stage": i + 1}, "line": i + 1} for i in range(n)]}))
-    # 2.137.0 - rules said against the mistake they stop: a "don't" column beside a "do" column (Aleksis, IT course M02 s04).
-    # A line that says both ("Keep the row, not delete it") is split; a half the words do not give is left to "_todo"
-    donts = sum(1 for x in lines if KIT2D_DONT.search(x))
-    if 2 <= n <= 5 and donts * 2 >= n:
-        def pairs_of():
-            rows, todo = [], False
-            for t, rest in items:
-                whole = t + (" - " + rest if rest else "")
-                bits = KIT2D_DONT_SPLIT.split(whole, 1)
-                if len(bits) == 2:
-                    rows.append([bits[1].strip(" .").capitalize(), bits[0].strip(" .")])
-                else:
-                    rows.append(["", whole.strip(" .")])
-                    todo = True
-            body = {"state": {"r": 0}, "rates": {"r": 5},
-                    "parts": [{"id": "P", "type": "pairs", "x": 30, "y": 16, "w": W - 60, "h": H - 32, "at": "@r", "rows": rows}],
-                    "steps": [{"title": lines[i], "set": {"r": i + 1}, "line": i + 1} for i in range(n)]}
-            if todo:
-                body["_todo"] = "each row's \"don't\" (the mistake the rule stops), from the slide's own words or the course's sources"
-            return body
-        out.append((82, "pairs", "the lines say what not to do - each mistake beside its rule", pairs_of))
-    # 2.137.0 - things kept apart: a hull in watertight compartments, the bulkheads between them (Aleksis, IT course M03 s10)
-    if KIT2D_ZONES.search(head) and 2 <= n <= 6:          # the slide is about keeping things apart, not a line that says so
-        names = [t for t, _ in items if not KIT2D_ZONES.search(t)][:4] or [t for t, _ in items][:4]
-        out.append((70, "compartments", "the words keep things apart - a ship's compartments and bulkheads", lambda: {
-            "state": {"w": 0, "h": 0}, "rates": {"w": 3, "h": 3},
-            "parts": [{"id": "S", "type": "compartments", "x": 20, "y": 10, "w": W - 40, "h": H - 20, "walls": "@w", "hit": "@h",
-                       "rooms": [{"text": t[:24], "cat": i % 5 + 1} for i, t in enumerate(names)]}],
-            "steps": [{"title": lines[i], "set": {"w": 1 if i else 0}, "line": i + 1} for i in range(n)],
-            "_todo": "the compartments (what is kept apart), the words over the drawing (\"wall\") and on which step a threat "
-                     "shows in which compartment (\"hit\") - from the slide's own words (SPEC.md: compartments)"}))
-    says = [KIT2D_SAY.match(x) for x in lines]
-    if 2 <= n <= 3 and all(says):
-        xs = [W * (i + 0.5) / n for i in range(n)]
-        out.append((80, "person", "each line is someone speaking", lambda: dict(
-            {"state": dict(("s%d" % (i + 1), 0) for i in range(n)),
-             "parts": [{"type": "person", "x": round(xs[i]), "y": H - 90, "scale": 1.1, "name": m.group(1).strip(), "cat": i + 1,
-                        "say": m.group(2).strip(), "sayShow": "@s%d" % (i + 1), "side": "up", "bubbleW": min(300, W / n - 40), "bubbleH": 70}
-                       for i, m in enumerate(says)],
-             "steps": [{"title": lines[i], "set": {"s%d" % (i + 1): 1}, "line": i + 1} for i in range(n)]})))
-    vs = KIT2D_VERSUS.match((s.get("title") or "").strip())
-    pairs = [KIT2D_SPLIT.split(t + (" - " + r if r else ""), 1) for t, r in items]
-    if vs and n >= 2 and all(len(p) == 2 for p in pairs):
-        out.append((78, "compare", "the title sets two things side by side and each line has both", lambda: {
-            "state": {"r": 0}, "rates": {"r": 5},
-            "parts": [{"id": "C", "type": "compare", "x": 40, "y": 30, "w": W - 80, "h": H - 60, "at": "@r",
-                       "cols": [{"title": vs.group(1).strip(), "cat": 1}, {"title": vs.group(2).strip(), "cat": 3}],
-                       "rows": [{"cells": [p[0].strip(), p[1].strip()], "marks": [None, None]} for p in pairs[:6]]}],
-            "steps": [{"title": lines[i], "set": {"r": i + 1}, "line": i + 1} for i in range(min(n, 6))]}))
-    if KIT2D_LEVELS.search(words) and 3 <= n <= 6:
-        out.append((75, "pyramid", "the words rank it in levels", lambda: {
-            "state": {"at": 0}, "rates": {"at": 4},
-            "parts": [{"id": "P", "type": "pyramid", "x": W * 0.1, "y": 24, "w": W * 0.8, "h": H - 48, "at": "@at",
-                       "levels": [{"name": t} for t, _ in items]}],
-            "steps": [{"title": lines[i], "set": {"at": i + 1}, "line": i + 1} for i in range(n)]}))
-    if KIT2D_TIME.search(words):
-        tasks = [{"id": "T%d" % (i + 1), "name": t, "d": 1, "after": ["T%d" % i] if i else [], "cat": i % 5 + 1} for i, (t, _) in enumerate(items[:8])]
-        out.append((60, "gantt", "the words name a schedule", lambda: {
-            "state": {"draw": 0}, "rates": {"draw": 3},
-            "parts": [{"id": "G", "type": "gantt", "x": 20, "y": 10, "w": W - 40, "h": H - 20, "start": 0, "end": len(tasks) + 2,
-                       "tick": "{v}", "draw": "@draw", "tasks": tasks}],
-            "steps": [{"title": lines[0], "set": {"draw": 1}, "line": 1}],
-            "_todo": "each task's length and what it waits for, from the course's sources (SPEC.md: gantt)"}))
-    if KIT2D_GRID.search(words):
-        out.append((60, "matrix", "the words name a grid", lambda: {
-            "state": {"show": 0},
-            "parts": [{"id": "M", "type": "matrix", "x": 220, "y": 40, "w": W - 320, "h": H - 130, "rows": ["", "", ""], "cols": ["", "", ""],
-                       "items": [{"name": t, "r": 1, "c": 1, "show": "@show", "dy": (i - len(items) / 2.0) * 30} for i, (t, _) in enumerate(items[:5])]}],
-            "steps": [{"title": lines[0], "set": {"show": 1}, "line": 1}],
-            "_todo": "the rows, the columns and where each item stands, from the course's sources (SPEC.md: matrix)"}))
-    # 2.136.0 - a sorting board: the slide asks to place its lines into groups it names ("Govern, Identify, Protect ... or
-    # Recover"); the items sit in the first column, and the reveal moves each into its group (the answer's columns are left
-    # to "_todo" - never guessed)
-    ask = " ".join([s.get("ask") or "", s.get("title") or ""])
-    grp = KIT2D_SORT.search(ask) if KIT2D_SORT_ASK.search(ask) else None
-    cats = [c.strip() for c in re.split(r",\s*|\s+(?:or|and)\s+", grp.group(1)) if c.strip()] if grp else []
-    if 3 <= len(cats) <= 6 and 3 <= n <= 8:
-        out.append((84, "matrix", "the slide asks to place each line into a group it names", lambda: {
-            "state": dict(("c%d" % (i + 1), 0) for i in range(min(n, 8))), "rates": dict(("c%d" % (i + 1), 3) for i in range(min(n, 8))),
-            "parts": [{"id": "M", "type": "matrix", "x": 210, "y": 30, "w": W - 250, "h": H - 110, "heat": False,
-                       "rows": [t[:28] for t, _ in items[:8]], "cols": cats,
-                       "items": [{"n": i + 1, "r": i, "c": "@c%d" % (i + 1), "cat": i % 5 + 1} for i in range(min(n, 8))]}],
-            "steps": [{"title": lines[i], "set": {}, "line": i + 1} for i in range(min(n, 8))],
-            "_todo": "the reveal step: each item's group (its column, 0 = %s) from the slide's answer - the last step sets c1 ... c%d"
-                     % (cats[0], min(n, 8))}))
-    # 2.136.0 - a flow a token runs along: the lines say where something goes (from, to, then, passes, sends, via), so the
-    # trainee sees it travel box to box instead of reading a list of boxes
-    flows = sum(1 for x in lines if KIT2D_FLOW.search(x))
-    if 3 <= n <= 6 and flows * 2 >= n:
-        def flow():
-            body = kit2d_process(items, lines, W, H, "row" if n <= 4 else "rows")
-            body["parts"].append({"type": "token", "route": ["A%d" % i for i in range(1, n)], "at": "@t"})
-            body["state"]["t"], body["rates"]["t"] = 0, 1.4
-            for i, st in enumerate(body["steps"]):
-                st["set"]["t"] = i
-            return body
-        out.append((68, "process:row" if n <= 4 else "process:rows", "the lines say where something goes - a token travels it", flow))
-    # 2.136.0 - people speaking without quotes: "Master: ...", "Shore IT support: ..."
-    roles = [KIT2D_ROLE.match(x) for x in lines]
-    if 2 <= n <= 4 and all(roles) and not all(says):
-        xs = [W * (i + 0.5) / n for i in range(n)]
-        out.append((72, "person", "each line is what someone on board or ashore says or does", lambda: dict(
-            {"state": dict(("s%d" % (i + 1), 0.55) for i in range(n)),
-             "parts": [{"type": "person", "x": round(xs[i]), "y": H - 90, "scale": 1.1, "name": items[i][0][:30], "cat": i + 1,
-                        "say": items[i][1] or lines[i], "sayShow": "@s%d" % (i + 1), "side": "up", "bubbleW": min(300, W / n - 40), "bubbleH": 80}
-                       for i in range(n)],
-             "steps": [{"title": lines[i], "set": dict({"s%d" % (i + 1): 1}, **({"s%d" % i: 0.8} if i else {})), "line": i + 1}
-                       for i in range(n)]})))
-    m = min(n, 8)
-    for fit, how, ok in ((50, "row", m <= 4), (50, "rows", m >= 5), (47, "rows", m == 4), (45, "column", 2 <= m <= 5),
-                         (44, "stair", 3 <= m <= 5)):
-        if ok:
-            out.append((fit, "process:" + how, "one step a line", (lambda how=how: kit2d_process(items, lines, W, H, how))))
-    out.sort(key=lambda c: -c[0])
-    return out
-
-
-def starter_kit2d(script, s, recent=()):
-    """the starter 2D-kit spec of a drawing slide, composed from its own words: of every figure they can make (a graph,
-    bars of its numbers, a time line of its times, a cycle, people speaking, two things compared, a pyramid, a schedule,
-    a grid, a process laid out four ways) the best fit whose look is not in `recent` (the 2D figures of the slides just
-    before it) - so a module's figures never look alike. Nothing is invented: where the words cannot give the values the
-    spec says so in "_todo", which the compile reports until it is gone. "_brief" says what the figure shows and why this
-    one was chosen; "_look" is its look. None when the slide has no lines."""
-    cands = kit2d_candidates(script, s)
-    if not cands:
-        return None
-    fresh = lambda c: c[1] not in recent and not (kit2d_family(c[1]) == "boxes" and "boxes" in recent)   # 2.136.0
-    pick = next((c for c in cands if fresh(c)), None) or next((c for c in cands if c[1] not in recent), cands[0])
-    W, H = KIT2D_SIZE
-    label = first_sentence(s.get("visual")) or s.get("title") or ""
-    spec = {"label": label, "size": [W, H], "_k2": True}
-    spec.update(pick[3]())
-    spec["_look"] = pick[1]
-    lines = cs.lines_of(s.get("text")) or []
-    words = " ".join([s.get("title") or "", s.get("visual") or ""] + lines)
-    brief = ["Shows: %s" % (label.rstrip(".") or "the slide's lines") + ".",
-             "Composed as %s - %s." % (KIT2D_KIND_WORDS.get(pick[1], pick[1]), pick[2])]
-    other = [KIT2D_KIND_WORDS.get(c[1], c[1]) for c in cands if c[1] != pick[1] and c[1] not in recent]
-    if other:
-        brief.append("Also fits: %s." % ", ".join(dict.fromkeys(other)))
-    near = [KIT2D_KIND_WORDS.get(c[1], c[1]) for c in cands if c[1] in recent and c[0] > pick[0]]
-    if near:
-        brief.append("Not %s: a slide just before has one." % " or ".join(dict.fromkeys(near)))
-    heroes = [name for rx, name in KIT2D_HEROES if rx.search(words)]
-    if heroes:
-        brief.append("A detailed scene may tell it better: %s (SPEC.md, courses.html) - its values from the course's sources." % ", ".join(heroes))
-    spec["_brief"] = " ".join(brief)
-    return spec
-
-
-K2_SPEC_IN = re.compile(r'<script type="application/json" id="k2-([\w-]+)">(.*?)</script>', re.S)
-
-
-def kit2d_variety(script, screens, slides, probs):
-    """2D figures that look alike (kit2d_look: the same main part, or boxes and arrows laid out the same way) are at least
-    KIT2D_APART slides apart, so a module's figures read as drawn for each slide, never one template after another. A
-    look-alike is a problem that names what else the slide's words can make."""
-    seen = []
-    for n, (s, page) in enumerate(zip(screens, slides)):
-        for _, body in K2_SPEC_IN.findall(page):
-            try:
-                look = kit2d_look(json.loads(body.replace("<\\/", "</")))
-            except ValueError:
-                continue
-            twin = next(((m, sid) for m, lk, sid in reversed(seen) if lk == look and n - m < KIT2D_APART), None) or \
-                (next(((m, sid) for m, lk, sid in reversed(seen) if kit2d_family(lk) == "boxes" and n - m < KIT2D_BOXES_APART), None)
-                 if kit2d_family(look) == "boxes" else None)       # 2.136.0 - box drawings laid out another way still look alike
-            if twin:
-                boxes = kit2d_family(look) == "boxes"
-                other = [KIT2D_KIND_WORDS.get(c[1], c[1]) for c in kit2d_candidates(script, s)
-                         if c[1] != look and not (boxes and kit2d_family(c[1]) == "boxes")]
-                probs.append("%s: its 2D figure looks like the one on %s, %d slide(s) before (%s) - 2D figures that look alike are "
-                             "at least %d slides apart%s; compose this one differently%s (course-visuals\\kit2d\\SPEC.md)"
-                             % (cs.place(script, s["id"]), twin[1], n - twin[0], "boxes and arrows" if boxes else KIT2D_KIND_WORDS.get(look, look),
-                                KIT2D_BOXES_APART if boxes else KIT2D_APART,
-                                " - boxes laid out another way still read as the same drawing" if boxes else "",
-                                ": its words also make %s" % ", ".join(dict.fromkeys(other)) if other else ""))
-            seen.append((n, look, s["id"]))
 
 
 def kit2d_slide(script, s):
@@ -5212,42 +4810,44 @@ def n2d_starter(s, entry, figdir, out):
             out[s["id"]] = spec
 
 
+def n2d_fallback(s):
+    """the n2d starter a 3D slide keeps as its 2D figure, or None when code picks a photo, the task or no figure"""
+    sys.path.insert(0, os.path.join(SKILLS, "course-visuals", "n2d", "scripts"))
+    import figure_plan
+    c = figure_plan.choose(s)
+    spec = figure_plan.starter(s, c)
+    if spec is not None:
+        spec["_brief"] = "%s - %s The writer writes: %s." % (c["form"], c["why"], c["writes"])
+    return spec
+
+
 def starter_figures(script, build_screens, figdir, skip=(), out=None, fallback=(), pool=None, taken=None):
     """the starter figure of every slide whose picture the kit can draw - written into `out` ({slide id: spec}) when its
     file is not there yet (never overwritten) - and the slide's entry in `build_screens` set to name it.
     `fallback` (2.50.6): the slides a 3D scene is planned for - a model_3d slide, or the one proposed unasked (L60). Each
     gets its 2D starter too, written but not named in "figure" (the scene stays the plan): declining the 3D
     ("declined_3d") means editing that starter, never writing a spec from nothing (M01 benchmark run 5, s05)."""
-    looks = []                                   # (screen number, look) of each 2D figure so far: the next one looks different
     for at, s in enumerate(script["screens"]):
         if s["kind"] != "slide" or s.get("recap") or s["id"] not in build_screens:
             continue
-        have = (build_screens[s["id"]].get("figure") or "").replace("\\", "/")
-        if have.lower().endswith(KIT2D_SPEC):
-            try:
-                looks.append((at, kit2d_look(json.load(io.open(os.path.join(figdir, os.path.basename(have)), encoding="utf-8")))))
-            except (IOError, OSError, ValueError):
-                pass
         two_d = s["id"] in fallback
         if not two_d and (s["id"] in skip or cs.parse_kind(s.get("visual_kind", "")) not in STARTER_FIGURE_KINDS):
             continue
         if not two_d and kit2d_slide(script, s):          # an idea, a sequence or numbers: code chooses the 2D figure
             n2d_starter(s, build_screens[s["id"]], figdir, out)
             continue
-        recent = [lk for n, lk in looks if at - n < KIT2D_APART]
-        if any(kit2d_family(lk) == "boxes" for n, lk in looks if at - n < KIT2D_BOXES_APART):
-            recent.append("boxes")                        # 2.136.0 - no two box drawings closer than KIT2D_BOXES_APART
-        spec = starter_kit2d(script, s, recent) if kit2d_slide(script, s) else None    # a 3D slide's 2D fallback: the 2D kit
-        spec = spec or starter_figure(script, s, pool, taken)
-        if not spec:
-            continue
-        with_why(spec, s, "kit2d" if spec.get("_k2") else "kit")          # 2.116.0: a starter says why it is drawn
-        name = "%s%s" % (s["id"], KIT2D_SPEC if spec.get("_k2") else ".kit.json")
+        spec = n2d_fallback(s) if kit2d_slide(script, s) else None    # a 3D slide's 2D fallback: an n2d figure
+        if spec:
+            name = s["id"] + N2D_SPEC
+        else:
+            spec = starter_figure(script, s, pool, taken)
+            if not spec:
+                continue
+            with_why(spec, s, "kit")                       # a starter says why it is drawn
+            name = s["id"] + KIT_SPEC
         entry = build_screens[s["id"]]
-        note = spec.pop("_note", None)                 # 2.67.0 - what the starter was made from: the build sheet says it
-        look, brief = spec.pop("_look", None), spec.pop("_brief", None)
-        if look and not two_d and not entry.get("figure"):
-            looks.append((at, look))
+        note = spec.pop("_note", None)                 # what the starter was made from: the build sheet says it
+        brief = spec.pop("_brief", None)
         if brief:
             entry["_brief"] = brief
         if two_d:
@@ -5264,10 +4864,7 @@ def starter_figures(script, build_screens, figdir, skip=(), out=None, fallback=(
             # 2.72.0: "replace the placeholder parts ... try it with studio.py before compiling" sent the first 2.72.0 proof
             # run's builders into redrawing every figure by hand before one build (50 min, nothing built). (merge) a starter
             # made from the slide's words or the figure library says what it was made from (2.67.0 "_note"), then the same rule
-            entry["_figure"] = (("starter composed by --init-build with the 2D kit (course-visuals\\kit2d\\SPEC.md; demos.html, pm.html, "
-                                 "courses.html) from the slide's lines - \"_brief\" says what it shows and why this kind; if another "
-                                 "kind tells the slide better, make that one instead%s. " % (" - its \"_todo\" first: " + spec["_todo"] if spec.get("_todo") else ""))
-                                if spec.get("_k2") else (note.rstrip(". ") + ". ") if note else
+            entry["_figure"] = ((note.rstrip(". ") + ". ") if note else
                                 ("starter = the %s pattern (a tested, physically correct figure): keep it - change only its words "
                                  "to the script's and its steps' lines. " % spec["_pattern"].split(" ")[0]) if spec.get("_pattern") else
                                 "starter written by --init-build: one part per thing the script names, its steps lighting the "
@@ -5641,7 +5238,6 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
             note_once("Note: %s: the same shape as the slide before it (%s) - a note only (2.116.0): the factory does not "
                       "change a slide to avoid a repeat; the script check (t_shape_neighbours) names the template its words "
                       "fit, or ask for another template in the build sheet" % (cs.place(script, s["id"]), cls))
-    kit2d_variety(script, screens, slides, probs)
     note_once(template_mix(m, slides))             # 2.127.0: the templates this deck is built in, said on every build
     # 2.62.1 - 80 / 20 (owner, 2026-10-21): at least 80 % of the module's slides on the light ground. The rule is the
     # background's colour: a slide on the Navy ground ("dark") and a photograph framed on it count; a full-screen
@@ -5670,8 +5266,6 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
     uses_kit3d = any(" data-kit3d=" in x for x in slides)       # the 3D kit (course-visuals/kit3d)
     kit3d_parts = uses_kit3d and os.path.isfile(os.path.join(mdir, KIT3D_PARTS))
     shipped += [(x, os.path.join(SKILLS, "course-visuals", "kit3d", x)) for x in (KIT3D_FILES if uses_kit3d else ())]
-    uses_kit2d = any(" data-kit2d=" in x for x in slides)       # the 2D kit (course-visuals/kit2d)
-    shipped += [(x, os.path.join(SKILLS, "course-visuals", "kit2d", x)) for x in (KIT2D_FILES if uses_kit2d else ())]
     uses_n2d = any(" data-n2d=" in x for x in slides)           # the 2D kit for new courses (course-visuals/n2d)
     shipped += [(x, os.path.join(SKILLS, "course-visuals", "n2d", x)) for x in (N2D_FILES if uses_n2d else ())]
     sys.path.insert(0, os.path.join(SKILLS, "course-module-ui", "scripts"))
@@ -5724,8 +5318,6 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
             head.append("<style>.slide .kit-fig{--kit-floor:%g}</style>" % deck_floor(build))
     if uses_kit3d:
         head.append(layered("../assets/kit3d.css", "components"))
-    if uses_kit2d:
-        head.append(layered("../assets/kit2d.css", "components"))
     if uses_n2d:
         head.append(layered("../assets/n2d.css", "components"))
     head += [layered("../" + a(x), "templates") for x in build.get("styles", [])]
@@ -5752,8 +5344,6 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
         body.append('<script src="../assets/kit.js"></script>')
     if kit_parts:
         body.append('<script src="../%s"></script>' % KIT_PARTS)
-    if uses_kit2d:                      # before GBDeck.init: kit2d.js registers each figure's slide hooks too
-        body.append('<script src="../assets/kit2d.js"></script>')
     if uses_n2d:                        # before GBDeck.init: n2d.js registers each figure's slide hooks
         body += ['<script src="../assets/n2d-things.js"></script>', '<script src="../assets/n2d.js"></script>']
     own =['<script src="../%s"></script>' % a(x) for x in build.get("scripts", [])]
@@ -6235,7 +5825,7 @@ def main(argv=None):
                 print("  starter 2D figure: figures\\%s\\%s%s - %s, %d steps (write its words and data: course-visuals\\n2d\\SPEC.md)"
                       % (cs.mid(o.module), sid, N2D_SPEC, spec.get("scene") or spec["form"], len(spec["steps"])))
                 continue
-            ext = KIT2D_SPEC if spec.pop("_k2", False) else ".kit.json"
+            ext = KIT_SPEC
             cs.save(os.path.join(figdir, "%s%s" % (sid, ext)), spec)
             print("  starter figure: figures\\%s\\%s%s - %d parts, %d steps (edit it: the parts are placed on a grid)%s"
                   % (cs.mid(o.module), sid, ext, len(spec["parts"]), len(spec["steps"]),

@@ -47,7 +47,6 @@ import task_plan  # noqa: E402
 import workspace  # noqa: E402
 
 SK = cs.RULES["skeleton"]
-DENSITY = cs.RULES["module"]["min_words_per_theory_minute"]
 NOTES = cs.RULES["notes"]
 SC_RULES = cs.RULES["self_check"]
 MEDIA = cs.MEDIA["mechanics"]
@@ -452,9 +451,8 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         return "%s%02d" % (prefix, ids[prefix])
 
     def plain_slide(p, i, k, mins, points):
-        words = int(math.ceil(DENSITY * mins / 5.0) * 5) + 5
-        text = min(SK["text_words"], max(10, words - NOTES["min_words"]))
-        notes = max(NOTES["min_words"], min(NOTES["max_words"], words - text))
+        text = SK["text_words"]
+        notes = max(NOTES["min_words"], int(math.ceil(SK["note_words_per_minute"] * mins / 5.0) * 5))
         photo = i % 2 == 0 or rows.index(p) % 2 == 0 or p["task_type"] in HANDS    # real photographs first (L52)
         fig = SK["figure_kinds"][sum(1 for x in screens if (x.get("picture") or {}).get("kind") == "figure") % len(SK["figure_kinds"])]
         s = {"id": nid("s"), "kind": "slide", "sub_ilo": p["sid"], "title": "", "text": ""}

@@ -22,8 +22,6 @@
     {"name": "kit.css",             "from": "course-visuals/kit/kit.css",                 "for": "the figure kit's look"},
     {"name": "kit3d.js",            "from": "course-visuals/kit3d/kit3d.js",              "for": "the 3D kit - draws and moves every *.kit3d.json scene (three.js r128 global THREE, loaded first)"},
     {"name": "kit3d.css",           "from": "course-visuals/kit3d/kit3d.css",             "for": "the 3D kit's look"},
-    {"name": "kit2d.js",            "from": "course-visuals/kit2d/kit2d.js",              "for": "the 2D kit - draws and moves every *.kit2d.json figure: graphs, objects in motion, concepts"},
-    {"name": "kit2d.css",           "from": "course-visuals/kit2d/kit2d.css",             "for": "the 2D kit's look"},
     {"name": "n2d.js",              "from": "course-visuals/n2d/n2d.js",                  "for": "the 2D kit for new courses - lays out and moves every *.n2d.json figure from its words and data"},
     {"name": "n2d-things.js",       "from": "course-visuals/n2d/n2d-things.js",           "for": "the pictures every n2d figure is drawn from"},
     {"name": "n2d.css",             "from": "course-visuals/n2d/n2d.css",                 "for": "n2d's motion"},
@@ -33,8 +31,7 @@
     {"name": "na_pattern_on_light.svg", "from": "../resources/brand/na_pattern_on_light.svg", "for": "the brandbook's NA pattern, Navy at 5 %, behind light opening, task and summary slides - never where people read (2.88.0)"},
     {"name": "na_pattern_on_navy.svg", "from": "../resources/brand/na_pattern_on_navy.svg", "for": "the NA pattern, Blue at 12 %, behind dark opening, task and summary slides and the start screen (2.88.0)"},
     {"name": "task_tablet.png", "from": "../resources/brand/task_tablet.png", "for": "a task slide's picture when the exercise has no photograph: the tablet the trainees pick up, a static 3D render with an empty task screen - no words on it (2.89.0)"},
-    {"name": "gb_steps.js", "from": "course-module-ux/assets/gb_steps.js", "for": "Next walks an upgraded slide's stops ([data-k] / [data-stop]) and drives its live scene, photo, timer or slider (2.88.0) - loaded before gb_deck.js"},
-    {"name": "gb_scene.js", "from": "course-visuals/scene/gb_scene.js", "for": "a slide's live 3D scene in its picture box ([data-lt-scene]) - one shared canvas for the deck, still for reduced motion (2.88.0); a course's scenes file registers its scenes after it"}
+    {"name": "gb_steps.js", "from": "course-module-ux/assets/gb_steps.js", "for": "Next walks an upgraded slide's stops ([data-k] / [data-stop]) and drives its live scene, photo, timer or slider (2.88.0) - loaded before gb_deck.js"}
   ],
   "starter_deck": {"from": "course-module-ui/templates/gb_shell.html", "to": "module.html",
                    "_note": "written only when the module has no module.html yet, and never checked for identity afterwards - it is the deck the module is built in"},
