@@ -354,7 +354,7 @@ body.dark-active #counter b{color:var(--navy)}
 .L-recap[data-items="3"]{--cols:3;--rs:2.05em}
 .L-recap[data-items="4"]{--cols:2;--rs:1.85em}
 .L-recap[data-items="5"],.L-recap[data-items="6"]{--cols:3;--rs:1.5em}
-.L-recap .q{display:block;font-size:.62em;font-weight:600;color:var(--ink);opacity:.8;margin-bottom:.25em}
+.L-recap .asks{display:block;font-size:.62em;font-weight:600;color:var(--ink);opacity:.8;margin-bottom:.25em}
 .L-recap .steps>li{max-width:none;padding:.7em 0 0;border-top:var(--rule);font-weight:500}
 .L-recap .steps>li::before{position:static;display:block;margin-bottom:.25em;font-size:1.9em;line-height:1;letter-spacing:-.02em}
 .dark.L-recap .steps>li{border-top-color:var(--blue)}

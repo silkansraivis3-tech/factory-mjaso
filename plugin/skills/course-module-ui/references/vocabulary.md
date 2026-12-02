@@ -43,7 +43,7 @@ The task, simulator and figure files in the list (`gb_task.css`, `gb_task.js`, `
 | `.L-case` | a document on the slide (`.doc`, a white sheet on grey or Navy) with its photograph clipped to it: a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`); the `.answer` on the last Next | "claim", "choices", or "ask" + "reveal" |
 | `.L-band` | a panoramic photograph across the slide, the stages of a sequence in a row (`.steps`) under it | a wide photograph |
 | `.L-task` | a task: its `.code`, title, `.meta` (how long, how many questions, alone or in teams), what to do, the photo or the `.tablet`; `.act-now` is the classroom app's hook | a task slide or room activity |
-| `.L-recap` | what to take away, numbered `.steps` across the slide | "recap" |
+| `.L-recap` | what to take away, numbered `.steps` across the slide, each over the question it answers (`.asks`) | "recap" (and "asks") |
 
 The writer's settings, on the section: data-side (left or right - the picture's side), data-share (third, half or most
 of the slide), `.dark` (the Navy ground; light by default) and data-items (how many lines, pins, pictures or stages).
@@ -64,6 +64,9 @@ third of a module.
 - Stepped reveals: every line carries `data-k`; Next lights one stop at a time - the line now `.cur`, the ones before
   `.lit`, the rest faint. `.reveal` waits hidden until its stop (the answer, the names of pins). A figure that steps
   with its lines (`data-i`) keeps them unmarked and lights them itself. `.picked` is what the room tapped.
+- A 3D scene: `.gb-fs3d` is its box, `.gb-fs3d-btn` the button that fills the screen with it (`.gb-fs3d-on` while it
+  does; `html.gb-fs3d-faked` where the browser has no full screen of its own). `.gb3d-lbl` is a tappable label on the
+  scene, `.gb3d-on` the one picked.
 
 ## The frame
 

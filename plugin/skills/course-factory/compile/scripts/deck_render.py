@@ -362,7 +362,7 @@ def render(c):
     else:   # recap - each line under its summary question ("asks", one a line), when the writer gave them
         asks = c.get("asks") or []
         rows = items(lines, field, step=step)
-        rows = [r.replace(">", '><span class="q" data-script-field="asks">%s</span>' % e(asks[j]), 1) if j < len(asks) else r
+        rows = [r.replace(">", '><span class="asks" data-script-field="asks">%s</span>' % e(asks[j]), 1) if j < len(asks) else r
                 for j, r in enumerate(rows)]
         body = head(c) + ['<div class="words">', '<ol class="steps">'] + rows + ["</ol>", "</div>"]
 
