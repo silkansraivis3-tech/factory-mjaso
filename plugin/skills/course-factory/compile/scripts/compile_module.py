@@ -2377,6 +2377,14 @@ def task_html(script, s, b, base, m, mdir, probs, where):
     return deck_render.render(dict(c, layout="task"))
 
 
+def scenario_right(s):
+    """the index of the right choice: a scenario slide names it by letter ("right": "B"), a question by index ("correct")"""
+    if s.get("choices"):
+        r = str(s.get("right") or "").strip().upper()
+        return ord(r) - ord("A") if len(r) == 1 and "A" <= r <= "Z" else None
+    return s.get("correct")
+
+
 def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, pool=None, taken=None, build=None,
                recent=None, avoid=None, last=None):
     """one slide's <section>: its content gathered here, its layout chosen and drawn by deck_render.py"""
@@ -2439,7 +2447,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     claim_is = s.get("claim_is")
     if isinstance(claim_is, str):
         claim_is = claim_is.strip().lower() in ("true", "yes", "t")
-    options = s.get("choices") or (s.get("options") if s.get("claim") is None and kind == "slide" and s.get("correct") is not None else None)
+    options = cs.lines_of(s.get("choices")) or (s.get("options") if s.get("claim") is None and kind == "slide" and s.get("correct") is not None else None)
     words = cs.wc(" ".join(lines)) + cs.wc(s.get("claim") or "") + cs.wc(cs.as_text(s.get("ask")))
     c = {"attrs": d, "title": s.get("title"), "label": label, "place": "%s · %d / %d" % (m, n, total), "n": n, "kind": kind,
          "lines": list(enumerate(lines, 1)), "field": field, "words": words,
@@ -2447,7 +2455,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
          "aspect": photo_aspect(mdir, rel) if rel else None, "fig_ar": fig_aspect(fig), "fig_walks": walks,
          "static": bool(b.get("static")) or kind == "activity", "tiles": tiles, "spots": spots,
          "px_w": spot_width(mdir, m, rel) if spots else 0, "recap": bool(s.get("recap")),
-         "claim": s.get("claim"), "claim_is": claim_is, "options": options, "correct": s.get("correct"),
+         "claim": s.get("claim"), "claim_is": claim_is, "options": options, "correct": scenario_right(s),
+         "why_lines": cs.lines_of(s.get("why")) if s.get("choices") else [], "asks": cs.lines_of(s.get("asks")),
          "true_word": w.get("true"), "false_word": w.get("false"),
          "ask": cs.as_text(s.get("ask")), "reveal": s.get("reveal"), "reveal_lines": cs.lines_of(s.get("reveal")),
          "inset": inset_html(mdir, b["inset"], probs, where) if b.get("inset") else "",

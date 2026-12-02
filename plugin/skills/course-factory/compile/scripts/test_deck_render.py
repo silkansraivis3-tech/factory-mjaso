@@ -66,6 +66,22 @@ def main():
           and dr.needs("case", {}) == "a claim, choices, or ask + reveal" and dr.needs("steps", {}) == "",
           [dr.needs("case", {"claim": "x"}), dr.needs("figure-stage", {"fig": "<div>"}), dr.needs("case", {})])
 
+    # every approved word reaches the deck, tagged for check_script_match: a scenario's choices, the right one and their
+    # reasons; a worked example's ask and reveal on a table; the recap's summary questions
+    out, _, _ = dr.render(slide(layout="case", fig=IMG, is_photo=True, aspect=1.5, lines=few, ask="What now?",
+                                options=["Issue it", "Hold it"], correct=1, why_lines=["Not proved", "Right: hold"]))
+    check("a scenario slide carries its choices, the right one marked, and one reason a choice",
+          out.count('data-script-field="choices"') == 2 and 'data-correct="true">Hold it' in out
+          and out.count('data-script-field="why"') == 2, out)
+    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.5, lines=lines("50 V | 1 MOhm", "500 V | 0.3 MOhm"),
+                                ask="Which applies?", reveal_lines=["The first"]))
+    check("a worked example on a table carries its ask and its reveal",
+          'data-script-field="ask"' in out and 'data-script-field="reveal"' in out, out)
+    out, _, _ = dr.render(slide(layout="recap", recap=True, lines=lines("Permit - what it is", "Proving - before and after"),
+                                asks=["What is a permit?", "When is a tester proved?"]))
+    check("the recap shows each line under its summary question",
+          out.count('data-script-field="asks"') == 2 and out.index("What is a permit?") < out.index("Permit"), out)
+
     # the writer's choice is drawn exactly
     out, lay, notes = dr.render(slide(layout="steps", side="left", share="most", tone="dark", fig=IMG, is_photo=True, aspect=1.5,
                                       lines=few))

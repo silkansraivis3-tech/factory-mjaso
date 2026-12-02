@@ -330,7 +330,10 @@ def render(c):
                 '<p class="big" data-script-ignore aria-hidden="true">%s%s</p>' % (e(val), "<small>%s</small>" % e(unit) if unit else "")] + \
             items(lines, field, "p", step=False, cls="lead") + extra(c) + ["</div>", "</div>"]
     elif lay == "table":
-        body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step) + extra(c) + ["</div>"]
+        q = []
+        if c.get("ask"):        # a worked example on a table: the rows, then the question, then the answer
+            q = ['<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (len(lines), e(c["ask"]))] + answer_block(c, len(lines) + 1)
+        body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step or bool(q)) + q + extra(c) + ["</div>"]
     elif lay == "case":
         # a case is a document laid on the slide: its photograph clipped to the sheet, the question, the room's answer
         if not c.get("fig"):
@@ -356,8 +359,12 @@ def render(c):
         if before:
             body += ['<ol class="steps before">'] + ['<li data-script-field="before">%s</li>' % e(x) for x in before] + ["</ol>"]
         body.append("</div>")
-    else:   # recap
-        body = head(c) + ['<div class="words">', '<ol class="steps">'] + items(lines, field, step=step) + ["</ol>", "</div>"]
+    else:   # recap - each line under its summary question ("asks", one a line), when the writer gave them
+        asks = c.get("asks") or []
+        rows = items(lines, field, step=step)
+        rows = [r.replace(">", '><span class="q" data-script-field="asks">%s</span>' % e(asks[j]), 1) if j < len(asks) else r
+                for j, r in enumerate(rows)]
+        body = head(c) + ['<div class="words">', '<ol class="steps">'] + rows + ["</ol>", "</div>"]
 
     data["items"] = len(c.get("tiles") or []) if lay == "compare" else len(c.get("spots") or {}) if lay == "pins" else len(lines) or None
     style = ";".join(x for x in (style, c.get("style")) if x) or None
@@ -384,10 +391,16 @@ def case_words(c, lines, field):
             out += words_block(lines, field, False, lead=False)
         if c.get("ask"):
             out.append('<p class="ask" data-script-field="ask">%s</p>' % e(c["ask"]))
-        out.append('<div class="opts" data-k="0" data-script-ignore>%s</div>' % "".join(
-            '<button type="button" class="opt%s">%s</button>' % (" ok" if j == c.get("correct") else "", e(o))
+        out.append('<div class="opts" data-k="0">%s</div>' % "".join(
+            '<button type="button" class="opt%s" data-script-field="choices" data-i="%d" data-correct="%s">%s</button>'
+            % (" ok" if j == c.get("correct") else "", j, "true" if j == c.get("correct") else "false", e(o))
             for j, o in enumerate(c["options"])))
-        out += answer_block(c, 1)
+        why = c.get("why_lines") or []
+        if why:
+            out += ['<div class="answer reveal" data-k="1">'] + [
+                '<p data-script-field="why" data-i="%d">%s</p>' % (j, e(x)) for j, x in enumerate(why)] + ["</div>"]
+        else:
+            out += answer_block(c, 1)
         return out
     out += words_block(lines, field, True, lead=False)
     k = len(lines)
