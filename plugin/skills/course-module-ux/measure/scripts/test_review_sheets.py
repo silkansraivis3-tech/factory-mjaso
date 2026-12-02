@@ -65,7 +65,7 @@ def module(tmp):
     animation), s05 a slide whose words a timer changes 120 ms after it is shown"""
     screens = tcm.SCREENS[:4] + [{"id": "s05", "kind": "slide", "title": "Later words", "layout": "split", "visual_kind": "comparison",
                                   "text": "The words change.\nA timer changes them.", "visual": "Thermometer scale.", "minutes": 4}] \
-        + tcm.FIGURE_TASKS
+        + [dict(q, brief="Look again at the picture and at what it shows.") if q.get("mechanic") else q for q in tcm.FIGURE_TASKS]
     build = json.loads(json.dumps(tcm.FIGURE_BUILD))
     build["screens"].update({"s01": {"figure": "assets/img/ship.jpg"}, "s02": {"figure": "assets/fig/scale.svg"},
                              "s03": {"figure": "plant.kit.json"}, "s05": {"figure": "assets/fig/scale.svg"},
@@ -191,6 +191,66 @@ def blind_part(md, tmp):
     check("... and an engine that reports every answer right is caught on them", code == 1 and bad, (code, (sheets.get("failures") or [])[:3]))
 
 
+def task_pages(md):
+    return [os.path.join(md, d, f) for d in ("tasks", "assessment") if os.path.isdir(os.path.join(md, d))
+            for f in sorted(os.listdir(os.path.join(md, d))) if f.endswith(".html") and "answer_key" not in f]
+
+
+def feedback_part(md, tmp):
+    """feedback in small dark words on a dark card, a choice under the Check bar, a right answer never marked after a wrong
+    one, a tap area a thumb cannot hit. Each is put into a copy of the fixture module and the review must name it - the page
+    that was clean a moment ago (failures: none, above) is not"""
+    print("\n-- feedback readable, every choice above the Check bar, the right answer marked, tap areas 44 px")
+    bad = os.path.join(tmp, "faulty_module")
+    shutil.copytree(md, bad)
+    css = ('<style>.why.on,.why.on *{background:#0a2463 !important;color:#16284d !important;font-size:12px !important}'
+           '.scr[data-script] .opt{margin-top:420px !important}'
+           '.hot{width:20px !important;height:20px !important;min-width:0 !important;min-height:0 !important}'
+           '.why.on{border-left:6px solid #d9473b !important}.opt.right{box-shadow:inset 6px 0 0 #1e9e6e !important}'
+           '.opt.right::after,.opt.wrong::after{content:"\\2713" !important}.why .brief{display:none !important}'
+           '.opt::before{background:#0a2463 !important;border-radius:50% !important}</style>')
+    for p in task_pages(bad):
+        t = io.open(p, encoding="utf-8").read()
+        io.open(p, "w", encoding="utf-8").write(t.replace("</head>", css + "</head>", 1))
+    code, out, man, sheets, took = review(bad, os.path.join(tmp, "faulty_out"), "--grade-only")
+    got = [x for x in re.findall(r"FAIL (.*)", out)]
+    check("a feedback card of dark words on a dark ground is named (contrast, after a wrong and after a right answer)",
+          code == 1 and any("is hard to read after a wrong answer: contrast" in x for x in got)
+          and any("is hard to read after a right answer: contrast" in x for x in got), (code, got[:4]))
+    check("... and feedback smaller than the body's size is named", any("is small after a wrong answer: 12 px" in x for x in got), got[:4])
+    check("... and a choice pushed under the Check bar is named, at 1280 x 800 and at 1024 x 768",
+          any("is under the Check bar at 1280 x 800" in x or "is below the screen at 1280 x 800" in x for x in got)
+          and any("1024 x 768" in x for x in got), got[:6])
+    check("... and a tap area under 44 x 44 px is named", any("a tap area" in x and "under 44 x 44" in x for x in got), got[:6])
+    check("... and a stripe down the left side of a card is named (a left border, an inset bar)",
+          any("a stripe down the left side of" in x and "6 px left border" in x for x in got)
+          and any("a stripe down the left side of" in x and "inset shadow 6 px" in x for x in got), got[:6])
+    check("... and a choice marked by colour with no word is named", any("is marked by colour without a glyph and a word" in x for x in got), got[:6])
+    check("... and a letter badge that is a filled circle is named", any("is a filled circle" in x for x in got), got[:6])
+    check("... and a debrief page that shows no reason after a wrong answer is named (it keeps the answer, so it must say what to look at again)",
+          any("shows no reason saying what to look at again" in x for x in got), got[:6])
+    # a page that shows the right answer (not under the debrief rule) whose engine marks nothing after a wrong answer
+    now = os.path.join(tmp, "now_module")
+    shutil.copytree(md, now)
+    for p in task_pages(now):
+        t = io.open(p, encoding="utf-8").read()
+        io.open(p, "w", encoding="utf-8").write(t.replace(' data-reveal="debrief"', ""))
+    code, out, man, sheets, took = review(now, os.path.join(tmp, "now_out"), "--grade-only")
+    check("a page that shows the right answer marks it after a wrong one (the factory's own engine)",
+          code == 0 and "right answer is not marked" not in out, (code, out[-300:]))
+    eng = os.path.join(now, "assets", "gb_answer.js")
+    src = io.open(eng, encoding="utf-8").read()
+    gutted = src.replace("else if (itemRight(g, it)) { add(it, g.rightCls || 'right'); }", "else if (itemRight(g, it)) { }", 1)
+    check("(the test's engine edit took)", gutted != src)
+    io.open(eng, "w", encoding="utf-8").write(gutted)
+    code, out, man, sheets, took = review(now, os.path.join(tmp, "now_bad"), "--grade-only")
+    check("... and an engine that marks nothing is named: the right answer is not marked on its place after a WRONG answer",
+          code == 1 and "after a WRONG answer the right answer is not marked on its place" in out, (code, out[-400:]))
+    code, out, man, sheets, took = review(bad, os.path.join(tmp, "debrief_out"), "--grade-only")
+    check("a page under the debrief rule is not asked to show it (the owner's rule: the right answer waits for the debrief)",
+          "right answer is not marked" not in out, out[-300:])
+
+
 def main():
     exe = browser()
     node = shutil.which("node")
@@ -226,6 +286,7 @@ def main():
         refit_part(md, os.path.join(tmp, "still"))
         shots_part(md, tmp)
         blind_part(md, tmp)
+        feedback_part(md, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

@@ -12,11 +12,11 @@
   #scene.turning .tl-photo { opacity: .1; }
   /* what was tapped: a ring on the photo */
   .dw-mark { position: absolute; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none;
-    border: 3px solid var(--tl-good); background: rgba(61,220,151,.22); box-shadow: 0 0 16px rgba(61,220,151,.7); animation: dw-pop .35s ease-out; }
+    border: 3px solid var(--tl-good); background: rgba(61,220,151,.22); animation: dw-pop .35s ease-out; }
   .dw-mark span { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 8px;
     background: rgba(3,10,22,.85); color: #EAF3FF; font: 700 13px var(--tl-font, sans-serif); }
   .dw-mark.miss { width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px dashed var(--tl-amber); background: none; box-shadow: none; }
-  .dw-mark.bad { border-color: var(--tl-bad); background: rgba(255,107,94,.25); box-shadow: 0 0 16px rgba(255,107,94,.8); }
+  .dw-mark.bad { border-color: var(--tl-bad); background: rgba(255,107,94,.25); }
   @keyframes dw-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   /* the round: the places, one after the other */
   .dw-steps { display: grid; gap: 8px; }
@@ -25,7 +25,7 @@
   .dw-step b { flex: 0 0 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     background: rgba(255,255,255,.08); color: #EAF3FF; font-size: 15px; }
   .dw-step em { margin-left: auto; font-style: normal; font-size: 14px; white-space: nowrap; }
-  .dw-step.on { border-color: var(--tl-accent); background: rgba(46,182,248,.12); color: #EAF3FF; box-shadow: 0 0 12px rgba(46,182,248,.3); }
+  .dw-step.on { border-color: var(--tl-accent); background: rgba(46,182,248,.12); color: #EAF3FF; }
   .dw-step.on b { background: var(--tl-accent); color: #04121F; }
   .dw-step.ok b { background: var(--tl-good); color: #04121F; }
   .dw-step:disabled { opacity: .45; }

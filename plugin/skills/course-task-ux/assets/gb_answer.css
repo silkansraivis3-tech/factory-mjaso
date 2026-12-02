@@ -46,27 +46,34 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .sub[disabled]{opacity:.45}
 
 /* what the trainee did is told at once, then explained */
-.why{display:flex;gap:12px;align-items:baseline;visibility:hidden;min-height:74px;
-  margin:10px 0 0;padding:12px 16px;font-size:17px}
-.why.on{display:flex;visibility:visible}
-.why .vd{flex:0 0 auto;font-size:18px;color:var(--navy)}
+/* one block of words at body size: the verdict word with its glyph, the reason as sentences, then the debrief line, one under
+   the other - never loose columns */
+.why{display:block;visibility:hidden;min-height:74px;margin:10px 0 0;padding:14px 18px;border:2px solid var(--line-l);font-size:18px}
+.why.on{display:block;visibility:visible}
+.why .vd{display:block;margin:0 0 6px;font-size:20px;line-height:1.3;color:var(--navy)}
 .why.good .vd{color:var(--good)}
 .why.bad .vd{color:var(--warn)}
-.why p{margin:0;font-size:17px;line-height:1.45}
+.why.good .vd::before{content:"\2713  "}
+.why.bad .vd::before{content:"\2715  "}
+/* the explanation is read, so it is never smaller than the answers it explains: 18 px at least, every line of it */
+.why p,.why .wfb{display:block;margin:0 0 6px;font-size:18px;line-height:1.5}
+.why .wfb{list-style:none;padding:0}
+.why p:last-child{margin-bottom:0}
 .why{scroll-margin-bottom:96px}            /* shown above the dock when the engine brings it into view */
 
 /* ---- choose one, choose all that are right, read the instrument ---------- */
 .opts{counter-reset:o;max-width:1040px;margin:4px auto 0;gap:10px}
 .opt{position:relative;min-height:64px;padding:12px 18px;font-size:19px;line-height:1.35}
-.opt::before{counter-increment:o;content:counter(o,upper-alpha);flex:0 0 auto;width:38px;
-  height:38px;border-radius:50%;border:2px solid var(--steel);color:var(--navy);
-  display:inline-flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+/* the letter is a plain bold letter - no circle, no fill; what the trainee chose, and what was right, is told by the whole
+   choice (its outline and fill) with a glyph and a word after it, never by the letter */
+.opt::before{counter-increment:o;content:counter(o,upper-alpha);flex:0 0 auto;width:28px;
+  color:var(--navy);display:inline-block;text-align:left;font-size:20px;font-weight:700}
 .opt[data-l]::before{content:attr(data-l)}   /* the letter it was shown with (gb_answer.js letterAll), never re-counted */
-.opt.sel::before{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
-.opt.right::before{background:var(--good);border-color:var(--good);color:var(--white)}
-.opt.wrong::before{background:var(--warn);border-color:var(--warn);color:var(--white)}
-/* choose all that are right: a square box that takes a tick */
-.opts.multi .opt::before{content:"";border-radius:8px}
+.opt.sel:not(.right):not(.wrong):not(.ok):not(.no)::after{content:"\25CF  Chosen";margin-left:auto;padding-left:12px;
+  font-size:16px;font-weight:700;white-space:nowrap;color:var(--navy)}
+/* choose all that are right: a hairline square box that takes a tick */
+.opts.multi .opt::before{content:"";width:22px;height:22px;margin-right:6px;border:2px solid var(--navy);border-radius:3px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
 .opts.multi .opt.sel::before,.opts.multi .opt.right::before{content:"\2713"}
 .opts.multi .opt.wrong::before{content:"\2715"}
 /* ... answered wrong: a right one the trainee did NOT choose is outlined and says so ("Also right") - its box stays
@@ -126,6 +133,18 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-pic="lab"] .ga.lab{--gaw:min(100%,calc((100vh - 280px) * var(--ar,1.6)))}
   .scr[data-pic="lab"]>.tray{grid-column:2;grid-row:3;margin:0;max-width:none;align-content:flex-start}
   .scr[data-pic="lab"]>.why{grid-column:2;grid-row:3;margin:0;flex-direction:column;align-self:center}
+  /* steps, a gap or two halves with a picture over them (a photograph 330 px high above three steps ran the second and
+     third choices under the Check bar at both tablet sizes, so only A could be tapped): the picture beside the steps, as
+     it sits beside single choices. The steps take the right column; the question, its line
+     and the verdict run the full width. */
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on{
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:20px;align-items:start}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>*{grid-column:1/-1}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>.instrument{
+    grid-column:1;grid-row:span 12;margin:0;max-width:none}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>.instrument .ga{
+    --gaw:min(100%,calc((100vh - 310px) * var(--ar,1.6)))}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>:is(.part,.cg){grid-column:2}
   /* a long list to put in order, build or match (6 rows or more): the numbered places beside the cards, so the cards
      are on the screen without scrolling at 1280 x 800 (2.46.0, IGF M03 - 8 rows) */
   .scr[data-many="1"].on,.scr[data-many] .part.lay.on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
@@ -148,6 +167,15 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-many] .rows:not(.order) .row{grid-template-columns:minmax(120px,40%) 1fr}
   .scr[data-many] .tray .chip{width:100%}
   .scr[data-many] .part.lay.stopping{display:block}
+  /* the events of a timeline (five places to fill and their cards): the places beside the cards as in a long order - stacked,
+     the last two cards sat 11 px under the Check bar at 1024 x 768 */
+  .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray){display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:20px;align-items:start}
+  .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray)>*{grid-column:1/-1}
+  .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray)>.rows{grid-column:1;grid-row:span 2;margin:0}
+  .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray)>.tray{grid-column:2;margin:0}
+  .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray.spent)>.rows{grid-column:1/-1}
+  .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order)>.tray.spent{display:none}
   /* categorise with no picture: the cards to sort on the left, the bins stacked on the right - cards over bins ran the
      bins under the Check bar at 1024 x 768 (walk M01 sc1 q05N, eight cards). Stays one screen high. */
   .scr[data-mech="categorise"]:not([data-pic]).on{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);column-gap:20px;align-items:start}
@@ -241,8 +269,11 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 /* 2.63.2: amber = "the check moved this", green = "and here is where it is right" - the verdict says the right answer is
    marked, so the card moved to its place keeps its amber wash and the arrow, with the right-answer green on its edge and
    an amber bar on its left (the course's hand fix, IGF F3) */
-.chip.fixed{border-color:var(--good);background:var(--amber-wash-l);box-shadow:inset 6px 0 0 var(--amber)}
-.chip.fixed::after{content:"\21BB";margin-left:auto;padding-left:8px;font-weight:700;color:var(--amber-ink)}
+.chip.fixed{border-color:var(--amber-ink);background:var(--amber-wash-l)}
+.chip.fixed::after{content:"\21BB  Moved";margin-left:auto;padding-left:8px;font-weight:700;color:var(--amber-ink);white-space:nowrap}
+.chip.right::after{content:"\2713  Right";white-space:nowrap}
+.chip.wrong::after{content:"\2715  Not right";margin-left:auto;padding-left:8px;font-weight:700;color:var(--warn);white-space:nowrap}
+.lbox .chip.right::after,.lbox .chip.fixed::after,.lbox .chip.wrong::after{content:none}   /* a label box on a drawing is too small for a word: its colour and the verdict below carry it */
 .ghost{position:fixed;z-index:60;margin:0;pointer-events:none;box-shadow:var(--sh);
   transform:scale(1.04) rotate(-1.5deg);background:var(--blue-wash-l);border-color:var(--blue)}
 .zone.over,.tray.over{border-color:var(--blue);background:var(--blue-wash-l)}
@@ -306,7 +337,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .part.step.past .sit{flex:1 1 280px;max-width:none;margin:0;padding:0;border:0;background:none;font-size:16px;line-height:1.3}
 .part.step.past .cg{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;max-width:none;margin:0}
 .part.step.past .opt{flex:1 1 280px;min-height:36px;padding:3px 10px;font-size:15px;line-height:1.3}
-.part.step.past .opt::before{width:26px;height:26px;font-size:14px}
+.part.step.past .opt::before{width:20px;font-size:15px}
 /* the step in hand, once checked, has nothing left to tap: its choices drop to a shorter row so its verdict stays on screen */
 .part.step.checked:not(.past) .opt{min-height:56px;padding-top:8px;padding-bottom:8px}
 .part.step .sit{padding-top:8px;padding-bottom:8px}
@@ -316,7 +347,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .scr .part.step:not(.past){max-width:1040px;margin-left:auto;margin-right:auto}
 .part.step~.why{margin-top:2px;padding-top:9px;padding-bottom:9px}
 .part.step.past{margin-bottom:4px;padding-top:4px;padding-bottom:4px}
-.sit{max-width:1040px;margin:0 auto 10px;padding:12px 16px;border-left:6px solid var(--amber);
+.sit{max-width:1040px;margin:0 auto 10px;padding:12px 16px;border:1px solid var(--line-l);
   border-radius:var(--r-m);background:var(--amber-wash-l);font-size:19px;line-height:1.4}
 
 /* ---- complete the sentence: tap a gap, choose its words ------------------- */
@@ -328,7 +359,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .gap.full{border-style:solid;border-color:var(--steel)}
 .gap.act{border-style:solid;border-color:var(--blue);background:var(--blue-wash-l)}
 .gap.right{border:2px solid var(--good);background:var(--good-wash-l)}
-.gap.fixed{border:2px solid var(--good);background:var(--amber-wash-l);box-shadow:inset 6px 0 0 var(--amber)}   /* 2.63.2: as .chip.fixed */
+.gap.fixed{border:2px solid var(--amber-ink);background:var(--amber-wash-l)}   /* as .chip.fixed */
 .cgs .cg{display:none}
 .cgs .cg.act{display:grid}
 .locked .gap{pointer-events:none}
@@ -339,7 +370,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .cj .phead{margin-top:0}
 
 /* ---- find the fault: tap a part to check it; then name the faulty one ------ */
-.sym{max-width:1040px;margin:0 auto 10px;padding:10px 16px;border-left:6px solid var(--warn);
+.sym{max-width:1040px;margin:0 auto 10px;padding:10px 16px;border:1px solid var(--line-l);
   border-radius:var(--r-m);background:var(--warn-wash-l)}
 .sym p{margin:2px 0;font-size:19px;line-height:1.4}
 .ffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:1240px;margin:0 auto}
@@ -362,8 +393,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .doc{max-width:1100px;margin:4px auto 0;padding:10px;border:2px solid var(--line-l);border-radius:var(--r-m);
   background:var(--white)}
 .doc .opt{width:100%;min-height:58px;font-size:18px}
-.ewhy{display:none;margin:2px 0 8px 56px;padding:2px 0 2px 12px;border-left:4px solid var(--warn);font-size:17px;
-  line-height:1.4;color:var(--ink)}
+.ewhy{display:none;margin:2px 0 8px 56px;padding:2px 0;font-size:17px;line-height:1.4;color:var(--ink)}
+.ewhy::before{content:"\2715  Not right: ";font-weight:700;color:var(--warn)}
 .checked .ewhy{display:block}
 /* 2.138.0 - once checked there is nothing left to tap: the lines drop to a shorter row so the last line and its mark
    stay above the Next bar (IT course M01 check m04: Day 5 ran under it) */
@@ -378,7 +409,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .stopping .tray{display:none}                /* every card is in its place: the empty bank goes */
 .stopping .chip.sel{box-shadow:0 0 0 4px var(--blue)}
 .chip.stopat{border-color:var(--good);box-shadow:0 0 0 4px var(--good)}
-.chip.stopat::after{content:"\270B";margin-left:auto;padding-left:8px}
+.chip.stopat::after{content:"\2713  Stop here";margin-left:auto;padding-left:8px;font-weight:700;white-space:nowrap}
+.chip.stopat.wrong::after{content:"\2715  Not the place to stop"}
 
 /* ---- compare: the options as columns, a figure per row; a column is chosen by its name ---- */
 .cmp{width:100%;max-width:1180px;margin:4px auto 0;border-collapse:separate;border-spacing:8px 6px;table-layout:fixed}
@@ -400,7 +432,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .dial-read{display:flex;align-items:center;justify-content:center;gap:18px;text-align:center;font:700 40px/1.2 var(--font);color:var(--navy)}
 /* the knob beside the number: it turns with the value, and a finger turns it (gb_answer.js mkDial) */
 .dial-knob{flex:0 0 auto;position:relative;width:84px;height:84px;margin-right:8px;border-radius:50%;touch-action:none;cursor:grab;
-  background:radial-gradient(circle at 38% 32%,var(--white),var(--grey) 62%,var(--line-l));box-shadow:0 10px 22px -10px var(--deep),inset 0 -3px 6px var(--line-l);
+  background:var(--white);border:2px solid var(--steel);
   transform:rotate(var(--turn,-135deg));transition:transform .12s ease-out}
 .dial-knob i{position:absolute;left:50%;top:9px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--navy)}
 .dial-read .dial-unit{font-size:26px;color:var(--dim-l)}
@@ -423,7 +455,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .opts.tiles .opt.tile .tl-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .opts.tiles .opt.tile .tl{position:relative;padding:26px 14px 10px;background:linear-gradient(0deg,var(--deep-2),transparent);
   color:var(--white);font-weight:700;text-align:left}
-.opts.tiles .opt.tile::before{position:absolute;left:10px;top:10px;z-index:1;background:var(--white)}
+.opts.tiles .opt.tile::before{position:absolute;left:10px;top:10px;z-index:1;width:auto;padding:2px 8px;border-radius:4px;background:var(--white)}
 .scr[data-tiles="1"]:not([data-pic]) .opts.tiles{grid-template-columns:repeat(min(var(--n,4),4),minmax(0,1fr))}
 .scr[data-tiles="1"]:not([data-pic]) .opts.tiles .opt.tile{min-height:calc(100vh - 360px)}
 
@@ -461,11 +493,11 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .ffhead .instrument .ga{--gaw:100%}
 
 /* ---- a team task: the team and the trainee's role at the top, as large as the question ---- */
-.teambar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:10px 24px;border-left:12px solid var(--blue);
+.teambar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:10px 24px;border-bottom:3px solid var(--blue);
   background:var(--navy);color:var(--white);font:700 20px/1.3 var(--font)}
 .teambar[hidden]{display:none}
 .teambar .trole{font-weight:600}
-.teambar .tnote{font-weight:400;font-size:18px;color:var(--on-navy)}
+.teambar .tnote{font-weight:500;font-size:18px;color:var(--on-navy)}
 .teambar .tdone{flex-basis:100%;font-size:22px}
 .teambar .tdone:empty{display:none}
 body.handed .wrap{opacity:.55}
@@ -518,7 +550,7 @@ body.handed .wrap{opacity:.55}
   border:2px solid var(--blue);border-radius:99px;background:var(--white);color:var(--navy);font:inherit;
   font-size:16px;font-weight:700;cursor:pointer}
 .state .grp-lbl[hidden]{display:none}
-.state .grp-lbl .grp-chg{font-weight:400;color:var(--blue);text-decoration:underline}
+.state .grp-lbl .grp-chg{font-weight:500;color:var(--blue);text-decoration:underline}
 .state .grp-lbl.fixed{border-color:var(--line-l);cursor:default}
 .state .grp-lbl.fixed .grp-chg{display:none}
 
@@ -572,13 +604,13 @@ body.handed .wrap{opacity:.55}
 
 /* ---- 2.74.0: the debrief rule, how sure, the interactive types ------------- */
 /* wrong: "Not right." with the question's brief reason; the right answer waits for the debrief (data-reveal="debrief") */
-.why .brief{display:none;margin:0;font-size:17px;line-height:1.45}
-.why .later{margin:4px 0 0;font-size:15px;color:var(--dim-l)}
+.why .brief{display:none;margin:0;font-size:18px;line-height:1.45}
+.why .later{display:block;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line-l);font-size:18px;color:var(--dim-l)}
 /* each wrong choice the trainee made, with why it is wrong (the script's "wrong" feedback) */
-.why .wfb{display:none;margin:6px 0 0;padding:0 0 0 20px;font-size:17px;line-height:1.45}
+.why .wfb{display:none;margin:0 0 6px;padding:0;list-style:none;font-size:18px;line-height:1.5}
 .why .wfb.on{display:block}
-.why .wfb li{display:none}
-.why .wfb li.on{display:list-item}
+.why .wfb li{display:none;font-size:18px;line-height:1.45}
+.why .wfb li.on{display:block;margin:0 0 4px}
 .why .wfb b{font-weight:700}
 .gap.wrong{border:2px solid var(--warn);background:var(--warn-wash-l)}
 .res .fix .fx.brief{color:var(--ink)}
@@ -636,7 +668,7 @@ body:has(.scr.on[data-frame="1"]:not(.locked)) .dock{visibility:hidden}
 .mxc.right{background:var(--good-wash-l);color:var(--ink)}
 .mxc.right::after{content:"\2713";position:absolute;right:8px;top:6px;font:700 15px/1 var(--font);color:var(--good)}
 .mxc.wrong{background:var(--warn-wash-l);box-shadow:inset 0 0 0 3px var(--warn)}
-.mxc.fixed{background:var(--amber-wash-l);box-shadow:inset 0 0 0 3px var(--warn),inset 8px 0 0 var(--amber)}
+.mxc.fixed{background:var(--amber-wash-l);box-shadow:inset 0 0 0 3px var(--warn)}
 .mxc.fixed::after{content:attr(data-was);position:absolute;right:8px;top:6px;font:600 15px/1 var(--font);color:var(--warn);text-decoration:line-through}
 .locked .mxc,.locked .mxv{pointer-events:none;cursor:default}
 @media (max-width:1100px){

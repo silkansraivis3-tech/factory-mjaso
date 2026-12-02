@@ -103,6 +103,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import html.parser
 import io
 import json
 import math
@@ -807,6 +808,66 @@ def n2d_figure(text, s, probs, where, figdir):
     data = json.dumps(spec, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return ('<div class="fill fig n2d-fig lt-light" data-script-ignore><div class="n2d-stage" data-n2d="#%s"></div>'
             '<script type="application/json" id="%s">%s</script></div>' % (sid, sid, data))
+
+
+class _BuiltLines(html.parser.HTMLParser):
+    """the slide's own lines as built: {data-i number: the words it shows}, svg left out (a figure's words are not lines)"""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.lines, self.stack, self.svg = {}, [], 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "svg":
+            self.svg += 1
+        if tag in ("br", "img", "hr", "input", "meta", "link", "source"):
+            return
+        k = None
+        if not self.svg and re.fullmatch(r"\d+", a.get("data-i") or ""):
+            k = int(a["data-i"])
+            self.lines.setdefault(k, [])
+        self.stack.append((tag, k))
+
+    def handle_startendtag(self, tag, attrs):
+        pass                                          # <x/> opens nothing
+
+    def handle_endtag(self, tag):
+        while self.stack:
+            t, _ = self.stack.pop()
+            if t == tag:
+                if tag == "svg":
+                    self.svg -= 1
+                break
+
+    def handle_data(self, data):
+        for _, k in self.stack:
+            if k is not None:
+                self.lines[k].append(data)
+
+
+def n2d_built(section, s, probs, where):
+    """the 2D figure's steps against the slide AS BUILT (n2d_check.agree): the template may have put the lines in parts, a
+    table or a list, so the numbers a step names are counted over the built slide's own [data-i] lines, not the script's.
+    A step whose line is not there, a count of steps that no longer matches the slide's stops, and a thing a step marks that
+    shares no word with its line are build problems - fixed in the line or the step, never declared away"""
+    m = re.search(r'<script type="application/json" id="n2-%s">(.*?)</script>' % re.escape(s["id"]), section, re.S)
+    if not m:
+        return
+    try:
+        spec = json.loads(m.group(1).replace("<\\/", "</"))
+    except ValueError:
+        return
+    sys.path.insert(0, os.path.join(SKILLS, "course-visuals", "n2d", "scripts"))
+    import n2d_check
+    p = _BuiltLines()
+    p.feed(section)
+    built = {k: " ".join("".join(v).split()) for k, v in p.lines.items()}
+    # the stops the slide walks by itself before its figure: data-stops, or the marked stops a template draws (data-k)
+    stops = re.search(r'<section\b[^>]*\bdata-stops="(\d+)"', section)
+    own = int(stops.group(1)) if stops else max([int(k) + 1 for k in re.findall(r'\bdata-k="(\d+)"', section)] or [0])
+    probs += ["%s: its 2D figure and its words do not agree - %s (course-visuals\\n2d\\SPEC.md)" % (where, x)
+              for x in n2d_check.agree(spec, built, own or None)]
 
 
 # 2.60.0 - a 3D scene's control hint ("Drag to turn - tap a part to look closer") is the scene's own words for the screen,
@@ -5525,6 +5586,7 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
         recent =[layout_key(x) for x in slides[-VARIETY_WINDOW:]]   # L62: the look of the slides just before this one
         slides.append(mark_slot(slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes, pool, taken, build, recent,
                                            avoid, last), s["id"]))
+        n2d_built(slides[-1], s, probs, "%s (%s)" % (cs.place(script, s["id"]), s["id"]))
         if chosen is not None and s["kind"] == "slide" and not s.get("recap"):    # 2.62.1: kept for the next compile
             chosen[s["id"]] = {"words": words_key(s, b), "key": list(layout_key(slides[-1]))}
     for a_, b_, s in zip(slides, slides[1:], screens[1:]):

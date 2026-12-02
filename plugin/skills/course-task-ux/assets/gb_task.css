@@ -75,10 +75,11 @@
 .opt.wrong,.opt.no{background:var(--warn-wash-l);border-color:var(--warn);
   box-shadow:inset 0 0 0 1px var(--warn)}
 .opt.dim{opacity:.8}      /* 2.63.2: was .55 - the options not chosen were light grey on near-white, too pale projected (IGF slide review) */
-.opt.right::after,.opt.ok::after{content:"✓";margin-left:auto;font-weight:700;
-  color:var(--good)}
-.opt.wrong::after,.opt.no::after{content:"✕";margin-left:auto;font-weight:700;
-  color:var(--warn)}
+/* right and wrong are shown by the whole choice (its fill and outline), a glyph AND a word - colour never carries it alone */
+.opt.right::after,.opt.ok::after{content:"✓  Right";margin-left:auto;padding-left:12px;font-weight:700;font-size:16px;
+  white-space:nowrap;color:var(--good)}
+.opt.wrong::after,.opt.no::after{content:"✕  Not right";margin-left:auto;padding-left:12px;font-weight:700;font-size:16px;
+  white-space:nowrap;color:var(--warn)}
 
 /* ---- why it was right or wrong: the feedback that teaches ---------------- */
 .why{display:none;border-radius:var(--r-m);padding:11px 14px;margin:0 0 18px;
