@@ -768,11 +768,18 @@ def v2520_part(tmp):
     check("4: check_balance.py reads every compiled block (no 'data-active missing')", "data-active missing" not in out_b
           and "learner-active" in out_b, out_b)
 
-    # 5 - a drawing beside its words: the picture's side follows "figure_first", the drawing's box comes first in the markup
+    # 5 - the writer's layout and settings are drawn exactly; an older sheet's "figure_first" is the picture on the left
     ff = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2},
-                       2, 2, {"figure": "assets/fig/scale.svg", "figure_first": True, "layout": "figure-side"}, md, None, "F", [])
-    check("5: a drawing beside its words is figure-side; \"figure_first\" puts it on the left (flip)",
-          'data-layout="figure-side"' in ff and " flip" in ff and ff.find('class="pic') < ff.find('class="words"'), ff)
+                       2, 2, {"figure": "assets/fig/scale.svg", "figure_first": True, "layout": "steps", "share": "most"},
+                       md, None, "F", [])
+    check("5: the writer's layout (steps) and share are drawn as given; \"figure_first\" puts the picture on the left",
+          'data-layout="steps"' in ff and 'data-side="left"' in ff and 'data-share="most"' in ff, ff)
+    pr = []
+    un = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2},
+                       2, 2, {"figure": "assets/fig/scale.svg", "layout": "hexagon-grid"}, md, None, "F", pr)
+    check("5: a layout that is not approved is refused, and the slide is drawn in an approved one",
+          any("hexagon-grid" in x and "not an approved layout" in x for x in pr) and 'data-layout="hexagon-grid"' not in un
+          and re.search(r'data-layout="(%s)"' % "|".join(cm.deck_render.LAYOUTS), un), (pr, un[:200]))
 
     # 2 - only what is shown ships, "used_in" from the real references
     img = os.path.join(md, "assets", "img")

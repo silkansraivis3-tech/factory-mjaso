@@ -148,10 +148,10 @@ def main():
         drawn = [{"id": "d%d" % i, "kind": "slide", "title": "Drawing %d" % i, "layout": "split", "visual_kind": "schematic",
                   "visual": "x", "minutes": 2, "text": "A line about the drawing."} for i in range(1, 5)]
         c, md = course(tmp, "forced", screens=drawn + tc.SCREENS[-2:],
-                       sheet={x["id"]: {"figure": "ga.html", "layout": "figure-side"} for x in drawn})
+                       sheet={x["id"]: {"figure": "ga.html", "layout": "steps"} for x in drawn})
         code, out = run(PRE, c, "--module", "1")
         check("the same layout forced on 4 slides in a row is a note - the compiler picks each slide's layout itself",
-              code == 0 and "forces the layout figure-side on 4 slides in a row (d1 ... d4)" in out, out)
+              code == 0 and "forces the layout steps on 4 slides in a row (d1 ... d4)" in out, out)
 
         print("\n-- build_module.py runs it first: nothing is built on a module that could not pass")
         c, md = course(tmp, "stop", sheet={"s01": {"figure": "assets/img/tiny.png"}}, photos={"tiny.png": (400, 300)})
@@ -198,11 +198,11 @@ def main():
         deck_html = io.open(os.path.join(md, "presentation", "index.html"), encoding="utf-8").read()
         tag = re.search(r'<section [^>]*data-script="%s"[^>]*>' % sid, deck_html).group(0)
         check("a slide the compiler laid out itself names its layout", re.search(r'data-layout="[\w-]+"', tag), tag)
-        tc.build_of(c, lambda b: b["screens"][sid].update({"layout": "figure-side"}))
+        tc.build_of(c, lambda b: b["screens"][sid].update({"layout": "steps"}))
         run(tc.COMPILE, c, "--module", "1", "--no-drawing-check")
         tag2 = re.search(r'<section [^>]*data-script="%s"[^>]*>' % sid, io.open(os.path.join(md, "presentation", "index.html"),
                                                                                encoding="utf-8").read()).group(0)
-        check("... and a layout the builder asked for by name is built as asked", 'data-layout="figure-side"' in tag2, tag2)
+        check("... and a layout the builder asked for by name is built as asked", 'data-layout="steps"' in tag2, tag2)
 
         print("\n-- a rebuild of a built module is a fix (fix.py rebuild)")
         c, md = course(tmp, "rebuild")

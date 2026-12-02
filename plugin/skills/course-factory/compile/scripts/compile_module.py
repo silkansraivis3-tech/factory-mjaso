@@ -2421,10 +2421,11 @@ def task_html(script, s, b, base, m, mdir, probs, where):
     if not pic and kind == "task-slide" and os.path.isfile(os.path.join(mdir, "assets", TABLET_PIC)):
         pic, tablet = '<img src="../assets/%s" alt="">' % TABLET_PIC, True
     c = {"attrs": d, "title": title, "label": d["data-kind"], "place": "%s · %s" % (m, code) if opens else m,
-         "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind,
+         "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind, "n": 1,
          "task": {"code": code, "code_shown": opens, "meta": meta, "before": cs.lines_of(s.get("before")), "pic": pic,
                   "tablet": tablet}}
-    return deck_render.render(c)
+    c.update({k: v for k, v in writer_layout(s, b).items() if k != "layout"})
+    return deck_render.render(dict(c, layout="task"))
 
 
 def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, pool=None, taken=None, build=None,
@@ -2460,9 +2461,6 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     if b.get("panel") not in (None, "light", "dark"):
         probs.append("%s: \"panel\": %s - the picture's panel is \"dark\" (Navy) or \"light\" (a drawing made for a white page)"
                      % (where, b.get("panel")))
-    if b.get("layout") and b["layout"] not in deck_render.LAYOUTS:
-        probs.append("%s: \"layout\": %s - the layouts are %s" % (where, b["layout"], ", ".join(deck_render.LAYOUTS)))
-
     walks = bool(re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', fig or ""))
     panel = b.get("panel") or ("dark" if re.search(r'data-kit="|class="kit-screen|data-kit3d', fig or "") else
                                None if is_photo else "light" if fig else None)
@@ -2503,8 +2501,6 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
          "claim": s.get("claim"), "claim_is": claim_is, "options": options, "correct": s.get("correct"),
          "true_word": w.get("true"), "false_word": w.get("false"),
          "ask": cs.as_text(s.get("ask")), "reveal": s.get("reveal"), "reveal_lines": cs.lines_of(s.get("reveal")),
-         "layout": b.get("layout"), "number": b.get("layout") == "number",
-         "flip": bool(b.get("figure_first")) if "figure_first" in b else n % 2 == 0,     # flip: the picture on the left
          "inset": inset_html(mdir, b["inset"], probs, where) if b.get("inset") else "",
          "own_class": re.sub(r"[^\w -]", "", b.get("class") or "")}
     if b.get("aside"):
@@ -2513,10 +2509,27 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             probs.append("%s: its aside %s %s" % (where, b["aside"], err))
         elif aside:
             c["aside"] = '<div class="aside">%s</div>' % photos_in(aside, mdir, probs, where)
-    out, layout, note = deck_render.render(c)
+    c.update(writer_layout(s, b))
+    probs += ["%s: %s" % (where, x) for x in deck_render.check(c)]
+    out, layout, notes = deck_render.render(c)
     DECK_LAYOUTS[sid] = layout
-    if note:
-        note_once("Note: %s - %s" % (where, note))
+    for x in notes if n else ():                 # n 0: compile_deck's first look at the photographs, said on the real pass
+        note_once("Note: %s - %s" % (where, x))
+    return out
+
+
+def writer_layout(s, b):
+    """the layout and settings the writer chose for a slide: the build sheet's, else the script's ("layout", "side",
+    "share", "tone"). An older script's "layout" (split, visual_full ...) is no layout name and is left out"""
+    out = {}
+    for k in ("layout", "side", "share", "tone"):
+        v = b.get(k) if b.get(k) not in (None, "") else s.get(k)
+        if k == "layout" and v and v not in deck_render.LAYOUTS + deck_render.CANDIDATES and b.get(k) in (None, ""):
+            v = None
+        if v not in (None, ""):
+            out[k] = str(v)
+    if "side" not in out and "figure_first" in b:
+        out["side"] = "left" if b.get("figure_first") else "right"
     return out
 
 
@@ -4165,11 +4178,8 @@ def compile_deck(script, build, mdir, figdir, version, approved):
         b = (build.get("screens") or {}).get(s["id"]) or {}
         slides.append(mark_slot(slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes, pool, taken, build), s["id"]))
         n2d_built(slides[-1], s, probs, "%s (%s)" % (cs.place(script, s["id"]), s["id"]))
-    for a_, b_, s in zip(screens, screens[1:], screens[1:]):
-        la, lb = DECK_LAYOUTS.get(a_["id"]), DECK_LAYOUTS.get(b_["id"])
-        if la and la == lb and la not in ("task", "recap"):
-            note_once("Note: %s: the same layout as the slide before it (%s) - a note for the visual review"
-                      % (cs.place(script, s["id"]), la))
+    for x in deck_render.variety([(cs.place(script, s["id"]), DECK_LAYOUTS.get(s["id"])) for s in screens]):
+        note_once("Note: %s: %s - a note for the visual review" % (m, x))
     note_once(layout_mix(m, slides))
     # at most a fifth of the module's slides on the Navy ground; a full-screen photograph is its own ground
     dark = [s["id"] for s, x in zip(screens, slides) if re.search(r'<section class="[^"]*\bdark\b', x)

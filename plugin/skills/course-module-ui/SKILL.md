@@ -34,15 +34,18 @@ instead of the style files.
 
 ## The layouts
 
-`course-factory/compile/scripts/deck_render.py` gives every slide one of fourteen layouts, picked from what the slide
-has - its photograph's real pixel shape (a wide photo is never cropped into a tall slot), a drawing's shape, a claim or
-question for the room, a table, a number to remember, a task - and how many words it carries. The list, what each
-shows and when it is chosen: `references/vocabulary.md` and `knowledge/layout-templates.json` "layouts". A build sheet
-names one (`"layout": "..."`) only when a slide really needs it.
+Twelve approved layouts, each a different shape: photo-full, section, pins, figure-stage, steps, compare, number,
+table, case, band, task, recap (`knowledge/layout-templates.json` "layouts"; the approved look:
+`design/layout-preview/index.html` in the factory repository). The writer picks one per slide in the script with its
+settings - side (left / right), share (third / half / most), tone (light / dark) - and
+`course-factory/compile/scripts/deck_render.py` draws exactly that. A layout the owners have not approved is refused and
+never drawn; a writer whose slide fits none proposes one in "candidates" with a sample slide, and it joins the library
+once approved (and `deck.css` draws it). With no layout written, the compile picks one from the slide's picture and
+says so. Variety is measured as notes: never one layout on two neighbouring slides, none on more than about a third of
+a module.
 
-Two grounds: the paper ground (`--paper`) by default; Navy for a full-bleed photograph's caption block and the opener on
-a photograph - at most about a fifth of a deck (a note, never a block). A photo slide's text sits on a solid Navy block,
-never on a gradient over the photo.
+A photo slide's text sits on a solid block, never on a gradient over the photo. Navy slides at most about a fifth of a
+deck (a note, never a block).
 
 ## Checks
 

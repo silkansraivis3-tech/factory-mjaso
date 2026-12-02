@@ -5,9 +5,10 @@ puts every file of `knowledge/design-system.json` into the module's `assets/` by
 `scripts/design_system.py check <module folder>` proves the copies are still identical. `scripts/test_design_system.py`
 fails if a class in `deck.css` or a token in `tokens.css` is missing here, or is named here and does not exist.
 
-The deck is built by code: `compile/scripts/deck_render.py` picks each slide's layout from its visual and the photo's
-real pixel shape, and writes its markup. Nobody writes deck HTML by hand. A build sheet may name a layout
-(`"layout": "figure-side"`) when a slide really needs one; it is used only when the slide has what that layout needs.
+The writer picks one layout per slide from the approved library and its settings (the script's "layout", "side",
+"share", "tone"); `compile/scripts/deck_render.py` fills exactly that and never draws a layout that is not approved
+(`knowledge/layout-templates.json` "layouts"; proposals wait in "candidates"). The approved look, every layout with its
+settings side by side: `design/layout-preview/index.html` in the factory repository. Nobody writes deck HTML by hand.
 
 ## The files
 
@@ -29,34 +30,35 @@ The task, simulator and figure files in the list (`gb_task.css`, `gb_answer.css`
 
 ## The layouts (one per slide: `.slide` plus `.L-<name>` and `data-layout`)
 
-| Class | Shows | Chosen when |
+| Class | Shows | Needs |
 |---|---|---|
-| `.L-photo-full` | the photograph is the slide; title and a line on a solid Navy block (`.cap`) in its corner | a photo at least 1.3 wide, few words |
-| `.L-photo-side` | a photograph bleeds top to bottom on one side; its column width follows its shape (the photo's width / height on the slide as --ar) | a photo, more words, or a tall one |
-| `.L-photo-band` | a panoramic photograph edge to edge, the words under it | a photo at least 2.0 wide |
-| `.L-pins` | numbered pins (`.pin`) on a photograph, their names beside it (`.legend`), one per Next | a photo and "spots" in the build sheet |
-| `.L-figure-stage` | one drawing or 3D scene across the slide, a caption row or numbered `.legend` under it | a wide drawing, a 3D scene |
-| `.L-figure-side` | a drawing beside its steps | a drawing |
-| `.L-compare` | two or three pictures side by side (`.cols`, each a `.col` with its `h3`), the words in a `.foot` under them | "tiles" |
-| `.L-number` | one value to remember, very large (`.big`), its picture beside it | a number with its unit leads one or two short lines |
-| `.L-table` | a table (`.tbl`, from "a \| b \| c" lines), its picture beside it (`.with-pic`) or across the top (`.wide-pic`) | table lines |
-| `.L-case` | a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`), the `.answer` (its `.verdict`) on the last Next | "claim", "choices", or "ask" + "reveal" |
-| `.L-section` | opens the module: its photograph on half the slide, or as the whole ground (`.wide`) with the title on a `.cap` | the first slide, with a photo |
-| `.L-task` | a task: its `.code`, title, what to do, `.meta` (how long, how many questions, alone or in teams), the `.before` list, the photo or the `.tablet`; `.act-now` is the classroom app's hook | a task slide or a room activity |
-| `.L-recap` | what to take away, numbered `.steps` | "recap" |
-| `.L-text` | words that stand alone - a note on the scorecard: no visual | no picture |
+| `.L-photo-full` | the photograph is the slide; title and a line on a solid block (`.cap`) in a bottom corner | a photograph 1.3 wide or more |
+| `.L-section` | opens the module or a part: its photograph on half the slide, or (share most) as the ground with the title on a `.cap` | a photograph |
+| `.L-pins` | numbered pins (`.pin`) on a photograph, their names beside it (`.legend`), one per Next | a photograph and "spots" |
+| `.L-figure-stage` | one drawing or 3D scene fills the slide, its numbered `.legend` in a row under it | a drawing or 3D scene |
+| `.L-steps` | a photograph or drawing beside its numbered `.steps` (or `.pts`) | a picture |
+| `.L-compare` | two or three pictures side by side (`.cols`, each a `.col` with its `h3` and a line) | "tiles" |
+| `.L-number` | one value to remember, very large (`.big`), its picture beside it | a number with its unit in the first line |
+| `.L-table` | a short table (`.tbl`, from "a \| b \| c" lines) beside its picture | table lines |
+| `.L-case` | a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`); the `.answer` on the last Next | "claim", "choices", or "ask" + "reveal" |
+| `.L-band` | a panoramic photograph across the slide, the stages of a sequence in a row (`.steps`) under it | a wide photograph |
+| `.L-task` | a task: its `.code`, title, `.meta` (how long, how many questions, alone or in teams), what to do, the photo or the `.tablet`; `.act-now` is the classroom app's hook | a task slide or room activity |
+| `.L-recap` | what to take away, numbered `.steps` across the slide | "recap" |
 
-Modifiers: `.flip` puts the picture on the left (alternates by slide, or the build sheet's "figure_first"); `.solo` is a
-layout built without its picture; `.dark` is a Navy slide (photo-full, a section on a photograph); `.dense` sets the
+The writer's settings, on the section: data-side (left or right - the picture's side), data-share (third, half or most
+of the slide), `.dark` (the Navy ground; light by default) and data-items (how many lines, pins, pictures or stages).
+`.side` marks a layout drawn with its picture column. `.solo` is a number slide without its picture; `.dense` sets the
 words smaller when there are more than the layout holds - never under 22 px at the tablet. A slide never scrolls: the
-engine steps the words down to that floor if they still do not fit, and the audit reports what is left.
+engine steps the words down to that floor if they still do not fit, and the audit reports what is left. Variety is
+measured, never forced: the compile notes two neighbouring slides in one layout, and one layout on more than about a
+third of a module.
 
 ## The parts of a slide
 
 - `.slide-kind` - the small line over the title: kind, module, slide n / total. The `h2` is the title.
-- `.pic` - the picture's box: `.photo` (a photograph, Navy behind it), `.panel` (a figure-kit drawing on Navy),
-  `.sheet` (a drawing made for a white page). A drawing sits in a `.fill` box. `.inset` is a small photo beside the
-  words; `.cap-line` a credit line where one must show.
+- `.pic` - the picture's box: `.photo` (a photograph, Navy behind it, bleeding to the slide's edges), `.panel` (a
+  figure-kit drawing on Navy), `.sheet` (a drawing on its white sheet). A drawing sits in a `.fill` box.
+  `.cap-line` is a credit line where one must show.
 - `.words` - the words' column: a `.lead` line, then `.pts` (points) or `.steps` (numbered); a `.note` is smaller.
   A term before ": " is bold. `.lt-sep` is the hidden " | " between table cells, so a row still says its approved words.
 - Stepped reveals: every line carries `data-k`; Next lights one stop at a time - the line now `.cur`, the ones before

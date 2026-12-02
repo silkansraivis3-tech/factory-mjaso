@@ -102,14 +102,15 @@ def check(course, module, rebuild=False):
         where = "%s (%s)" % (cs.place(script, sid), sid)
         lines = cs.lines_of(s.get("text"))
         words = cs.wc(" ".join(lines))
-        # the layout asked for by name (deck_render.py); the old "template" is no longer read
+        # the writer's layout (the approved library, deck_render.py); the old "template" is no longer read
         want = b.get("layout") or ""
         if want and want not in deck_render.LAYOUTS:
-            must.append("%s: the build sheet asks for the layout \"%s\" - the layouts are %s"
-                        % (where, want, ", ".join(deck_render.LAYOUTS)))
+            must.append("%s: the build sheet asks for the layout \"%s\" - %s; the approved layouts are %s"
+                        % (where, want, "a proposal still waiting for the owners' approval" if want in deck_render.CANDIDATES
+                           else "not an approved layout", ", ".join(deck_render.LAYOUTS)))
         if b.get("template"):
-            notes.append("%s: \"template\" in the build sheet is no longer read - the compiler picks the layout from the "
-                         "picture; name one with \"layout\" only when the slide needs it" % where)
+            notes.append("%s: \"template\" in the build sheet is no longer read - write the slide's layout (\"layout\", "
+                         "one of the approved library) in the script" % where)
         if s.get("kind") == "slide":
             if want and forced and forced[0] == want:
                 forced[1].append(sid)
@@ -158,7 +159,7 @@ def check(course, module, rebuild=False):
         # 2.116.0 (operator, 2026-11-09): no picture quota - a slide may have no picture when its words read on their own.
         # Dense words with no picture are a note only; the "three in a row" rule is gone.
         if s.get("kind") == "slide" and not s.get("recap"):
-            if not has_pic and words > deck_render.BUDGET["text"]:
+            if not has_pic and words > deck_render.BUDGET["steps"]:
                 notes.append("%s: %d words and no picture beside them - fine when the words read on their own; a picture only "
                              "when it teaches something (note, L61 is no requirement any more)" % (where, words))
     if forced and len(forced[1]) >= FORCED_RUN:

@@ -1,26 +1,13 @@
-"""The deck's slide layouts: which one a slide gets, and its markup.
+"""The deck's slide layouts: the approved library, the writer's settings, and the markup.
 
-compile_module.py gathers a slide's content (its words, its picture, the photo's real pixel shape, its question) into a
-plain dict and calls render(). It reads only the layouts list (course-module-ui knowledge/layout-templates.json
-"layouts") and reports no problems; it only lays out. deck.css styles each
-layout (`.L-<name>`). A slide is a visual plus a few words; the instructor's talk is in data-cue.
+The writer picks one approved layout per slide and its settings (the script's or the build sheet's "layout", "side",
+"share", "tone"); this module fills exactly that layout. It never renders a layout the owners have not approved
+(course-module-ui knowledge/layout-templates.json "layouts"; proposals wait in "candidates"). Only when the writer chose
+none does `pick()` choose one from the slide's picture and words, and the compile says so. compile_module.py gathers a
+slide's content into a plain dict and calls render(); deck.css draws each layout (`.L-<name>`); the approved look is
+design/layout-preview/index.html.
 
-The layouts, each clearly different on the screen:
-
-  photo-full    the photograph is the slide; title and a line on a solid block in its corner
-  photo-side    a photograph bleeds top to bottom on one side; its column width follows its real shape
-  photo-band    a panoramic photograph runs edge to edge; the words under it
-  pins          numbered points on a photograph, their names beside it
-  figure-stage  one drawing or 3D scene across the slide, a caption row under it
-  figure-side   a drawing beside its steps
-  compare       two or three pictures side by side, a name and a line under each
-  number        one value to remember, very large, its picture beside it
-  table         a table, its picture beside it
-  case          a claim or question to the room beside its picture; the answer on the last Next
-  section       opens the module, its photograph on half the slide
-  task          a task: its code, what to do, how long, the photograph of the place or the tablet
-  recap         what to take away, numbered
-  text          words that stand alone (no visual - a note on the scorecard)
+Settings on the section: data-side (left | right), data-share (third | half | most), class "dark", data-items.
 """
 import html
 import io
@@ -30,14 +17,15 @@ import re
 
 KNOWLEDGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "course-module-ui", "knowledge",
                          "layout-templates.json")
-_SPEC = json.load(io.open(KNOWLEDGE, encoding="utf-8"))["layouts"]
-LAYOUTS = tuple(_SPEC)
+_K = json.load(io.open(KNOWLEDGE, encoding="utf-8"))
+SPEC = _K["layouts"]
+LAYOUTS = tuple(SPEC)                                    # approved, in the library's order
+CANDIDATES = tuple(_K.get("candidates") or {})           # proposed by a writer, waiting for the owners
+BUDGET = {k: v["words"] for k, v in SPEC.items()}         # words of screen text a layout holds at the tablet
+SIDES, SHARES, TONES = ("left", "right"), ("third", "half", "most"), ("light", "dark")
+MAX_SHARE = 1 / 3.0                                      # no layout on more than about a third of a module (a note)
 
-# about how many words of screen text each layout holds at the tablet (1280 x 800, 22 px); past it the slide is set
-# dense (smaller type, never under 22 px) and a note says so
-BUDGET = {k: v["words"] for k, v in _SPEC.items()}
-
-WIDE = 1.3          # a photograph at least this wide (w / h) fills the slide in photo-full
+WIDE = 1.3          # a photograph at least this wide fills the slide in photo-full
 PANORAMA = 2.0      # and this wide runs as a band
 STAGE_AR = 1.6      # a drawing this wide goes across the slide
 
@@ -76,7 +64,7 @@ def is_table(lines):
 
 
 def first_number(lines):
-    """the value a number slide shows big: the first number with a unit in its first line, or a bare number that starts it"""
+    """the value a number slide shows big: the first number with a unit in its first line, or a number that starts it"""
     if not lines:
         return None
     x = lines[0][1]
@@ -86,50 +74,74 @@ def first_number(lines):
     return None
 
 
-# ------------------------------------------------------------------ choosing
-def choose(c):
-    """the layout for a slide's content dict, and why when the choice is worth a note"""
-    want = c.get("layout")
-    if want in LAYOUTS and fits(want, c):
-        return want
+# ------------------------------------------------------------------ the writer's choice, checked
+def needs(layout, c):
+    """what a layout must have - "" when the slide has it, else what is missing"""
+    pic = c.get("fig") or c.get("tiles")
+    want = {"photo-full": c.get("is_photo") or "a photograph", "section": True, "pins": (c.get("is_photo") and c.get("spots")) or "a photograph and \"spots\"",
+            "figure-stage": c.get("fig") or "a drawing or 3D scene", "steps": True, "compare": (len(c.get("tiles") or []) >= 2) or "\"tiles\" (2-3 photographs)",
+            "number": first_number(c.get("lines")) or "a number with its unit in its first line", "table": is_table(c.get("lines") or []) or "table lines (\"a | b\")",
+            "case": (c.get("claim") or c.get("options") or (c.get("ask") and c.get("reveal"))) or "a claim, choices, or ask + reveal",
+            "band": c.get("is_photo") or "a wide photograph", "task": c.get("task") or "a task slide", "recap": True}
+    w = want.get(layout, True)
+    return "" if w is True or (w and not isinstance(w, str)) else (w if isinstance(w, str) else "what it needs")
+
+
+def check(c):
+    """[problems] with the writer's layout and settings; each is a must-fix (the renderer never draws an unapproved
+    layout, and a setting it does not have is not quietly dropped)"""
+    out = []
+    lay = c.get("layout")
+    if lay and lay not in LAYOUTS:
+        out.append("\"layout\": %s %s - the approved layouts are %s" % (
+            lay, "is a proposal still waiting for the owners' approval" if lay in CANDIDATES else "is not an approved layout",
+            ", ".join(LAYOUTS)))
+    elif lay:
+        miss = needs(lay, c)
+        if miss:
+            out.append("\"layout\": %s needs %s" % (lay, miss))
+    for k, ok in (("side", SIDES), ("share", SHARES), ("tone", TONES)):
+        if c.get(k) and c[k] not in ok:
+            out.append("\"%s\": %s - it is one of %s" % (k, c[k], ", ".join(ok)))
+    return out
+
+
+def pick(c):
+    """the layout when the writer chose none (said as a note): from the slide's picture and words"""
     if c.get("task"):
         return "task"
     if c.get("recap"):
         return "recap"
-    fig, photo, ar = c.get("fig"), c.get("is_photo"), c.get("aspect") or 0
-    words = c.get("words", 0)
+    fig, photo, ar, words = c.get("fig"), c.get("is_photo"), c.get("aspect") or 0, c.get("words", 0)
     if c.get("claim") or c.get("options") or (c.get("ask") and c.get("reveal") and not c.get("fig_walks")):
         return "case"
-    if c.get("tiles") or c.get("fig_b"):
+    if len(c.get("tiles") or []) >= 2:
         return "compare"
     if photo and c.get("spots"):
         return "pins"
     if is_table(c.get("lines") or []):
         return "table"
-    if not fig:
-        return "text"
-    if c.get("n") == 1 and photo and words <= BUDGET["section"]:
+    if c.get("n") == 1 and photo:
         return "section"
-    if (c.get("number") or (words <= BUDGET["number"] and len(c.get("lines") or []) <= 2)) and first_number(c.get("lines")):
+    if fig and words <= BUDGET["number"] and len(c.get("lines") or []) <= 2 and first_number(c.get("lines")):
         return "number"
-    if photo:
-        if ar >= PANORAMA and words <= BUDGET["photo-band"]:
-            return "photo-band"
-        if ar >= WIDE and words <= BUDGET["photo-full"]:
-            return "photo-full"
-        return "photo-side"
-    if c.get("is_3d") or ((c.get("fig_ar") or 1.4) >= STAGE_AR and words <= BUDGET["figure-stage"]):
-        return "figure-stage" if words <= BUDGET["figure-stage"] * 1.5 else "figure-side"
-    return "figure-side"
+    if photo and ar >= PANORAMA and words <= BUDGET["band"]:
+        return "band"
+    if photo and ar >= WIDE and words <= BUDGET["photo-full"]:
+        return "photo-full"
+    if fig and not photo and (c.get("is_3d") or ((c.get("fig_ar") or 1.4) >= STAGE_AR and words <= BUDGET["figure-stage"])):
+        return "figure-stage"
+    return "steps"
 
 
-def fits(layout, c):
-    """a layout asked for by name is used only when the slide has what it needs"""
-    need = {"photo-full": c.get("is_photo"), "photo-side": c.get("is_photo"), "photo-band": c.get("is_photo"),
-            "pins": c.get("is_photo") and c.get("spots"), "figure-stage": c.get("fig"), "figure-side": c.get("fig"),
-            "compare": c.get("tiles") or c.get("fig_b"), "number": first_number(c.get("lines")),
-            "table": is_table(c.get("lines") or []), "task": c.get("task"), "recap": c.get("recap")}
-    return bool(need.get(layout, True))
+def settled(c, layout):
+    """the settings the slide is drawn with: the writer's, else the defaults that suit the picture"""
+    ar = c.get("aspect") or c.get("fig_ar") or 1.4
+    side = c.get("side") if c.get("side") in SIDES else ("left" if c.get("n", 1) % 2 == 0 else "right")
+    share = c.get("share") if c.get("share") in SHARES else (
+        "third" if layout in ("table", "task") and ar < 1.1 else "most" if ar >= WIDE and layout not in ("table", "task") else "half")
+    tone = c.get("tone") if c.get("tone") in TONES else ("dark" if layout == "photo-full" else "light")
+    return side, share, tone
 
 
 # ------------------------------------------------------------------ parts
@@ -162,7 +174,7 @@ def words_block(lines, field, step=True, steps=None, lead=True):
 def table_block(lines, field, step=True):
     rows = []
     for j, (i, x) in enumerate(lines):
-        cells = [c.strip() for c in x.split(" | ")]
+        cells = [cv.strip() for cv in x.split(" | ")]
         tag = "th" if j == 0 else "td"
         sep = '<span class="lt-sep"> | </span>'
         inner = "".join("<%s>%s%s</%s>" % (tag, mark(cv) if tag == "td" else e(cv), sep if q < len(cells) - 1 else "", tag)
@@ -171,12 +183,12 @@ def table_block(lines, field, step=True):
     return ['<table class="tbl"><tbody>'] + rows + ["</tbody></table>"]
 
 
-def pic(c, cls="", style=""):
+def pic(c, cls=""):
     if not c.get("fig"):
         return ""
-    kind = "photo" if c.get("is_photo") else ("panel" if c.get("panel") == "dark" else "sheet" if c.get("panel") == "light" else "")
+    kind = "photo" if c.get("is_photo") else ("panel" if c.get("panel") == "dark" else "sheet")
     classes = " ".join(x for x in ("pic", kind, cls) if x)
-    return '<div class="%s"%s data-script-ignore>%s</div>' % (classes, ' style="%s"' % style if style else "", c["fig"])
+    return '<div class="%s" data-script-ignore>%s</div>' % (classes, c["fig"])
 
 
 def head(c):
@@ -184,13 +196,14 @@ def head(c):
             '<h2 data-script-field="title">%s</h2>' % e(c.get("title"))]
 
 
-def section_tag(c, layout, extra_cls=(), style=None):
+def section_tag(c, layout, cls, data, style=None):
     d = dict(c.get("attrs") or {})
-    cls = ["slide", "L-" + layout] + [x for x in extra_cls if x]
+    names = ["slide", "L-" + layout] + [x for x in cls if x]
     if c.get("own_class"):
-        cls.append(c["own_class"])
-    d["class"] = " ".join(cls)
+        names.append(c["own_class"])
+    d["class"] = " ".join(names)
     d["data-layout"] = layout
+    d.update({"data-" + k: v for k, v in data.items() if v not in (None, "")})
     if style:
         d["style"] = style
     order = ["class"] + [k for k in d if k != "class"]
@@ -201,139 +214,7 @@ def answer_block(c, k):
     rev = c.get("reveal_lines") or []
     if not rev:
         return []
-    return ['<div class="answer reveal" data-k="%d">' % k] + \
-        ['<p data-script-field="reveal">%s</p>' % e(x) for x in rev] + ["</div>"]
-
-
-# ------------------------------------------------------------------ the layouts
-def render(c):
-    """(the slide's <section>, its layout, a note or "")"""
-    layout = choose(c)
-    lines, field = c.get("lines") or [], c.get("field") or "text"
-    step = not c.get("fig_walks") and not c.get("static") and len(lines) >= 2
-    words = c.get("words", 0)
-    dense = words > BUDGET.get(layout, 999)
-    note = ""
-    if dense:
-        note = "%d words on screen - the %s layout holds about %d at the tablet; set smaller (22 px floor). Move the rest " \
-               "to the instructor's notes" % (words, layout, BUDGET[layout])
-    if layout == "text" and c.get("kind") == "slide":
-        note = (note + "; " if note else "") + "no visual - the words stand alone"
-    flip = c.get("flip")
-    ar = c.get("aspect") or 0
-    cls = ["dense" if dense else ""]
-    style = None
-    body = []
-
-    if layout == "photo-full":
-        cls.append("dark")
-        body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, step, lead=False) + \
-            ["</div>", "</div>"]
-    elif layout == "section" and c.get("is_photo") and ar >= WIDE:
-        # a wide photograph is the whole ground; the module's title on a Navy block over it
-        cls += ["dark", "wide"]
-        body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, step, lead=False) + \
-            ["</div>", "</div>"]
-    elif layout in ("photo-side", "section"):
-        if layout == "section" and c.get("fig"):
-            cls.append("dark")
-        if layout == "photo-side" and flip:
-            cls.append("flip")
-        if not c.get("fig"):
-            cls.append("solo")
-        style = "--ar:%.3f" % (ar or 1)
-        body = head(c) + [pic(c)] + ['<div class="words">'] + words_block(lines, field, step) + extra(c) + ["</div>"]
-    elif layout == "photo-band":
-        style = "--bh:clamp(30vh,%.1fvw,55vh);--cols:%d" % (100.0 / max(ar, 1), 2 if len(lines) >= 3 else 1)
-        body = head(c) + [pic(c)] + ['<div class="words">'] + words_block(lines, field, step, lead=False) + extra(c) + ["</div>"]
-    elif layout == "pins":
-        style = "--ar:%.3f" % (ar or 1.5)
-        spots = c.get("spots") or {}
-        pins = "".join('<span class="pin" data-k="%d" data-x="%g" data-y="%g">%d</span>' % (k, x, y, n)
-                       for n, (k, (x, y)) in enumerate(sorted(spots.items()), 1))
-        fig = c["fig"].replace("<img ", '<img data-px-w="%d" ' % c["px_w"], 1) if c.get("px_w") else c["fig"]
-        # the names wait for their pin when the room is asked to name the parts first
-        hide = " reveal" if c.get("ask") else ""
-        leg = []
-        for j, (i, x) in enumerate(lines):
-            leg.append('<li class="%s" data-script-field="%s" data-i="%d"%s>%s</li>' % (
-                hide.strip(), field, i, ' data-k="%d"' % (j + 1) if (j + 1) in spots or step else "", mark(x)))
-        ask = ['<p class="lead" data-script-field="ask" data-k="0">%s</p>' % e(c["ask"])] if c.get("ask") else []
-        body = head(c) + ['<div class="pic photo" data-script-ignore>%s%s</div>' % (fig, pins), '<div class="words">'] + ask + \
-            ['<ol class="legend">'] + leg + ["</ol>"] + answer_block(c, len(lines) + 1) + ["</div>"]
-        # pins sit on line numbers (1-based); the stops count from 0 (the question, or the first line)
-        body = [x.replace('class="" ', "") for x in body]
-    elif layout == "figure-stage":
-        legend = len(lines) >= 3 and all(wc(x) <= 12 for _, x in lines)
-        w = (['<ol class="legend">'] + items(lines, field, step=step) + ["</ol>"]) if legend else \
-            [x for x in words_block(lines, field, step, lead=False)]
-        body = head(c) + [pic(c)] + ['<div class="words">'] + w + extra(c) + ["</div>"]
-    elif layout == "figure-side":
-        if flip:
-            cls.append("flip")
-        q = []
-        if c.get("ask"):
-            q = ['<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (len(lines), e(c["ask"]))] + \
-                answer_block(c, len(lines) + 1)
-        body = head(c) + [pic(c)] + ['<div class="words">'] + words_block(lines, field, step or bool(q)) + q + extra(c) + ["</div>"]
-    elif layout == "compare":
-        tiles = c.get("tiles") or []
-        cols = []
-        groups = split_lines(lines, len(tiles)) if c.get("tiles_lines") else [[] for _ in tiles]
-        for t, ls in zip(tiles, groups):
-            cols.append('<div class="col"><div class="pic photo" data-script-ignore>%s</div><h3 data-script-ignore>%s</h3>%s</div>'
-                        % (t["img"], e(t.get("caption") or ""), "".join(['<ul class="pts">'] + items(ls, field, step=False) + ["</ul>"]) if ls else ""))
-        rest = [] if c.get("tiles_lines") else lines
-        body = head(c) + ['<div class="cols" style="--n:%d">' % max(1, len(cols))] + cols + ["</div>"]
-        if rest:
-            body += ['<div class="foot words">'] + words_block(rest, field, step, lead=False) + ["</div>"]
-    elif layout == "number":
-        val, unit = first_number(lines)
-        if not c.get("fig"):
-            cls.append("solo")
-        body = head(c) + [pic(c), '<div class="words">',
-                          '<p class="big" data-script-ignore aria-hidden="true">%s%s</p>' % (e(val), "<small>%s</small>" % e(unit) if unit else "")] + \
-            words_block(lines, field, step, lead=False) + extra(c) + ["</div>"]
-    elif layout == "table":
-        if c.get("fig"):
-            cls.append("with-pic")
-            if ar >= 1.25:
-                cls.append("wide-pic")
-            style = "--ar:%.3f" % (ar or 1)
-        body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step) + extra(c) + ["</div>"]
-    elif layout == "case":
-        if not c.get("fig"):
-            cls.append("solo")
-        body = head(c) + [pic(c), '<div class="words">'] + case_words(c, lines, field) + ["</div>"]
-    elif layout == "task":
-        t = c["task"]
-        if not t.get("pic"):
-            cls.append("solo")
-        meta = "".join("<span>%s</span>" % e(x) for x in t.get("meta") or [])
-        before = t.get("before") or []
-        body = ['<p class="slide-kind" data-script-ignore><b>%s</b> · %s</p>' % (e(c.get("label")), e(c.get("place") or ""))]
-        if t.get("code_shown"):
-            body.append('<p class="code" data-script-ignore>%s</p>' % e(t["code"]))
-        body.append('<h2 data-script-field="title">%s</h2>' % e(c.get("title")))
-        if t.get("pic"):
-            body.append('<div class="pic%s" data-script-ignore>%s</div>' % (" tablet" if t.get("tablet") else " photo", t["pic"]))
-        body.append('<div class="words">')
-        if meta:
-            body.append('<p class="meta" data-script-ignore>%s</p>' % meta)
-        body += words_block(lines, field, False, lead=len(lines) >= 3)
-        if before:
-            body += ['<ol class="before">'] + ['<li data-script-field="before">%s</li>' % e(x) for x in before] + ["</ol>"]
-        body.append("</div>")
-    elif layout == "recap":
-        style = "--cols:%d" % (2 if len(lines) >= 4 else 1)
-        body = head(c) + ['<div class="words">', '<ol class="steps">'] + items(lines, field, step=step) + ["</ol>", "</div>"]
-    else:   # text
-        style = "--cols:%d" % (2 if len(lines) >= 6 and words <= 90 else 1)
-        body = head(c) + ['<div class="words">'] + words_block(lines, field, step) + extra(c) + ["</div>"]
-
-    style = ";".join(x for x in (style, c.get("style")) if x) or None
-    out = section_tag(c, layout, cls, style) + "\n  " + "\n  ".join(x for x in body if x) + "\n</section>"
-    return out, layout, note
+    return ['<div class="answer reveal" data-k="%d">' % k] + ['<p data-script-field="reveal">%s</p>' % e(x) for x in rev] + ["</div>"]
 
 
 def extra(c):
@@ -353,9 +234,119 @@ def split_lines(lines, n):
     return out
 
 
+# ------------------------------------------------------------------ the layouts
+def render(c):
+    """(the slide's <section>, its layout, [notes]) - c["layout"] is the writer's choice; an unapproved or unusable one is
+    reported by check() and the slide is drawn in pick()'s approved layout instead, so nothing unapproved is ever shown"""
+    notes = []
+    lay = c.get("layout")
+    if not lay or lay not in LAYOUTS or needs(lay, c):
+        chosen = pick(c)
+        if not lay:
+            notes.append("no layout chosen - drawn as %s; write the layout in the script" % chosen)
+        lay = chosen
+    lines, field = c.get("lines") or [], c.get("field") or "text"
+    step = not c.get("fig_walks") and not c.get("static") and len(lines) >= 2
+    words = c.get("words", 0)
+    side, share, tone = settled(c, lay)
+    dense = words > BUDGET.get(lay, 999)
+    if dense:
+        notes.append("%d words on screen - the %s layout holds about %d at the tablet; set smaller (22 px floor). Move the "
+                     "rest to the instructor's notes" % (words, lay, BUDGET[lay]))
+    has_pic = bool(c.get("fig")) or (lay == "task" and (c.get("task") or {}).get("pic"))
+    cls = ["side" if has_pic and lay in ("section", "pins", "steps", "number", "table", "case", "task") else "",
+           "dark" if tone == "dark" else "", "dense" if dense else ""]
+    data = {"side": side if has_pic and lay != "figure-stage" else None,
+            "share": share if has_pic and lay in ("section", "pins", "steps", "number", "table", "case", "task") else None}
+    style = None
+    body = []
+
+    if lay == "photo-full":
+        body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, step, lead=False) + \
+            ["</div>", "</div>"]
+    elif lay == "section":
+        if share == "most" and c.get("fig"):
+            body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, step, lead=False) + \
+                ["</div>", "</div>"]
+        else:
+            body = head(c) + [pic(c), '<div class="words">'] + words_block(lines, field, step, lead=False) + ["</div>"]
+    elif lay == "pins":
+        spots = c.get("spots") or {}
+        pins = "".join('<span class="pin" data-k="%d" data-x="%g" data-y="%g">%d</span>' % (k, x, y, n)
+                       for n, (k, (x, y)) in enumerate(sorted(spots.items()), 1))
+        fig = c["fig"].replace("<img ", '<img data-px-w="%d" ' % c["px_w"], 1) if c.get("px_w") else c["fig"]
+        hide = "reveal" if c.get("ask") else ""
+        leg = ['<li%s data-script-field="%s" data-i="%d"%s>%s</li>' % (' class="%s"' % hide if hide else "", field, i,
+               ' data-k="%d"' % (j + 1) if (j + 1) in spots or step else "", mark(x)) for j, (i, x) in enumerate(lines)]
+        ask = ['<p class="lead" data-script-field="ask" data-k="0">%s</p>' % e(c["ask"])] if c.get("ask") else []
+        body = ['<div class="pic photo" data-script-ignore>%s%s</div>' % (fig, pins)] + head(c) + ['<div class="words">'] + ask + \
+            ['<ol class="legend">'] + leg + ["</ol>"] + answer_block(c, len(lines) + 1) + ["</div>"]
+    elif lay == "figure-stage":
+        legend = len(lines) >= 2 and all(wc(x) <= 12 for _, x in lines)
+        style = "--n:%d" % max(1, min(len(lines), 5))
+        w = (['<ol class="legend">'] + items(lines, field, step=step) + ["</ol>"]) if legend else words_block(lines, field, step, lead=False)
+        body = head(c) + [pic(c, "" if c.get("is_photo") else "")] + ['<div class="words">'] + w + extra(c) + ["</div>"]
+    elif lay == "steps":
+        q = []
+        if c.get("ask"):
+            q = ['<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (len(lines), e(c["ask"]))] + answer_block(c, len(lines) + 1)
+        body = head(c) + [pic(c), '<div class="words">'] + words_block(lines, field, step or bool(q)) + q + extra(c) + ["</div>"]
+        if not c.get("fig"):
+            notes.append("no visual - every layout carries a picture; give the slide one, or write it as a table, case or recap")
+    elif lay == "compare":
+        tiles = c.get("tiles") or []
+        groups = split_lines(lines, len(tiles)) if lines and len(lines) >= len(tiles) else [[] for _ in tiles]
+        rest = [] if lines and len(lines) >= len(tiles) else lines
+        cols = []
+        for t, ls in zip(tiles, groups):
+            under = "".join('<p data-script-field="%s" data-i="%d">%s</p>' % (field, i, mark(x)) for i, x in ls)
+            cols.append('<div class="col"><div class="pic photo" data-script-ignore>%s</div><h3 data-script-ignore>%s</h3>%s</div>'
+                        % (t["img"], e(t.get("caption") or ""), under))
+        body = head(c) + ['<div class="cols" style="--n:%d">' % max(1, len(cols))] + cols + ["</div>"]
+        if rest:
+            body += ['<div class="words">'] + words_block(rest, field, step, lead=False) + ["</div>"]
+    elif lay == "number":
+        val, unit = first_number(lines)
+        if not c.get("fig"):
+            cls.append("solo")
+        body = head(c) + [pic(c), '<div class="words">',
+                          '<p class="big" data-script-ignore aria-hidden="true">%s%s</p>' % (e(val), "<small>%s</small>" % e(unit) if unit else "")] + \
+            items(lines, field, "p", step=False, cls="lead") + extra(c) + ["</div>"]
+    elif lay == "table":
+        body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step) + extra(c) + ["</div>"]
+    elif lay == "case":
+        body = head(c) + [pic(c), '<div class="words">'] + case_words(c, lines, field) + ["</div>"]
+    elif lay == "band":
+        style = "--n:%d" % max(1, min(len(lines), 5))
+        body = head(c) + [pic(c), '<div class="words">'] + ['<ol class="steps">'] + items(lines, field, step=step) + ["</ol>"] + ["</div>"]
+    elif lay == "task":
+        t = c["task"]
+        meta = "".join("<span>%s</span>" % e(x) for x in t.get("meta") or [])
+        body = ['<p class="slide-kind" data-script-ignore><b>%s</b> · %s</p>' % (e(c.get("label")), e(c.get("place") or ""))]
+        if t.get("code_shown"):
+            body.append('<p class="code" data-script-ignore>%s</p>' % e(t["code"]))
+        body.append('<h2 data-script-field="title">%s</h2>' % e(c.get("title")))
+        if t.get("pic"):
+            body.append('<div class="pic%s" data-script-ignore>%s</div>' % (" tablet" if t.get("tablet") else " photo", t["pic"]))
+        body.append('<div class="words">')
+        if meta:
+            body.append('<p class="meta" data-script-ignore>%s</p>' % meta)
+        body += words_block(lines, field, False, lead=len(lines) >= 3)
+        before = t.get("before") or []
+        if before:
+            body += ['<ol class="steps before">'] + ['<li data-script-field="before">%s</li>' % e(x) for x in before] + ["</ol>"]
+        body.append("</div>")
+    else:   # recap
+        body = head(c) + ['<div class="words">', '<ol class="steps">'] + items(lines, field, step=step) + ["</ol>", "</div>"]
+
+    data["items"] = len(c.get("tiles") or []) if lay == "compare" else len(c.get("spots") or {}) if lay == "pins" else len(lines) or None
+    style = ";".join(x for x in (style, c.get("style")) if x) or None
+    out = section_tag(c, lay, cls, data, style) + "\n  " + "\n  ".join(x for x in body if x) + "\n</section>"
+    return out, lay, notes
+
+
 def case_words(c, lines, field):
     out = []
-    k = 0
     if c.get("claim"):
         out.append('<p class="claim" data-script-field="claim" data-k="0">%s</p>' % e(c["claim"]))
         if c.get("ask"):
@@ -365,9 +356,8 @@ def case_words(c, lines, field):
                    '<button type="button" data-v="f"%s>%s</button></div>'
                    % (' class="ok"' if ok is True else "", e(c.get("true_word") or "True"),
                       ' class="ok"' if ok is False else "", e(c.get("false_word") or "False")))
-        k = 1
         if lines:
-            out += ['<div class="answer reveal" data-k="%d">' % k] + items(lines, field, "p", step=False) + ["</div>"]
+            out += ['<div class="answer reveal" data-k="1">'] + items(lines, field, "p", step=False) + ["</div>"]
         return out
     if c.get("options"):
         if lines:
@@ -383,4 +373,20 @@ def case_words(c, lines, field):
     k = len(lines)
     out.append('<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (k, e(c.get("ask"))))
     out += answer_block(c, k + 1)
+    return out
+
+
+def variety(seq):
+    """[notes] on a module's slides in order, [(its name, its layout)]: the same layout on two neighbouring slides, one
+    layout on more than about a third of the teaching slides"""
+    out = []
+    seq = [(n, x) for n, x in seq if x]
+    for (pn, p), (qn, q) in zip(seq, seq[1:]):
+        if p == q and p != "task":
+            out.append("%s and %s are both %s - neighbouring slides take different layouts" % (pn, qn, p))
+    teach = [x for _, x in seq if x not in ("task", "recap", "section")]
+    for lay in sorted(set(teach)):
+        n = teach.count(lay)
+        if len(teach) >= 6 and n > MAX_SHARE * len(teach):
+            out.append("%s on %d of %d teaching slides - more than about a third" % (lay, n, len(teach)))
     return out
