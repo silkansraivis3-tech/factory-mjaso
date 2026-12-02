@@ -24,6 +24,10 @@ CANDIDATES = tuple(_K.get("candidates") or {})           # proposed by a writer,
 BUDGET = {k: v["words"] for k, v in SPEC.items()}         # words of screen text a layout holds at the tablet
 SIDES, SHARES, TONES = ("left", "right"), ("third", "half", "most"), ("light", "dark")
 MAX_SHARE = 1 / 3.0                                      # no layout on more than about a third of a module (a note)
+SLIDE_WORDS = 35                                         # words on screen a slide carries; past it a note
+PIN_EDGE = 3.0                                           # a pin stays at least this many % inside the photograph's edge
+SIDE_LAYOUTS = ("section", "pins", "steps", "table", "task")           # a picture column beside the words
+SHARE_LAYOUTS = SIDE_LAYOUTS + ("number", "case")                      # number: the block's width; case: the photo's
 
 WIDE = 1.3          # a photograph at least this wide fills the slide in photo-full
 PANORAMA = 2.0      # and this wide runs as a band
@@ -253,11 +257,12 @@ def render(c):
     if dense:
         notes.append("%d words on screen - the %s layout holds about %d at the tablet; set smaller (22 px floor). Move the "
                      "rest to the instructor's notes" % (words, lay, BUDGET[lay]))
+    elif words > SLIDE_WORDS and lay not in ("task", "recap"):
+        notes.append("%d words on screen - a slide carries about %d; the rest goes to the instructor's notes" % (words, SLIDE_WORDS))
     has_pic = bool(c.get("fig")) or (lay == "task" and (c.get("task") or {}).get("pic"))
-    cls = ["side" if has_pic and lay in ("section", "pins", "steps", "number", "table", "case", "task") else "",
-           "dark" if tone == "dark" else "", "dense" if dense else ""]
-    data = {"side": side if has_pic and lay != "figure-stage" else None,
-            "share": share if has_pic and lay in ("section", "pins", "steps", "number", "table", "case", "task") else None}
+    cls = ["side" if has_pic and lay in SIDE_LAYOUTS else "", "dark" if tone == "dark" else "", "dense" if dense else ""]
+    data = {"side": side if has_pic and lay not in ("figure-stage", "compare", "band") else None,
+            "share": share if has_pic and lay in SHARE_LAYOUTS else None}
     style = None
     body = []
 
@@ -277,8 +282,9 @@ def render(c):
         ar = c.get("aspect") or 1.5
         pw = float(c.get("px_w") or 1600)
         ph = pw / ar
-        pins = "".join('<span class="pin" data-k="%d" style="left:%.2f%%;top:%.2f%%">%d</span>' % (k, 100 * x / pw, 100 * y / ph, n)
-                       for n, (k, (x, y)) in enumerate(sorted(spots.items()), 1))
+        inside = lambda v: max(PIN_EDGE, min(100 - PIN_EDGE, v))     # a pin never sits on or past the photo's edge
+        pins = "".join('<span class="pin" data-k="%d" style="left:%.2f%%;top:%.2f%%">%d</span>'
+                       % (k, inside(100 * x / pw), inside(100 * y / ph), n) for n, (k, (x, y)) in enumerate(sorted(spots.items()), 1))
         fig = '<div class="pinbox" style="--ar:%.4f">%s' % (ar, c["fig"])
         pins += "</div>"
         hide = "reveal" if c.get("ask") else ""
@@ -306,22 +312,26 @@ def render(c):
         cols = []
         for t, ls in zip(tiles, groups):
             under = "".join('<p data-script-field="%s" data-i="%d">%s</p>' % (field, i, mark(x)) for i, x in ls)
-            cols.append('<div class="col"><div class="pic photo" data-script-ignore>%s</div><h3 data-script-ignore>%s</h3>%s</div>'
+            cols.append('<div class="col"><div class="pic photo" data-script-ignore>%s</div><div class="lab"><h3 data-script-ignore>%s</h3>%s</div></div>'
                         % (t["img"], e(t.get("caption") or ""), under))
         body = head(c) + ['<div class="cols" style="--n:%d">' % max(1, len(cols))] + cols + ["</div>"]
         if rest:
             body += ['<div class="words">'] + words_block(rest, field, step, lead=False) + ["</div>"]
     elif lay == "number":
         val, unit = first_number(lines)
+        # the photograph is the ground; the value, very large, on a solid block over it
         if not c.get("fig"):
             cls.append("solo")
-        body = head(c) + [pic(c), '<div class="words">',
-                          '<p class="big" data-script-ignore aria-hidden="true">%s%s</p>' % (e(val), "<small>%s</small>" % e(unit) if unit else "")] + \
-            items(lines, field, "p", step=False, cls="lead") + extra(c) + ["</div>"]
+        body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">',
+                '<p class="big" data-script-ignore aria-hidden="true">%s%s</p>' % (e(val), "<small>%s</small>" % e(unit) if unit else "")] + \
+            items(lines, field, "p", step=False, cls="lead") + extra(c) + ["</div>", "</div>"]
     elif lay == "table":
         body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step) + extra(c) + ["</div>"]
     elif lay == "case":
-        body = head(c) + [pic(c), '<div class="words">'] + case_words(c, lines, field) + ["</div>"]
+        # a case is a document laid on the slide: its photograph clipped to the sheet, the question, the room's answer
+        if not c.get("fig"):
+            cls.append("solo")
+        body = ['<div class="doc">'] + head(c) + [pic(c), '<div class="words">'] + case_words(c, lines, field) + ["</div>", "</div>"]
     elif lay == "band":
         style = "--n:%d" % max(1, min(len(lines), 5))
         body = head(c) + [pic(c), '<div class="words">'] + ['<ol class="steps">'] + items(lines, field, step=step) + ["</ol>"] + ["</div>"]
