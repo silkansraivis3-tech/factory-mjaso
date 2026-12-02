@@ -183,7 +183,7 @@ def blind_part(md, tmp):
     code, out, man, sheets, took = review(bd, os.path.join(tmp, "blind_out"))
     check("every question of the blind pages graded as expected - right answers right, wrong ones not (%d pages)" % len(pages),
           code == 0 and sheets.get("failures") == [] and "Every question graded as expected" in out, (code, sheets.get("failures"), out[-400:]))
-    eng = os.path.join(bd, "assets", "gb_answer.js")
+    eng = os.path.join(bd, "assets", "gb_task.js")
     src = io.open(eng, encoding="utf-8").read()        # read before the write opens (and empties) it
     io.open(eng, "w", encoding="utf-8").write(src.replace("ok: !!(q.done && q.ok)", "ok: true", 1))
     code, out, man, sheets, took = review(bd, os.path.join(tmp, "blind_bad"))
@@ -243,7 +243,7 @@ def feedback_part(md, tmp):
     code, out, man, sheets, took = review(now, os.path.join(tmp, "now_out"), "--grade-only")
     check("a page that shows the right answer marks it after a wrong one (the factory's own engine)",
           code == 0 and "right answer is not marked" not in out, (code, out[-300:]))
-    eng = os.path.join(now, "assets", "gb_answer.js")
+    eng = os.path.join(now, "assets", "gb_task.js")
     src = io.open(eng, encoding="utf-8").read()
     gutted = src.replace("else if (itemRight(g, it)) { add(it, g.rightCls || 'right'); }", "else if (itemRight(g, it)) { }", 1)
     check("(the test's engine edit took)", gutted != src)
@@ -258,7 +258,7 @@ def feedback_part(md, tmp):
           "did not choose as right" not in out, out[-300:])
     leak = os.path.join(tmp, "leak_module")
     shutil.copytree(bad, leak)
-    eng = os.path.join(leak, "assets", "gb_answer.js")
+    eng = os.path.join(leak, "assets", "gb_task.js")
     src = io.open(eng, encoding="utf-8").read()
     leaky = src.replace("if (LATER && !ok) {                                  /* 2.74.0", "if (false) {                                  /* 2.74.0", 1)
     check("(the test's debrief-leak edit took)", leaky != src)
