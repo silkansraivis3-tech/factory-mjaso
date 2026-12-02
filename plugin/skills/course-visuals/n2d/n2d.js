@@ -7,9 +7,25 @@
   var NS = 'http://www.w3.org/2000/svg';
   /* a line or a ring is a mark (WCAG 1.4.11, 3 : 1 on the light figure ground and on a pale tone panel): line and ring
      are dark enough for that; amber stays the fill of a tag, under its dark words */
-  var C = { navy: '#0A2463', ink: '#14213D', sub: '#4A5B74', line: '#66768F', ghost: '#E3E8EF', amber: '#E9A51E', ring: '#A86B00', amberInk: '#5C3D00',
-    good: '#12805A', warn: '#C8402F', white: '#FFFFFF', sea: '#DCEFFA', seaLine: '#B9DDF2', oil: '#6E4420', oilHi: '#E0B27A', brick: '#C2493A' };
-  var TONES = { blue: '#1F78C8', teal: '#0F8B7E', violet: '#6A4FC4', rose: '#C2386A', slate: '#47608F', orange: '#D46A12', green: '#2E8B3E', red: '#C8402F', navy: '#0A2463' };
+  /* every colour is a brand token read from the page (course-module-ui tokens), the value after it the token's own when
+     the figure is shown alone. One meaning each: amber is "now", good is good, hazard is the one red. The real-world
+     colours (sea, oil, a ship's red and green sidelights) are what the thing looks like, not the brand. */
+  var ROOT = window.getComputedStyle ? getComputedStyle(document.documentElement) : null;
+  function tok(name, dflt) {
+    var v = ROOT ? String(ROOT.getPropertyValue(name) || '').trim() : '';
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : dflt;
+  }
+  var C = { navy: tok('--navy', '#0A2463'), ink: tok('--deep', '#0A182E'), sub: tok('--dim-l', '#41556A'), line: tok('--fig-line', '#66768F'),
+    lineSoft: tok('--dim-d', '#A2B7CF'), steel: tok('--steel', '#415C8F'),
+    ghost: tok('--grey', '#E7EBF0'), soft: tok('--lt-soft', '#F3F6FA'), amber: tok('--amber', '#E9A51E'), ring: tok('--fig-ring', '#A86B00'),
+    amberInk: tok('--amber-ink', '#7A5300'), amberWash: tok('--amber-wash-l', '#FDF4DE'), good: tok('--good', '#12805A'),
+    goodWash: tok('--good-wash-l', '#E9F5EF'), warn: tok('--fig-hazard', tok('--warn', '#B4453A')), warnWash: tok('--warn-wash-l', '#FBECEA'),
+    white: tok('--white', '#FFFFFF'), meter: tok('--lt-meter-ink', '#7FD9B5'),
+    sea: '#DCEFFA', seaLine: '#B9DDF2', oil: '#6E4420', oilHi: '#E0B27A', water: '#2F7FC0', waterHi: '#A9D6F5', brick: '#C2493A',
+    port: '#E0312B', stbd: '#20B24A' };
+  /* the tones that tell things apart: the brand's blues first, then the figure set that reads beside them */
+  var TONES = { blue: tok('--fig-blue', '#1F78C8'), teal: tok('--fig-teal', '#0F8B7E'), violet: tok('--fig-violet', '#6A4FC4'),
+    rose: tok('--fig-rose', '#C2386A'), slate: C.steel, orange: tok('--fig-orange', '#C46210'), green: C.good, red: C.warn, navy: C.navy };
   var ORDER = ['blue', 'teal', 'violet', 'orange', 'rose', 'slate'];
   var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var FONT = 'Raleway, "Segoe UI", Arial, sans-serif';
@@ -441,7 +457,7 @@
             var v = TV[id], on = !!st.shown[id], f = !!st.fail[id], ls = !!lost[id] && !f, inf = !!st.inf[id];
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
             v.pic.style.opacity = f ? 0.55 : 1;     /* a failed thing greys out, still seen 3 : 1 */
-            v.disc.setAttribute('fill', f ? '#E6E9EE' : inf ? '#F8D7D1' : ls ? '#FBEAC4' : pale(v.tone, 0.86));
+            v.disc.setAttribute('fill', f ? C.ghost : inf ? C.warnWash : ls ? C.amberWash : pale(v.tone, 0.86));
             ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
           });
@@ -547,7 +563,7 @@
         E('path', { d: 'M' + bx + ' ' + (y0 + base * 0.2) + ' V' + yb, fill: 'none', stroke: C.navy, 'stroke-width': 2, 'stroke-dasharray': '3 7', opacity: 0.45, 'data-low-contrast': 'where a wall can rise: a quiet guide' }, wg);
         var brick = E('g', { 'class': 'tb' }, wg), hb = ww * 0.9, yy = y0, row = 0;
         E('rect', { x: bx - ww / 2, y: y0, width: ww, height: yb - y0, fill: C.brick, rx: 2 }, brick);
-        for (yy = y0 + hb; yy < yb; yy += hb, row++) E('path', { d: 'M' + (bx - ww / 2) + ' ' + yy.toFixed(1) + ' h' + ww + (row % 2 ? ' M' + bx + ' ' + yy.toFixed(1) + ' v' + hb.toFixed(1) : ''), fill: 'none', stroke: '#F3D2CB', 'stroke-width': 1.6, 'data-low-contrast': 'mortar: the brick texture' }, brick);
+        for (yy = y0 + hb; yy < yb; yy += hb, row++) E('path', { d: 'M' + (bx - ww / 2) + ' ' + yy.toFixed(1) + ' h' + ww + (row % 2 ? ' M' + bx + ' ' + yy.toFixed(1) + ' v' + hb.toFixed(1) : ''), fill: 'none', stroke: C.warnWash, 'stroke-width': 1.6, 'data-low-contrast': 'mortar: the brick texture' }, brick);
         walls.push({ g: brick, x: bx });
       }
       var wallTag = null;
@@ -568,7 +584,7 @@
           Z.forEach(function (q) {
             var v = ZV[q.id], h = q.id in hit;
             ring(v.ring, st.mark[q.id] ? 6 : 0);
-            function on() { v.panel.setAttribute('fill', h ? '#F6D3CC' : pale(v.tone, 0.86)); scaleShow(v.bugB, h); }
+            function on() { v.panel.setAttribute('fill', h ? C.warnWash : pale(v.tone, 0.86)); scaleShow(v.bugB, h); }
             if (h && fwd) { v.panel.setAttribute('fill', pale(v.tone, 0.86)); scaleShow(v.bugB, false); timers.push(setTimeout(on, 250 + hit[q.id] * 650)); } else on();
           });
           if (st.bug && st.walls && ZV[st.bug]) {
@@ -621,7 +637,7 @@
           var ry = ty + base * 0.55 + f.size + (f.lines.length - 1) * f.size * 1.13 + base * 1.65;
           var rw = tw(x.read, base * 1.15, 800) + base * 1.4, rx0 = wide ? txL : W / 2 - rw / 2;
           E('rect', { x: rx0, y: ry - base * 1.05, width: rw, height: base * 1.75, rx: base * 0.35, fill: C.navy }, hg);
-          text(hg, rx0 + rw / 2, ry + base * 0.15, x.read, base * 1.15, { fill: '#7FF0B6', wt: 800, halo: false });
+          text(hg, rx0 + rw / 2, ry + base * 0.15, x.read, base * 1.15, { fill: C.meter, wt: 800, halo: false });
         }
         heroes.push(hg);
       });
@@ -644,7 +660,7 @@
             var done = i < st.n, cur = i === st.n;
             d.c.setAttribute('stroke', cur ? C.ring : done ? C.good : C.line);
             d.c.setAttribute('stroke-width', cur ? rr * 0.24 : rr * 0.12);
-            d.c.setAttribute('fill', done ? '#E3F3EC' : C.white);
+            d.c.setAttribute('fill', done ? C.goodWash : C.white);
             d.pic.style.opacity = i > st.n ? 0.4 : 1;
             d.g.style.transform = cur ? 'scale(1.14)' : 'scale(1)';
             scaleShow(d.ok, done);
@@ -804,7 +820,7 @@
         var B = s.scale.bands, sx0 = Math.max(W * 0.36, pad + tw('0000 hPa', base * 1.75, 900) + base), sx1 = W - pad, sy = pad + base * 1.45, sh = base * 1.45, segW = (sx1 - sx0) / B.length;
         sc = { g: E('g', null, svg), x0: sx0, segW: segW, B: B };
         text(sc.g, sx0, pad + base * 0.6, s.scale.name, base * 0.75, { anchor: 'start', fill: C.sub, wt: 700 });
-        var cols = ['#2E8B3E', '#8DB33A', '#E9A51E', '#D46A12', '#C8402F'];
+        var cols = [C.good, tok('--fig-scale-2', '#8DB33A'), C.amber, TONES.orange, C.warn];
         B.forEach(function (b, i) {
           E('rect', { x: sx0 + i * segW + 1, y: sy, width: segW - 2, height: sh, rx: 4, fill: b.tone ? tone(b.tone) : cols[Math.round(i * (cols.length - 1) / Math.max(1, B.length - 1))] }, sc.g);
           var f = fit(b.name, base * 0.85, base * 0.62, segW - 8, 1, 800);
@@ -885,11 +901,11 @@
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       var yLow = H - pad - (pr * 2.25 + base * 4.1), tankH = Math.min(H * 0.6, yLow - pad - base * 2.4), tB = yLow + tankH * 0.14, tT = tB - tankH;
       var Lx = pad, Rx = W - pad - tankW, yHigh = tT + tankH * 0.18, riseX = Rx - pr * 2.4;
-      var oil = s.liquid === 'water' ? '#2F7FC0' : C.oil, oilHi = s.liquid === 'water' ? '#A9D6F5' : C.oilHi;
+      var oil = s.liquid === 'water' ? C.water : C.oil, oilHi = s.liquid === 'water' ? C.waterHi : C.oilHi;
       function tank(x, t) {
         var g = E('g', null, svg), clip = 'n2t' + Math.random().toString(36).slice(2, 7), defs = E('defs', null, g), cp = E('clipPath', { id: clip }, defs);
         E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4 }, cp);
-        E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4, fill: '#F3F6FA' }, g);
+        E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4, fill: C.soft }, g);
         var liq = E('rect', { x: x, y: tT, width: tankW, height: tankH, fill: oil, 'clip-path': 'url(#' + clip + ')', 'class': 'tb' }, g);
         for (var k = 1; k < 4; k++) E('path', { d: 'M' + (x + tankW - base * 0.7) + ' ' + (tT + tankH * k / 4) + ' h' + base * 0.5, fill: 'none', stroke: C.navy, 'stroke-width': 2, opacity: 0.5, 'data-low-contrast': 'level ticks: the liquid shows the level' }, g);
         E('rect', { x: x, y: tT, width: tankW, height: tankH, rx: base * 0.4, fill: 'none', stroke: C.navy, 'stroke-width': Math.max(4, base * 0.18) }, g);
@@ -913,7 +929,7 @@
         if (p === 'pump') {
           var rp = pr * 2.1, tn = tone(s.tone || 'slate');
           E('rect', { x: x - pr * 1.3, y: yLow - rp - pr * 2.6, width: pr * 2.6, height: pr * 2.2, rx: 4, fill: C.navy }, g);
-          for (var k = 0; k < 4; k++) E('path', { d: 'M' + (x - pr * 1.1) + ' ' + (yLow - rp - pr * 2.2 + k * pr * 0.5) + ' h' + pr * 2.2, stroke: '#8FA3C0', 'stroke-width': 2 }, g);
+          for (var k = 0; k < 4; k++) E('path', { d: 'M' + (x - pr * 1.1) + ' ' + (yLow - rp - pr * 2.2 + k * pr * 0.5) + ' h' + pr * 2.2, stroke: C.lineSoft, 'stroke-width': 2 }, g);
           E('rect', { x: x - pr * 0.25, y: yLow - rp - pr * 0.45, width: pr * 0.5, height: pr * 0.6, fill: C.navy }, g);
           E('circle', { cx: x, cy: yLow, r: rp, fill: tn, stroke: C.navy, 'stroke-width': 4 }, g);
           E('circle', { cx: x, cy: yLow, r: rp * 0.66, fill: C.white }, g);
@@ -936,7 +952,7 @@
           E('path', { d: 'M' + x + ' ' + (yLow - pr / 2) + ' V' + (gy + gr), stroke: C.navy, 'stroke-width': 5 }, g);
           E('circle', { cx: x, cy: gy, r: gr, fill: C.white, stroke: C.navy, 'stroke-width': 4 }, g);
           function arc(a1, a2, col) { var r = gr * 0.78, f = function (a) { a = (a - 90) * Math.PI / 180; return (x + r * Math.cos(a)).toFixed(1) + ' ' + (gy + r * Math.sin(a)).toFixed(1); }; E('path', { d: 'M' + f(a1) + ' A' + r + ' ' + r + ' 0 0 1 ' + f(a2), fill: 'none', stroke: col, 'stroke-width': gr * 0.2 }, g); }
-          arc(-120, 40, '#2E8B3E'); arc(40, 80, C.ring); arc(80, 120, C.warn);
+          arc(-120, 40, C.good); arc(40, 80, C.ring); arc(80, 120, C.warn);
           var nd = E('g', null, g); E('path', { d: 'M' + x + ' ' + gy + ' L' + x + ' ' + (gy - gr * 0.72), stroke: C.navy, 'stroke-width': 4, 'stroke-linecap': 'round' }, nd);
           E('circle', { cx: x, cy: gy, r: gr * 0.12, fill: C.navy }, g);
           nd.style.transformBox = 'view-box'; nd.style.transformOrigin = x + 'px ' + gy + 'px'; nd.style.transition = 'transform 1.4s cubic-bezier(.3,1.25,.5,1)';
@@ -967,8 +983,8 @@
           streak.style.opacity = st.flow ? 1 : 0;
           if (V.needle) V.needle.style.transform = 'rotate(' + (-120 + 240 * st.p).toFixed(1) + 'deg)';
           if (V.gate) V.gate.style.transform = 'translateY(' + (st.valve ? -V.gateUp : 0) + 'px)';
-          if (V.pumpState) { setText(V.pumpState.t.firstChild ? V.pumpState.t : V.pumpState.t, st.pump ? 'Running' : 'Stopped'); V.pumpState.querySelector('rect').setAttribute('fill', st.pump ? '#CDEBDC' : C.ghost); }
-          if (V.valveState) { setText(V.valveState.t, st.valve ? 'Open' : 'Shut'); V.valveState.querySelector('rect').setAttribute('fill', st.valve ? '#CDEBDC' : '#F6D3CC'); }
+          if (V.pumpState) { setText(V.pumpState.t.firstChild ? V.pumpState.t : V.pumpState.t, st.pump ? 'Running' : 'Stopped'); V.pumpState.querySelector('rect').setAttribute('fill', st.pump ? C.goodWash : C.ghost); }
+          if (V.valveState) { setText(V.valveState.t, st.valve ? 'Open' : 'Shut'); V.valveState.querySelector('rect').setAttribute('fill', st.valve ? C.goodWash : C.warnWash); }
           var at = { pump: V.pumpAt, gauge: V.gaugeAt, valve: V.valveAt };
           Object.keys(st.tag).forEach(function (k) {
             if (!at[k]) return;
@@ -1014,8 +1030,8 @@
         var g = E('g', null, gShips), body = E('g', null, g);
         E('path', { d: 'M0 ' + (-Ls / 2) + ' C' + bm * 0.75 + ' ' + (-Ls * 0.3) + ' ' + bm / 2 + ' ' + (-Ls * 0.1) + ' ' + bm / 2 + ' 0 V' + Ls / 2 + ' H' + (-bm / 2) + ' V0 C' + (-bm / 2) + ' ' + (-Ls * 0.1) + ' ' + (-bm * 0.75) + ' ' + (-Ls * 0.3) + ' 0 ' + (-Ls / 2) + ' Z', fill: tn, stroke: C.navy, 'stroke-width': 3 }, body);
         E('rect', { x: -bm * 0.32, y: Ls * 0.18, width: bm * 0.64, height: Ls * 0.22, rx: 2, fill: C.white }, body);
-        E('circle', { cx: -bm / 2, cy: -Ls * 0.02, r: bm * 0.16, fill: '#E0312B', stroke: C.white, 'stroke-width': 1.5 }, body);
-        E('circle', { cx: bm / 2, cy: -Ls * 0.02, r: bm * 0.16, fill: '#20B24A', stroke: C.white, 'stroke-width': 1.5 }, body);
+        E('circle', { cx: -bm / 2, cy: -Ls * 0.02, r: bm * 0.16, fill: C.port, stroke: C.white, 'stroke-width': 1.5 }, body);
+        E('circle', { cx: bm / 2, cy: -Ls * 0.02, r: bm * 0.16, fill: C.stbd, stroke: C.white, 'stroke-width': 1.5 }, body);
         var lab = text(g, 0, 0, nm, base * 0.85, { wt: 800 });
         return { g: g, body: body, lab: lab };
       }
@@ -1048,7 +1064,7 @@
             if (ph >= 1) bearings(0.42);
             if (ph === 1) { var a = own(0.28), b = oth(0.28); tag((a[0] + b[0]) / 2 + base * 5.5, (a[1] + b[1]) / 2 + base * 0.6, s.say_bearing || 'Bearing steady', C.amber, C.amberInk, 0); }
             if (ph === 2) {
-              wedge(B.p, 270, -112.5, 0, Ls * 2.4, '#E0312B'); wedge(A.p, 0, 0, 112.5, Ls * 2.4, '#20B24A');
+              wedge(B.p, 270, -112.5, 0, Ls * 2.4, C.port); wedge(A.p, 0, 0, 112.5, Ls * 2.4, C.stbd);
               tag(A.p[0] - base * 0.4, A.p[1] + Ls * 0.5 + base * 2.7, s.say_own || 'Give way', C.amber, C.amberInk, fwd ? 400 : 0);
               tag(B.p[0], B.p[1] - Ls * 0.5 - base * 1.9, s.say_other || 'Stand on', C.navy, C.white, fwd ? 700 : 0);
             }
@@ -1166,7 +1182,7 @@
             var v = LV[q.id], on = i < st.show, f = !!st.fail[q.id], lost = i > low && !f;
             if (on) { v.g.style.opacity = 1; v.g.style.transform = 'translateY(0px)'; }
             else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(base * 1.5) + 'px)'; });
-            v.band.setAttribute('fill', f ? '#E6E9EE' : lost ? '#FBEAC4' : pale(v.tone, 0.86));
+            v.band.setAttribute('fill', f ? C.ghost : lost ? C.amberWash : pale(v.tone, 0.86));
             if (v.pic) v.pic.style.opacity = f ? 0.55 : 1;
             ring(v.ring, on && st.mark[q.id] ? 6 : 0);
             scaleShow(v.b.fail, on && f); scaleShow(v.b.alarm, on && lost);
@@ -1581,9 +1597,9 @@
       var gG = E('g', null, svg), gRing = E('g', null, svg), gI = E('g', null, svg), gTag = E('g', null, svg), occ = [];
       if (s.x) { var fxn = fit(s.x, base * 0.86, base * 0.7, gx1 - gx0, 1, 800); text(gG, (gx0 + gx1) / 2, topY - base * 0.45, fxn.lines, fxn.size, { fill: C.sub }); occ.push(textBox((gx0 + gx1) / 2, topY - base * 0.45, fxn.lines, fxn.size, 'middle')); }
       if (s.y) { var fyn = fit(s.y, base * 0.86, base * 0.7, rw - base * 0.5, 2, 800); text(gG, gx0 - base * 0.4, gy0 - base * 0.45 - (fyn.lines.length - 1) * fyn.size * 1.13, fyn.lines, fyn.size, { fill: C.sub, anchor: 'end' }); }
-      var heatC = ['#D5EEDC', '#FBE7BA', '#F5CFC7'];
+      var heatC = [C.goodWash, C.amberWash, C.warnWash];
       for (var r = 0; r < nR; r++) for (var c = 0; c < nC; c++) {
-        var score = (nR - r) * (c + 1) / (nR * nC), fill = s.heat ? heatC[score <= 0.25 ? 0 : score <= 0.5 ? 1 : 2] : '#F3F6FA';
+        var score = (nR - r) * (c + 1) / (nR * nC), fill = s.heat ? heatC[score <= 0.25 ? 0 : score <= 0.5 ? 1 : 2] : C.soft;
         E('rect', { x: gx0 + c * cw + 2, y: gy0 + r * chh + 2, width: cw - 4, height: chh - 4, rx: base * 0.3, fill: fill }, gG);
         var w = s.cells && s.cells[r] && s.cells[r][c];
         if (w) { var fw = fit(w, base * 1.0, base * 0.7, cw * 0.86, 1, 800); midText(gG, gx0 + (c + 0.5) * cw, gy0 + (r + 0.5) * chh, fw, { fill: C.navy, wt: 900, halo: false }); }
@@ -1694,7 +1710,7 @@
       // the calendar head: dates (and weekdays, weekends shaded) when a start date is given, else Day / Week numbers
       var lbl = function (u) { return d0 ? (daily ? String(new Date(dayOf(u) * 864e5).getUTCDate()) : dateWords(dayOf(u))) : String(u + 1); };
       var step = [1, 2, 3, 5, 7, 14, 28].filter(function (k) { return k * dw >= Math.max.apply(null, [0, 1, span - 1].map(function (u) { return tw(lbl(u), hs, 700); })) + 8; })[0] || 28;
-      if (daily) for (var u = 0; u < span; u++) { var wd = new Date(dayOf(u) * 864e5).getUTCDay(); if (wd === 0 || wd === 6) E('rect', { x: X(u), y: rowsY - base * 0.2, width: dw, height: rowsEnd - rowsY + base * 0.2, fill: '#EEF1F6' }, gGrid); }
+      if (daily) for (var u = 0; u < span; u++) { var wd = new Date(dayOf(u) * 864e5).getUTCDay(); if (wd === 0 || wd === 6) E('rect', { x: X(u), y: rowsY - base * 0.2, width: dw, height: rowsEnd - rowsY + base * 0.2, fill: C.soft }, gGrid); }
       for (u = 0; u <= span; u++) if (dw >= 6 || u % step === 0) E('path', { d: 'M' + X(u).toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + rowsEnd, stroke: C.ghost, 'stroke-width': 1.5 }, gGrid);
       for (u = 0; u < span; u += step) {
         text(gGrid, X(u + (step === 1 ? 0.5 : 0)), rowsY - base * 0.45, lbl(u), hs, { fill: C.sub, wt: 700, anchor: step === 1 ? 'middle' : 'start' });
@@ -1966,7 +1982,7 @@
         text(v.pin, 0, pr * 0.4, String(i + 1), pr * 1.15, { fill: C.white, wt: 900, halo: false });
         var col = side ? 0 : i % 2, row = side ? i : Math.floor(i / 2), rx2 = lx0 + col * lw, ry2 = ly0 + row * rowH;
         v.row = E('g', { 'class': 'tc' }, gL);
-        v.bg = E('rect', { x: rx2, y: ry2 + 2, width: lw - base * 0.3, height: rowH - 4, rx: base * 0.4, fill: '#FCEFD2', 'class': 'tc' }, v.row);
+        v.bg = E('rect', { x: rx2, y: ry2 + 2, width: lw - base * 0.3, height: rowH - 4, rx: base * 0.4, fill: C.amberWash, 'class': 'tc' }, v.row);
         v.bg.style.opacity = 0;
         var dr = base * 0.6, dcx = rx2 + base * 0.3 + dr, dcy = ry2 + rowH / 2;
         v.num = E('circle', { cx: dcx, cy: dcy, r: dr, fill: C.navy, 'class': 'tc' }, v.row);
