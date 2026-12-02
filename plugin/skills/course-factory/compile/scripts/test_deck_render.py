@@ -195,6 +195,9 @@ def main():
     check("recap: the summary question is at the body size, not a fraction of the line's", bool(q))
     check("a 4:3 tablet gives the words more room on a half-and-half slide",
           re.search(r"max-aspect-ratio:7/5\)[^{]*\{\.side\[data-share=\"half\"\]\{--pw:4[0-9]vw\}", css))
+    check("a 4:3 tablet gives a most-share slide's words more room too", re.search(r"\.side\[data-share=\"most\"\]\{--pw:5[0-9]vw\}\}", css))
+    check("case: the title is a step smaller than a plain slide's, so the sheet holds the reasons",
+          re.search(r"\.L-case \.doc h2\{font-size:calc\(var\(--fs-h\) \* \.8\)", css))
     check("a control in a slide keeps the 44 px touch target", re.search(r"\.slide \.kit-tap\{min-height:44px\}", css))
     check("table: the rows are at the body size (22 px floor), not larger", re.search(r"\.tbl\{[^}]*font-size:1em", css))
 

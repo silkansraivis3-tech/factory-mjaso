@@ -162,7 +162,7 @@ body.dark-active #counter b{color:var(--navy)}
 .side[data-share="half"]{--pw:50vw}
 .side[data-share="most"]{--pw:62vw}
 /* a 4:3 tablet is narrow for a half-and-half slide: the words keep a little more room there */
-@media (max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){.side[data-share="half"]{--pw:45vw}}
+@media (max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){.side[data-share="half"]{--pw:45vw}.side[data-share="most"]{--pw:56vw}}
 .side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
 /* a photograph bleeds to the slide's edges; a drawing keeps a margin */
 .side>.pic.photo,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
@@ -313,6 +313,7 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case.dark .slide-kind b{color:var(--navy)}
 .L-case .words{gap:.6em}
 .L-case .doc{padding:clamp(18px,2.6vmin,40px) clamp(28px,3.4vw,60px)}
+.L-case .doc h2{font-size:calc(var(--fs-h) * .8);margin-bottom:.35em}
 .L-case .opts{gap:8px}
 .L-case .opt{min-height:48px;padding:.2em 1em}
 /* the sheet is white on either ground: its words keep the light-ground colours */
