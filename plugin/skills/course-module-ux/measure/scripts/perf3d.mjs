@@ -257,6 +257,7 @@ async function main() {
         return { w: Math.round(r.width), h: Math.round(r.height), over: over }; })()`) };
       if (!f.button) return f;
       const frames = () => evaluate(`window.__scene3d ? window.__scene3d.frames : 0`);
+      f.before = await evaluate(`(function(){ var c = ${S}.querySelector('canvas'); return c ? [c.width, c.height] : null; })()`);
       await tap(`${S}.querySelector('.gb-fs3d-btn').click()`);
       await sleep(700);
       const f0 = await frames();
