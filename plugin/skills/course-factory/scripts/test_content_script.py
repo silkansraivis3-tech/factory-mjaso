@@ -1291,6 +1291,14 @@ def main():
                            ("a scenario marked active", "\"active\": \"scenario\""), ("a why for each choice", "one line for each choice"),
                            ("the right letter one of the choices", "\"right\" is the letter"), ("never the same look twice in a row", "(L62)")):
             check("... caught: %s" % what, any(word in x for x in pb), pb)
+        lst = copy.deepcopy(good)
+        screen(lst, "s03").update(active="scenario", ask="What now?", choices=["Go in", "Stop"], why=["No", "Yes"], right="B")
+        try:
+            pb = cs.shape_problems(lst)
+            check("choices and why written as lists are a must-fix that says how, never a crash",
+                  any("\"choices\" is text" in x for x in pb) and any("\"why\" is text" in x for x in pb), pb)
+        except (AttributeError, TypeError) as e:
+            check("choices and why written as lists are a must-fix that says how, never a crash", False, repr(e))
         dr = copy.deepcopy(SCRIPT)
         dr["screens"].insert(5, {"id": "s05", "kind": "slide", "title": "Quick fire", "drill": "quick-fire", "text": "No answer here",
                                  "notes": "", "minutes": 0, "seconds": 500})

@@ -502,6 +502,8 @@ SET_VALUE = re.compile(r"^\s*(-?\d+(?:[.,]\d+)?)\s*([^\s±+]*)\s*(?:±|\+/-)\s*(
 
 
 def lines_of(text):
+    if isinstance(text, (list, tuple)):
+        text = "\n".join(str(x) for x in text)
     return [x.strip() for x in (text or "").split("\n") if x.strip()]
 
 
@@ -927,6 +929,9 @@ def shape_problems(script):
         sid, k, ls = s.get("id"), s.get("kind"), lines_of(s.get("text"))
         L = lambda f: lines_of(s.get(f))
         if k == "slide":
+            for f in ("text", "points", "choices", "why", "ask", "reveal", "claim"):
+                if isinstance(s.get(f), list):
+                    probs.append("%s: \"%s\" is text, one line a line (lines joined with \\n) - not a list" % (sid, f))
             for f in ("before",):
                 if s.get(f):
                     probs.append("%s: \"%s\" is for the task slide that opens a self-check" % (sid, f))
