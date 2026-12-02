@@ -27,6 +27,8 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
+# its own browser slots and no queue behind other builds (32 s alone; beside the whole suite it waited 206 s)
+os.environ.update(CF_BROWSER_SLOT_DIR=tempfile.mkdtemp(prefix="check_cache_slots_"), CF_COLD_WAIT="0")
 import drawing_check  # noqa: E402
 import check_cache  # noqa: E402  - on the path drawing_check put it on
 sys.path.insert(0, os.path.join(SKILLS, "course-module-ux", "measure", "scripts"))
