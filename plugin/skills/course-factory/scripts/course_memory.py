@@ -37,6 +37,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import date
 
@@ -83,7 +84,7 @@ def field(text, name):
 
 
 # ------------------------------------------------------------------ start / check
-def cmd_start(course, title):
+def cmd_start(course, title, kb=True):
     if not os.path.isdir(course):
         print("Stopped - that folder does not exist:\n    %s" % course)
         return 2
@@ -99,7 +100,23 @@ def cmd_start(course, title):
         made.append(name)
     print(("Started %s in\n    %s" % (" and ".join(made), os.path.dirname(workspace.claude_path(course, "COURSE_STATE.md")))) if made else
           "Both files were already there and were left exactly as they are:\n    %s" % course)
-    return 0
+    return build_kb(course) if kb else 0
+
+
+def build_kb(course):
+    """The knowledge base is built unasked the moment a course starts: from the master folder's source_files, recorded
+    as the course's decision. A course that already has a readable one keeps it."""
+    import course_gate
+    if course_gate.kb_decision(course) and course_gate.kb_decision(course).get("answer") in ("yes", "built"):
+        print("Knowledge base: already recorded - %s" % course_gate.kb_decision(course).get("path"))
+        return 0
+    master = workspace.master_of(course)
+    if not os.path.isdir(os.path.join(master, "source_files")):
+        print("No source_files folder in\n    %s\n  so there is no knowledge base, and no script can be written. Put the "
+              "programme, the model course and the source documents there, then run start again." % master)
+        return 0
+    tool = os.path.join(os.path.dirname(HERE), "kb", "scripts", "kb_tool.py")
+    return subprocess.call([sys.executable, tool, "build", master, "--course", course, "--engine", "factory"])
 
 
 def cmd_check(course):
@@ -233,6 +250,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("start"); a.add_argument("course"); a.add_argument("--title", required=True)
+    a.add_argument("--no-kb", action="store_true", help="start the memory only; the knowledge base is built later")
     b = sub.add_parser("check"); b.add_argument("course")
     c = sub.add_parser("draft-pattern"); c.add_argument("course")
     d = sub.add_parser("approve-pattern"); d.add_argument("course"); d.add_argument("--by", required=True)
@@ -242,7 +260,7 @@ def main(argv=None):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import workspace
         n.course = workspace.work_folder(n.course)    # course\ beside the operator's material (L40)
-    return {"start": lambda: cmd_start(n.course, n.title), "check": lambda: cmd_check(n.course),
+    return {"start": lambda: cmd_start(n.course, n.title, not n.no_kb),"check": lambda: cmd_check(n.course),
             "draft-pattern": lambda: cmd_draft(n.course), "approve-pattern": lambda: cmd_approve(n.course, n.by),
             "patterns": lambda: cmd_patterns(n.course_type, n.also)}[n.cmd]()
 

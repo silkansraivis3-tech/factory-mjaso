@@ -9,6 +9,8 @@
     kb_tool.py decision <course folder> --yes <kb> | --built <kb> | --declined "<reason>"
     kb_tool.py search  <kb folder> "<what you are looking for>" --course <course folder> [--top 12] [--all] [--stdout]
     kb_tool.py build   <source folder> [--course <course folder>] [--engine auto|factory|exe] [--builder <folder>]
+    kb_tool.py cites   <kb folder> --script <working_claude/script/MNN.json>
+                       every slide's "src" names a real passage (file + page / section / slide / sheet); exit 1 if not
 
 WHY THIS EXISTS
 Until 2.13.0 the factory assumed every knowledge base was a docling extraction, and the owner's
@@ -588,8 +590,50 @@ def cmd_search(kb, q, course, top, keep_all, to_stdout=False):
     return 0
 
 
+# ------------------------------------------------------------------ cites: every "src" of a script is a passage of the KB
+CITE = re.compile(r"^\s*(?P<file>.+?)\s*(?:[-—–,]\s*)?(?:p\.|pp\.|page|pages|section|slide|sheet)\s*(?P<n>\d+)", re.I)
+
+
+def cite_problems(kb, script):
+    """[(screen id, src, why)] for every "src" of the script that names no passage of the knowledge base: the file is not a
+    source of it, or it has no such page / section / slide / sheet. A src is written as the search printed it
+    ("IGF_Code_2016.pdf p.112", "notes.md - section 3")."""
+    m = load_json(os.path.join(kb, "SOURCE_MANIFEST.json")) or {}
+    units = {}
+    for s in m.get("sources") or []:
+        units[str(s.get("original_filename") or "").lower()] = int(s.get("unit_count") or 0)
+    out = []
+    for sc in script.get("screens") or []:
+        for src in sc.get("src") or []:
+            got = CITE.match(str(src))
+            if not got:
+                out.append((sc.get("id"), src, "not written as \"<file> p.<page>\" (or section / slide / sheet)"))
+                continue
+            name, n = got.group("file").strip().lower(), int(got.group("n"))
+            if name not in units:
+                out.append((sc.get("id"), src, "no source of the knowledge base is named %s" % got.group("file").strip()))
+            elif units[name] and not 1 <= n <= units[name]:
+                out.append((sc.get("id"), src, "%s has %d, not %d" % (got.group("file").strip(), units[name], n)))
+    return out
+
+
+def cmd_cites(kb, script_path):
+    if detect(kb) != "course_source_processor":
+        print("Stopped - cites reads a knowledge base the factory built (SOURCE_MANIFEST.json and sources/): %s" % kb)
+        return 2
+    script = load_json(script_path)
+    bad = cite_problems(kb, script or {})
+    slides = [s for s in (script or {}).get("screens") or [] if s.get("kind") == "slide" and not s.get("recap")]
+    bare = [s.get("id") for s in slides if not s.get("src")]
+    for sid, src, why in bad:
+        print("  %s: \"%s\" - %s" % (sid, src, why))
+    print("%d cited passage(s) not in the knowledge base; %d of %d slides cite nothing%s." % (
+        len(bad), len(bare), len(slides), (" (%s)" % ", ".join(bare[:12])) if bare else ""))
+    return 1 if bad else 0
+
+
 # ------------------------------------------------------------------ find
-SKIP_DIRS = {".git", "node_modules", "__pycache__", "_factory", "working_claude", "to_review", ".venv", "venv", "$recycle.bin"}
+SKIP_DIRS ={".git", "node_modules", "__pycache__", "_factory", "working_claude", "to_review", ".venv", "venv", "$recycle.bin"}
 
 
 def kb_summary(path, fmt):
@@ -686,7 +730,7 @@ def cmd_find(folder, as_json):
 
 
 # ------------------------------------------------------------------ no knowledge base: suggest one, unasked (2.42.0)
-CSP_FORMATS = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png", ".webp")
+CSP_FORMATS = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xlsx", ".md", ".txt", ".jpg", ".jpeg", ".png", ".webp")
 GROUPS = [
     ("programme", "the approved programme", re.compile(r"program|programm|програм|mācību|macibu", re.I)),
     ("model_course", "the IMO model course", re.compile(r"model[ _-]?course|\bimo\b.*\d+\.\d+|\bmc[ _-]?\d+\.\d+", re.I)),
@@ -846,8 +890,9 @@ def builder_progress(program, since):
 
 
 # Which builder makes a knowledge base. "exe" is the Course KB Builder program; "factory" is the factory's own builder
-# (kb/builder/kb_build.py, needs PyMuPDF). With --engine auto the first one in this order that is available runs.
-ENGINE_ORDER = ("exe", "factory")
+# (kb/builder/kb_build.py, needs PyMuPDF). With --engine auto the first one in this order that is available runs: the
+# factory's builder first, because it reads every format a course brings (.md, .txt, .xlsx too) and lists what it skips.
+ENGINE_ORDER = ("factory", "exe")
 FACTORY_BUILD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "builder", "kb_build.py")
 PYMUPDF_MIN = (1, 24)
 
@@ -1066,6 +1111,12 @@ def cmd_decision(course, yes, built, declined):
         if not value.strip():
             print("Stopped - a declined knowledge base needs the operator's reason, in their words: --declined \"<reason>\".")
             return 2
+        master = os.path.dirname(os.path.abspath(course)) if os.path.basename(os.path.abspath(course)).lower() == "course" \
+            else os.path.abspath(course)
+        if source_files_of(master, limit=1)[0]:
+            print("Stopped - there are source files to build it from, so the knowledge base is built, not declined: no "
+                  "knowledge base, no script.\n  kb_tool.py build \"%s\" --course \"%s\"" % (master, course))
+            return 2
         rec["reason"] = value.strip()
     else:
         fmt = detect(value)
@@ -1185,6 +1236,7 @@ def main(argv=None):
     q = sub.add_parser("search"); q.add_argument("kb"); q.add_argument("query"); q.add_argument("--course", required=True)
     q.add_argument("--top", type=int, default=12); q.add_argument("--all", action="store_true")
     q.add_argument("--stdout", action="store_true", help="print the pack, write nothing at all")
+    ct = sub.add_parser("cites"); ct.add_argument("kb"); ct.add_argument("--script", required=True)
     b = sub.add_parser("build"); b.add_argument("folder"); b.add_argument("--course")
     b.add_argument("--builder", metavar="FOLDER", help="where the Course KB Builder is, when it is not found by itself")
     b.add_argument("--engine", choices=("auto", "factory", "exe"), default=None,
@@ -1211,6 +1263,8 @@ def main(argv=None):
         return cmd_decision(a.course, a.yes, a.built, a.declined)
     if a.cmd == "build":
         return cmd_build(a.folder, a.course, a.builder, a.timeout_min, a.engine)
+    if a.cmd == "cites":
+        return cmd_cites(a.kb, a.script)
     return cmd_search(a.kb, a.query, a.course, a.top, a.all, a.stdout)
 
 

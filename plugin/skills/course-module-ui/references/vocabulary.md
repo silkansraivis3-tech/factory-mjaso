@@ -37,10 +37,10 @@ The task, simulator and figure files in the list (`gb_task.css`, `gb_answer.css`
 | `.L-pins` | numbered pins (`.pin`, in percent of the photo) on a photograph held in a box of its own shape (`.pinbox`), their names beside it (`.legend`), one per Next | a photograph and "spots" |
 | `.L-figure-stage` | one drawing or 3D scene fills the slide, its numbered `.legend` in a row under it | a drawing or 3D scene |
 | `.L-steps` | a photograph or drawing beside its numbered `.steps` (or `.pts`) | a picture |
-| `.L-compare` | two or three pictures side by side (`.cols`, each a `.col` with its `h3` and a line) | "tiles" |
-| `.L-number` | one value to remember, very large (`.big`), its picture beside it | a number with its unit in the first line |
+| `.L-compare` | the slide split into two or three photographs edge to edge (`.cols`, each a `.col`), each one's `h3` and line on a block (`.lab`) at its foot | "tiles" |
+| `.L-number` | the photograph as ground, one value very large (`.big`) on a solid block (`.cap`) over it; data-side the block's side, data-share its width | a number with its unit in the first line |
 | `.L-table` | a short table (`.tbl`, from "a \| b \| c" lines) beside its picture | table lines |
-| `.L-case` | a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`); the `.answer` on the last Next | "claim", "choices", or "ask" + "reveal" |
+| `.L-case` | a document on the slide (`.doc`, a white sheet on grey or Navy) with its photograph clipped to it: a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`); the `.answer` on the last Next | "claim", "choices", or "ask" + "reveal" |
 | `.L-band` | a panoramic photograph across the slide, the stages of a sequence in a row (`.steps`) under it | a wide photograph |
 | `.L-task` | a task: its `.code`, title, `.meta` (how long, how many questions, alone or in teams), what to do, the photo or the `.tablet`; `.act-now` is the classroom app's hook | a task slide or room activity |
 | `.L-recap` | what to take away, numbered `.steps` across the slide | "recap" |

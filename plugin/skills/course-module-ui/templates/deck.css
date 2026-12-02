@@ -96,6 +96,8 @@ body.dark-active #counter b{color:var(--navy)}
 .slide-kind b{color:var(--navy);font-weight:800}
 .dark .slide-kind{color:var(--on-navy)}
 .dark .slide-kind b{color:var(--blue)}
+/* on the tablet the small kicker line would fall under the 22 px floor: the counter and the overview name the slide there */
+@media (max-width:1440px),(max-height:880px){.slide-kind{display:none}}
 .slide h2{grid-area:head;margin:0 0 .5em;font-size:var(--fs-h);line-height:1.06;font-weight:800;letter-spacing:-.015em;color:var(--navy);
   max-width:22ch;text-wrap:balance}
 .dark h2{color:var(--white)}
@@ -115,11 +117,11 @@ body.dark-active #counter b{color:var(--navy)}
 .steps,.legend{margin:0;padding:0;list-style:none;display:grid;gap:.6em;counter-reset:st}
 .steps>li,.legend>li{position:relative;padding-left:2.1em;max-width:34ch;counter-increment:st}
 .steps>li::before,.legend>li::before{position:absolute;left:0;top:.04em;font-weight:800;color:var(--steel);
-  content:counter(st,decimal-leading-zero);font-size:.92em;letter-spacing:.02em}
+  content:counter(st,decimal-leading-zero);letter-spacing:.02em}
 .legend>li::before{content:counter(st)}
 .dark .steps>li::before,.dark .legend>li::before{color:var(--blue)}
 .steps .n{display:none}
-.note{font-size:.86em;color:var(--dim-l)}
+.note{color:var(--dim-l)}
 .dark .note{color:var(--on-navy)}
 
 /* stepped reveal: what is not reached yet waits faint; the line now is full ink */
@@ -154,6 +156,12 @@ body.dark-active #counter b{color:var(--navy)}
 .side>.pic.photo,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
 .side[data-side="left"]>.pic.photo,.side[data-side="left"]>.pic.panel{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
 .side[data-share="most"] h2{max-width:16ch}
+/* a drawing fills its share too: its white sheet runs to the slide's edges, the drawing as large as the sheet allows */
+.side>.pic.sheet{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0;
+  padding:var(--pad-t) var(--pad-x) var(--pad-t) var(--gap);background:var(--white)}
+.side[data-side="left"]>.pic.sheet{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x));
+  padding:var(--pad-t) var(--gap) var(--pad-t) var(--pad-x)}
+.pic.sheet svg{width:100%;height:100%}
 
 /* ---------- 1 photo-full: the photograph is the slide; title and a line on a solid block in a bottom corner */
 .L-photo-full{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
@@ -218,25 +226,42 @@ body.dark-active #counter b{color:var(--navy)}
 .dark.L-steps .steps>li{border-bottom-color:var(--line-d)}
 .L-steps .steps>li:last-child{border-bottom:0}
 
-/* ---------- 6 compare: two or three pictures side by side, a name and a line under each */
-.L-compare{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
+/* ---------- 6 compare: the slide split into two or three photographs, edge to edge; each one's name and line on a
+   solid block at its foot */
+.L-compare{padding-bottom:0;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
 .L-compare h2{max-width:none}
-.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:clamp(16px,1.6vw,32px);min-height:0;align-content:center}
-.col{display:grid;grid-template-rows:auto auto auto;align-content:start;min-height:0;gap:.5em}
-/* each picture keeps a landscape box, never a tall slot; two pictures a little taller than three */
-.col .pic{grid-area:auto;background:var(--deep);aspect-ratio:3/2;max-height:56vh}
-.L-compare[data-items="2"] .col .pic{aspect-ratio:16/10}
-.col h3{margin:.25em 0 0;padding-top:.35em;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--navy);border-top:var(--rule)}
-.col p{margin:0;max-width:30ch;font-size:1.1em}
-.dark .col h3{color:var(--white);border-top-color:var(--blue)}
+.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;min-height:0;
+  margin:0 calc(-1 * var(--pad-x));background:var(--paper)}
+.dark .cols{background:var(--navy)}
+.col{position:relative;min-height:0;overflow:hidden}
+.col .pic{position:absolute;inset:0;background:var(--deep)}
+.col .lab{position:absolute;left:0;bottom:var(--pad-b);max-width:calc(100% - var(--gap));padding:.6em 1em .7em var(--pad-x);
+  background:var(--navy);color:var(--white)}
+.col:not(:first-child) .lab{padding-left:1em}
+.col h3{margin:0;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--white)}
+.col p{margin:.25em 0 0;max-width:28ch}
+.dark .col .lab{background:var(--white);color:var(--ink)}
+.dark .col h3{color:var(--navy)}
 
-/* ---------- 7 number: one value to remember, very large, its picture beside it */
-.L-number .words{justify-content:center}
-.big{margin:0;font-size:var(--fs-big);line-height:.88;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
+/* ---------- 7 number: the photograph is the ground; one value, very large, on a solid block over it (data-side: the
+   block's side; data-share: its width) */
+.L-number{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
+.L-number>.pic{grid-area:1/1}
+.L-number .cap{grid-area:1/1;align-self:center;justify-self:start;z-index:2;width:var(--bw,40vw);margin:0 0 0 var(--pad-x);
+  padding:clamp(24px,4vmin,56px) clamp(28px,3.4vw,64px);background:var(--white);color:var(--ink)}
+.L-number[data-side="right"] .cap{justify-self:end;margin:0 var(--pad-x) 0 0}
+.L-number[data-share="third"]{--bw:32vw}
+.L-number[data-share="half"]{--bw:42vw}
+.L-number[data-share="most"]{--bw:52vw}
+.L-number.dark .cap{background:var(--navy);color:var(--white)}
+.L-number .cap h2{margin-bottom:.2em;font-size:calc(var(--fs-h) * .8)}
+.L-number .words{gap:.4em}
+.big{margin:0;font-size:clamp(96px,18vmin,230px);line-height:.9;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
 .big small{font-size:.34em;letter-spacing:0;margin-left:.06em}
 .dark .big{color:var(--white)}
-.L-number .lead{font-size:var(--fs-lead);max-width:20ch}
-.L-number[data-share="most"] .big{font-size:clamp(72px,9vw,180px)}
+.L-number .lead{font-size:var(--fs-lead);max-width:22ch}
+.L-number.solo{padding:var(--pad-t) var(--pad-x) var(--pad-b)}
+.L-number.solo .cap{justify-self:center;width:auto;margin:0;background:transparent}
 .L-number.solo .big{font-size:clamp(120px,26vmin,300px)}      /* a number with no picture: the value is the visual */
 
 /* ---------- 8 table: a table beside its picture */
@@ -251,8 +276,33 @@ body.dark-active #counter b{color:var(--navy)}
 .dark .tbl td:first-child{color:var(--white)}
 .tbl .lt-sep{display:none}
 
-/* ---------- 9 case: a claim to vote on or a question to the room beside its picture; the answer on the last Next */
+/* ---------- 9 case: a document on the slide - the scenario sheet, its photograph clipped to it, the room's choice and,
+   on the last Next, the answer. The ground is grey (light) or Navy (dark); the sheet is always paper-white. */
+.L-case{background:var(--grey);display:none;place-items:center;padding:var(--pad-t) var(--pad-x) var(--pad-b)}
+.L-case.active{display:grid}
+.L-case.dark{background:var(--navy)}
+.L-case .doc{width:min(1500px,100%);max-height:100%;min-height:0;overflow:hidden;display:grid;column-gap:var(--gap);
+  grid-template-columns:minmax(0,1fr) var(--dw,34%);grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:"kick pic" "head pic" "body pic";padding:clamp(24px,3.6vmin,52px) clamp(28px,3.4vw,60px);
+  background:var(--white);color:var(--ink);border-top:10px solid var(--navy)}
+.L-case.dark .doc{border-top-color:var(--blue)}
+.L-case[data-side="left"] .doc{grid-template-columns:var(--dw,34%) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
+.L-case[data-share="third"]{--dw:30%}
+.L-case[data-share="half"]{--dw:40%}
+.L-case[data-share="most"]{--dw:48%}
+.L-case.solo .doc{grid-template-columns:1fr;grid-template-areas:"kick" "head" "body"}
+.L-case .doc .pic{align-self:start;aspect-ratio:4/3;border:1px solid var(--line-l)}
+.L-case .doc h2,.L-case.dark .doc h2{color:var(--navy)}
+.L-case.dark .slide-kind{color:var(--steel)}
+.L-case.dark .slide-kind b{color:var(--navy)}
 .L-case .words{gap:1em}
+/* the sheet is white on either ground: its words keep the light-ground colours */
+.L-case.dark .doc .claim,.L-case.dark .doc .lead,.L-case.dark .doc .words b{color:var(--navy)}
+.L-case.dark .doc .ask{color:var(--steel)}
+.L-case.dark .doc .vote button,.L-case.dark .doc .opt{border-color:var(--navy);color:var(--navy)}
+.L-case.dark .doc .vote button.picked,.L-case.dark .doc .opt.picked{background:var(--navy);color:var(--white)}
+.L-case.dark .doc .pts>li::before{background:var(--steel)}
+.L-case.dark .doc .steps>li::before{color:var(--steel)}
 .L-case .claim{margin:0;font-size:calc(var(--fs-lead) * 1.2);line-height:1.2;font-weight:700;color:var(--navy);max-width:26ch}
 .dark.L-case .claim{color:var(--white)}
 .L-case .ask{font-weight:700;color:var(--steel)}

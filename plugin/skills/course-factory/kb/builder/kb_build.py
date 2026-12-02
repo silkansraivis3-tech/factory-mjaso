@@ -64,7 +64,8 @@ class Doc(dict):
 def new_doc(f, doc_id, slug):
     d = Doc(doc_id=doc_id, filename=f["name"], rel=f["rel"], path=f["path"], sha256=f["sha256"], size=f["size"],
             slug=slug, fmt=f["fmt"], unit_kind={"pdf": "page", "pptx": "slide", "docx": "section", "image": "image",
-                                                 "doc": "section", "ppt": "slide"}[f["fmt"]],
+                                                 "doc": "section", "ppt": "slide", "md": "section", "txt": "section",
+                                                 "xlsx": "sheet"}[f["fmt"]],
             page_count=0, pages=[], tables=[], images=[], engine="", status="ok", title=None, author=None, warnings=[],
             error=None, ocr_failed_pages=[], ocr_low_pages=[], ocr_empty_pages=[], rejected_tables=[], duplicate_of=None, duplicate_of_path="",
             from_cache=False, chunk_count=0, excluded_headers=[], blank_pages=[], needs_rus_pages=[])
@@ -249,7 +250,7 @@ def main(argv=None):
     found = [f for f in found if not (f["path"].lower() + os.sep).startswith(out.lower() + os.sep)]
     if not found:
         say("Stopped - there is nothing to make a knowledge base from in\n    %s\n  The builder reads PDF, Word (.docx), "
-            "PowerPoint (.pptx) and picture files, in every sub-folder." % root)
+            "PowerPoint (.pptx), Excel (.xlsx), Markdown (.md), text (.txt) and picture files, in every sub-folder." % root)
         return 2
 
     jobs = a.jobs or default_jobs()
@@ -365,6 +366,10 @@ def main(argv=None):
                 pool.submit(("office", d["rel"]), office.read_pptx, d["path"], d["doc_id"], store, want_tables, want_images)
             elif d["fmt"] == "docx":
                 pool.submit(("office", d["rel"]), office.read_docx, d["path"], d["doc_id"], store, want_tables, want_images)
+            elif d["fmt"] == "xlsx":
+                pool.submit(("office", d["rel"]), office.read_xlsx, d["path"], d["doc_id"], want_tables)
+            elif d["fmt"] in ("md", "txt"):
+                pool.submit(("office", d["rel"]), office.read_text, d["path"], d["doc_id"], d["fmt"])
             else:
                 pool.submit(("office", d["rel"]), office.read_image, d["path"], d["rel"], d["doc_id"], store)
 
@@ -499,6 +504,7 @@ def main(argv=None):
         write.write_manifest(building, run, ordered, unsupported, root)
         write.write_course_index(building, ordered)
         write.write_needs_attention(building, ordered, unsupported, ", ".join(missing))
+        write.write_skipped(building, ordered, unsupported)
         run["seconds"] = round(time.time() - started, 1)
         write.write_manifest(building, run, ordered, unsupported, root)
         swap(building, out)
@@ -534,6 +540,10 @@ def main(argv=None):
             % (len(short), "; ".join(short[:10])))
     if os.path.exists(os.path.join(out, "NEEDS_ATTENTION.md")):
         say("  What to look at is in NEEDS_ATTENTION.md there.")
+    skipped = write.skipped_files(ordered, unsupported)
+    say("  Skipped: %s (SKIPPED_FILES.md there)." % (
+        "none" if not skipped else "%d file(s) - %s" % (len(skipped), "; ".join("%s (%s)" % (r["path"], r["reason"])
+                                                                          for r in skipped[:8]))))
     if run["ocr_pages_low"]:
         say("  %d scanned page(s) may be read incompletely: much print on the page, few of its words found "
             "(listed in NEEDS_ATTENTION.md)." % run["ocr_pages_low"])
