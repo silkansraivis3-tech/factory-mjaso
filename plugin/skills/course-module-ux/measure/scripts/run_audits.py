@@ -233,7 +233,11 @@ def summarise(name, rec):
     v = r.get("verdict")
     if ex and isinstance(v, str) and v.startswith("VERDICT:"):
         word = v.replace("VERDICT: ", "")
-    elif ex and name in ("compose", "contrast"):
+    elif ex and name == "compose":
+        # a screen whose content clusters on one half is a note for the visual reviewer, never a stop: only the
+        # eight gates stop a module, and gate 5 is spill, cut, overlap, size and contrast
+        return "PASS", "NOTE %s   %s" % (v, tail), lines
+    elif ex and name == "contrast":
         word = "FAIL " + str(v)
     return ("PASS" if ex == 0 else "FAIL"), "%s   %s" % (word, tail), lines
 
@@ -356,7 +360,7 @@ def main(argv=None):
         for name, _, _ in PROBES:
             st, line, detail = summarise(name, res.get(name) or {"ABORTED": "no result"})
             worst = max(worst, {"PASS": 0, "FAIL": 1, "ABORT": 2}[st])
-            if st == "PASS" and a.quiet:
+            if st == "PASS" and a.quiet and not line.startswith("NOTE"):
                 continue
             print("%s  %-8s %s" % (label, name, line if st != "ABORT" else "ABORT  " + line))
             for d in detail[:12]:

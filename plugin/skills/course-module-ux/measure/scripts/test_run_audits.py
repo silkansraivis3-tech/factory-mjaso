@@ -147,8 +147,9 @@ def main():
     check("both viewports are measured, at the size asked for (not the window's smaller inside)",
           sorted(full) == ["1024x768", "1280x800"] and full["1280x800"]["viewport"] == [1280, 800]
           and full["1024x768"]["viewport"] == [1024, 768], {k: v.get("viewport") for k, v in full.items()})
-    check("deck_steps: the deck probe passes, compose fails on its three corner-cluster screens, the exit is 1",
-          code == 1 and "1280x800  deck     PASS" in out and "1280x800  compose  FAIL" in out and out.count("WEAK -") >= 3, out)
+    check("deck_steps: the deck probe passes; compose lists its three corner-cluster screens as a note, never a stop "
+          "(only the eight gates stop a module), so the exit is 0",
+          code == 0 and "1280x800  deck     PASS" in out and "1280x800  compose  NOTE WEAK" in out and out.count("WEAK -") >= 3, out)
     check("... and every probe wrote the verdict the others write (__auditExit 0/1)",
           all(full["1280x800"][k]["exit"] in (0, 1) for k in ("deck", "collide", "compose")), full.get("1280x800"))
     # 2.61.0 - side by side, every probe finds exactly what one viewport after the other found (the page clock aside)
@@ -159,7 +160,7 @@ def main():
     check("the viewports side by side give the same results and the same report as one after the other",
           one and strip(one) == strip(full) and (code1, out1) == (code, out), (code1, code))
     code, out = cli(str(STEPS), "--quiet")
-    check("--quiet leaves out the passing probes", code == 1 and "deck  " not in out and "compose" in out, out)
+    check("--quiet leaves out the passing probes, keeps the notes", code == 0 and "deck  " not in out and "compose" in out, out)
     code, out = cli(str(SCROLL))
     check("a deck that scrolls sideways fails the deck probe; no Next control means compose aborts, so exit 2",
           code == 2 and "1280x800  deck     FAIL" in out and "scrolls sideways" in out and "compose  ABORT" in out, out)

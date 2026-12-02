@@ -70,6 +70,8 @@ the task slide that opens it.
   course language (English); the notes follow the operator.
 - `"src"` on a slide: the passages its facts come from, as the search printed them (file and page). The module's
   `"sources"` lists every document with its edition and sections. An operator-stated fact goes in `operator_facts`.
+  A value made up for a teaching case (a reading on a sample record, a planted error) goes in `"case_data"`:
+  `[{"value": "131 %", "where": "s16", "what": "the course's sample protection test record"}]` - never a rule or a limit.
 - A task is never on a slide. A `task-slide` only says a task starts and what it is about; `"opens"` names the set; its
   minutes are the task's time.
 

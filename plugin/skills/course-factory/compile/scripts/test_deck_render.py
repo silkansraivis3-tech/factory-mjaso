@@ -82,6 +82,12 @@ def main():
     check("the recap shows each line under its summary question",
           out.count('data-script-field="asks"') == 2 and out.index("What is a permit?") < out.index("Permit"), out)
 
+    task = {"code": "A1", "code_shown": False, "meta": ["20 min"], "before": [], "pic": "", "tablet": False}
+    out, _, _ = dr.render(slide(layout="task", kind="activity", lines=few, task=task))
+    pic_out, _, _ = dr.render(slide(layout="task", kind="activity", lines=few, task=dict(task, pic=IMG)))
+    check("a room activity with no picture takes the width (no empty picture column); with a picture it keeps it",
+          "solo" in tag(out).split('"')[1].split() and "solo" not in tag(pic_out).split('"')[1].split(), [tag(out), tag(pic_out)])
+
     # the writer's choice is drawn exactly
     out, lay, notes = dr.render(slide(layout="steps", side="left", share="most", tone="dark", fig=IMG, is_photo=True, aspect=1.5,
                                       lines=few))
@@ -183,6 +189,23 @@ def main():
     check("two neighbouring slides in one layout is a note (task launches excepted)", len(v) == 1 and "Slide 1 and Slide 2" in v[0], v)
     v = dr.variety([("s%d" % k, x) for k, x in enumerate(["steps", "case", "steps", "number", "steps", "table", "steps"])])
     check("one layout on more than a third of the teaching slides is a note", any("steps on 4 of 7" in x for x in v), v)
+
+    # the audits' defects found building a real module
+    big = re.search(r"\.big\{[^}]*line-height:([\d.]+)", css)
+    check("number: the very large value's line box holds its glyphs, so it never prints over the title or the lead",
+          big and float(big.group(1)) >= 1.15, big and big.group(0))
+    check("a line a step is on is marked by a tint behind it, on the light and the dark ground",
+          re.search(r"\.slide \[data-i\]\.cur\{background:var\(--amber-wash-l\)\}", css)
+          and re.search(r"\.slide\.dark \[data-i\]\.cur\{background:var\(--amber-wash-d\)\}", css))
+    q = re.search(r"\.L-recap \.q\{[^}]*font-size:var\(--fs\)", css)
+    check("recap: the summary question is at the body size, not a fraction of the line's", bool(q))
+    check("a 4:3 tablet gives the words more room on a half-and-half slide",
+          re.search(r"max-aspect-ratio:7/5\)[^{]*\{\.side\[data-share=\"half\"\]\{--pw:4[0-9]vw\}", css))
+    check("a 4:3 tablet gives a most-share slide's words more room too", re.search(r"\.side\[data-share=\"most\"\]\{--pw:5[0-9]vw\}\}", css))
+    check("case: the title is a step smaller than a plain slide's, so the sheet holds the reasons",
+          re.search(r"\.L-case \.doc h2\{font-size:calc\(var\(--fs-h\) \* \.8\)", css))
+    check("a control in a slide keeps the 44 px touch target", re.search(r"\.slide \.kit-tap\{min-height:44px\}", css))
+    check("table: the rows are at the body size (22 px floor), not larger", re.search(r"\.tbl\{[^}]*font-size:1em", css))
 
     no_colour = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     check("no colour is written in deck.css - every one comes from tokens.css",

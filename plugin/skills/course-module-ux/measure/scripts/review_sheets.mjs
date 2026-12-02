@@ -350,6 +350,9 @@ window.__rv = (function(){
        would (the walk picks each group in turn: g) */
     var gs=document.getElementById('grpScr'), gp=gs && gs.classList.contains('on') && ((g && gs.querySelector('[data-pick="'+g+'"]')) || gs.querySelector('.grp-pick'));
     if(gp){ gp.click(); return true; }
+    /* a team task opens on its roles: Start is off until a member taps one - take the first, as a member would */
+    var is=document.getElementById('introScr'), role=is && is.classList.contains('on') && !is.querySelector('.roles [data-role].mine') && is.querySelector('.roles [data-role]');
+    if(role){ role.click(); }
     var g=document.getElementById('go'); if(g && !g.disabled){ g.click(); return true; } return false; }
   function press(el){ var r=el.getBoundingClientRect(), o={bubbles:true,button:0,clientX:r.left+5,clientY:r.top+5};
     el.dispatchEvent(new MouseEvent('mousedown',o)); document.dispatchEvent(new MouseEvent('mouseup',o)); }

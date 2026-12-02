@@ -136,6 +136,10 @@ body.dark-active #counter b{color:var(--navy)}
 .slide[data-at] .pts>li.cur::before{background:var(--amber)}
 .slide[data-at] .steps>li.cur::before{color:var(--amber-ink)}
 .dark[data-at] .steps>li.cur::before{color:var(--amber)}
+/* the line a step is on is marked by its ground, not only by the others fading: a tint behind it */
+.slide [data-i].cur{background:var(--amber-wash-l)}
+.slide.dark [data-i].cur{background:var(--amber-wash-d)}
+.slide .kit-tap{min-height:44px}
 .slide [data-k].reveal:not(.cur):not(.lit){opacity:0}
 
 /* pictures */
@@ -157,6 +161,8 @@ body.dark-active #counter b{color:var(--navy)}
 .side[data-share="third"]{--pw:34vw}
 .side[data-share="half"]{--pw:50vw}
 .side[data-share="most"]{--pw:62vw}
+/* a 4:3 tablet is narrow for a half-and-half slide: the words keep a little more room there */
+@media (max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){.side[data-share="half"]{--pw:45vw}.side[data-share="most"]{--pw:56vw}}
 .side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
 /* a photograph bleeds to the slide's edges; a drawing keeps a margin */
 .side>.pic.photo,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
@@ -227,8 +233,8 @@ body.dark-active #counter b{color:var(--navy)}
 .L-figure-stage .legend>li::before{top:.5em}
 
 /* ---------- 5 steps: a photograph or drawing beside its numbered steps */
-.L-steps .steps{gap:.85em;font-size:1.22em}
-.L-steps .steps>li{padding-bottom:.7em;border-bottom:var(--hair)}
+.L-steps .steps{gap:.6em;font-size:1.12em}
+.L-steps .steps>li{padding-bottom:.5em;border-bottom:var(--hair)}
 .dark.L-steps .steps>li{border-bottom-color:var(--line-d)}
 .L-steps .steps>li:last-child{border-bottom:0}
 
@@ -263,19 +269,22 @@ body.dark-active #counter b{color:var(--navy)}
 .L-number.dark .cap{background:var(--navy);color:var(--white)}
 .L-number .cap h2{margin-bottom:.2em;font-size:calc(var(--fs-h) * .8)}
 .L-number .words{gap:.4em}
-.big{margin:0;font-size:clamp(96px,18vmin,230px);line-height:.9;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
+.big{margin:0;font-size:clamp(96px,16vmin,210px);line-height:1.2;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
 .big small{font-size:.34em;letter-spacing:0;margin-left:.06em}
 .dark .big{color:var(--white)}
 .L-number .lead{font-size:var(--fs-lead);max-width:22ch}
 .L-number.solo{padding:var(--pad-t) var(--pad-x) var(--pad-b)}
 .L-number.solo .cap{justify-self:center;width:auto;margin:0;background:transparent}
-.L-number.solo .big{font-size:clamp(120px,26vmin,300px)}      /* a number with no picture: the value is the visual */
+.L-number.solo .big{font-size:clamp(120px,24vmin,280px)}      /* a number with no picture: the value is the visual */
 
 /* ---------- 8 table: a table beside its picture */
 .L-table{--pw:34vw}
 .L-table h2{max-width:20ch}
-.tbl{width:100%;border-collapse:collapse;line-height:1.25;font-size:1.15em}
-.tbl th,.tbl td{text-align:left;vertical-align:top;padding:.6em 1em .6em 0;border-bottom:var(--hair)}
+.L-table .words{gap:.4em}
+.L-table .answer{padding-top:.4em}
+.L-table .answer p{margin:0}
+.tbl{width:100%;border-collapse:collapse;line-height:1.22;font-size:1em}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:.3em 1em .3em 0;border-bottom:var(--hair)}
 .tbl th{color:var(--steel);font-weight:800;border-bottom:var(--rule)}
 .tbl td:first-child{font-weight:700;color:var(--navy)}
 .dark .tbl th{color:var(--on-navy);border-bottom-color:var(--blue)}
@@ -302,7 +311,14 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case .doc h2,.L-case.dark .doc h2{color:var(--navy)}
 .L-case.dark .slide-kind{color:var(--steel)}
 .L-case.dark .slide-kind b{color:var(--navy)}
-.L-case .words{gap:1em}
+.L-case .words{gap:.6em}
+.L-case .doc{padding:clamp(18px,2.6vmin,40px) clamp(28px,3.4vw,60px)}
+.L-case .doc h2{font-size:calc(var(--fs-h) * .8);margin-bottom:.35em}
+.L-case .words{line-height:1.26}
+.L-case .answer{padding-top:.4em}
+.L-case .answer p{margin:0 0 .2em}
+.L-case .opts{gap:8px}
+.L-case .opt{min-height:48px;padding:.2em 1em}
 /* the sheet is white on either ground: its words keep the light-ground colours */
 .L-case.dark .doc .claim,.L-case.dark .doc .lead,.L-case.dark .doc .words b{color:var(--navy)}
 .L-case.dark .doc .ask{color:var(--steel)}
@@ -338,6 +354,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 11 task: a task the trainees open on the tablet, or do in the room */
 .L-task{--pw:40vw;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"kick pic" "code pic" "head pic" "body pic"}
 .L-task[data-side="left"]{grid-template-areas:"pic kick" "pic code" "pic head" "pic body"}
+.L-task.solo,.L-task.solo[data-side="left"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"kick" "code" "head" "body"}   /* a room activity with no picture: its words take the width */
 .L-task .code{grid-area:code;margin:0 0 .08em;font-size:clamp(64px,13vmin,170px);line-height:1.2;font-weight:800;color:var(--steel);letter-spacing:-.03em}
 .dark.L-task .code{color:var(--blue)}
 .L-task .meta{margin:0;font-weight:700;color:var(--steel);letter-spacing:.02em}
@@ -351,12 +368,13 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 12 recap: what to take away, numbered, across the slide */
 .L-recap h2{max-width:none}
 .L-recap .steps{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:1.6em var(--gap);font-size:var(--rs,1.15em);line-height:1.25}
-.L-recap[data-items="3"]{--cols:3;--rs:2.05em}
-.L-recap[data-items="4"]{--cols:2;--rs:1.85em}
-.L-recap[data-items="5"],.L-recap[data-items="6"]{--cols:3;--rs:1.5em}
-.L-recap .asks{display:block;font-size:.62em;font-weight:600;color:var(--ink);opacity:.8;margin-bottom:.25em}
+.L-recap[data-items="3"]{--cols:3;--rs:1.7em}
+.L-recap[data-items="4"]{--cols:2;--rs:1.5em}
+.L-recap[data-items="5"],.L-recap[data-items="6"]{--cols:3;--rs:1.2em}
+/* the summary question is a line of its own at the body size - never under the 22 px floor */
+.L-recap .asks{display:block;font-size:var(--fs);font-weight:600;color:var(--ink);margin-bottom:.25em}
 .L-recap .steps>li{max-width:none;padding:.7em 0 0;border-top:var(--rule);font-weight:500}
-.L-recap .steps>li::before{position:static;display:block;margin-bottom:.25em;font-size:1.9em;line-height:1;letter-spacing:-.02em}
+.L-recap .steps>li::before{position:static;display:block;margin-bottom:.1em;font-size:1.4em;line-height:1;letter-spacing:-.02em}
 .dark.L-recap .steps>li{border-top-color:var(--blue)}
 .L-recap .words{justify-content:flex-start;padding-top:3vh}
 
