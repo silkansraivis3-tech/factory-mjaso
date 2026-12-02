@@ -133,6 +133,35 @@ def new_course(tmp, sc, build=True):
     return c, md
 
 
+def final_script(variants=("FA", "FB")):
+    """a final assessment's script: a slide, one task slide per variant, two graded questions per variant"""
+    screens = [{"id": "s01", "kind": "slide", "title": "The final assessment", "layout": "split", "visual_kind": "comparison",
+                "text": "Two variants, 60 minutes.\nYou need 70 %.", "visual": "A table.", "notes": "- Hand out one variant.", "minutes": 5}]
+    for i, v in enumerate(variants, 1):
+        screens.append({"id": "t%02d" % i, "kind": "task-slide", "opens": v, "title": "Final assessment %s - the whole course" % v[1],
+                        "text": "Final assessment on your tablet.", "notes": "- Press OPEN TASK.", "minutes": 10})
+    for v in variants:
+        for k in (1, 2):
+            screens.append({"id": "%s%02d" % (v.lower(), k), "kind": "final", "set": v, "question": "Which space surrounds the tank valves? (%s%d)" % (v, k),
+                            "options": ["Tank connection space", "Galley"], "correct": "A", "feedback": "It holds every tank connection.",
+                            "mechanic": "single_choice"})
+    s = script(approved=False, screens=screens)
+    s.update(module="final", title="Final assessment")
+    s.update(status="approved", approved_hash=cs.content_hash(s), approved_by="Test")
+    return s
+
+
+def final_course(tmp, name, sc, architecture=True):
+    c = os.path.join(tmp, name, "course")
+    os.makedirs(os.path.join(c, "working_claude", "script"))
+    cs.save(os.path.join(c, "working_claude", "script", "FINAL.json"), sc)
+    if architecture:
+        cs.save(os.path.join(c, "working_claude", "architecture.json"), {
+            "course": {"title": "IGF", "course_language": "English"},
+            "modules": [{"module": 1, "title": "One"}, {"module": 2, "title": "Two"}], "final_assessment": {"topic": "3"}})
+    return c
+
+
 def deck(md):
     return io.open(os.path.join(md, "presentation", "index.html"), encoding="utf-8").read()
 
@@ -459,7 +488,8 @@ def every_way_part(tmp):
                                                                      cs.gb_key("q08", "Tank pressure rose past the alarm set point", 2))
           and '<div class="part" data-kind="stop">' in p)
     check("compare: the options as columns, chosen by name or by any figure of the column",
-          '<button type="button" class="opt" id="q09-B" data-go="Choose" data-script-field="opt.B" data-key="%s">Plan B</button>' % cs.gb_key("q09", "Plan B", 1) in p
+          re.search(r'<button type="button" class="opt" id="q09-B"[^>]* data-script-field="opt\.B" data-key="%s">Plan B</button>'
+                    % cs.gb_key("q09", "Plan B", 1), p)
           and '<td data-for="q09-A" data-script-field="answer">92 %</td>' in p)
     gas = re.search(r'data-val="Master gas valve".*?</div></div>', p, re.S).group(0)
     check("operate the panel: each control with every position; the one it must end in keyed with the control's name",
@@ -499,13 +529,16 @@ def every_way_part(tmp):
 TEAMWORK = SCREENS[:6] + [
     {"id": "t03", "kind": "task-slide", "opens": "TT1", "title": "Team task 1 - plan the bunkering",
      "text": "Team task on your tablets now.\nOne answer for the team.", "minutes": 5,
-     "team": {"size": "3-4", "roles": ["Leader", "Recorder", "Checker"], "scope": "team"}},
+     "team": {"size": "3-4", "roles": ["Leader: keeps the time and hands in", "Recorder: writes the answer",
+                                        "Checker: checks it against the procedure"], "scope": "team",
+              "debrief": ["Which step did your team argue about?", "What would you do first next time?"]}},
     {"id": "p01", "kind": "self-check", "set": "TT1", "mechanic": "order", "question": "Put the bunkering steps in order.",
      "answer": "Safety meeting\nConnect the hose\nTransfer\nDisconnect", "feedback": "Meeting first."},
     {"id": "p02", "kind": "self-check", "set": "TT1", "question": "Who stops the transfer when contact is lost?",
      "options": ["Either side, at once", "Only the bunker vessel"], "correct": "A", "feedback": "Either side.", "mechanic": "single_choice"},
     {"id": "t04", "kind": "task-slide", "opens": "TT2", "title": "Team task 2 - check each other",
-     "text": "Each of you answers on your own tablet.", "minutes": 3, "team": {"size": "2", "scope": "member"}},
+     "text": "Each of you answers on your own tablet.", "minutes": 3, "team": {"size": "2", "scope": "member",
+                                                                            "debrief": ["Where did you two differ?", "Who was right, and why?"]}},
     {"id": "p03", "kind": "self-check", "set": "TT2", "question": "Where is the fuel prepared?", "options": ["Fuel preparation room", "Bridge"],
      "correct": "A", "feedback": "Pumps and vaporizers are there.", "mechanic": "single_choice"},
 ] + SCREENS[6:]

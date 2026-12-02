@@ -148,7 +148,7 @@ class Page(HTMLParser):
         if "slide" in cls:
             a["_points"] = 0
             self.slides.append(a)
-        if "rc-item" in cls and self.slides:
+        if self.slides and ("rc-item" in cls or tag == "li" and "L-recap" in self.slides[-1].get("class", "").split()):
             self.slides[-1]["_points"] += 1
         if tag in ("img", "svg") and "data-no-zoom" not in a:     # the result ring, a control's symbol: not a picture
             self.pictures += 1
@@ -443,13 +443,13 @@ def check(folder):
             if checks:
                 i = checks[-1]
                 prev = pg.slides[i - 1] if i else {}
-                if "recap" not in prev.get("class", "").split():
+                if not {"recap", "L-recap"} & set(prev.get("class", "").split()):
                     recap_probs.append("%s has no recap slide straight before its module check - every teaching module closes with "
-                                       "\"what to take away\" in the shared design (class \"slide dark recap\", gb_compose.css 15; L51)" % mod)
+                                       "\"what to take away\" in the shared design (layout recap, class \"slide L-recap\"; L51)" % mod)
                 else:
                     n = prev.get("_points", 0)
                     if not 3 <= n <= 6:
-                        recap_probs.append("%s: the recap slide has %d point(s) (.rc-item) - it needs 3 to 6 (L51)" % (mod, n))
+                        recap_probs.append("%s: the recap slide has %d point(s) - it needs 3 to 6 (L51)" % (mod, n))
                     if prev.get("data-kind", "") != "Summary":
                         notes.append("%s: the recap slide says data-kind=\"%s\" - it is \"Summary\"" % (mod, prev.get("data-kind", "")))
             uses3d = any(THREE_LIB.match(f) for _, _, fn in os.walk(md) for f in fn)
