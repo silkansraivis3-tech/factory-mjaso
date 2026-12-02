@@ -111,11 +111,15 @@ def build_kb(course):
         print("Knowledge base: already recorded - %s" % course_gate.kb_decision(course).get("path"))
         return 0
     master = workspace.master_of(course)
+    tool = os.path.join(os.path.dirname(HERE), "kb", "scripts", "kb_tool.py")
+    have = [os.path.join(master, n) for n in sorted(os.listdir(master)) if n.lower().startswith("knowledge_base")
+            and course_gate.is_kb(os.path.join(master, n))] if os.path.isdir(master) else []
+    if have:                                              # the master folder already holds one: it is used, not rebuilt
+        return subprocess.call([sys.executable, tool, "decision", course, "--yes", have[0]])
     if not os.path.isdir(os.path.join(master, "source_files")):
         print("No source_files folder in\n    %s\n  so there is no knowledge base, and no script can be written. Put the "
               "programme, the model course and the source documents there, then run start again." % master)
         return 0
-    tool = os.path.join(os.path.dirname(HERE), "kb", "scripts", "kb_tool.py")
     return subprocess.call([sys.executable, tool, "build", master, "--course", course, "--engine", "factory"])
 
 

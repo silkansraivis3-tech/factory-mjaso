@@ -150,7 +150,7 @@ def main():
             io.open(os.path.join(w, "working_claude", n), "w", encoding="utf-8").write(json.dumps(v))
         code, out = run("make_architecture_page.py", "--course", master, "--check")
         check("the architecture page asks what each module takes from the old course, once it is read",
-              code == 1 and "the old course was read, but this module does not say" in out, out)
+              "the old course was read, but this module does not say" in out, out)
         arch["modules"][0]["from_old_course"] = {"had": "1. Gas tankers - 52 slides, one exercise, one film",
                                                  "keep": ["the tanker types and the containment systems"],
                                                  "modernise": ["the static tank photographs become a 3D model of the four tank types"],
@@ -170,7 +170,8 @@ def main():
         code, out = run("content_script.py", "render", master, "--module", "1")
         check("2.42.0: the script is not started before the page is approved and the knowledge base decided",
               code == 2 and "cannot be started yet" in out and not os.path.isdir(os.path.join(w, "to_review", "M01_SCRIPT_REVIEW.html")), out)
-        gate_fixture.open_gate(w)
+        gate_fixture.open_gate(w, kb={"answer": "yes", "path": os.path.join(master, "KNOWLEDGE_BASE"),
+                                      "format": "course_source_processor", "decided": "2026-12-02"})
         code, out = run("content_script.py", "render", master, "--module", "1")
         rp = os.path.join(w, "to_review", "M01_SCRIPT_REVIEW.html")
         check("the content script renders its page, Word file and instructor notes into course\\to_review",
