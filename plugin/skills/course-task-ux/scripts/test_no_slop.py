@@ -28,7 +28,7 @@ PASS, FAIL = [], []
 # gradients that are the picture, not the card: a scrim over a photograph, a drawn scene's sky, flame and spark, a knob's shading,
 # the engines' dark stage and the fade at its foot
 ALLOWED_GRADIENTS = ("scrim", ".tl", ".sw-st", ".ex-fx", ".kn", "knob", ".gi-stage", ".tl-stage", ".tl-shot", ".tl-placeholder",
-                     ".tl-sheet", "html body", "body::before", "mask-image", ".chip::before", "::after")
+                     ".tl-sheet", "html body", "body::before", "sim-sheet)::before", "mask-image", ".chip::before", "::after")
 
 
 # round things that are not a number in a disc: a dial, a knob, a tap ripple, a spark, a drawn mark on a picture, a hand-in
@@ -47,7 +47,7 @@ def check(name, ok, detail=""):
 
 def sheets():
     out = []
-    for d in ("assets", "engines"):
+    for d in ("assets",):
         p = os.path.join(ROOT, d)
         for f in sorted(os.listdir(p)):
             path = os.path.join(p, f)

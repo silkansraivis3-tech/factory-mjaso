@@ -850,9 +850,9 @@ body:has(.scr.on[data-frame="1"]:not(.locked)) .dock{visibility:hidden}
   position:relative;cursor:pointer;min-height:56px}
 .cr-claim::before{content:"\25CB";position:absolute;left:14px;top:12px;width:26px;text-align:center;color:var(--steel);font-weight:800;font-size:20px;line-height:1.4}
 .cr-claim.kept::before{content:"\2713";color:var(--good)}
-.cr-claim.fixed{background:var(--amber-wash-l)}
-.cr-claim.fixed::before{content:"\2192";color:var(--amber-ink)}
-.cr-claim.fixed .cr-text{text-decoration:line-through;text-decoration-color:var(--warn);color:var(--dim-l)}
+.cr-claim.corrected{background:var(--amber-wash-l)}
+.cr-claim.corrected::before{content:"\2192";color:var(--amber-ink)}
+.cr-claim.corrected .cr-text{text-decoration:line-through;text-decoration-color:var(--warn);color:var(--dim-l)}
 .cr-claim.ok{border-color:var(--good);background:var(--good-wash-l)}
 .cr-claim.ok::before{content:"\2713";color:var(--good)}
 .cr-claim.no{border-color:var(--warn);background:var(--warn-wash-l)}

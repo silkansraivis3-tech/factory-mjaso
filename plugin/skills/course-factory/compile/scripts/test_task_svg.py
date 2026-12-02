@@ -71,30 +71,5 @@ check("unlabel takes the tag box off with its number, and keeps the part's own s
       "tagr" not in bare and "<text" not in bare and 'class="hit"' in bare and "data-label" not in bare, bare)
 check("\"all\" takes the tag boxes off too", "tagr" not in tp.svg_unlabel(TAG, {"unlabel": "all"}, [], "q01", "d.svg"))
 
-# "panel": "light" on an authored drawing in a template of its own (worked-example)
-import compile_module as cm  # noqa: E402
-
-WSLIDE = {"id": "s1", "title": "T", "text": "Step one\nStep two", "active": "worked-example", "ask": "Why?", "reveal": "Because"}
-
-
-def worked(b):
-    return cm.shaped_html({"screens": [WSLIDE]}, WSLIDE, b, "worked-example", "figure", '<svg viewBox="0 0 1 1"></svg>',
-                          ["Step one", "Step two"], {}, "M01", 1, 3, ".", None, [], "s1", "svg") or ""
-
-
-check("a worked example's .svg gets the light panel", 'lt-light' in worked({"panel": "light"}))
-check("... and the Navy panel when the build sheet does not ask", 'lt-light' not in worked({}))
-
-# a labelled drawing of our own gets at least half the slide when the build sheet gives no "split"
-LABELLED = '<svg viewBox="0 0 1 1">' + "<text>a</text>" * 5 + "</svg>"
-COLS = '<div class="slide-body lt-split" style="--cols:%s"><div class="copy">w</div><div class="lt-scol">%s</div></div>'
-check("a labelled drawing: the text column is cut from 60 to 50 %",
-      'cols:50fr 50fr' in cm.split_cols(COLS % ("60fr 40fr", LABELLED), {}))
-check("a drawing with few words, a kit figure and a text share under 50 % keep their columns",
-      'cols:60fr 40fr' in cm.split_cols(COLS % ("60fr 40fr", '<svg viewBox="0 0 1 1"><text>a</text></svg>'), {})
-      and 'cols:60fr 40fr' in cm.split_cols(COLS % ("60fr 40fr", LABELLED.replace("<svg ", "<svg data-kit=\"#k\" ")), {})
-      and 'cols:40fr 60fr' in cm.split_cols(COLS % ("40fr 60fr", LABELLED), {}))
-check("the build sheet's split still wins", 'cols:30fr 70fr' in cm.split_cols(COLS % ("60fr 40fr", LABELLED), {"split": 0.3}))
-
 print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

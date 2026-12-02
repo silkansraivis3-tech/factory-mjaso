@@ -270,7 +270,7 @@
       each(claims, function (c, k) {
         var p = pick[k], opts = $$('.cr-o', c), o = p == null ? null : opts[p], fx = $('.cr-fx', c) || el('p', 'cr-fx', '', c);
         cls(c, 'kept', !!(o && o.getAttribute('data-o') === '*'));
-        cls(c, 'fixed', !!(o && o.getAttribute('data-o') !== '*'));
+        cls(c, 'corrected', !!(o && o.getAttribute('data-o') !== '*'));     /* the trainee's own correction */
         fx.textContent = o && o.getAttribute('data-o') !== '*' ? '→ ' + txt(o) : '';
       });
       cnt.textContent = say('reviewed', { n: pick.filter(function (x) { return x != null; }).length, of: claims.length });
@@ -294,7 +294,8 @@
       answered: function () { return claims.every(function (c, k) { return pick[k] != null; }); },
       touched: function () { return pick.some(function (x) { return x != null; }); },
       right: function () { return claims.every(function (c, k) { return good(k); }); },
-      show: function () { each(claims, function (c, k) { cls(c, good(k) ? 'ok' : 'no'); }); },
+      /* under the debrief rule a wrong answer marks only what was wrong; nothing is shown as right until the debrief */
+      show: function (ok, later) { each(claims, function (c, k) { if (!good(k)) { cls(c, 'no'); } else if (ok || !later) { cls(c, 'ok'); } }); },
       lock: function () { locked = true; sh.close(); },
       keys: function () {
         var out = [];
