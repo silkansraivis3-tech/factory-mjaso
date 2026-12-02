@@ -153,11 +153,6 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .opts-say.do{margin:0 0 8px;max-width:none;font-size:16px;line-height:1.25;position:relative;z-index:1}   /* 2.138.0 - "Drag each card ..." under a sort / order / match heading: one slim line */
 /* read the instrument: the picture above its choices */
 .instrument{max-width:1040px;margin:0 auto 10px}
-/* a real photograph's credit, as a line along the foot of the picture, as on a slide (2.49.2) - the same words the
-   full-screen viewer shows. It lies ON the picture, so the picture's size, and the page's height, do not change */
-:root{--ga-credit-ink:#fff;--ga-credit-bg:rgba(8,18,38,.74)}
-.ga > .figcredit{position:absolute;left:0;right:0;bottom:0;margin:0;padding:5px 12px;font:500 14px/1.35 var(--font);
-  color:var(--ga-credit-ink);background:var(--ga-credit-bg);border-radius:0 0 var(--r-m) var(--r-m);pointer-events:none}
 .instrument .ga{--gaw:min(100%,calc((100vh - 470px) * var(--ar,1.6)))}
 /* ... and on a landscape tablet (2.43.0, IGF M04 finding 12) the picture sits BESIDE its choices, never above four
    stacked options: the picture's height is what is left of the screen after the header, the question, the room kept
