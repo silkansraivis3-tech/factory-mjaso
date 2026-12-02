@@ -100,8 +100,22 @@ var AuditContrast = (function (w, d) {
   /* the colour painted under (x, y) below `el`: {c: colour} or {pic: true} over a picture, {unknown: true}.
      Only what is painted below it counts: a card drawn over a line is not that line's ground. */
   function groundAt(el, x, y, own) {
-    var stack = d.elementsFromPoint(x, y), layers = [], i, n, st, c, at = stack.indexOf(el);
-    for (i = at > 0 && isSvg(el) ? at : 0; i < stack.length; i++) {
+    var stack = d.elementsFromPoint(x, y), layers = [], i, n, st, c, at = stack.indexOf(el), done = false;
+    /* pointer-events:none keeps a word and its pill out of the hit test (a 3D label): their own boxes paint its ground */
+    if (at < 0 && !isSvg(el)) {
+      for (n = el; n && n.nodeType === 1 && n !== d.documentElement && stack.indexOf(n) < 0; n = n.parentNode) {
+        if (own && own(n)) { continue; }
+        st = w.getComputedStyle(n);
+        if (st.backgroundImage && st.backgroundImage !== "none") { break; }
+        c = parse(st.backgroundColor);
+        if (!c || c[3] === 0) { continue; }
+        c[3] *= alphaOf(n);
+        if (c[3] < 0.02) { continue; }
+        layers.push(c);
+        if (c[3] >= 0.99) { done = true; break; }
+      }
+    }
+    for (i = done ? stack.length : at > 0 && isSvg(el) ? at : 0; i < stack.length; i++) {
       n = stack[i];
       if ((n === el && isSvg(el)) || (n !== el && el.contains(n)) || n === d.documentElement || (own && own(n))) { continue; }   /* a word's own box paints its ground */
       if (/^(img|video|canvas|picture|iframe)$/i.test(n.tagName)) { return { pic: true }; }
