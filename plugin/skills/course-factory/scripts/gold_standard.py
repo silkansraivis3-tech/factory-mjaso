@@ -134,7 +134,8 @@ def script_findings(course, script, built=None, build=None):
         earlier = cs.earlier_modules(course, script)
     except Exception:                       # a course the ILO map cannot be read from: the module's number decides
         earlier = None
-    return found + cs.look_back_check(script, earlier) + csm.task_checks(built or script) + cs.sim_findings(course, script, build)
+    return (found + cs.look_back_check(script, earlier) + csm.task_checks(built or script) + cs.sim_findings(course, script, build)
+            + cs.photo_task_findings(script))
 
 
 def sim_course(course):
@@ -193,6 +194,8 @@ def applies(item, slides, script, course=None):
         return "the first module" if qs else "no trainee questions in this module"
     if item == "choice_options" and not [q for q in qs if cs.mech(q) in CHOICE]:
         return "no choice questions"
+    if item == "photos_in_tasks" and not qs and not any(s.get("kind") == "activity" for s in script.get("screens", [])):
+        return "no trainee questions or activities in this module"
     if item == "debrief_every_activity" and not any(s.get("kind") == "activity" for s in script.get("screens", [])):
         return "no activity screens"
     return ""

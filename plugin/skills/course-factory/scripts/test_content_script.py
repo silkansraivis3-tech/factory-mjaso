@@ -89,6 +89,7 @@ RECAP_NOTES = ("- Read each point aloud and ask the room for one example from th
 SCRIPT = {
     "module": 1, "title": "Gas tankers", "course_language": "English", "operator_language": "lv", "status": "draft",
     "minutes_allocated": 23,
+    "active_why": "a 23-minute example module: its plain slides set the scene for the checks",
     "operator_facts": [{"fact": "On our simulator the ESD button is on the left console.", "where": "s03"}],
     "sources": ["IGC Code 2016: 1.2, 4.21-4.24 (containment systems)", "SIGTTO Liquefied Gas Handling Principles, 4th ed.: ch. 1-2"],
     "screens": [
@@ -150,6 +151,7 @@ SCRIPT = {
          "feedback": "The more is known about how a tank would fail, the less secondary barrier it needs."},
         {"id": "m04", "sub_ilo": "1.1", "kind": "module-check", "set": "MC", "question": "Roughly what pressure are fully pressurised LPG tanks designed for?",
          "mechanic": "single_choice", "options": ["About 18 bar", "About 0.25 bar", "About 1 bar"], "correct": "A", "feedback": "About 18 bar.",
+         "visual_kind": "photo", "visual": "Photograph of the pressure gauge on a fully pressurised LPG tank",
          "wrong": {"B": {"why": "takes a refrigerated tank's pressure", "feedback": "That is a refrigerated tank, kept just above atmospheric."},
                    "C": {"why": "thinks pressurised means near atmospheric", "feedback": "At 1 bar propane would boil away at ambient temperature."}}},
         {"id": "m05", "sub_ilo": "1.1", "kind": "module-check", "set": "MC", "question": "Put these cargoes in order, coldest first, as they are carried.",
@@ -256,6 +258,41 @@ def groups_part():
     check("the review page says who the groups are and marks each question's group",
           "Ship technicians (T)" in page and page.count("Only for: Ship navigators") == 3, page[-2000:])
     check("the Word file marks each question's group too", sum("Only for: Ship navigators" in x for x in labels) == 3, labels[-12:])
+
+
+def photo_task_part():
+    """IGF Basic M01 (2026-12-02): photographs on three slides, none on any of its five question screens or two room
+    activities; 65 % of its minutes active. t_task_photo, v_room_bare and t_active_share catch each"""
+    print("\n-- real photographs in the tasks, and the active share")
+    sl = lambda i, vk="schematic", mins=2, **kw: dict({"id": i, "kind": "slide", "title": "Slide " + i, "text": "The fuel tank and the vent mast.",
+                                                       "visual_kind": vk, "visual": "the fuel tank", "minutes": mins}, **kw)
+    q = lambda i, st, vk="none": {"id": i, "kind": "self-check", "set": st, "mechanic": "hotspot", "question": "Tap the vent mast.",
+                                  "answer": "Vent mast", "visual_kind": vk, "minutes": 1}
+    act = {"id": "a01", "kind": "activity", "title": "Read the tank log", "text": "Pairs read the tank pressure log.",
+           "visual_kind": "none", "visual": "", "minutes": 3}
+    base = {"module": 1, "operator_language": "en", "screens": [
+        sl("s01", "photo"), sl("s02"), {"id": "t01", "kind": "task-slide", "opens": "SC1", "minutes": 2}, q("q01", "SC1"),
+        q("q02", "SC1"), act, sl("s03", active=True, mins=10)]}
+    rules = lambda s: [f["rule"] for f in cs.photo_task_findings(s)]
+    check("a set naming things a camera shows, with no question on a photograph, in a module with photographs: t_task_photo; "
+          "a room activity about them with nothing on its screen: v_room_bare", rules(base) == ["t_task_photo", "v_room_bare"], rules(base))
+    ok = json.loads(json.dumps(base))
+    screen(ok, "q02")["visual_kind"] = "photo_to_take"
+    screen(ok, "a01")["visual_kind"] = "chart"
+    check("one question on a photograph to take, and a chart on the activity, clear both", rules(ok) == [], rules(ok))
+    office = json.loads(json.dumps(base))
+    screen(office, "s01")["visual_kind"] = "schematic"
+    check("a module whose slides show no photograph is not asked (an office course's \"panel\" is a screen's)", rules(office) == [], rules(office))
+    check("both are must-fixes", all(f["level"] == cs.FAIL for f in cs.photo_task_findings(base)))
+    low = cs.active_findings(base)
+    check("4 of 19 minutes plain (79 % active): no finding", low == [], low)
+    lazy = json.loads(json.dumps(base))
+    screen(lazy, "s02")["minutes"] = 6
+    low = cs.active_findings(lazy)
+    check("8 of 23 minutes plain (65 % active, IGF M01's share) is a must-fix", [f["level"] for f in low] == [cs.FAIL], low)
+    lazy["active_why"] = "the programme's theory block"
+    check("a reason in \"active_why\" puts it on the expert's list, it does not clear it",
+          [f["level"] for f in cs.active_findings(lazy)] == ["EXPERT"], cs.active_findings(lazy))
 
 
 def theory_before_task_part():
@@ -1806,6 +1843,7 @@ def main():
     check("... and only a space the page has: words glued in the page still read glued (the check is not loosened)",
           [csm.norm(x) for x in col2.screens["s05"]["fields"]["text"]] == ["Fueltank"], col2.screens["s05"])
     groups_part()
+    photo_task_part()
     theory_before_task_part()
     readiness_part()
     expert_change_part()

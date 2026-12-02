@@ -7,6 +7,26 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
+## 2.151.0 · Real photographs in the tasks; active time a must-fix; the revamp branches merged (2026-12-02)
+
+IGF Basic NEW M01 was not gold standard and nothing said so: real photographs on 3 of its 19 slides and on none of its
+5 question screens or 2 room activities, 65 % of its minutes active. The scorecard waits for a signed walk review before
+it scores slides, and active time was a suggestion.
+
+- **Merged:** `claude/rule-registry-7cf286` (one rule registry), `claude/build-loop-23468f`, `claude/tasks-figures-6f6477`,
+  `claude/css-layers-12296d` - their notes are `_claude/release-notes/`. With them the deck check FAILs IGF M01's
+  repeated slide shape.
+- **`t_task_photo`, `v_room_bare`** (`content_script.photo_task_findings`, must-fix, script and scorecard): in a module
+  whose slides show real photographs, a self-check or module check whose questions name things a camera can show
+  (`media-and-tasks.json` `floors.photo_things`) asks one of them on a real photograph (`photo`, `annotated_photo`,
+  `photo_to_take` ...), and a room activity about such things shows them on its screen. The guard on slide photographs
+  keeps office courses out (their "button" and "panel" are a screen's). L52 asked for photographs in the trainee tasks;
+  `task_pages.py` and `visual_needs.py` already carry a question's photograph - the writer was never asked to plan one.
+- **`t_active_share`** (`content_script.active_findings`, must-fix, expert exception `"active_why"`): under two-thirds of
+  the module's planned minutes active (`g_active_share`'s number). Printed as its own group, "The class-time check".
+- `gold-standard.json`: item `photos_in_tasks`; `active_share` lists `t_active_share` beside `g_active_share`.
+  `script/GUIDE.md` tells the writer both. Test: `test_content_script.py` `photo_task_part`.
+
 ## 2.150.4 · 2.150.1 merged onto 2.150.3 (2026-12-01)
 
 The 2.150.1 section below was built beside 2.150.2-2.150.3 and merged after them; the version moves past 2.150.3 so

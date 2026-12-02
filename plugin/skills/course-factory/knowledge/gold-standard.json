@@ -17,7 +17,8 @@
     "reask_earlier_module": {"part": "tasks", "rules": ["t_no_look_back"], "says": "from Module 2 on, every set asks at least one question on an earlier module (spaced retrieval, about d 0.5)"},
     "choice_options": {"part": "tasks", "rules": ["t_option_count", "t_above"], "says": "a choice question has 3 or 4 options (3 are as good as 4-5) and never 'all / none of the above'"},
     "feedback_every_wrong_option": {"part": "tasks", "rules": ["t_no_wrong_feedback", "t_no_brief"], "says": "every question explains why each wrong option is wrong (elaborated feedback about 0.49 against 0.05 for right / wrong only)"},
-    "active_share": {"part": "class", "rules": ["g_active_share"], "says": "trainees are doing something for at least two-thirds of class time (the one measured threshold)"},
+    "photos_in_tasks": {"part": "tasks", "rules": ["t_task_photo", "v_room_bare"], "says": "a tablet set whose questions name things a camera can show asks one on a real photograph, and a room activity about such things shows them on its screen (L52)"},
+    "active_share": {"part": "class", "rules": ["g_active_share", "t_active_share"], "says": "trainees are doing something for at least two-thirds of class time (the one measured threshold)"},
     "debrief_every_activity": {"part": "class", "rules": ["a_no_debrief"], "says": "every practical activity ends with a debrief (debriefing d about 0.67; STCW A-I/12 names it for simulators)"}
   }
 }

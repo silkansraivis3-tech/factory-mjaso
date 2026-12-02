@@ -235,7 +235,8 @@ def plugin_side_stripes():
         dirs[:] = [d for d in dirs if d not in STRIPE_SKIP and not d.startswith((".", "__"))]
         for name in files:
             path = os.path.join(root, name)
-            if not name.endswith(STRIPE_EXT) or os.path.abspath(path) == here:
+            if not name.endswith(STRIPE_EXT) or os.path.abspath(path) == here or name.startswith("test_"):
+                # a test that plants a stripe on purpose, so a review must name it, ships nothing
                 continue
             text = io.open(path, encoding="utf-8", errors="replace").read()
             rel = os.path.relpath(path, SKILLS)
