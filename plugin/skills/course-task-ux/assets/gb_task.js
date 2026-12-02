@@ -321,13 +321,8 @@
      The answer is typed on the page's own keypad (no soft keyboard) and rounded as the task line says. */
   MECH.calc = function (root, api) {
     var unit = data(root, 'unit'), dec = parseInt(data(root, 'dec') || '2', 10), K = keys(root), ex = '', val = null, locked = false;
-    var tbl = $('.cl-sheet', root), sb = null;
-    if (tbl) {
-      tbl.hidden = true;
-      sb = btn('cl-sheetbtn', say('sheet'), null);
-      root.insertBefore(sb, tbl);
-      sb.addEventListener('click', function () { tbl.hidden = !tbl.hidden; sb.textContent = say(tbl.hidden ? 'sheet' : 'sheetClose'); api.changed(); }, false);
-    }
+    var tbl = $('.cl-sheet', root);                    /* the data sheet stays open beside the keypad */
+    if (tbl) { root.insertBefore(el('p', 'cl-sheethead', esc(say('sheet'))), tbl); }
     var calc = el('div', 'cl-calc', null, root), disp = el('div', 'cl-disp', '<span class="cl-ex"></span><span class="cl-rs"></span>', calc);
     var pad = el('div', 'cl-keys', null, calc);
     each(['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '⌫', '+', 'C', '='], function (k) {
@@ -657,7 +652,7 @@
     if (rem !== null && rem <= 0) { handIn(true); }
   }, false);
 
-  show(0);
+  show(Math.max(0, ['#brief', '#run', '#report'].indexOf(W.location.hash)));   /* a preview may open on a later screen */
   paint();
 }());
 
@@ -746,6 +741,7 @@
   }
 
   /* ---------------------------------------------------------------- the classroom */
+  var MY_ROLE = '';                                   /* a team task: the member's role - tapped, or given by the classroom */
   var CR = (function () {
     var sent = false;
     return {
@@ -757,6 +753,7 @@
         var msg = { type: 'gb-task-done', code: r.code, title: r.title, ok: r.ok, total: r.total,
           head: r.head, items: r.items, answered: r.answered, of: r.of, timeout: r.timeout === true };
         if (r.detail) { msg.detail = r.detail; }     /* 2.67.0 - each item whole: asked, picked, right, why */
+        if (MY_ROLE) { msg.role = MY_ROLE; }         /* the role the member tapped on a team task's opening */
         if (r.group) { msg.group = r.group; msg.groupName = r.groupName; }     /* the trainee's group, on a page that has groups */
         if (TEAM.handsIn()) {                        /* one answer for the team: the classroom records it for every member */
           var t = { scope: 'team', team: TEAM.team.name, by: TEAM.team.me }, k;
@@ -796,7 +793,7 @@
       /* what the role does, from the page's role cards (task_pages.py team_jobs): the member's own one is marked */
       each(D.querySelectorAll('.roles [data-role]'), function (r) {
         var mine = norm(r.getAttribute('data-role')).toLowerCase() === norm(String(t.role || '').split(':')[0]).toLowerCase();
-        if (mine) { add(r, 'mine'); } else { del(r, 'mine'); }
+        if (mine) { add(r, 'mine'); MY_ROLE = r.getAttribute('data-role'); var g = D.getElementById('go'); if (g) { g.disabled = false; } } else { del(r, 'mine'); }
       });
       D.getElementById('teamNote').textContent = o.scope === 'team' ? say('teamOne') : '';
       if (/^#[0-9a-f]{3,8}$/i.test(t.colour || '')) { bar.style.borderLeftColor = t.colour; }
@@ -2183,7 +2180,18 @@
       add(introScr, 'on');
       setPart(introScr.getAttribute('data-part') || say('moduleCheck'));     /* a team task's opening says its own words */
       setBar(0);
-      setBtn(introScr.getAttribute('data-go') || say('startCheck'), 'go');
+      /* a team task: each member taps their own role before the start - the role goes into the report */
+      var roles = $$('.roles [data-role]', introScr);
+      setBtn(introScr.getAttribute('data-go') || say('startCheck'), roles.length && !MY_ROLE ? 'off' : 'go');
+      each(roles, function (r) {
+        r.addEventListener('click', function () {
+          if (started) { return; }
+          each(roles, function (x) { del(x, 'mine'); x.setAttribute('aria-pressed', 'false'); });
+          add(r, 'mine'); r.setAttribute('aria-pressed', 'true');
+          MY_ROLE = r.getAttribute('data-role');
+          go.disabled = false;
+        }, false);
+      });
     } else {
       started = true; showQ(0);
     }

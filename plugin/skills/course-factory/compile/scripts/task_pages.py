@@ -140,6 +140,10 @@ WORDS = {"en": {
     "timeline_stop": "2. Now tap the event where it should have been stopped.",
     "panel_say": "Put every control in the position it must end in.",
     "matrix_say": "Tap a value, then tap the cells that take it. Tap a filled cell again to clear it.", "matrix_values": "Values",
+    "plan_unused": "Not used - the cards that do not belong stay here",
+    "compare_what": "What is compared", "choose": "Choose",
+    "then_wait": "What happens after your choice shows here.",
+    "team_tap": "Tap your own role.",
     # the line under the question that says what to do, for every way of answering (what_to_do)
     "one_say": "Tap the one answer that is right.",
     "choose_n": "Tap the {n} answers that are right.",
@@ -1419,8 +1423,8 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
             out += ["        " + x for x in answer_buttons(sid, picks("|".join(x for x, _, _ in pairs)), "%s.s%d" % (sid, n_))]
             out.append("      </div>")
             if then:                                    # the engine shows the one for the action chosen, after its Check
-                out.append('      <ul class="csq">%s</ul>' % "".join(
-                    '<li data-for="%s" data-script-field="answer">%s</li>' % (a(x), e(t)) for x, t in then))
+                out.append('      <ul class="csq"><li class="wait">%s</li>%s</ul>' % (e(w.get("then_wait") or en["then_wait"]), "".join(
+                    '<li data-for="%s" data-script-field="answer">%s</li>' % (a(x), e(t)) for x, t in then)))
             out.append("    </div>")
     elif m == "set_value":
         out += picture(q, b, mdir, figdir, figs, probs, where)
@@ -1470,7 +1474,8 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
             extra += ' data-look="chain"'
         out.append('    <p class="opts-say">%s</p>' % e(w["plan_say"]))
         out += slots(len(good))
-        out.append('    <div class="tray">')
+        out.append('    <p class="phead unused">%s</p>' % e(w.get("plan_unused") or en["plan_unused"]))     # the decoys' own place
+        out.append('    <div class="tray unused">')
         out += chips(sid, [(cs.unstar(x), 1 if cs.starred(x) else 0) for x in ls], {t: i for i, t in enumerate(good, 1)})
         out.append("    </div>")
     elif m == "fill_matrix":                            # 2.109.0 - the palette, then the table with every cell empty (gb_task.js mkMatrix)
@@ -1480,6 +1485,9 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         out.append('    <div class="mxpal" role="group" aria-label="%s">' % a(w.get("matrix_values") or en["matrix_values"]))
         out += ['      <button type="button" class="mxv" data-script-field="answer">%s</button>' % e(v) for v in vals]
         out.append("    </div>")
+        legend = b.get("legend") or {}                  # the build sheet's "legend": {"R": "Responsible - does it", ...}
+        if legend:
+            out.append('    <dl class="mxleg">%s</dl>' % "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (e(k), e(v)) for k, v in legend.items()))
         out.append('    <table class="mx" data-cols="%d" data-rows="%d">' % (len(head) - 1, len(rows)))
         out.append("      <thead><tr>%s</tr></thead>" % "".join('<th scope="col" data-script-field="answer">%s</th>' % e(h) for h in head))
         out.append("      <tbody>")
@@ -1516,9 +1524,10 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
             figs["_kit"] = figs.get("_kit") or fig.kind == "kit"
             return '<div class="cmpfig"><div class="ga"%s>%s</div></div>' % (fig.ar(), fig.html(False, "%s-%s" % (sid, L)))
         out.append('    <table class="cmp cg">')
-        out.append('      <thead><tr><th class="what"></th>%s</tr></thead>' % "".join(
-            '<th>%s<button type="button" class="opt" id="%s-%s" data-script-field="opt.%s" data-key="%s">%s</button></th>'
-            % (head_fig(L, o), a(sid), L, L, cs.gb_key(sid, o, 1 if L in right else 0), e(o)) for L, o in zip(cs.letters(len(opts)), opts)))
+        out.append('      <thead><tr><th class="what">%s</th>%s</tr></thead>' % (e(w.get("compare_what") or en["compare_what"]), "".join(
+            '<th>%s<button type="button" class="opt" id="%s-%s" data-go="%s" data-script-field="opt.%s" data-key="%s">%s</button></th>'
+            % (head_fig(L, o), a(sid), L, a(w.get("choose") or en["choose"]), L, cs.gb_key(sid, o, 1 if L in right else 0), e(o))
+            for L, o in zip(cs.letters(len(opts)), opts))))
         out.append("      <tbody>")
         for ln in cs.lines_of(q.get("answer")):
             what, _, vals = ln.partition(":")
@@ -1628,12 +1637,17 @@ def team_screen(slide, title, team, w):
     """before a team task's first question: what the task is, and every role with what it does - the member's own one
     is marked by the engine when the classroom says who has which role"""
     lines = cs.lines_of(slide.get("text"))[1:]
-    roles = ['      <li data-role="%s"><b>%s</b>%s</li>' % (a(n), e(n), e(d)) for n, d in team_jobs(team)]
+    roles = ['      <li data-role="%s" role="button" tabindex="0" aria-pressed="false"><b>%s</b>%s</li>' % (a(n), e(n), e(d))
+             for n, d in team_jobs(team)]
     return "\n".join(['  <!-- a team task: what it is, and who does what -->',
                       '  <section class="scr th-w" id="introScr" data-part="%s" data-go="%s">' % (a(w["team_roles"]), a(w["start_self"])),
                       '    <h1 class="q"><span class="stem">%s</span></h1>' % e(title),
                       '    <div class="intro">'] + ['    <p>%s</p>' % e(x) for x in lines] +
-                     ['    <p class="phead">%s</p>' % e(w["team_roles"]), '    <ul class="roles">'] + roles + ["    </ul>", "    </div>", "  </section>"])
+                     ['    <p class="phead">%s</p>' % e(w["team_roles"]), '    <p class="opts-say">%s</p>' % e(w.get("team_tap") or WORDS["en"]["team_tap"]),
+                      '    <ul class="roles">'] + roles + ["    </ul>"] +
+                     (['    <p class="phead">%s</p>' % e(w["team_debrief"]), '    <ol class="debrief-ahead">'] +
+                      ['      <li data-script-field="debrief">%s</li>' % e(x) for x in team.get("debrief") or []] + ["    </ol>"]
+                      if team.get("debrief") else []) + ["    </div>", "  </section>"])
 
 
 def team_debrief(team, w):

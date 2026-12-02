@@ -92,10 +92,16 @@
       "t01": {"try_tablet": false},
       "q04": {"figure": "assets/img/spectacle_blind.jpg",
               "areas": {"The spectacle blind": [40, 56, 29, 38], "The pipe flange bolts": [49, 24, 16, 28], "The pipe support": [82, 42, 18, 56]}},
-      "q05": {"document": {"title": "Bunker checklist - Part B", "ref": "LNG bunkering, before transfer"}}
+      "q05": {"document": {"title": "Bunker checklist - Part B", "ref": "LNG bunkering, before transfer"},
+              "figure": "assets/img/checking_a_sheet.jpg"},
+      "q07": {"legend": {"R": "Responsible - does it", "A": "Accountable - answers for it", "C": "Consulted - asked first", "I": "Informed - told after"}}
     }
   },
   "photo_meta": {
+    "checking_a_sheet.jpg": {"source": "Wikimedia Commons (US Air Force, 130313-F-FE537-0009), https://commons.wikimedia.org/wiki/File:100th_CES_mixes_%E2%80%98oil_and_water%27_130313-F-FE537-0009.jpg",
+                             "author": "U.S. Air Force photo by Gina Randall", "licence": "Public domain", "attribution_required": false,
+                             "description": "A person checks a safety data sheet before a fuels job.",
+                             "shows": "checklist, sheet, check, document, transfer, fuel, safety, bunker"},
     "spectacle_blind.jpg": {"source": "Wikimedia Commons, https://commons.wikimedia.org/wiki/File:SpectacleBlindFlange.JPG",
                             "author": "Arne Hückelheim", "licence": "CC BY-SA 3.0", "attribution_required": true,
                             "description": "A spectacle blind between two flanges of a gas pipeline.",

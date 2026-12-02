@@ -84,7 +84,7 @@ def screens(pages, out):
         if "data-sim=" in html:                          # the simulator run: its briefing, as the trainee opens it
             dest = os.path.join(os.path.dirname(path), "_shot_sim.html")
             io.open(dest, "w", encoding="utf-8").write(html)
-            made.append(("sim_task", dest))
+            made.append(("sim_task", dest + "#run"))          # the run screen: the actions and the clock
             continue
         if "instructor" in path.replace("\\", "/").split("/"):
             continue
@@ -164,7 +164,8 @@ def shots(made, out, size=(1280, 800)):
             png = os.path.join(sdir, name + ".png")
             subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
                             "--user-data-dir=" + prof, "--window-size=%d,%d" % win, "--virtual-time-budget=3000",
-                            "--screenshot=" + png, Path(path).as_uri()], capture_output=True, timeout=90)
+                            "--screenshot=" + png, Path(path.partition("#")[0]).as_uri() + (
+                                "#" + path.partition("#")[2] if "#" in path else "")], capture_output=True, timeout=90)
             if os.path.isfile(png):
                 done.append(png)
     finally:

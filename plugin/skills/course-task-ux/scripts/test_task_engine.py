@@ -133,7 +133,15 @@ def pages_part(tmp):
     check("a table to fill and a plan to build", 'class="mx' in section(sc1, "q07") and 'data-need="slots"' in section(sc2, "q09"))
     check("the team task: roles for the classroom, each role's job on its opening, the team's debrief under the result",
           '<meta name="task-roles" content="Person in charge|Watchkeeper|Recorder">' in sc2 and sc2.count('<li data-role=') == 3
-          and 'class="debrief"' in sc2 and sc2.count('data-script-field="debrief"') == 3, re.findall(r'<meta name="task-[^>]+>', sc2))
+          and 'class="debrief"' in sc2 and sc2.count('data-script-field="debrief"') == 6, re.findall(r'<meta name="task-[^>]+>', sc2))
+    check("... each member taps their own role (a button), and the debrief questions are shown before the start too",
+          sc2.count('role="button" tabindex="0" aria-pressed="false"') == 3 and 'class="debrief-ahead"' in sc2)
+    check("build the plan: the decoys have a 'not used' place of their own", 'class="tray unused"' in section(sc2, "q09"))
+    check("fill the table: the legend of its values", '<dl class="mxleg">' in section(sc1, "q07") and "<dt>R</dt>" in section(sc1, "q07"))
+    check("compare: a named first column and a Choose label on every column's button",
+          '<th class="what">What is compared</th>' in section(sc2, "q10") and section(sc2, "q10").count('data-go="Choose"') == 2)
+    check("a scenario's consequence panel waits on the screen before the choice", section(sc1, "q06").count('<li class="wait">') == 2)
+    check("spot the error shows a real photograph", "checking_a_sheet.jpg" in section(sc1, "q05"))
     check("the simulator run: briefing, actions, report on the same engine", all(x in sim for x in ('id="simBrief"', 'id="simRun"', 'id="simRep"')))
     import task_variety as tv
     v = tv.from_pages(os.path.join(tmp, "course", "modules", "module01"))
