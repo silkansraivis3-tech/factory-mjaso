@@ -440,7 +440,8 @@
     if (!isKit && !onSlide) { return; }
     /* 2.63.3 - a deck figure's floor is its --kit-floor (16 px on a slide, kit.css), the kit's own */
     var floor = Math.max(CONFIG.minTextPx, parseFloat(getComputedStyle(svg).getPropertyValue("--kit-floor")) || 0);
-    if (onSlide) { floor = Math.max(floor, CONFIG.slideTextPx); }
+    /* the slide floor is set at 1280 x 800; a smaller screen shows the same slide smaller, and the floor with it */
+    if (onSlide) { floor = Math.max(floor, CONFIG.slideTextPx * Math.min(1, (window.innerWidth || 1280) / 1280, (window.innerHeight || 800) / 800)); }
     items.forEach(function (T) {
       if (T.t !== "text" || !(T.el.textContent || "").trim()) { return; }
       var cs = getComputedStyle(T.el);

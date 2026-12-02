@@ -2032,8 +2032,10 @@
   function floorOf(svg) {
     var v = parseFloat(getComputedStyle(svg).getPropertyValue('--kit-floor'));
     v = v > 0 ? v : FLOOR_PX;
-    /* on a slide the words are read from the back of the room: the deck's own figure floor (the drawing audit's) */
-    return svg.closest && svg.closest('.slide') ? Math.max(v, SLIDE_PX) : v;
+    /* on a slide the words are read from the back of the room: the drawing audit's floor, set at 1280 x 800 and
+       shown smaller with the whole slide on a smaller screen */
+    if (!(svg.closest && svg.closest('.slide'))) { return v; }
+    return Math.max(v, SLIDE_PX * Math.min(1, (root.innerWidth || 1280) / 1280, (root.innerHeight || 800) / 800));
   }
   /* words under the floor at the scale shown now grow at once, however small the change; larger words shrink back only
      past 1 %, so a few rounds of a frame settling do not re-lay the labels for nothing */
