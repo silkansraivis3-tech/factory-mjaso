@@ -22,24 +22,28 @@
 .k3-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--k3-amber);
   border:2px solid var(--k3-white);box-sizing:border-box}
 .k3-stem{position:absolute;left:-1px;width:2px;background:var(--k3-white);box-shadow:0 0 0 1px var(--k3-stem-edge)}
-.k3-pill{position:absolute;left:0;white-space:normal;width:max-content;max-width:var(--k3-pill-max,190px);text-align:center;font-size:17px;
-  line-height:1.2;font-weight:700;color:var(--k3-navy);background:var(--k3-pill);border:2px solid var(--k3-blue);
-  border-radius:2px;padding:6px 10px;box-sizing:border-box}
+/* a label is a Navy plate with white words on the part's stem (read from the back of the room: 20 px, never under 18) */
+.k3-pill{position:absolute;left:0;white-space:normal;width:max-content;max-width:var(--k3-pill-max,220px);text-align:left;font-size:20px;
+  line-height:1.2;font-weight:700;color:var(--k3-white);background:var(--k3-navy);border:2px solid var(--k3-navy);
+  border-radius:2px;padding:6px 12px;box-sizing:border-box}
+/* a numbered stop: the number in Amber before the words, as the steps walk the path */
+.k3-n{display:inline-block;min-width:1.4em;margin:-6px 10px -6px -12px;padding:6px 0;text-align:center;font-weight:800;
+  background:var(--k3-amber);color:var(--k3-ink)}
 .k3-pill.k3-up{transform:translate(-50%,-100%)}
 .k3-pill.k3-down{transform:translate(-50%,0)}
-.k3-pill.k3-sm{background:var(--k3-dark-pill);color:var(--k3-white);border-color:var(--k3-dark-edge);font-weight:600;font-size:15px}
+.k3-pill.k3-sm{background:var(--k3-dark-pill);color:var(--k3-white);border-color:var(--k3-dark-edge);font-weight:600;font-size:18px}
 .k3-pill.k3-amber{border-color:var(--k3-amber)}
 .k3-pill.k3-red{border-color:var(--k3-red)}
 .k3-pill.k3-green{border-color:var(--k3-green)}
 .k3-pill.k3-tag{top:0;transform:translate(-50%,-50%);white-space:nowrap;max-width:none;background:var(--k3-amber);
-  color:var(--k3-ink);border:2px solid var(--k3-ink);font-weight:800;font-size:16px;padding:2px 9px;border-radius:2px}
+  color:var(--k3-ink);border:2px solid var(--k3-ink);font-weight:800;font-size:18px;padding:2px 9px;border-radius:2px}
 .k3-pill.k3-tag.k3-wrap{white-space:normal;max-width:var(--k3-pill-max,190px);text-align:center}
-.k3-cap{position:absolute;left:16px;top:16px;max-width:60%;font-size:18px;line-height:1.3;font-weight:700;color:var(--k3-white);
+.k3-cap{position:absolute;left:16px;top:16px;max-width:60%;font-size:20px;line-height:1.3;font-weight:700;color:var(--k3-white);
   background:var(--k3-dark-pill);border-radius:2px;padding:8px 14px;pointer-events:none;z-index:4}
 .k3-small .k3-cap{font-size:14px;padding:5px 9px;left:10px;top:10px}
 .k3-ctl.k3-ctl-col{flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-width:30%}
 .k3-pill.k3-tag.k3-white{background:var(--k3-tag-white);color:var(--k3-navy);border-color:var(--k3-navy)}
-.k3-pill.k3-hl,.k3-pill.gb3d-on{background:var(--k3-blue);color:var(--k3-deep);border-color:var(--k3-white)}
+.k3-pill.k3-hl,.k3-pill.gb3d-on{background:var(--k3-amber);color:var(--k3-ink);border-color:var(--k3-ink)}
 /* a label is a button for its part: a 44 px tap area round it, the words unchanged (2.63.2) */
 .k3-pill[data-3d-part]{pointer-events:auto;cursor:pointer}
 .k3-pill[data-3d-part]::before{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:max(calc(100% + 12px),44px);transform:translateY(-50%)}

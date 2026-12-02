@@ -581,6 +581,15 @@
       S.groundMesh.scale.set(R * 2.6, R * 2.6, 1);
       S.groundMesh.position.set(c.x, S.box.min.y - Math.max(0.002, sz.y * 0.002), c.z);
     }
+    /* "ground": "grid" - the studio floor: a faint metre grid under the model, so its size reads (lite light keeps it) */
+    if (S.spec.ground === 'grid' && !floored && !S.gridMesh && T.GridHelper) {
+      var n = Math.max(8, Math.min(60, Math.round(R * 2.6))), gh = new T.GridHelper(R * 2.6, n, NAVY, NAVY);
+      gh.material.transparent = true; gh.material.opacity = 0.12; gh.material.depthWrite = false;
+      gh.userData.keep = true; gh.userData.noFrame = true; gh.raycast = function () {};
+      gh.position.set(c.x, S.box.min.y - Math.max(0.001, sz.y * 0.001), c.z);
+      S.scene.add(gh);
+      S.gridMesh = gh;
+    }
   };
 
   /* static meshes of one part and one material become ONE mesh (the hand-made M05's bake): fewer draw calls on a tablet */
@@ -1038,6 +1047,7 @@
       if (!L.tag) { L.stem = el('div', 'k3-stem', L.el); L.dot = el('div', 'k3-dot', L.el); }
       L.pill = el('div', 'k3-pill' + (L.tag ? ' k3-tag' : '') + (L.tag && String(ld.text).length > 24 ? ' k3-wrap' : '') +
         (L.small ? ' k3-sm' : '') + (ld.tone ? ' k3-' + ld.tone : ''), L.el);     /* a long value tag wraps (IGF M15) */
+      if (ld.n != null) { el('span', 'k3-n', L.pill).textContent = String(ld.n); }   /* a numbered stop on the path */
       L.pill.appendChild(d.createTextNode(ld.text));
       if (key && ((p && p.pick) || (S.spec.groups && S.spec.groups[key]))) {
         L.pill.setAttribute('data-3d-part', key);
@@ -2875,7 +2885,9 @@
       segs.push({ a: a, d: dv.clone().normalize(), L: L, s: total }); total += L;
     }
     var n = Math.max(1, Math.floor(total / sp)), g = new T.ConeGeometry(r, r * 2.6, 14);
-    var m = k.basic(p.color || '#ffd23f', 1, { toneMapped: false });
+    /* "what": "liquid" (LNG, the brand's blue) or "gas" (the figure gas colour, as n2d draws it); else Amber, "moving now" */
+    var fc = p.what === 'liquid' ? BLUE : p.what === 'gas' ? tok('--fig-gas', '#3FB8A0') : p.color || AMBER;
+    var m = k.basic(fc, 1, { toneMapped: false });
     var im = new T.InstancedMesh(k.track(g), m, n), dm = new T.Object3D(), up = new T.Vector3(0, 1, 0);
     im.userData.noPick = true; im.visible = false; im.renderOrder = 9;
     k.g.add(im); k.S.disposeLater.push(im);

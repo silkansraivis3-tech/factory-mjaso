@@ -5318,8 +5318,6 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
             head.append("<style>.slide .kit-fig{--kit-floor:%g}</style>" % deck_floor(build))
     if uses_kit3d:
         head.append(layered("../assets/kit3d.css", "components"))
-    if uses_kit2d:
-        head.append(layered("../assets/kit2d.css", "components"))
     if uses_n2d:
         head.append(layered("../assets/n2d.css", "components"))
     head += [layered("../" + a(x), "templates") for x in build.get("styles", [])]
@@ -5346,8 +5344,6 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
         body.append('<script src="../assets/kit.js"></script>')
     if kit_parts:
         body.append('<script src="../%s"></script>' % KIT_PARTS)
-    if uses_kit2d:                      # before GBDeck.init: kit2d.js registers each figure's slide hooks too
-        body.append('<script src="../assets/kit2d.js"></script>')
     if uses_n2d:                        # before GBDeck.init: n2d.js registers each figure's slide hooks
         body += ['<script src="../assets/n2d-things.js"></script>', '<script src="../assets/n2d.js"></script>']
     own =['<script src="../%s"></script>' % a(x) for x in build.get("scripts", [])]

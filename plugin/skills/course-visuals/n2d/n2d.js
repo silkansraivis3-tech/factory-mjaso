@@ -1102,7 +1102,7 @@
       [tx0 + r * 0.7, tx1 - r * 0.7].forEach(function (x) { E('rect', { x: x - r * 0.18, y: cy + r + pr * 0.9, width: r * 0.36, height: floor + base * 0.3 - (cy + r + pr * 0.9), fill: C.navy }, tg); });
       var tf = fit(nm('tank', 'LNG fuel tank'), base * 0.95, base * 0.72, (tx1 - tx0) * 0.9, 1, 800);
       text(svg, (tx0 + tx1) / 2 - r * 0.15, cy + base * 0.35, tf.lines, tf.size, { wt: 800, halo: C.soft });
-      at.tank = [(tx0 + tx1) / 2, cy - r];
+      at.tank = [tx0 + (tx1 - tx0) * 0.42, cy - r];        /* the tank itself, between the mast and the bunker line */
       /* the tank connection space round the tank's end */
       E('rect', { x: rx0, y: ry0, width: rx1 - rx0, height: ry1 - ry0, fill: 'none', stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '10 5' }, svg);
       var cf = fit(nm('tcs', 'Tank connection space'), base * 0.8, base * 0.62, (rx1 - rx0) + Wd * 0.06, 2, 800);
@@ -1143,14 +1143,14 @@
       /* the vent mast, the relief line from the tank top, the bleed line from the gas valve unit */
       var relief = null, bleed = null, puffs = null;
       if (has('vent')) {
-        var mtop = pad + base * 0.5;
+        var mtop = pad + base * 2.6;                     /* below the row the step tags hang in */
         relief = pipe([[mx, cy - r], [mx, mtop]]);
         bleed = pipe([[gx0 + (gx1 - gx0) * 0.5, gy0], [gx0 + (gx1 - gx0) * 0.5, hy], [mx + pr * 0.4, hy]]);
         var rv = valve(mx, cy - r - (cy - r - deckY) * 0.5); rv(false);
         V.relief = rv;
         E('rect', { x: mx - pr * 1.2, y: mtop - pr * 0.6, width: pr * 2.4, height: pr * 1.2, rx: 3, fill: C.navy }, svg);
         puffs = E('g', { 'data-may-overlap': '', 'data-picture': 'vented gas' }, svg);
-        [[0, -1.6, 1], [-1.2, -3, 1.25], [0.9, -4.4, 1.5]].forEach(function (q) { E('circle', { cx: mx + q[0] * pr, cy: mtop + q[1] * pr, r: pr * q[2], fill: C.ghost, stroke: C.line, 'stroke-width': 2 }, puffs); });
+        [[0.9, -1.3, 0.9], [2.2, -2.2, 1.1], [3.8, -2.6, 1.3]].forEach(function (q) { E('circle', { cx: mx + q[0] * pr, cy: mtop + q[1] * pr, r: pr * q[2], fill: C.ghost, stroke: C.line, 'stroke-width': 2 }, puffs); });
         puffs.style.opacity = 0;
         var mf = fit(nm('vent', 'Vent mast'), base * 0.8, base * 0.62, mx - pad - base * 0.6, 2, 800);
         text(svg, mx - pr * 1.6 - base * 0.3, (mtop + deckY) * 0.5 - (mf.lines.length - 1) * mf.size * 0.55, mf.lines, mf.size, { wt: 800, anchor: 'end' });

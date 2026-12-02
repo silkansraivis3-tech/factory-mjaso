@@ -73,7 +73,7 @@ and ships `three.min.js`, `kit3d.js`, `kit3d.css` with the module. Alone (a test
 | `frame` | `{"top": 56}` - px kept free above the model for the labels |
 | `pill_max` | the widest a label's pill grows before its words wrap (190 px) |
 | `fov`, `exposure`, `sun` | camera field of view (32), tone-mapping exposure (1.05), sun direction `[0.45, 0.75, 0.5]` |
-| `ground`, `ground_shadow` | 2.68.0: the model stands on a soft shadow (an unseen ground that shows only the shadow - worked out once, nothing while it turns); `false` leaves it out; `ground_shadow` its darkness (0.24) |
+| `ground`, `ground_shadow` | `"grid"`: the studio floor - a faint metre grid under the model so its size reads (the C2 look, `examples/m01_fuel_path.kit3d.json`). Otherwise the model stands on a soft shadow (an unseen ground that shows only the shadow - worked out once, nothing while it turns); `false` leaves it out; `ground_shadow` its darkness (0.24) |
 | `min_el`, `max_el`, `min_zoom`, `max_zoom`, `pick_fill` | limits of the presenter's turning (2 / 82 degrees, 0.06 / 1.5) and how much of the box a tapped part fills (0.62) |
 | `shadows`, `merge`, `fullscreen` | `false` turns that off |
 | `light` | 2.75.2: `"auto"` (default) - full light (studio reflections, soft shadows, the ground shadow) until the model judders while it turns (20 frames over 30 ms on average); then, before the last sharpness step, the scene drops its shadows and studio light at once and the device is remembered (localStorage `kit3d.lite`), so every later scene there builds lite. `"lite"` - always lite: Lambert materials lit per corner, no studio light, no shadows (slowed software GPU, 1920x1080: m03 21 -> 65 fps, m07 14 -> 35, m01 8 -> 25). `"full"` - never lite. `window.__scene3d.light` and `info().light` say which is on; `KIT3D.light` tells a host (the classroom's service worker) that the kit chooses for itself. The Yoga Tab 11 classroom tablet draws full light at 56-60 fps, so there it stays full |
@@ -117,6 +117,10 @@ and ships `three.min.js`, `kit3d.js`, `kit3d.css` with the module. Alone (a test
 | `tap_only` | shown only while its part is selected |
 | `small`, `tone` | a small dark pill (bow / stern, "LNG liquid"); `"amber"`, `"red"`, `"green"` border (a lamp that is / is not allowed) |
 | `tag` | a value tag with no stem (a dimension's "B/5 = 6 m"); `ox`, `oy` its offset |
+| `n` | a numbered stop: the number in Amber before the words - the path the steps walk, 1, 2, 3 ... |
+
+A label is a Navy plate with white words at 20 px (never under 18: read from the back of the room); the part a step
+selects turns Amber.
 
 A part can make its own labels (a dimension's value, a hull space's `name`).
 

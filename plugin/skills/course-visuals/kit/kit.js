@@ -1085,7 +1085,7 @@
      Measured on the drawing as it is on screen, at the end of every step, so a part that only shows later is
      never covered either.
      ========================================================================== */
-  var FIGS = [], UP_MAX = 2, UP_MARGIN = 1.02, ZOOM_MAX = 1.5, GROW_MAX = 1.3, FLOOR_PX = 12.5, PAD_PX = 4.5, CELL = 2;
+  var FIGS = [], UP_MAX = 2, UP_MARGIN = 1.02, ZOOM_MAX = 1.5, GROW_MAX = 1.3, FLOOR_PX = 12.5, SLIDE_PX = 18, PAD_PX = 4.5, CELL = 2;
   var GEOM = 'rect, circle, ellipse, line, polyline, polygon, path, text, image';
   var NOT_DRAWN = 'defs, symbol, clipPath, mask, marker, pattern, [data-kit-shade]';   // a baked shadow is no shape (L65)
 
@@ -2029,7 +2029,12 @@
   function upFor(s, fl) { var k = (fl || FLOOR_PX) / FLOOR_PX; return Math.min(UP_MAX * k, Math.max(1, UP_MARGIN * k / s)); }
   /* 2.63.3 (item 4 - the 2.63.2 full-course run: "tiny labels" in 14 of 15 modules, a deck figure is read from the back of a
      classroom): the floor a figure's words keep, from its --kit-floor (px) - 16 on a deck slide (kit.css), 12.5 elsewhere */
-  function floorOf(svg) { var v = parseFloat(getComputedStyle(svg).getPropertyValue('--kit-floor')); return v > 0 ? v : FLOOR_PX; }
+  function floorOf(svg) {
+    var v = parseFloat(getComputedStyle(svg).getPropertyValue('--kit-floor'));
+    v = v > 0 ? v : FLOOR_PX;
+    /* on a slide the words are read from the back of the room: the deck's own figure floor (the drawing audit's) */
+    return svg.closest && svg.closest('.slide') ? Math.max(v, SLIDE_PX) : v;
+  }
   /* words under the floor at the scale shown now grow at once, however small the change; larger words shrink back only
      past 1 %, so a few rounds of a frame settling do not re-lay the labels for nothing */
   function regrow(up2, up) { return up2 > up + 1e-4 || up - up2 >= 0.01; }
