@@ -1788,10 +1788,10 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
                                                           counts_by_group(qs, groups) if groups else None) if is_check else ""
     if team and cs.team_roles(team):                    # a team task opens on its roles (in place of trying the tablet)
         first = team_screen(slide, short, team, w)
-    if team and not 2 <= len([x for x in team.get("debrief") or [] if str(x).strip()]) <= 4:
-        probs.append("%s: a team task ends with the team's debrief - \"team\": {\"debrief\": [2 to 4 questions]}" % code)
+    if team and not 2 <= len([x for x in team.get("debrief") or [] if str(x).strip()]) <= 4:      # notes: a team task still builds
+        cm.note_once("Note: %s - a team task ends with the team's debrief: \"team\": {\"debrief\": [2 to 4 questions]}" % code)
     if team and any(not d for _, d in team_jobs(team)):
-        probs.append("%s: every team role says what it does - \"roles\": [\"Leader: keeps the time and hands in\", ...]" % code)
+        cm.note_once("Note: %s - every team role says what it does: \"roles\": [\"Leader: keeps the time and hands in\", ...]" % code)
     if groups:                                          # asked before anything else, once per course on the tablet
         first = group_screen(groups, w) + ("\n\n" + first if first else "")
     # 2.60.0 - a final assessment variant (FA, FB) is blind: the engine records each answer and moves on, and shows only
