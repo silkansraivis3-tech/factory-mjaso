@@ -65,6 +65,19 @@ Each runs in its own worktree session; file ownership is disjoint. Each deletes 
 | E. Pipeline + review (after A) | `orchestration/`, `kb/`, `pedagogy_review.py`, `walk_review.py`, `agents/` | KB built unasked; Sub-ILO proposals in editor mode; the visual contact-sheet reviewer; one lean workflow |
 | F. Proof (last) | a copy of IGF Basic NEW M01 and PM M01 | Built from source on 3.0.0, looked at slide by slide, compared with the 2.153 build; numbers and screenshots |
 
+## Tests
+
+Today: 107 test files, 1.9 MB of tests for about 1.1 MB of code, several failing on `main`. One runner now:
+`python plugin/run_tests.py [words]` runs them side by side, prints only failures and the slowest files, and re-runs a
+failure alone to tell a real one from a parallel-only one. Every stream, for the files it owns:
+
+- Delete the tests of code it deletes, and tests that only check wording in docs, version stamps or history files.
+- Keep tests that prove behaviour a course depends on (a gate, the renderer's output, the package for LND); merge
+  overlapping ones; each test file under ~30 s - build fixtures once, no real browser or full build where a small
+  fixture proves the same.
+- Fix or delete every test that fails on `main` today (it is either a real bug or a stale test).
+- Done when its part of `run_tests.py` is green.
+
 ## Records from now on
 
 One line per change in `CHANGELOG.md` and the version in `plugin/.claude-plugin/plugin.json`. Nothing else.
