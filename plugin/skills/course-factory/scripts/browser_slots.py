@@ -566,14 +566,16 @@ def _kept(slot_path, exe, variant):
         flags = subprocess.CREATE_NEW_PROCESS_GROUP | 0x08000000 | 0x00000008     # CREATE_NO_WINDOW | DETACHED_PROCESS
     else:
         kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--keep", p, exe] + list(variant),
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags,
-                     close_fds=True, **kw)
+    keeper = subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--keep", p, exe] + list(variant),
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags,
+                              close_fds=True, **kw)
     t0 = time.time()
     while time.time() - t0 < 30:
         rec = _read_json(p)
         if rec and rec.get("ws"):
             return p, rec
+        if keeper.poll() is not None:                    # it ended without a record (one it could not write): no 30 s wait
+            raise OSError("the kept Chrome's keeper ended (exit %s)" % keeper.returncode)
         time.sleep(0.05)
     raise OSError("the kept Chrome did not start")
 

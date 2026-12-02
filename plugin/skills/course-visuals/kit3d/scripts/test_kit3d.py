@@ -5,10 +5,12 @@ part from its label and from a tap, walk its steps with the deck's Next, go full
     python -I test_kit3d.py
 
 Serves plugin/skills on a free local port, drives headless Chrome with shot3d.mjs (one browser per run, from the
-computer's pool), and reads each scene's own report (KIT3D api .info()). Needs Node and Chrome; ~1-2 minutes.
+computer's pool - every run started at once, the pool sets the pace), and reads each scene's own report (KIT3D api
+.info()). Needs Node and Chrome; under a minute.
 """
 from __future__ import annotations
 
+import concurrent.futures
 import functools
 import glob
 import http.server
@@ -109,9 +111,16 @@ def run(plan, *args):
 J = "JSON.stringify(%s)"
 INFO = "(function(i){return {ok:i.ok,warn:i.warnings,calls:i.calls,tri:i.triangles,parts:i.parts,fill:i.fill,size:i.size,step:i.step," \
        "sel:i.selected,states:i.states,view:i.view,off:T3.off(),over:T3.overlaps(),shown:T3.shown()}})(k3.info())"
+PLANS = {}
+
+
+def plan(name, shots, *args):
+    """a run of shots in one browser, started with every other run once all are planned"""
+    PLANS[name] = (shots, args)
+
 
 # ---------------------------------------------------------------- the M01 port at a slide's size: build, labels, steps, select, tap
-r = run([
+plan("m01", [
     {"url": STUDIO % ("m01_hull", 1280, 720), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": J % INFO},
     {"do": "k3.step(1)", "settle": 1300, "probe": J % ("(function(o){o.btn=k3.scene.btns[0].getAttribute('aria-pressed');return o})(%s)" % INFO)},
     {"do": "k3.step(0)", "settle": 1300, "probe": J % INFO},
@@ -125,6 +134,98 @@ r = run([
     {"do": "k3.scene.labelsBtn.click()", "settle": 400,
      "probe": J % "(function(){k3.render();return {n:T3.shown().length,pressed:k3.scene.labelsBtn.getAttribute('aria-pressed')}})()"},
 ], "--w=1280", "--h=720")
+
+# ---------------------------------------------------------------- framing at other sizes (a small column, a portrait tablet)
+plan("framing", [
+    {"url": STUDIO % ("m01_hull", 690, 418), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": J % INFO},
+    {"url": STUDIO % ("m01_hull", 600, 800), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": J % INFO},
+], "--w=1280", "--h=900")
+
+# ---------------------------------------------------------------- full screen outside a deck (the kit's own button)
+plan("fs", [
+    {"url": STUDIO % ("m01_hull", 800, 500), "wait": "window.k3ready", "do": HELP, "settle": 300,
+     "probe": J % "(function(){var b=document.querySelector('.k3-fs');return {btn:!!b,w:b&&b.offsetWidth,h:b&&b.offsetHeight}})()"},
+    {"do": "document.querySelector('.k3-fs').click()", "settle": 900,
+     "probe": J % "(function(){k3.render();var s=document.getElementById('stage').getBoundingClientRect();return {w:s.width,h:s.height,size:k3.info().size,pressed:document.querySelector('.k3-fs').getAttribute('aria-pressed'),over:T3.overlaps()}})()"},
+    {"do": "document.querySelector('.k3-fs').click()", "settle": 900,
+     "probe": J % "(function(){k3.render();return {size:k3.info().size,pressed:document.querySelector('.k3-fs').getAttribute('aria-pressed')}})()"},
+], "--w=1280", "--h=720")
+
+# ---------------------------------------------------------------- every part in the kit (the catalogue) and its states
+plan("catalogue", [
+    {"url": STUDIO % ("catalogue", 1280, 720), "wait": "window.k3ready", "do": HELP, "settle": 400,
+     "probe": J % "(function(){var S=k3.scene,e=[];Object.keys(S.parts).forEach(function(k){var p=S.parts[k];if(p.type!=='gas'&&p.type!=='flow'&&(!p.box||p.box.isEmpty()||isNaN(p.box.min.x)))e.push(k)});"
+                  "var t={};Object.keys(S.parts).forEach(function(k){if(S.parts[k].type)t[S.parts[k].type]=1});return {warn:k3.info().warnings,empty:e,types:Object.keys(t),all:Object.keys(KIT3D.types())}})()"},
+    {"do": "k3.step(1)", "settle": 2200, "probe": J % "k3.info().states"},
+], "--w=1280", "--h=720")
+
+# ---------------------------------------------------------------- in a deck: built ahead, Next walks the steps, the deck wires the labels
+DECK = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d.html"
+API = "document.querySelector('[data-kit3d]').__k3"
+plan("deck", [
+    {"url": DECK, "wait": "document.getElementById('startBtn')", "do": ["document.getElementById('startBtn').click()"], "settle": 1500,
+     "probe": J % "(function(){return {n:document.querySelectorAll('#s2 .k3-lab').length,drawn:document.querySelectorAll('#s2 .k3-lab:not(.k3-off)').length}})()"},
+    {"do": "document.getElementById('btnNext').click()", "settle": 1200,
+     "probe": J % ("(function(){var i=%s.info(),sc=window.__scene3d||{};return {active:document.querySelector('.slide.active').id,first:sc.firstFrameT>0,prepared:!!sc.prepared,"
+                   "wired:i.wired,fs:!!document.querySelector('#s2 .gb-fs3d-btn'),step:i.step,line1:document.querySelector('[data-i=\"1\"]').className}})()" % API)},
+    {"do": "document.getElementById('btnNext').click()", "settle": 1300,
+     "probe": J % ("(function(){var i=%s.info();return {active:document.querySelector('.slide.active').id,step:i.step,cut:i.states['pipe.cut'],line2:document.querySelector('[data-i=\"2\"]').className}})()" % API)},
+    {"do": "document.querySelector('#s2 .k3-pill[data-3d-part=\"tank\"]').click()", "settle": 1200,
+     "probe": J % ("(function(){var p=document.querySelector('#s2 .k3-pill[data-3d-part=\"tank\"]');return {sel:%s.current(),pressed:p.getAttribute('aria-pressed'),cls:p.className,role:p.getAttribute('role')}})()" % API)},
+    {"do": ["document.querySelector('#s2 .k3-pill[data-3d-part=\"tank\"]').click()", "document.getElementById('btnNext').click()"], "settle": 600,
+     "probe": J % "document.querySelector('.slide.active').id"},
+    {"do": "document.getElementById('btnPrev').click()", "settle": 900,
+     "probe": J % ("(function(){return {active:document.querySelector('.slide.active').id,step:%s.info().step}})()" % API)},
+], "--w=1280", "--h=800")
+
+# ---------------------------------------------------------------- no WebGL: it says so, nothing breaks
+plan("nogl", [{"url": STUDIO % ("m01_hull", 800, 500), "settle": 3000,
+               "probe": J % "(function(){var i=window.k3&&k3.info();return {ok:i&&i.ok,msg:(document.querySelector('.k3-msg')||{}).textContent||''}})()"}],
+     "--gl=none")
+
+# ---------------------------------------------------------------- 2.68.0 the ground shadow: under a model with no floor, never doubling a floor
+GROUND = os.path.join(KIT, "examples", "_t_ground.kit3d.json")
+GP = J % "(function(){var g=k3.scene.groundMesh;return {ok:k3.info().ok,g:!!g,vis:!!(g&&g.visible),dpr:k3.scene.r.getPixelRatio()}})()"
+plan("ground", [
+    {"url": STUDIO % ("_t_ground", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
+    {"url": STUDIO % ("m03_station", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
+    {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
+     "do": "(function(){var S=k3.scene,t=0;S.r.setPixelRatio(2);for(var i=0;i<22;i++){t+=60;S.steady(true,t);}})()",
+     "probe": J % "(function(){return {dpr:k3.scene.r.getPixelRatio(),seen:window.__scene3d&&window.__scene3d.dpr}})()"},
+    {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
+     "do": "(function(){var S=k3.scene,t=0;S.r.setPixelRatio(2);for(var i=0;i<40;i++){t+=16;S.steady(true,t);}})()",
+     "probe": J % "(function(){return {dpr:k3.scene.r.getPixelRatio()}})()"},
+    {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
+     "do": "(function(){Object.defineProperty(window,'devicePixelRatio',{value:2,configurable:true});var S=k3.scene;"
+           "S.bufW=0;S.size(760,480);window.__p1=S.r.getPixelRatio();S.bufW=0;S.size(1280,800);window.__p2=S.r.getPixelRatio();})()",
+     "probe": J % "({box:window.__p1,full:window.__p2})"},
+    {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
+     "do": "(function(){var S=k3.scene,t=0;window.__l0=S.lite;S.r.setPixelRatio(1.5);for(var i=0;i<22;i++){t+=40;S.steady(true,t);}"
+           "window.__l1={lite:S.lite,dpr:S.r.getPixelRatio(),env:!!S.scene.environment,sh:S.r.shadowMap.enabled,"
+           "mem:localStorage.getItem('kit3d.lite')};localStorage.removeItem('kit3d.lite');})()",
+     "probe": J % "({before:window.__l0,after:window.__l1})"},
+], "--w=900", "--h=600")
+
+# ---------------------------------------------------------------- a label whose point is just past the picture's edge
+EDGE = ("(function(){var S=k3.scene,l=S.labels.filter(function(x){return x.shown;})[0];"
+        "l.v=new THREE.Vector3(0,1.04,0.5).unproject(S.camera);S.updateLabels();"
+        "var p=l.pill.getBoundingClientRect(),w=S.wrap.getBoundingClientRect();"
+        "return JSON.stringify({text:l.text,shown:l.shown,cut:l.shown&&p.top<w.top-1});})()")
+plan("edge", [{"url": STUDIO % ("m01_hull", 1280, 720), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": EDGE}],
+     "--w=1280", "--h=720")
+
+# every run at once, each its own browser; the computer's pool (browser_slots.mjs) holds them to its slots
+with open(GROUND, "w", encoding="utf-8") as f:
+    json.dump({"label": "test: a tank standing on nothing", "units": "m",
+               "parts": [{"id": "tank", "type": "tank_c", "at": [0, 5, 0], "r": 3, "len": 10, "head": 1.5}]}, f)
+try:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(PLANS)) as ex:
+        futures = {name: ex.submit(run, shots, *args) for name, (shots, args) in PLANS.items()}
+        R = {name: fu.result() for name, fu in futures.items()}
+finally:
+    os.remove(GROUND)
+
+r = R["m01"]
 a = r[0].get("probe") or {}
 check("M01 builds with no warning and no page error", a.get("ok") and not a.get("warn") and not r[0].get("errors"), r[0])
 check("M01 has its parts and sub-parts", set(["tank", "tcs", "fpr", "er", "pipe", "inner", "annulus", "outer", "lng"]) <= set(a.get("parts") or []), a.get("parts"))
@@ -153,25 +254,13 @@ g, h = r[6].get("probe") or {}, r[7].get("probe") or {}
 check("the Labels button hides every label (the class names the parts)", g.get("n") == 0 and g.get("pressed") == "false", g)
 check("the Labels button again shows them", h.get("n", 0) >= 7 and h.get("pressed") == "true", h)
 
-# ---------------------------------------------------------------- framing at other sizes (a small column, a portrait tablet)
-r = run([
-    {"url": STUDIO % ("m01_hull", 690, 418), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": J % INFO},
-    {"url": STUDIO % ("m01_hull", 600, 800), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": J % INFO},
-], "--w=1280", "--h=900")
+r = R["framing"]
 for i, what in enumerate(("a small slide column 690 x 418", "a portrait box 600 x 800")):
     a = r[i].get("probe") or {}
     check("framing in %s: the hull fills the width (>= 75 %%)" % what, (a.get("fill") or {}).get("w", 0) >= 0.75, a.get("fill"))
     check("framing in %s: labels on their parts, touching nothing" % what, a.get("off") == [] and a.get("over") == [], (a.get("off"), a.get("over")))
 
-# ---------------------------------------------------------------- full screen outside a deck (the kit's own button)
-r = run([
-    {"url": STUDIO % ("m01_hull", 800, 500), "wait": "window.k3ready", "do": HELP, "settle": 300,
-     "probe": J % "(function(){var b=document.querySelector('.k3-fs');return {btn:!!b,w:b&&b.offsetWidth,h:b&&b.offsetHeight}})()"},
-    {"do": "document.querySelector('.k3-fs').click()", "settle": 900,
-     "probe": J % "(function(){k3.render();var s=document.getElementById('stage').getBoundingClientRect();return {w:s.width,h:s.height,size:k3.info().size,pressed:document.querySelector('.k3-fs').getAttribute('aria-pressed'),over:T3.overlaps()}})()"},
-    {"do": "document.querySelector('.k3-fs').click()", "settle": 900,
-     "probe": J % "(function(){k3.render();return {size:k3.info().size,pressed:document.querySelector('.k3-fs').getAttribute('aria-pressed')}})()"},
-], "--w=1280", "--h=720")
+r = R["fs"]
 a, b, c = (x.get("probe") or {} for x in r)
 check("outside a deck the scene has a 44 px Full screen button", a.get("btn") and a.get("w", 0) >= 44 and a.get("h", 0) >= 44, a)
 check("Full screen: the scene fills the window and redraws at that size", b.get("w", 0) >= 1270 and (b.get("size") or [0])[0] >= 1270
@@ -179,13 +268,7 @@ check("Full screen: the scene fills the window and redraws at that size", b.get(
 check("Full screen: the labels still touch nothing", b.get("over") == [], b.get("over"))
 check("the button again leaves full screen", (c.get("size") or [0])[0] == 800 and c.get("pressed") == "false", c)
 
-# ---------------------------------------------------------------- every part in the kit (the catalogue) and its states
-r = run([
-    {"url": STUDIO % ("catalogue", 1280, 720), "wait": "window.k3ready", "do": HELP, "settle": 400,
-     "probe": J % "(function(){var S=k3.scene,e=[];Object.keys(S.parts).forEach(function(k){var p=S.parts[k];if(p.type!=='gas'&&p.type!=='flow'&&(!p.box||p.box.isEmpty()||isNaN(p.box.min.x)))e.push(k)});"
-                  "var t={};Object.keys(S.parts).forEach(function(k){if(S.parts[k].type)t[S.parts[k].type]=1});return {warn:k3.info().warnings,empty:e,types:Object.keys(t),all:Object.keys(KIT3D.types())}})()"},
-    {"do": "k3.step(1)", "settle": 2200, "probe": J % "k3.info().states"},
-], "--w=1280", "--h=720")
+r = R["catalogue"]
 a, b = (x.get("probe") or {} for x in r)
 check("the catalogue builds every part with no warning and no page error", not a.get("warn") and not r[0].get("errors") and not r[1].get("errors"),
       (a.get("warn"), r[0].get("errors"), r[1].get("errors")))
@@ -195,24 +278,7 @@ check("every part draws something (a box to frame)", a.get("empty") == [], a.get
 check("every state a step sets arrives (cut, open, alarm, shut, gas, flow)", all(b.get(k) == 1 for k in
       ("pipe_dw.cut", "tcs.open", "detector.alarm", "valve_act.shut", "gas.on", "plume.on", "flow.on", "relief.open", "tank_c.ghost")), b)
 
-# ---------------------------------------------------------------- in a deck: built ahead, Next walks the steps, the deck wires the labels
-DECK = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d.html"
-API = "document.querySelector('[data-kit3d]').__k3"
-r = run([
-    {"url": DECK, "wait": "document.getElementById('startBtn')", "do": ["document.getElementById('startBtn').click()"], "settle": 1500,
-     "probe": J % "(function(){return {n:document.querySelectorAll('#s2 .k3-lab').length,drawn:document.querySelectorAll('#s2 .k3-lab:not(.k3-off)').length}})()"},
-    {"do": "document.getElementById('btnNext').click()", "settle": 1200,
-     "probe": J % ("(function(){var i=%s.info(),sc=window.__scene3d||{};return {active:document.querySelector('.slide.active').id,first:sc.firstFrameT>0,prepared:!!sc.prepared,"
-                   "wired:i.wired,fs:!!document.querySelector('#s2 .gb-fs3d-btn'),step:i.step,line1:document.querySelector('[data-i=\"1\"]').className}})()" % API)},
-    {"do": "document.getElementById('btnNext').click()", "settle": 1300,
-     "probe": J % ("(function(){var i=%s.info();return {active:document.querySelector('.slide.active').id,step:i.step,cut:i.states['pipe.cut'],line2:document.querySelector('[data-i=\"2\"]').className}})()" % API)},
-    {"do": "document.querySelector('#s2 .k3-pill[data-3d-part=\"tank\"]').click()", "settle": 1200,
-     "probe": J % ("(function(){var p=document.querySelector('#s2 .k3-pill[data-3d-part=\"tank\"]');return {sel:%s.current(),pressed:p.getAttribute('aria-pressed'),cls:p.className,role:p.getAttribute('role')}})()" % API)},
-    {"do": ["document.querySelector('#s2 .k3-pill[data-3d-part=\"tank\"]').click()", "document.getElementById('btnNext').click()"], "settle": 600,
-     "probe": J % "document.querySelector('.slide.active').id"},
-    {"do": "document.getElementById('btnPrev').click()", "settle": 900,
-     "probe": J % ("(function(){return {active:document.querySelector('.slide.active').id,step:%s.info().step}})()" % API)},
-], "--w=1280", "--h=800")
+r = R["deck"]
 a, b, c, d, e = (x.get("probe") or {} for x in r[1:])
 ahead = r[0].get("probe") or {}
 check("in a deck: a scene built ahead draws none of its label boxes until it is shown (none stacked on one spot)",
@@ -227,42 +293,12 @@ check("in a deck: Next after the last step turns the slide", d == "s3", d)
 check("in a deck: Back returns to the scene", e.get("active") == "s2", e)
 check("in a deck: no page error", not any(x.get("errors") for x in r), [x.get("errors") for x in r])
 
-# ---------------------------------------------------------------- no WebGL: it says so, nothing breaks
-r = run([{"url": STUDIO % ("m01_hull", 800, 500), "settle": 3000,
-          "probe": J % "(function(){var i=window.k3&&k3.info();return {ok:i&&i.ok,msg:(document.querySelector('.k3-msg')||{}).textContent||''}})()"}],
-        "--gl=none")
+r = R["nogl"]
 a = r[0].get("probe") or {}
 check("without WebGL the scene says it cannot show, with no page error", a.get("ok") is False and "not available" in a.get("msg", "")
       and not r[0].get("errors"), r[0])
 
-# ---------------------------------------------------------------- 2.68.0 the ground shadow: under a model with no floor, never doubling a floor
-GROUND = os.path.join(KIT, "examples", "_t_ground.kit3d.json")
-with open(GROUND, "w", encoding="utf-8") as f:
-    json.dump({"label": "test: a tank standing on nothing", "units": "m",
-               "parts": [{"id": "tank", "type": "tank_c", "at": [0, 5, 0], "r": 3, "len": 10, "head": 1.5}]}, f)
-GP = J % "(function(){var g=k3.scene.groundMesh;return {ok:k3.info().ok,g:!!g,vis:!!(g&&g.visible),dpr:k3.scene.r.getPixelRatio()}})()"
-try:
-    r = run([
-        {"url": STUDIO % ("_t_ground", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
-        {"url": STUDIO % ("m03_station", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
-        {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
-         "do": "(function(){var S=k3.scene,t=0;S.r.setPixelRatio(2);for(var i=0;i<22;i++){t+=60;S.steady(true,t);}})()",
-         "probe": J % "(function(){return {dpr:k3.scene.r.getPixelRatio(),seen:window.__scene3d&&window.__scene3d.dpr}})()"},
-        {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
-         "do": "(function(){var S=k3.scene,t=0;S.r.setPixelRatio(2);for(var i=0;i<40;i++){t+=16;S.steady(true,t);}})()",
-         "probe": J % "(function(){return {dpr:k3.scene.r.getPixelRatio()}})()"},
-        {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
-         "do": "(function(){Object.defineProperty(window,'devicePixelRatio',{value:2,configurable:true});var S=k3.scene;"
-               "S.bufW=0;S.size(760,480);window.__p1=S.r.getPixelRatio();S.bufW=0;S.size(1280,800);window.__p2=S.r.getPixelRatio();})()",
-         "probe": J % "({box:window.__p1,full:window.__p2})"},
-        {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
-         "do": "(function(){var S=k3.scene,t=0;window.__l0=S.lite;S.r.setPixelRatio(1.5);for(var i=0;i<22;i++){t+=40;S.steady(true,t);}"
-               "window.__l1={lite:S.lite,dpr:S.r.getPixelRatio(),env:!!S.scene.environment,sh:S.r.shadowMap.enabled,"
-               "mem:localStorage.getItem('kit3d.lite')};localStorage.removeItem('kit3d.lite');})()",
-         "probe": J % "({before:window.__l0,after:window.__l1})"},
-    ], "--w=900", "--h=600")
-finally:
-    os.remove(GROUND)
+r = R["ground"]
 pb = r[4].get("probe") or {}
 check("2.70.0 the pixel budget on a 2x screen: a slide's box keeps 2x, full screen 1280 x 800 is drawn at 1.5x",
       pb.get("box") == 2 and pb.get("full") == 1.5, pb)
@@ -277,13 +313,7 @@ check("2.75.2 a slow screen at 1.5x (frames of 40 ms) goes lite before it loses 
       pl.get("before") is False and la.get("lite") is True and la.get("dpr") == 1.5 and not la.get("env") and not la.get("sh")
       and la.get("mem") == "1", pl)
 
-# ---------------------------------------------------------------- a label whose point is just past the picture's edge
-EDGE = ("(function(){var S=k3.scene,l=S.labels.filter(function(x){return x.shown;})[0];"
-        "l.v=new THREE.Vector3(0,1.04,0.5).unproject(S.camera);S.updateLabels();"
-        "var p=l.pill.getBoundingClientRect(),w=S.wrap.getBoundingClientRect();"
-        "return JSON.stringify({text:l.text,shown:l.shown,cut:l.shown&&p.top<w.top-1});})()")
-r = run([{"url": STUDIO % ("m01_hull", 1280, 720), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": EDGE}],
-        "--w=1280", "--h=720")
+r = R["edge"]
 ed = r[0].get("probe") or {}
 check("a label whose point is just above the picture is hidden, not cut at the box's edge (the factory trial: a step that "
       "framed one tank left its neighbour's name cut off)", ed.get("text") and ed.get("shown") is False, (ed, r[0].get("errors")))

@@ -274,24 +274,113 @@ EVALS = {
 def kit_eval(spec, js, width=640):
     """the spec drawn by the factory's kit.js in a page `width` px wide; `js` (a function body, with f = the figure and svg)
     runs once it is up and returns what it found, as JSON"""
+    return kit_evals({"_": (spec, js, width)})["_"]
+
+
+def kit_evals(cases):
+    """{name: (spec, js, width)} -> {name: what its js returned}: every case in ONE hidden browser, each in a frame of its
+    own (its own window `width` + 40 px wide and 700 high, its own styles and timers), the frames stacked on one another so
+    none is off screen. A case whose frame never answered is None"""
     exe = studio.find_browser()
     tmp = tempfile.mkdtemp(prefix="kit_eval_")
     try:
         css = "".join('<link rel="stylesheet" href="%s">' % studio.uri(os.path.join(d, n)) for d, n in
                       ((studio.TOKENS, "tokens.css"), (studio.KIT, "kit.css")) if os.path.isfile(os.path.join(d, n)))
-        run = ("<script>setTimeout(function(){var svg=document.querySelector('svg[data-kit]'),f=svg.__kit,o;"
-               "try{o=(function(f,svg){%s})(f,svg);}catch(e){o={error:String(e)};}"
-               "var p=document.createElement('pre');p.id='o';p.textContent=JSON.stringify(o);document.body.appendChild(p);},500);</script>" % js)
+        names, frames, wide = sorted(cases), [], 0
+        for i, name in enumerate(names):
+            spec, js, width = (tuple(cases[name]) + (640,))[:3]
+            wide = max(wide, width + 40)
+            run = ("<script>setTimeout(function(){var svg=document.querySelector('svg[data-kit]'),f=svg.__kit,o;"
+                   "try{o=(function(f,svg){%s})(f,svg);}catch(e){o={error:String(e)};}"
+                   "parent.postMessage({i:%d,o:JSON.stringify(o)},'*');},500);</script>" % (js, i))
+            doc = ('<!DOCTYPE html><html><head><meta charset="utf-8">%s</head><body style="margin:0"><div class="kit-screen" style="width:%dpx">'
+                   '<svg data-kit="#s"></svg></div><script type="application/json" id="s">%s</script><script src="%s"></script>%s</body></html>'
+                   % (css, width, json.dumps(spec).replace("</", "<\\/"), studio.uri(os.path.join(studio.KIT, "kit.js")), run))
+            frames.append('<iframe style="position:absolute;left:0;top:0;border:0;width:%dpx;height:700px" srcdoc="%s"></iframe>'
+                          % (width + 40, html.escape(doc, quote=True)))
+        collect = ("<script>var got={};addEventListener('message',function(e){if(!e.data||got[e.data.i]!==undefined)return;"
+                   "got[e.data.i]=e.data.o;var p=document.getElementById('o')||document.body.appendChild(document.createElement('pre'));"
+                   "p.id='o';p.textContent=JSON.stringify(got);});</script>")
         page = os.path.join(tmp, "eval.html")
-        io.open(page, "w", encoding="utf-8").write(
-            '<!DOCTYPE html><html><head><meta charset="utf-8">%s</head><body style="margin:0"><div class="kit-screen" style="width:%dpx">'
-            '<svg data-kit="#s"></svg></div><script type="application/json" id="s">%s</script><script src="%s"></script>%s</body></html>'
-            % (css, width, json.dumps(spec).replace("</", "<\\/"), studio.uri(os.path.join(studio.KIT, "kit.js")), run))
-        ok, dom = studio.chrome(exe, studio.uri(page), (width + 40, 700), os.path.join(tmp, "p")).wait(60)
+        io.open(page, "w", encoding="utf-8").write('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0">'
+                                                   '%s%s</body></html>' % (collect, "".join(frames)))
+        ok, dom = studio.chrome(exe, studio.uri(page), (wide, 700), os.path.join(tmp, "p")).wait(60 + 5 * len(names))
         m = re.search(r'<pre id="o">(.*?)</pre>', dom or "", re.S)
-        return json.loads(html.unescape(m.group(1))) if m else None
+        got = json.loads(html.unescape(m.group(1))) if m else {}
+        return {name: json.loads(got[str(i)]) if str(i) in got else None for i, name in enumerate(names)}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+BOTH = ((1280, 800), (1024, 768))
+
+
+def probe_many(cases):
+    """{name: (spec, panel, sizes)} -> {name: {"sizes": {"WxH": what the probe found}}}, as studio.run(shots=False) gives it:
+    every case at its sizes measured by the studio's own probe page (studio.page_html), all in ONE hidden browser - each
+    page in a frame of its own exactly the size of the page the studio's window gives, the frames stacked so none is off
+    screen (measured: the same findings and reports as one studio.run per case, 24 probes in 5 s instead of 31 s)"""
+    exe = studio.find_browser()
+    tmp = tempfile.mkdtemp(prefix="kit_probes_")
+    try:
+        jobs, frames = [], []
+        for name in sorted(cases):
+            spec, panel, sizes = cases[name]
+            for w, h in sizes:
+                doc, _ = studio.page_html(dict(spec, label=spec.get("label") or "studio"), None, panel, None, None)
+                frames.append('<iframe style="position:absolute;left:0;top:0;border:0;width:%dpx;height:%dpx" srcdoc="%s"></iframe>'
+                              % (w, h, html.escape(doc, quote=True)))
+                jobs.append((name, "%dx%d" % (w, h)))
+        collect = ("<script>var got={};function poll(){var fr=document.querySelectorAll('iframe');for(var i=0;i<fr.length;i++){"
+                   "if(got[i]!==undefined)continue;try{var p=fr[i].contentDocument.getElementById('%s');if(p)got[i]=p.textContent;}catch(e){}}"
+                   "var o=document.getElementById('all')||document.body.appendChild(document.createElement('pre'));o.id='all';"
+                   "o.textContent=JSON.stringify(got);if(Object.keys(got).length<fr.length)setTimeout(poll,100);}setTimeout(poll,100);</script>"
+                   % studio.OUT_ID)
+        page = os.path.join(tmp, "probes.html")
+        io.open(page, "w", encoding="utf-8").write('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0">'
+                                                   '%s%s</body></html>' % ("".join(frames), collect))
+        win = studio.window_for((max(int(s.split("x")[0]) for _, s in jobs), max(int(s.split("x")[1]) for _, s in jobs)), exe)
+        ok, dom = studio.chrome(exe, studio.uri(page), win, os.path.join(tmp, "p")).wait(60 + 3 * len(jobs))
+        m = re.search(r'<pre id="all">(.*?)</pre>', dom or "", re.S)
+        got = json.loads(html.unescape(m.group(1))) if m else {}
+        out = {name: {"sizes": {}} for name in cases}
+        for i, (name, size) in enumerate(jobs):
+            out[name]["sizes"][size] = json.loads(got[str(i)]) if str(i) in got else {"error": "the page did not finish"}
+        return out
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def probe_cases():
+    """every studio probe this test reads findings from (never a picture), for one probe_many run"""
+    cases = {}
+    for name, spec in SPECS.items():
+        spec = dict(spec)
+        cases[name] = (spec, spec.pop("_panel", "two-col"), BOTH)  # a case measured in the panel its slide really had
+    for name, spec in FLOOR_PARTS.items():
+        cases["fp " + name] = (spec, "420x300", ((1280, 800),))
+    for panel in ENGINE_PANELS:
+        cases["er " + panel] = (ENGINE_ROOM, panel, ((1280, 800),))
+    cases["fl M06"], cases["fl M07"] = (FL_M06, "two-col", BOTH), (FL_M07, "two-col", BOTH)
+    one = ((1280, 800),)
+    cases["good task"], cases["light task"] = (GOOD, "task", one), (dict(GOOD, theme="light"), "task", one)
+    cases["bad"] = (BAD, "two-col", one)
+    return cases
+
+
+def eval_cases():
+    """every kit.js case this test reads back, for one kit_evals run"""
+    cases = dict(EVALS, tree_rows=EVALS["tree_rows"][:2] + (290,))     # shown at 0.7 as on the 1024 x 768 slide: words grown 1.4x
+    cases["ga_full"] = (GA_M01, GA_JS, 1100)
+    cases["ga_gone"] = (dict(GA_M01, ghost=GA_ANSWERS), GA_JS, 1100)
+    cases["ga_bare"] = (dict(GA_M01, parts=[dict((k, w) for k, w in p.items() if not (p["id"] in GA_ANSWERS and k == "label"))
+                                            for p in GA_M01["parts"]]), GA_JS, 1100)
+    cases["fl_new"] = (FL_NEW, FL_JS, 700)
+    cases["fl_M06"], cases["fl_M07"] = (FL_M06, FL_JS, 700), (FL_M07, FL_JS, 700)
+    for name, spec in WORDS_SPECS:
+        for wd in (680, 443):
+            cases["words %s %d" % (name, wd)] = (spec, WORDS_JS, wd)
+    return cases
 
 
 def png_size(path):
@@ -399,6 +488,7 @@ def main():
         return 0
     tmp = tempfile.mkdtemp(prefix="kit_studio_test_")
     try:
+        ev, pm = kit_evals(eval_cases()), probe_many(probe_cases())
         good, bad = os.path.join(tmp, "good.kit.json"), os.path.join(tmp, "bad.kit.json")
         io.open(good, "w", encoding="utf-8").write(json.dumps(GOOD))
         io.open(bad, "w", encoding="utf-8").write(json.dumps(BAD))
@@ -416,28 +506,21 @@ def main():
             check("no word under 12.5 px", (rep.get("minTextPx") or 0) >= 12.45, rep.get("minTextPx"))
             check("a screenshot per size", all(os.path.isfile(v.get("shot") or "") for v in r["sizes"].values()),
                   [v.get("shot") for v in r["sizes"].values()])
-        r2, _ = studio.run(good, panel="task", sizes=((1280, 800),), out=os.path.join(tmp, "shots2"))
-        check("on a task page the figure is the deck's dark screen too (gb_task.css) - the kit sees it", r2 and
+        r2 = pm["good task"]
+        check("on a task page the figure is the deck's dark screen too (gb_task.css) - the kit sees it",
               (r2["sizes"]["1280x800"].get("report") or {}).get("theme") == "dark")
-        light = os.path.join(tmp, "light.kit.json")
-        io.open(light, "w", encoding="utf-8").write(json.dumps(dict(GOOD, theme="light")))
-        r4, _ = studio.run(light, panel="task", sizes=((1280, 800),), out=os.path.join(tmp, "shots4"))
-        _, p4 = studio.summary(r4, light) if r4 else (None, ["no run"])
-        check("\"theme\": \"light\" takes the light colours, and it is clean on them (contrast by construction)", r4 and
+        r4 = pm["light task"]
+        _, p4 = studio.summary(r4, "light.kit.json")
+        check("\"theme\": \"light\" takes the light colours, and it is clean on them (contrast by construction)",
               (r4["sizes"]["1280x800"].get("report") or {}).get("theme") == "light" and not p4, p4)
-        r3, _ = studio.run(bad, panel="two-col", sizes=((1280, 800),), out=os.path.join(tmp, "shots3"))
-        _, p3 = studio.summary(r3, bad) if r3 else (None, [])
+        _, p3 = studio.summary(pm["bad"], bad)
         check("words fixed on a line are found (text zone)", any(c == "text zone" for _, _, c, _, _ in p3), p3)
 
         # ------------------------------------------------------------ 2.49.1 - IGF M06's kit and checker problems
-        runs = {}
-        for name, spec in SPECS.items():
-            f = os.path.join(tmp, name + ".kit.json")
-            spec = dict(spec)
-            panel = spec.pop("_panel", "two-col")          # a case measured in the panel its slide really had
-            io.open(f, "w", encoding="utf-8").write(json.dumps(spec))
-            runs[name] = studio.run(f, panel=panel, out=os.path.join(tmp, "shots_" + name))[0]
-            check("%s: the studio runs" % name, runs[name] is not None)
+        runs = {name: pm[name] for name in SPECS}
+        for name in SPECS:
+            check("%s: the studio's probe answers at both sizes" % name,
+                  not [s for s in runs[name]["sizes"].values() if s.get("error")], runs[name])
         rep = lambda name, size="1280x800": (runs[name]["sizes"].get(size) or {}).get("report") or {}
         if all(runs.values()):
             check("K2 scale ticks: numbers keep clear of the bar and their ticks as the type grows (1280 and 1024)",
@@ -456,27 +539,27 @@ def main():
             check("K3 range_bar: no \"0\" crowding a lower limit of 4 or 5 %, and \"nums\" names the numbers (1280 and 1024)",
                   not [p for p in findings(runs["range"]) if "kit-tick" in p[3]], findings(runs["range"]))
 
-        v = kit_eval(*EVALS["reveal"])
+        v = ev["reveal"]
         check("K5 text with \"reveal\" is not drawn at rest, and fades in with its value; a plain text always stands",
               v and v["a"]["T"] == "0" and v["a"]["C"] == "0" and v["a"]["P"] == "" and v["b"]["T"] == "1" and v["b"]["C"] == "1", v)
         check("K5 a revealed callout's leader line is hidden at rest and shown with it",
               v and v["a"]["L"] and set(v["a"]["L"]) == {"0"} and set(v["b"]["L"]) == {"1"}, v)
-        v = kit_eval(*EVALS["log"])
+        v = ev["log"]
         check("K11 a wrapped alarm keeps its space (\"HIGH PRESSURE ALARM\", not \"HIGH PRESSUREALARM\")",
               v and any(m == "HIGH PRESSURE ALARM" for m in v), v)
-        v = kit_eval(*EVALS["burst"])
+        v = ev["burst"]
         check("K4 tank \"burst\": no fireball at rest, a fireball and a red shell once \"<id>.burst\" has played",
               v and v["a"]["ball"] == "0" and not v["a"]["hot"] and v["b"]["ball"] == "1" and v["b"]["hot"]
               and "scale(1.000)" in v["b"]["tf"] and v["a"]["name"] == "0" and v["b"]["name"] == "1", v)
         check("K4 gas_cloud \"drift\": \"<id>.drift\" carries the cloud its distance", v and v["drift"] == "translate(80.0 0.0)", v)
-        v = kit_eval(*EVALS["stub"])
+        v = ev["stub"]
         check("K10 a jet fire draws its pipe stub unless \"stub\": false", v == [1, 0], v)
-        v = kit_eval(*EVALS["bar"])
+        v = ev["bar"]
         check("K4 composition_bar: segment k fills while the value goes k to k+1, its name shows once it is half drawn",
               v and v["w"][0] > 300 and v["w"][1] > 20 and v["w"][2] == 0 and v["l"][:3] == ["1", "1", "0"], v)
-        v = kit_eval(*EVALS["keep"])
+        v = ev["keep"]
         check("a value set from outside the steps survives a layout (the task page's panel valve stayed closed only by luck)", v == [0, 1], v)
-        v = kit_eval(*EVALS["drip"])
+        v = ev["drip"]
         check("K9 drip_tray: \"labelAt\" puts the name beside the pan", v is not None and v > 200, v)
 
         # ------------------------------------------------------------ 2.49.2 - IGF M07-M15's kit problems
@@ -498,45 +581,42 @@ def main():
             check("F8 log: a long alarm in a narrow log stays inside it (3 lines where it needs them), at both sizes",
                   not findings(runs["long_log"]), findings(runs["long_log"]))
 
-        v = kit_eval(*EVALS["cloud_from"])
+        v = ev["cloud_from"]
         check("F3 gas_cloud: \"from\" in figure coordinates, in the cloud's own box (old specs), and \"fromIn\": \"figure\" all grow from the right place",
               v and v["A"] == [100, 80] and v["B"] == [100, 80] and v["C"] == [90, 20] and v["D"] == [125, 72], v)
-        v = kit_eval(*EVALS["tree_rows"], width=290)    # shown at 0.7 as on the 1024 x 768 slide: the words grown 1.4x
+        v = ev["tree_rows"]
         check("tree: five children in 400 wide go to two rows below the root, inside the width (IGF Advanced M16 s03: one row, "
               "zoomed out, words at 10.5 px)", v and v.get("rows") == 3 and v.get("right", 1e9) <= 401, v)
-        v = kit_eval(*EVALS["layers"])
+        v = ev["layers"]
         check("layers: the room at the back, the pipe over it, the equipment and words on top - though the spec lists the "
               "dryer before its pipe (IGF Advanced M04 s02: the dryer under its pipes)", v and v.get("order") == "RPXN", v)
-        v = kit_eval(*EVALS["push_h"])
+        v = ev["push_h"]
         check("F8 push_button: the wall plate is 120 units by default (182 before) and \"h\" sizes it",
               v and 110 <= v["a"] <= 135 and 175 <= v["b"] <= 200, v)
         check("F8 level: tick numbers stand left of the column (end-anchored), on the right when a pipe runs in on the left or \"ticks\": \"right\"",
               v and set(v["lev"]) == {"start"} and set(v["lev2"]) == {"start"} and set(v["lev3"]) == {"end"}, v)
-        v = kit_eval(*EVALS["spill_in"])
+        v = ev["spill_in"]
         check("F8 spill: drawn inside x..x+w (a wave cut at w, a reach held to the room), y..y+h (the box of its own words)",
               v and v["s"][0] >= -1 and v["s"][2] <= 201 and v["s"][1] >= -1 and v["s"][3] <= 245 and v["pool"][0] >= 0 and v["pool"][1] <= 200
               and v["t"][0] >= -1 and v["t"][2] <= 231 and v["t"][1] >= -1 and v["t"][3] <= 172, v)
-        v = kit_eval(*EVALS["person_words"])
+        v = ev["person_words"]
         check("F22 person: goggles, respirator, apron are named, and \"labels\" gives the slide's own words (an object, a list, or false for none)",
               v and v["a"] == ["GOGGLES", "HALF MASK", "APRON", "GLOVES"] and v["b"] == ["HARD HAT", "GOGGLES", "SCBA"] and v["c"] == [], v)
-        v = kit_eval(*EVALS["floor"])
+        v = ev["floor"]
         check("F4 a drawing shown below 1:1 has every word at 12.5 px or more by the deck audit's own sum, not 12.4999",
               v and v["min"] >= 12.5, v)
         check("F4 a window resize lays a figure out (a probe that measures a slide at once gets no observer call)",
               v and v["laid"] and v["up"] != "" and v["after"] >= 12.5, v)
-        v = kit_eval(*EVALS["vent_mast"])
+        v = ev["vent_mast"]
         check("2.50.4 vent: \"mast\": true / a length with no pipe under it is drawn (60, 120), a pipe's run is not drawn twice, "
               "false is the outlet alone; the tap area is the whole mast",
               v and v["drawn"] == [60, 120, 0, 0] and v["hit"] == [60, 120, 200, 0], v)
-        v = kit_eval(*EVALS["cyl_leaders"])
+        v = ev["cyl_leaders"]
         check("2.50.4 cylinder: a label a neighbour pushes off its feature keeps a leader to it, or stays beside it (all four named; "
               "at least one pushed away with a leader)",
               v and len(v) == 4 and all(x["leader"] or x["moved"] <= 12 or x["gap"] <= 14 for x in v)
               and any(x["leader"] for x in v), v)
-        full = kit_eval(GA_M01, GA_JS, 1100)
-        gone = kit_eval(dict(GA_M01, ghost=GA_ANSWERS), GA_JS, 1100)
-        bare = kit_eval(dict(GA_M01, parts=[dict((k, w) for k, w in p.items() if not (p["id"] in GA_ANSWERS and k == "label"))
-                                            for p in GA_M01["parts"]]), GA_JS, 1100)
+        full, gone, bare = ev["ga_full"], ev["ga_gone"], ev["ga_bare"]
         check("2.50.4 ghost: the answers' words are laid out, then hidden - the words left stand exactly where the deck has them",
               full and gone and set(full) == set(gone) and all(gone[t]["at"] == full[t]["at"] for t in full)
               and [t for t in gone if gone[t]["shown"]] == ["Fuel tank", "Vent mast"], (full, gone))
@@ -551,14 +631,17 @@ def main():
         check("K13 --step all: one contact sheet of every step (rest + 2 steps = 3 panels) in one picture",
               shot.endswith("_all.png") and os.path.isfile(shot) and png_size(shot)[0] >= 2 * studio.PANEL_W[1280]
               and png_size(shot)[1] >= 400, (shot, png_size(shot) if os.path.isfile(shot) else None))
+        same = lambda r: {k: v for k, v in ((r or {}).get("sizes", {}).get("1280x800") or {}).items() if k in ("states", "report", "viewport")}
+        check("this test's one-page probes (probe_many) measure what studio.run measures: \"close\" at 1280 x 800, the same "
+              "steps, findings and report", same(rs) and same(rs) == same(pm["close"]), (same(rs), same(pm["close"])))
         check("the sheet's panels are the deck's picture column (694 / 555 px, deck_render's half column - a wider sheet "
               "showed a drawing larger than its slide does)", studio.PANEL_W == {1280: 694, 1024: 555}, studio.PANEL_W)
-        floor_parts_part(tmp)
-        engine_room_part(tmp)
+        floor_parts_part(pm)
+        engine_room_part(pm)
         small_only_part(tmp)
         probe_cache_part(tmp)
-        flammability_part(tmp)
-        kit_words_part()
+        flammability_part(ev, pm)
+        kit_words_part(ev)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     task_page_part()
@@ -598,7 +681,7 @@ def probe_cache_part(tmp):
     try:
         def probe():
             runs[0] = 0
-            r, why = studio.run(sp, parts=parts_js, panel="two-col", out=os.path.join(tmp, "pc"), shots=False)
+            r, why = studio.run(sp, parts=parts_js, panel="two-col", sizes=((1280, 800),), out=os.path.join(tmp, "pc"), shots=False)
             return r, runs[0]
         os.environ["CF_PROBE_CACHE"] = "off"
         fresh, n0 = probe()
@@ -607,18 +690,18 @@ def probe_cache_part(tmp):
         again, n2 = probe()
         strip = lambda r: {k: {kk: vv for kk, vv in v.items() if kk != "virt"} for k, v in r["sizes"].items()}
         check("a probe the cache has answered is not run again (fresh %d browsers, first %d, again %d)" % (n0, n1, n2),
-              n0 == 2 and n1 == 2 and n2 == 0, (n0, n1, n2))
-        check("... and its findings are identical to a fresh probe's (every step, every check, both sizes)",
+              n0 == 1 and n1 == 1 and n2 == 0, (n0, n1, n2))
+        check("... and its findings are identical to a fresh probe's (every step, every check)",
               studio.problems(fresh) == studio.problems(first) == studio.problems(again) and studio.problems(fresh)
               and strip(fresh) == strip(again), (studio.problems(fresh), studio.problems(again)))
         spec = json.loads(json.dumps(BAD))
         spec["parts"][1]["label"] = "fuel tank 2"
         io.open(sp, "w", encoding="utf-8").write(json.dumps(spec))
         _, n3 = probe()
-        check("a changed spec is measured again (%d browsers)" % n3, n3 == 2, n3)
+        check("a changed spec is measured again (%d browsers)" % n3, n3 == 1, n3)
         io.open(parts_js, "w", encoding="utf-8").write("/* a changed file the page loads */\n")
         _, n4 = probe()
-        check("a changed file the page loads is measured again (%d browsers)" % n4, n4 == 2, n4)
+        check("a changed file the page loads is measured again (%d browsers)" % n4, n4 == 1, n4)
     finally:
         studio._Run.__init__ = real
         if old is None:
@@ -627,37 +710,35 @@ def probe_cache_part(tmp):
             os.environ["CF_PROBE_CACHE"] = old
 
 
-def engine_room_part(tmp):
+ENGINE_ROOM = {"size": [592, 390], "label": "engine room", "idle": "Press Next step", "parts": [
+    {"id": "G", "type": "ga", "x": 12, "y": 200, "w": 568, "h": 150, "draft": 0.6,
+     "house": {"x": 20, "w": 90, "h": 80}, "funnel": {"x": 44, "w": 26, "h": 34}},
+    {"id": "ER", "type": "space", "x": 58, "y": 208, "w": 144, "h": 122, "label": "Engine room"},
+    {"id": "E", "type": "engine", "in": "ER", "at": 0.56, "gap": 6, "w": 66, "h": 56, "cylinders": 4}]}
+ENGINE_PANELS = ("469x317", "424x297", "560x380")
+
+
+def engine_room_part(pm):
     """an engine grown for its words at a small panel stays in the room it stands in (a ship's engine room, 469 x 317 px)"""
     print("\n-- an engine stays inside its room at small panel sizes")
-    spec = {"size": [592, 390], "label": "engine room", "idle": "Press Next step", "parts": [
-        {"id": "G", "type": "ga", "x": 12, "y": 200, "w": 568, "h": 150, "draft": 0.6,
-         "house": {"x": 20, "w": 90, "h": 80}, "funnel": {"x": 44, "w": 26, "h": 34}},
-        {"id": "ER", "type": "space", "x": 58, "y": 208, "w": 144, "h": 122, "label": "Engine room"},
-        {"id": "E", "type": "engine", "in": "ER", "at": 0.56, "gap": 6, "w": 66, "h": 56, "cylinders": 4}]}
-    p = os.path.join(tmp, "er.kit.json")
-    io.open(p, "w", encoding="utf-8").write(json.dumps(spec))
-    for panel in ("469x317", "424x297", "560x380"):
-        r, why = studio.run(p, panel=panel, sizes=((1280, 800),), out=os.path.join(tmp, "er_" + panel), shots=False)
-        v = ((r or {}).get("sizes") or {}).get("1280x800") or {}
+    for panel in ENGINE_PANELS:
+        v = pm["er " + panel]["sizes"]["1280x800"]
         out = [f for st in v.get("states") or [] for f in st.get("findings") or [] if f.get("check") == "inside" and "[part E]" in f.get("part", "")]
-        check("%s panel: the engine is inside its room" % panel, r and not out, out[:2] or why)
+        check("%s panel: the engine is inside its room" % panel, v.get("states") and not out, out[:2] or v.get("error"))
 
 
-def floor_parts_part(tmp):
+def floor_parts_part(pm):
     """2.63.0 - the kit keeps a part's own words clear at the floor: the flammability chart's numbers move off its axis, the
     step track's discs grow with their digits (never into a neighbour) - judged by the drawing audit at scale ~0.6"""
     print("\n-- 2.63.0: a part's own words keep clear of its shapes at the 12.5 px floor")
-    for name, spec in FLOOR_PARTS.items():
-        p = os.path.join(tmp, "fp_%s.kit.json" % name)
-        io.open(p, "w", encoding="utf-8").write(json.dumps(spec))
-        r, why = studio.run(p, panel="420x300", sizes=((1280, 800),), out=os.path.join(tmp, "fp_" + name), shots=False)
-        v = ((r or {}).get("sizes") or {}).get("1280x800") or {}
+    for name in FLOOR_PARTS:
+        v = pm["fp " + name]["sizes"]["1280x800"]
+        why = v.get("error")
         zone = [f for st in v.get("states") or [] for f in st.get("findings") or []
                 if f.get("check") in ("text zone", "inside") and re.search(r"kit-tick|kit-badge-t", f.get("part", ""))]
         rep = v.get("report") or {}
         check("%s: drawn below 1:1 (scale %s, words grown %s x) - no number on its axis or its ring" % (name, rep.get("scale"), rep.get("up")),
-              r and (rep.get("up") or 0) > 1.3 and not zone, zone[:4] or why)
+              v.get("states") and (rep.get("up") or 0) > 1.3 and not zone, zone[:4] or why)
 
 
 def small_only_part(tmp):
@@ -716,13 +797,13 @@ o.bad=svg.querySelectorAll('.kit-flammability-trail-bad').length; o.green=svg.qu
 return o;"""
 
 
-def flammability_part(tmp):
+def flammability_part(ev, pm):
     """2.63.2 - the kit's flammability part is the standard (ISGOTT / SIGTTO) flammability composition diagram: oxygen
     across, fuel up, the air line from air, the zone between the LFL and UFL with its nose, the line of critical dilution;
     the old specs are read into it and their steps stop where they did; both IGF specs and the new form draw clean"""
     print("\n-- 2.63.2: the flammability diagram is the standard one (oxygen across, fuel up)")
     near = lambda a, b, t=0.06: a is not None and b is not None and all(abs(x - y) <= t for x, y in zip(a, b))
-    v = kit_eval(FL_NEW, FL_JS, 700)
+    v = ev["fl_new"]
     check("the zone: LFL 5 % and UFL 15 % on the air line (19.86 / 17.77 % oxygen), the nose at 12 % oxygen, 6 % fuel",
           v and not v["old"] and len(v["zone"]) == 3 and near(v["zone"][0], (19.86, 5)) and near(v["zone"][1], (17.77, 15))
           and near(v["zone"][2], (12, 6)), v)
@@ -739,7 +820,7 @@ def flammability_part(tmp):
           v and v.get("shown0") == 0, v)
     for name, spec, st in (("M06 s03", FL_M06, ["NOT FLAMMABLE", "FLAMMABLE"] + ["NOT FLAMMABLE"] * 3),
                            ("M07 s02", FL_M07, ["NOT FLAMMABLE"] * 2 + ["FLAMMABLE"] + ["NOT FLAMMABLE"] * 3)):
-        v = kit_eval(spec, FL_JS, 700)
+        v = ev["fl_" + name[:3]]
         check("IGF %s in the old form is read as it: oxygen across, its zone and lines turned, its steps stop as before (%s)"
               % (name, "/".join(x[:3] for x in st)),
               v and v["old"] and near(v["zone"][0], (19.95, 5)) and near(v["zone"][2], (12, 6)) and v["st"] == st
@@ -747,10 +828,9 @@ def flammability_part(tmp):
         if v and name == "M06 s03":
             check("... M06's step 3 is inerted (under 5 % oxygen, little fuel), step 4 gassed up at the top of the scale",
                   v["dot"][3][0] < 5.5 and v["dot"][3][1] < 3 and near(v["dot"][4], (0, 20)), v["dot"])
-        p = os.path.join(tmp, "fl_%s.kit.json" % name[:3])
-        io.open(p, "w", encoding="utf-8").write(json.dumps(spec))
-        r, why = studio.run(p, panel="two-col", sizes=((1280, 800), (1024, 768)), step="all", out=os.path.join(tmp, "fl_" + name[:3]), shots=False)
-        check("IGF %s draws clean at 1280 x 800 and 1024 x 768, every step" % name, r and not findings(r), (findings(r) if r else why))
+        r = pm["fl " + name[:3]]
+        check("IGF %s draws clean at 1280 x 800 and 1024 x 768, every step" % name,
+              all(s.get("states") for s in r["sizes"].values()) and not findings(r), findings(r))
 
 
 # 2.63.2 (item 15) - the kit's own flaws found when the realistic kit replaced the old one in the IGF original course
@@ -804,15 +884,18 @@ for(var k=0;k<=n;k++){ f.go(k,true);
 return {low: low, veiled: veiled};"""
 
 
-def kit_words_part():
+WORDS_SPECS = (("IGF M06 s11", WORDS_M06S11), ("IGF M03 s06", WORDS_M03S06), ("a cloud after a labelled valve", WORDS_VEIL))
+
+
+def kit_words_part(ev):
     """2.63.2 - the kit's words read on whatever they stand on, at every step: a ground that is not shown yet is no ground
     (dark ink was printed on the navy panel over a cloud still to come - IGF M06 s11 "air intake" 1.4:1), a part's own word
     on its light contents gets the dark ink (M03 s06 "LNG" on the liquid, 2:1), a room's name not lit is the readable grey,
     and a vapour cloud is never drawn over a word"""
     print("\n-- 2.63.2: the kit's words read on their ground at every step; a cloud never covers a word")
-    for name, spec in (("IGF M06 s11", WORDS_M06S11), ("IGF M03 s06", WORDS_M03S06), ("a cloud after a labelled valve", WORDS_VEIL)):
+    for name, _ in WORDS_SPECS:
         for wd in (680, 443):
-            v = kit_eval(spec, WORDS_JS, wd)
+            v = ev["words %s %d" % (name, wd)]
             check("%s at %d px: no word under 3:1 on its ground (none with a halo under 4.5:1), none under a cloud drawn after it"
                   % (name, wd), v and not v["low"] and not v["veiled"], v)
     css = io.open(os.path.join(studio.KIT, "kit.css"), encoding="utf-8").read()

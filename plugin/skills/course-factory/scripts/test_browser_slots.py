@@ -159,6 +159,7 @@ def main():
         check("... the turn is freed afterwards", not os.path.exists(os.path.join(pool, "cold_build.lock")))
         foreground_part(pool)
         reuse_part(pool)
+        dead_keeper_part()
     finally:
         shutil.rmtree(pool, ignore_errors=True)
     print("%d failure(s)" % len(FAILS) if FAILS else "All browser-slot checks passed.")
@@ -194,16 +195,50 @@ def foreground_part(pool):
                                                       "fg": bs.FG}, "chrome.exe"))
 
 
+def chrome_exe():
+    for c in (os.environ.get("CF_BROWSER"), r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"):
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+def dead_keeper_part():
+    """a keeper that cannot write its record (a record name another process held for days, on one laptop: every job in
+    that slot waited out the 30 s start, then ran in a fresh Chrome) ends, and the job goes to a fresh Chrome at once"""
+    import re
+    exe = chrome_exe()
+    if not exe:
+        return
+    pool = tempfile.mkdtemp(prefix="cf_dead_keeper_")
+    old = {k: os.environ.get(k) for k in ("CF_BROWSER_SLOT_DIR", "CF_BROWSER_SLOTS", "CF_CHROME_REUSE")}
+    os.environ.update(CF_BROWSER_SLOT_DIR=pool, CF_BROWSER_SLOTS="1", CF_CHROME_REUSE="on")
+    try:
+        os.makedirs(os.path.join(pool, "chrome_slot_0.json"))     # the record's name taken: the keeper cannot write it
+        f = os.path.join(pool, "p.html")
+        io_write(f, "<html><body><pre id=\"o\">answered</pre></body></html>")
+        from pathlib import Path
+        c = [exe, "--headless=new", "--disable-gpu", "--no-first-run", "--user-data-dir=" + os.path.join(pool, "prof"),
+             "--window-size=800,600", "--virtual-time-budget=1000", "--dump-dom", Path(f).as_uri()]
+        t = time.time()
+        p = browser_slots.run_dom(c, timeout=60, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        took = time.time() - t
+        check("a keeper that cannot write its record: the job is answered by a fresh Chrome without the 30 s wait (%.1f s)" % took,
+              re.search(r'<pre id="o">answered</pre>', p.stdout or "") and took < 20, (took, (p.stdout or "")[:200]))
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(pool, ignore_errors=True)
+
+
 def reuse_part(pool):
     """one kept Chrome per slot (browser_slots.run_dom): the same answer as a fresh Chrome, nothing kept between jobs, a
     restart every CF_CHROME_JOBS jobs, a stalled page ended, the Chrome ended when idle"""
     import re
-    exe = None
-    for c in (os.environ.get("CF_BROWSER"), r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-              r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"):
-        if c and os.path.isfile(c):
-            exe = c
-            break
+    exe = chrome_exe()
     if not exe:
         print("SKIP  the kept Chrome (no Chrome or Edge)")
         return
