@@ -184,6 +184,20 @@ def main():
     v = dr.variety([("s%d" % k, x) for k, x in enumerate(["steps", "case", "steps", "number", "steps", "table", "steps"])])
     check("one layout on more than a third of the teaching slides is a note", any("steps on 4 of 7" in x for x in v), v)
 
+    # the audits' defects found building a real module
+    big = re.search(r"\.big\{[^}]*line-height:([\d.]+)", css)
+    check("number: the very large value's line box holds its glyphs, so it never prints over the title or the lead",
+          big and float(big.group(1)) >= 1.15, big and big.group(0))
+    check("a line a step is on is marked by a tint behind it, on the light and the dark ground",
+          re.search(r"\.slide \[data-i\]\.cur\{background:var\(--amber-wash-l\)\}", css)
+          and re.search(r"\.slide\.dark \[data-i\]\.cur\{background:var\(--amber-wash-d\)\}", css))
+    q = re.search(r"\.L-recap \.q\{[^}]*font-size:var\(--fs\)", css)
+    check("recap: the summary question is at the body size, not a fraction of the line's", bool(q))
+    check("a 4:3 tablet gives the words more room on a half-and-half slide",
+          re.search(r"max-aspect-ratio:7/5\)[^{]*\{\.side\[data-share=\"half\"\]\{--pw:4[0-9]vw\}", css))
+    check("a control in a slide keeps the 44 px touch target", re.search(r"\.slide \.kit-tap\{min-height:44px\}", css))
+    check("table: the rows are at the body size (22 px floor), not larger", re.search(r"\.tbl\{[^}]*font-size:1em", css))
+
     no_colour = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     check("no colour is written in deck.css - every one comes from tokens.css",
           not re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", no_colour), re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", no_colour)[:5])
