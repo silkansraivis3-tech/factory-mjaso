@@ -364,6 +364,15 @@ EVERY_WAY = [
 ]
 
 
+def build_of(c, mutate):
+    """change the course's build sheet with `mutate(sheet)` and save it"""
+    bp = os.path.join(c, "working_claude", "script", "M01.build.json")
+    sheet = cs.load(bp)
+    mutate(sheet)
+    cs.save(bp, sheet)
+    return sheet
+
+
 def png(w, h, rgb=(205, 214, 228)):
     """a real .png of w x h pixels, one colour - a photograph stand-in the compiler can read the size of"""
     import struct

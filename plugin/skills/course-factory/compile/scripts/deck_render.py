@@ -1,7 +1,8 @@
 """The deck's slide layouts: which one a slide gets, and its markup.
 
 compile_module.py gathers a slide's content (its words, its picture, the photo's real pixel shape, its question) into a
-plain dict and calls render(). Nothing here reads files or reports problems; it only lays out. deck.css styles each
+plain dict and calls render(). It reads only the layouts list (course-module-ui knowledge/layout-templates.json
+"layouts") and reports no problems; it only lays out. deck.css styles each
 layout (`.L-<name>`). A slide is a visual plus a few words; the instructor's talk is in data-cue.
 
 The layouts, each clearly different on the screen:
