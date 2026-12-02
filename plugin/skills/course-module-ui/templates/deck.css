@@ -74,6 +74,12 @@ body.dark-active #counter b{color:var(--navy)}
 .ov-item .k{font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;opacity:.8}
 .fbtn{min-height:44px;padding:0 18px;border:1px solid var(--line-d);border-radius:var(--r-s);background:transparent;
   color:var(--white);font:700 15px/1 var(--font);cursor:pointer}
+.slide .fbtn{border-color:var(--navy);color:var(--navy)}
+.slide .fbtn.primary{background:var(--navy);color:var(--white)}
+.slide.dark .fbtn{border-color:var(--white);color:var(--white)}
+.slide.dark .fbtn.primary{background:var(--white);color:var(--navy)}
+.slide .fbtn:disabled{background:transparent;border-color:var(--line-l);color:var(--dim-l);cursor:default}
+.slide.dark .fbtn:disabled{border-color:var(--line-d);color:var(--dim-d)}
 
 #cue{position:fixed;left:0;right:0;bottom:0;z-index:41;display:none;max-height:42vh;overflow:auto;padding:16px 240px 16px 24px;
   background:var(--deep);color:var(--on-navy);border-top:3px solid var(--amber);font-size:16px;line-height:1.5;white-space:pre-line}
@@ -233,6 +239,7 @@ body.dark-active #counter b{color:var(--navy)}
 .cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;min-height:0;
   margin:0 calc(-1 * var(--pad-x));background:var(--paper)}
 .dark .cols{background:var(--navy)}
+.L-compare[data-items="4"] .cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 .col{position:relative;min-height:0;overflow:hidden}
 .col .pic{position:absolute;inset:0;background:var(--deep)}
 .col .lab{position:absolute;left:0;bottom:var(--pad-b);max-width:calc(100% - var(--gap));padding:.6em 1em .7em var(--pad-x);
@@ -331,7 +338,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 11 task: a task the trainees open on the tablet, or do in the room */
 .L-task{--pw:40vw;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"kick pic" "code pic" "head pic" "body pic"}
 .L-task[data-side="left"]{grid-template-areas:"pic kick" "pic code" "pic head" "pic body"}
-.L-task .code{grid-area:code;margin:0;font-size:clamp(64px,13vmin,170px);line-height:.9;font-weight:800;color:var(--steel);letter-spacing:-.03em}
+.L-task .code{grid-area:code;margin:0 0 .08em;font-size:clamp(64px,13vmin,170px);line-height:1.2;font-weight:800;color:var(--steel);letter-spacing:-.03em}
 .dark.L-task .code{color:var(--blue)}
 .L-task .meta{margin:0;font-weight:700;color:var(--steel);letter-spacing:.02em}
 .dark.L-task .meta{color:var(--on-navy)}

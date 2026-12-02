@@ -38,8 +38,12 @@ def check(name, ok, detail=""):
     print(("  ok    " if ok else "  FAIL  ") + name + (("  -> " + str(detail)[:700]) if detail and not ok else ""))
 
 
+# its own browser slots and no queue behind other builds: beside the whole suite its builds waited out the 900 s
+ENV = dict(os.environ, CF_BROWSER_SLOT_DIR=tempfile.mkdtemp(prefix="precheck_slots_"), CF_COLD_WAIT="0")
+
+
 def run(*args):
-    p = subprocess.run([sys.executable] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace")
+    p = subprocess.run([sys.executable] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV)
     return p.returncode, p.stdout + p.stderr
 
 

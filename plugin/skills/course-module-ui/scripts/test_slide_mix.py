@@ -103,11 +103,11 @@ def main():
     seq = lambda classes, kinds=None: [{"id": "s%d" % i, "teach": c != "-", "cls": c, "kind": (kinds or "f" * len(classes))[i]}
                                        for i, c in enumerate(classes)]
     m = sm.mix(seq(["w", "w", "t", "w", "s", "w", "w"]))
-    check("the mix: 5 of 7 one class is over half, two pairs of neighbours share one",
+    check("the mix: 5 of 7 one class is over a third, two pairs of neighbours share one",
           m["cap"] and m["cap"][0] == "w" and len(m["cap"][1]) == 5 and [(a, b) for a, b, _ in m["neighbours"]]
           == [("s0", "s1"), ("s5", "s6")], m)
-    m = sm.mix(seq(["w", "t", "w", "t", "w", "t", "w", "t"], "pfpfpfpf"))
-    check("... half is not over half; a task screen between two slides parts them; 2 kinds of 8 slides are too few",
+    m = sm.mix(seq(["w", "t", "s", "p", "w", "t", "s", "p"], "pfpfpfpf"))
+    check("... a quarter is not over a third; a task screen between two slides parts them; 2 kinds of 8 slides are too few",
           m["cap"] is None and not m["neighbours"] and m["kinds"] == ["f", "p"]
           and not sm.mix(seq(["w", "-", "w"]))["neighbours"], m)
     m = sm.mix(seq(["w", "w", "t", "t"], "ppfx"))

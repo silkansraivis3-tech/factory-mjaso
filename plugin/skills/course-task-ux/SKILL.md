@@ -20,6 +20,9 @@ does it without help, and it is worth doing.** Tasks are compiled from the appro
 `course-factory/compile/scripts/task_pages.py` (sets), `sim_tasks.py` (simulator runs) and `interact_pages.py`
 (GB_MECH mechanics) - never written by hand.
 
+Design is the person's: tell them the risk first, then record their choice with `design_choices.py add` (course-factory);
+it is never changed back.
+
 ## The engine
 
 One engine, one stylesheet, copied into every module's `assets/` by `course-module-ui/scripts/design_system.py`:
