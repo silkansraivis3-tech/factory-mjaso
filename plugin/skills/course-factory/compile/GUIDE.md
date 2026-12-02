@@ -667,10 +667,10 @@ in order, never back (it may start on a later line).
 When every other check passes it prints `NOT DONE: walk review missing/stale/failing/incomplete` until an AI reviewer has looked;
 a module of a parallel build (`--no-course-pages`) prints the same under `MODULE CLEAN` (under `PASS`, when the course was assembled before), as `WALK REVIEW - ...`, and never fails on it. The factory cannot
 call the reviewer. The final assessment is walked like a module (`--module final`: `walk\FINAL\`, `FINAL_walk_review.json` - the one
-name the build, `walk_review.py` and the portal use). **In the whole-course workflow the walk judge runs it** (`build_course.js`: ONE
-reviewer a module beside QA, for its deck and its task pages, reading the sheets in batches of up to 4; its fails in the one fix
-round, one more look at the slides and task pages the round changed; one judge for the final after it is built); **in a build by
-hand the lead session does:**
+name the build, `walk_review.py` and the portal use). **In the whole-course workflow the visual reviewer runs it** (the `visual-reviewer`
+agent, one a module beside QA, for its deck and its task pages: it reads `walk_review.py sheet` and signs with
+`walk_review.py sign-visual`; its fails go to the one fix round, then one more look at what the round changed; one for the
+final after it is built); **in a build by hand the lead session does:**
    **A machine looks first** (`walk_review.py faults <course> --module N`; the build prints it as `WALK FAULTS`, must-fix): a stop
    whose picture is the one before it (Next changes nothing) and a figure panel with nothing drawn in it at a stop, measured on
    the walk's pictures. `prepare` lists them at the top of the brief as already found, so a reviewer spends no look on them. A
