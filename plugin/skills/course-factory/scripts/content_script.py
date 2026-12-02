@@ -163,8 +163,7 @@ TASKS = ("self-check", "module-check", "final")          # trainee tablet - one 
 INSTRUCTOR = ("slide", "task-slide", "activity")          # instructor tablet - the classroom screen
 SLIDE_FIELDS = ("title", "text", "visual_kind", "visual", "notes", "minutes")
 TASK_SLIDE_FIELDS = ("title", "text", "notes", "minutes")
-# the words a slide's own template needs (course-module-ui layout-templates.json "picking"): only the ones a slide
-# has are its boxes, and every one is approved like its text
+# the words a slide's own layout needs: only the ones a slide has are its boxes, and every one is approved like its text
 SLIDE_EXTRA = ("points", "asks", "claim", "claim_is", "ask", "choices", "why", "right", "reveal", "drill", "seconds")
 TASK_SLIDE_EXTRA = ("before",)
 DRILLS = ("quick-fire", "say-it", "find-it")
@@ -1860,44 +1859,20 @@ def scene_in(body):
 STEP_LINE = re.compile(r"^\d{1,2}[.)]?\s+\S")
 
 
-def paged_words(s, b=None):
-    """2.109.0 (F1) - the number of parts this slide's words will be paged into by the compiler's own rule (a picture beside
-    more than PARTS_FROM words becomes content-in-parts with numbered tabs), or 0: no picture, few words, a list of steps or a
-    table (own templates), or the build sheet asks for / names a layout. Never cuts a word (L61) - it is the writer's finding"""
-    b = b or {}
-    if s.get("kind") != "slide" or s.get("recap") or s.get("points") or b.get("parts") or b.get("template"):
-        return 0                                  # a slide of short points says its text to the instructor
-    if picture_of(s)["kind"] == "none":
-        return 0
-    lines = lines_of(s.get("text"))
-    if len(lines) < 2 or wc(" ".join(lines)) <= PARTS_FROM:
-        return 0
-    if sum(1 for x in lines if STEP_LINE.match(x)) >= len(lines) - 1 or sum(1 for x in lines if " | " in x) >= 2:
-        return 0
-    return len(parts_of(lines, None, PART_WORDS))
-
-
-@gated
-def paged_findings(script, build=None):
-    """F1 (Aigars, PM review: "the 1-2 switching isn't needed at all, just 3-4 bullet points") - a slide whose words would be
-    paged with number tabs is a MUST-FIX for the writer, unless the build sheet asks for parts ("parts" or "template")"""
-    found = []
-    for s in script.get("screens", []):
-        b = ((build or {}).get("screens") or {}).get(s.get("id")) or {}
-        n = paged_words(s, b)
-        if n:
-            found.append(finding(script, s["id"], "text", RULED, "v_paged_slide", words=wc(" ".join(lines_of(s.get("text")))),
-                                 n=n, limit=PARTS_FROM))
-    return found
-
-
-# ------------------------------------------------------------------ the slide for the information (2.127.0)
-# Operator, 2026-11-10: "the factory doesn't really want to use the template". Counted on the built decks, three of four
-# teaching slides (Project Management) and every one (the safety course) were ordinary lines beside a picture, and ten of the
-# twenty-one templates were in no deck: the picking table (script/GUIDE.md) was an invitation, and nothing said when a
-# slide's own words already had the shape of a template. template_findings reads each PLAIN slide and says which template
-# its words fit and how to write them. Rules and sign words: course-module-ui/knowledge/layout-templates.json "mix".
-PLAIN_TEMPLATES = ("explain-figure", "reading-with-figure", "photo-explain", "figure-stage", "long-explanation", "content-in-parts")
+# ------------------------------------------------------------------ the layout for the information
+# The writer names each slide's layout - one of the approved set in course-module-ui/knowledge/layout-templates.json
+# "layouts" - with its settings. A slide with no layout whose words already have the shape of one gets a suggestion.
+LAYOUTS = json.load(io.open(os.path.join(SKILLS, "course-module-ui", "knowledge", "layout-templates.json"),
+                            encoding="utf-8"))["layouts"]
+SETTINGS = {"side": ("left", "right"), "share": ("third", "half", "most"), "tone": ("light", "dark")}
+SIGNS = {"predict": ["predict", "guess", "think first"],
+         "belief": ["myth", "misconception", "common mistake", "many people think", "many believe", "often thought",
+                    "it is not true", "contrary to"],
+         "scenario": ["what would you do", "what do you do", "what should you do", "you are the", "imagine", "suppose"],
+         "sequence": ["first", "second", "third", "then", "next", "after that", "finally", "lastly", "step"],
+         "compare": [" vs ", " vs. ", " versus ", "compared", "difference between", "before and after"],
+         "states": ["before and after", "used to", "old way", "new way", "in the past", "nowadays", "instead of"]}
+LABEL_WORDS = 4
 BULLET = re.compile(r"^[•\-–—*·]\s+")
 LABEL_LINE = re.compile(r"^([^:|]{2,60}?)(?::\s+|\s+[-–—]\s+)\S")
 CALC_LINE = re.compile(r"\d[^=]*=\s*[^=]*\d")
@@ -1921,12 +1896,9 @@ def table_rows(lines):
 
 
 def plain_slide(s, b=None):
-    """a teaching slide built as ordinary lines beside its picture: its fields and its lines have the shape of no template,
-    and the build sheet asks for none (a second picture, blocks, or a template that is not one of the plain ones)"""
+    """a teaching slide with no layout named, whose fields and lines have the shape of no layout"""
     b = b or {}
-    if s.get("kind") != "slide" or s.get("recap") or shape_of(s) or (s.get("ask") and b.get("spots")):
-        return False
-    if b.get("blocks") or b.get("figure_b") or (b.get("template") or "").split(".v")[0] not in ("",) + PLAIN_TEMPLATES:
+    if s.get("kind") != "slide" or s.get("recap") or s.get("layout") or shape_of(s) or (s.get("ask") and b.get("spots")):
         return False
     lines = lines_of(s.get("text"))
     return not (numbered_steps(lines) or table_rows(lines))
@@ -1958,13 +1930,10 @@ def label_run(lines, most):
     return best
 
 
-def template_fits(script, s):
-    """[(template, label key, its values)] - every template a PLAIN slide's own words already have the shape of, the best
-    first, each template once. The lines' shape is read first (it needs no language); the sign words are the course
-    language's, English only so far. 2.148.0: name-parts (named parts on a photograph or a 3D model) and before-after (two
-    states of one thing) are named too, after what was named before"""
-    M = LAYOUT_RULES["mix"]
-    S = M["signs"].get(course_lang(script)) or {}
+def layout_fits(script, s):
+    """[(layout, label key, its values)] - every layout a PLAIN slide's own words already have the shape of, the best
+    first, each layout once. The lines' shape is read first (it needs no language); the sign words are English only"""
+    S = SIGNS if course_lang(script) == "en" else {}
     lines = lines_of(s.get("text"))
     low = [bare(x).lower() for x in lines]
     text = " ".join([str(s.get("title") or "").lower()] + low)
@@ -1974,122 +1943,121 @@ def template_fits(script, s):
     out = []
     add = lambda t, key, kw: out.append((t, key, kw)) if t not in [x[0] for x in out] else None
     if sign_in(S.get("scenario", ()), text):
-        add("scenario", "fit_scenario", {})
+        add("case", "fit_scenario", {})
     for i, x in enumerate(low, 1):
         if x.endswith("?") or any(x.startswith(w + ":") for w in S.get("predict", ())):
-            add("worked-example", "fit_question", {"n": i})
+            add("case", "fit_question", {"n": i})
             break
     if sign_in(S.get("belief", ()), text):
-        add("true-false", "fit_belief", {})
+        add("case", "fit_belief", {})
     for i, x in enumerate(low, 1):
         if CALC_LINE.search(x):
-            add("worked-example", "fit_calc", {"n": i})
+            add("case", "fit_calc", {"n": i})
             break
     steps = sum(1 for x in lines if STEP_LINE.match(x))
     seq = sum(1 for x in low if any(re.match(r"%s\b" % re.escape(w), x) for w in S.get("sequence", ())))
     if len(lines) >= 3 and (steps >= 2 or seq >= max(3, len(lines) - 1)):
-        add("procedure", "fit_steps", {"k": max(steps, seq), "n": len(lines)})
+        add("steps", "fit_steps", {"k": max(steps, seq), "n": len(lines)})
     groups = headed_groups(lines)
     if pic and len(groups) == 2:
-        add("compare-two", "fit_two_groups", {"a": groups[0][0], "b": groups[1][0], "blocks": blocks(groups)})
-    if pic and len(groups) == 3:
-        add("three-content-blocks", "fit_three_groups", {"blocks": blocks(groups)})
-    a, b_ = label_run(lines, M["label_words"])
+        add("compare", "fit_two_groups", {"a": groups[0][0], "b": groups[1][0]})
+    a, b_ = label_run(lines, LABEL_WORDS)
     k = b_ - a + 1 if a else 0
-    if pic and k == 3:
-        add("three-content-blocks", "fit_three_labels", {"a": a, "b": b_, "blocks": blocks((i, i) for i in range(a, b_ + 1))})
-    if pic and k >= 4:
-        add("reference-table", "fit_table", {"a": a, "b": b_, "k": k})
-    if pic and k == 2 and len(lines) <= 4:
-        add("compare-two", "fit_two_labels", {"a": a, "b": b_, "blocks": blocks(((a, a), (b_, b_)))})
-    if 3 <= len(lines) <= 8 and all(re.search(r"\d", x) and wc(x) <= 14 for x in lines):
-        add("key-numbers", "fit_numbers", {})
-    if pic and (sign_in(S.get("compare", ()), text) or (s.get("visual_kind") or "") == "comparison"):
-        add("compare-two", "fit_compare", {})
     if kind in ("photo", "3d") and k >= 3:
-        add("name-parts", "fit_name_parts", {"a": a, "b": b_})
+        add("pins", "fit_name_parts", {"a": a, "b": b_})
+    if pic and k >= 3:
+        add("table", "fit_table", {"a": a, "b": b_, "k": k})
+    if pic and k == 2 and len(lines) <= 4:
+        add("compare", "fit_two_labels", {"a": a, "b": b_})
+    if 3 <= len(lines) <= 8 and all(re.search(r"\d", x) and wc(x) <= 14 for x in lines):
+        add("table", "fit_numbers", {})
+    if pic and (sign_in(S.get("compare", ()), text) or (s.get("visual_kind") or "") == "comparison"):
+        add("compare", "fit_compare", {})
     if pic and sign_in(S.get("states", ()), text):
-        add("before-after", "fit_states", {})
+        add("compare", "fit_states", {})
     return out
 
 
-def template_fit(script, s):
-    """(template, label key, its values) - the template a PLAIN slide's own words fit best, or None"""
-    fits = template_fits(script, s)
+def layout_fit(script, s):
+    """(layout, label key, its values) - the layout a PLAIN slide's own words fit best, or None"""
+    fits = layout_fits(script, s)
     return fits[0] if fits else None
 
 
 def promoted_fit(script, s, over=""):
-    """the fit to suggest: the best one - or, when the module is over the shape cap (over = the class used too much), a
-    template the courses leave unused (layout-templates.json "shapes" "promote") first; among the rest, one of another
-    class before one of the class used too much"""
-    fits = template_fits(script, s)
-    if not over or not fits:
-        return fits[0] if fits else None
-    pro = slide_mix.SHAPES["promote"]
-    pic = picture_of(s)["kind"] not in ("", "none")
-    # another class first; among those, a template that carries a picture: the cap is never met by taking one away
-    rank = lambda f: (slide_mix.template_class(f[0], pic) == over, not slide_mix.picture_carrying(f[0]), f[0] not in pro,
-                      fits.index(f))
-    return sorted(fits, key=rank)[0]
+    """the fit to suggest: the best one - or, when one layout is on too many slides (over), the best other one"""
+    fits = layout_fits(script, s)
+    return next((f for f in fits if f[0] != over), None) if over else (fits[0] if fits else None)
 
 
-def template_findings(script, build=None):
-    """a suggestion on every plain slide whose words fit a template (t_fits_template). How many slides of one shape a
-    module may have is the shape cap's (mix_findings t_shape_cap)"""
-    names = LAYOUT_RULES["templates"]
+def layout_problems(s):
+    """what is wrong with a slide's named layout and its settings: [(key, values)]"""
+    name = s.get("layout")
+    if s.get("kind") != "slide" or not name:
+        return []
+    if name not in LAYOUTS:
+        return [("t_layout_unknown", {"layout": name, "known": ", ".join(LAYOUTS)})]
+    out = []
+    for k, ok in SETTINGS.items():
+        v = s.get(k)
+        if v in (None, ""):
+            continue
+        if k not in LAYOUTS[name].get("settings", ()) or v not in ok:
+            out.append(("t_layout_setting", {"layout": name, "setting": k, "value": v,
+                                             "allowed": ", ".join("%s: %s" % (x, " | ".join(SETTINGS[x]))
+                                                                  for x in LAYOUTS[name].get("settings", ()))}))
+    return out
+
+
+def layout_findings(script, build=None):
+    """a named layout the compiler refuses (t_layout_unknown, t_layout_setting), and a suggestion on every plain slide whose
+    words fit a layout (t_fits_layout). How many slides of one layout a module may have is mix_findings' t_shape_cap"""
     teach = [s for s in script.get("screens", []) if s.get("kind") == "slide" and not s.get("recap")]
     found = []
-    cap = slide_mix.mix(planned_mix(script, build))["cap"]          # over the shape cap, the unused templates first
+    for s in script.get("screens", []):
+        for key, kw in layout_problems(s):
+            found.append(finding(script, s["id"], "layout", RULED, key, **kw))
+    cap = slide_mix.mix(planned_mix(script, build))["cap"]
     for s in teach:
         if not plain_slide(s, ((build or {}).get("screens") or {}).get(s.get("id")) or {}):
             continue
         fit = promoted_fit(script, s, cap[0] if cap else "")
         if fit:
-            found.append(finding(script, s["id"], "text", RULED, "t_fits_template", name=names[fit[0]]["name"],
-                                 template=fit[0], how=T(script, fit[1], **fit[2])))
+            found.append(finding(script, s["id"], "text", RULED, "t_fits_layout", layout=fit[0],
+                                 how=T(script, fit[1], **fit[2])))
     return found
 
 
-# ------------------------------------------------------------------ what the eye sees of the module (2.148.0)
-# Owner, 2026-11-30: "every slide looks the same". The IT course rebuilt with 2.146: 94 of 117 teaching slides were one of
-# five templates with one shape - words in a column, a picture beside them - and the variety rule compared template names,
-# so different names with the same shape passed. A slide's shape class comes from its blueprint's grid
-# (course-module-ui slide_mix.py); the rules and numbers: layout-templates.json "shapes".
+# ------------------------------------------------------------------ what the eye sees of the module
+# Every slide looking the same is the course office's first complaint. A slide's look is its layout: the one the writer
+# named, else the one its fields and words make it. The numbers: knowledge/theory-rules.json "variety".
 def planned_class(s, b=None):
-    """the shape class a slide will be built in, from its script fields and its build sheet entry (the compiler's choice,
-    told in brief: the deck check reads the built one)"""
+    """the layout a slide will be built in: the writer's, else the one its fields, words and picture make it ("text" for a
+    slide with no picture, which no layout is)"""
     b = b or {}
+    if s.get("layout") in LAYOUTS:
+        return s["layout"]
     pic = picture_of(s)["kind"] not in ("", "none") or bool(b.get("figure"))
-    tid = (b.get("template") or "").split(".v")[0]
-    if tid and b.get("variant"):
-        return slide_mix.shape_class(tid, b["variant"])
     if s.get("recap"):
-        return "cards"
+        return "recap"
+    if s.get("kind") != "slide":
+        return "task"
     own = shape_of(s)
-    if own:
-        if own.startswith("drill"):
-            return slide_mix.shape_class("drill", own.split()[-1])
-        if own == "points":
-            return "words-beside-picture" if pic else "text"
-        return slide_mix.template_class(own, pic)
-    if tid:
-        return slide_mix.template_class(tid, pic)
-    if b.get("figure_b"):
-        return "pair"
-    if pic and len(b.get("blocks") or []) == 3:
-        return "blocks-beside-picture"
+    if own and not own.startswith("drill") and own != "points":
+        return "case"
     lines = lines_of(s.get("text"))
     if table_rows(lines):
         return "table"
     if not pic:
-        return "steps" if numbered_steps(lines) else "text"
-    comp = b.get("composition")
-    if comp == "stage":
-        return "picture-stage"
-    if comp in ("photo", "opener"):
-        return "picture-ground"
-    return "words-beside-picture"
+        return "text"
+    if own == "points" or numbered_steps(lines):
+        return "steps"
+    kind = picture_of(s)["kind"]
+    if kind in ("figure", "3d") or b.get("composition") == "stage":
+        return "figure-stage"
+    if b.get("spots"):
+        return "pins"
+    return "photo-full" if wc(s.get("text") or "") <= LAYOUTS["photo-full"]["words"] else "steps"
 
 
 def planned_mix(script, build=None):
@@ -2100,8 +2068,9 @@ def planned_mix(script, build=None):
         if s.get("kind") not in INSTRUCTOR:
             continue
         b = sheet.get(s.get("id")) or {}
-        teach = slide_mix.built_teaching(s.get("kind"), b) and not s.get("recap")
-        cls = planned_class(s, b) if teach else ""
+        cls = planned_class(s, b)
+        teach = slide_mix.built_teaching(s.get("kind"), b) and cls not in ("task", "recap")
+        cls = cls if teach else ""
         vis = b.get("visual_kind") or parse_kind(s.get("visual_kind") or "") or picture_of(s)["kind"]
         seq.append({"id": s.get("id"), "teach": teach, "cls": cls,
                     "kind": slide_mix.visual_kind(vis, cls, b.get("figure") or "") if teach else "",
@@ -2165,8 +2134,8 @@ def mix_findings(script, build=None):
     first = by.get(teach[0]["id"]) if teach else None
     if first is not None and seq and seq[0]["id"] == first.get("id"):
         b = sheet.get(first.get("id")) or {}
-        opening = (b.get("template") or "").startswith("opening") or b.get("composition") == "opener"
-        if not opening and str(first.get("title") or "").strip() and wc(first.get("text") or "") <= LAYOUT_RULES["budgets"]["photo_full"]:
+        opening = first.get("layout") in ("section", "photo-full") or b.get("composition") == "opener"
+        if not opening and str(first.get("title") or "").strip() and wc(first.get("text") or "") <= LAYOUTS["section"]["words"]:
             found.append(finding(script, first["id"], "", RULED, "t_opening",
                                  photo="photo" if picture_of(first)["kind"] == "photo" else "statement"))
     screens = script.get("screens", [])
@@ -2191,8 +2160,7 @@ def build_findings(course, script):
             build = load(bp) if os.path.isfile(bp) else None
         except (OSError, ValueError):
             build = None
-    paged = paged_findings(script, build) + template_findings(script, build)       # 2.127.0: the slide for the information
-    paged += mix_findings(script, build)                                           # 2.148.0: the shapes and kinds of visual
+    paged = layout_findings(script, build) + mix_findings(script, build)
     if not build or not course:
         return paged
     figdir, found, scene = workspace.claude_path(course, "figures", m), list(paged), False
@@ -2437,8 +2405,7 @@ SLOT_KIND = {"model_3d": "3d", "model_3d_scan": "3d", "model_3d_licensed": "3d",
              "flow_animation": "figure", "process_animation": "figure", "interactive_diagram": "figure"}
 DEFAULT_ASPECT = {"photo": "4:3", "figure": "4:3", "3d": "16:9"}
 ASPECT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$")
-LAYOUT_RULES = json.load(io.open(os.path.join(SKILLS, "course-module-ui", "knowledge", "layout-templates.json"), encoding="utf-8"))
-PARTS_FROM, PART_WORDS = LAYOUT_RULES["parts"]["auto_from_words"], LAYOUT_RULES["budgets"]["part"]
+LINE_WORDS = rules.limit("b_line", "most")
 
 
 def slot_kind(visual_kind):
@@ -2492,68 +2459,12 @@ def aspect_of(text):
     return float(m.group(1)) / float(m.group(2)) if m and float(m.group(2)) else None
 
 
-def parts_of(lines, ranges=None, part_words=None):
-    """the slide's lines in readable parts, in order - the compiler lays a long slide out with exactly these (compile_module.
-    auto_parts). The build sheet's "parts" ranges win. Else about PART_WORDS words each, the old greedy cut; 2.73.0: when that
-    leaves a part over the budget (chem advanced: 78-96 words in a part on 9 slides), the cut that makes the largest part
-    smallest, with the fewest parts that fit"""
-    if ranges:
-        return [list(range(lo, hi + 1)) for lo, hi in ranges]
-    pw = part_words or PART_WORDS
-    w = [wc(x) for x in lines]
-    total = sum(w)
-    k = max(1, -(-total // pw))
-    target = total / float(k)
-    parts, cur, acc = [], [], 0
-    for i, n in enumerate(w, 1):
-        if cur and acc + n / 2.0 > target and len(parts) < k - 1:
-            parts.append(cur)
-            cur, acc = [], 0
-        cur.append(i)
-        acc += n
-    parts.append(cur)
-    if max(sum(w[i - 1] for i in p) for p in parts) <= pw or len(lines) < 2:
-        return parts
-    best = None
-    for k in range(max(2, -(-total // pw)), len(lines) + 1):
-        cut = min_max_cut(w, k)
-        if best is None or max(sum(w[i - 1] for i in p) for p in cut) < max(sum(w[i - 1] for i in p) for p in best):
-            best = cut
-        if max(sum(w[i - 1] for i in p) for p in cut) <= pw:
-            return cut
-    return best
-
-
-def min_max_cut(w, k):
-    """the lines (word counts w) in k parts, in order, the largest part as small as it can be"""
-    n = len(w)
-    pre = [0]
-    for x in w:
-        pre.append(pre[-1] + x)
-    INF = float("inf")
-    cost = [[INF] * (n + 1) for _ in range(k + 1)]
-    back = [[0] * (n + 1) for _ in range(k + 1)]
-    cost[0][0] = 0
-    for j in range(1, k + 1):
-        for i in range(j, n + 1):
-            for m in range(j - 1, i):
-                c = max(cost[j - 1][m], pre[i] - pre[m])
-                if c < cost[j][i]:
-                    cost[j][i], back[j][i] = c, m
-    out, i = [], n
-    for j in range(k, 0, -1):
-        m = back[j][i]
-        out.append(list(range(m + 1, i + 1)))
-        i = m
-    return out[::-1]
-
-
 @gated
 def picture_findings(script):
     """2.73.0 - the picture slot of every slide and every question answered on a picture, and the words its layout holds.
     MUST: a slot that names no known kind, a kind that is not what visual_kind says, a photo or figure with no shape, a picture
-    that does not say what it shows, and a line longer than a part holds (75 words at 1024 x 768, layout-templates.json
-    "budgets") - the compiler can put a long slide's lines in parts, never cut a line. NOTE: no "picture" written (an older
+    that does not say what it shows, and a line longer than a column holds (theory-rules.json slide.line_max_words) - the
+    compiler never cuts a line. NOTE: no "picture" written (an older
     script - the slot is read from visual_kind)."""
     found = []
     lang = script.get("operator_language", "en")
@@ -2589,8 +2500,8 @@ def picture_findings(script):
         if s.get("kind") == "slide" and p["kind"] != "none":
             lines = lines_of(s.get("text"))
             for i, x in enumerate(lines, 1):
-                if wc(x) > PART_WORDS:
-                    add(s["id"], "text", FAIL, "b_line", n=i, words=wc(x), most=PART_WORDS)
+                if wc(x) > LINE_WORDS:
+                    add(s["id"], "text", FAIL, "b_line", n=i, words=wc(x), most=LINE_WORDS)
     return found
 
 
@@ -2970,7 +2881,7 @@ def cmd_readiness(course, module, record=None):
 def recap_findings(script):
     """L51 (owner, 2026-10-15) - every teaching module closes with ONE recap slide ("what to take away"),
     straight before the task slide that opens the module check: 3-6 points, one line each, read at a
-    glance. The design is the same in every module (gb_compose.css section 11); this checks the words.
+    glance. The design is the same in every module (deck.css); this checks the words.
     A FAIL here blocks approval like any other - the operator who wants it otherwise approves
     --despite-findings, and that choice is recorded (L26)."""
     if str(script.get("module")).lower() == "final":
@@ -3518,7 +3429,7 @@ def render_html(course, script):
     cl = course_lang(script)
     V = lambda s: '<span class="verb" lang="%s">%s</span>' % (cl, e(s).replace("\n", "<br>")) if s else "—"
     css = "".join(io.open(os.path.join(SKILLS, "course-module-ui", "templates", n), encoding="utf-8").read() + "\n"
-                  for n in ("gb_tokens.css", "gb_page.css"))
+                  for n in ("tokens.css", "gb_page.css"))
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)   # the style files' comments are for maintainers (L25)
     css += bloom_map.CSS
     css += """
@@ -4257,7 +4168,7 @@ def new_problems(before, after):
 
 def pictures_lost(before, after, entries):
     """[screen id] - teaching screens that had a picture and would have none after the changes. Variety is never bought by
-    taking a picture away (layout-templates.json shapes "_text_only"); a change list keeps such a change only when one of
+    taking a picture away; a change list keeps such a change only when one of
     its entries names the screen with "picture_removed_why" (the picture was wrong, not in the way)"""
     why = {str(c.get("field") or c.get("screen") or "").split(".")[0] for c in entries if isinstance(c, dict)
            and str(c.get("picture_removed_why") or "").strip()}

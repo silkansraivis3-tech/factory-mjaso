@@ -111,11 +111,13 @@ def deck_seq(page, deck=None):
                 m = re.search(r'\b%s="([^"]+)"' % k, body)
                 a[k] = m.group(1) if m else ""
         tid = (a.get("data-template") or "").split(".v")[0]
-        teach = sm.teaching(tid)
+        lay = re.search(r"\bL-([a-z-]+)", a.get("class", ""))
+        lay = lay.group(1) if lay and lay.group(1) in cs.LAYOUTS else ""
+        teach = lay not in ("task", "recap") if lay else sm.teaching(tid)
         img = IMG.search(body)
         src = img.group(1) if img else ""
         rec = photo_record(deck, src) if deck and src and "assets/img/" in src else {}
-        cls = sm.shape_class(tid, a.get("data-variant", "")) if teach else ""
+        cls = (lay or sm.shape_class(tid, a.get("data-variant", ""))) if teach else ""
         vis = a.get("data-visual", "")
         form = figure_form(body)
         seq.append({"id": a.get("data-script") or a.get("id") or "", "teach": teach, "cls": cls, "tid": tid,

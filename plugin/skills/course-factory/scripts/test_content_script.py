@@ -529,16 +529,9 @@ def main():
         check("a clean module: the theory check found no must-fix - only its long slides' notes and no challenge task's",
               lv("s_textcheck_clean") in page and th_card.count(lv("s_textcheck_note")) == 5 and lv("s_textcheck_must") not in th_card,
               th_card[:600])
-        # 2.109.0 (F1): the three long fixture slides (90-99 words beside a picture) would be paged with number tabs - the
-        # review page says so, and nothing else is found
-        paged = cs.paged_findings(SCRIPT)
-        check("... and the pictures-and-tasks check found only the slides that would be paged into number tabs (F1, 2.109.0)",
-              [f["screen"] for f in paged] == ["s01", "s02", "s03"] and all(f["level"] == cs.NOTE for f in paged)
-              and not cs.media_findings(SCRIPT) and lv("s_media_clean") not in page)
-        check("F1: the same slides with the build sheet's \"parts\" are not found",
-              not cs.paged_findings(SCRIPT, {"screens": {x: {"parts": [[1, 2], [3, 9]]} for x in ("s01", "s02", "s03")}}))
-        # 2.127.0 - the slide for the information: a plain slide whose words fit a template is told so, and a module of
-        # plain slides is a must-fix only when some of them fit one
+        check("... and the pictures-and-tasks check finds nothing", not cs.media_findings(SCRIPT))
+        # the layout for the information: a named layout is one of the approved set; a slide with none whose words fit
+        # one is told so
         def sl(i, text, **kw):
             return dict({"id": "p%02d" % i, "kind": "slide", "title": "Slide %d" % i, "visual_kind": "schematic",
                          "visual": "A drawing.", "text": text, "notes": "- n", "minutes": 2}, **kw)
@@ -546,90 +539,82 @@ def main():
         def mod(slides, **kw):
             return dict({"module": 1, "course_language": "English", "operator_language": "en", "screens": slides}, **kw)
         dull = "The tank holds the fuel.\nThe pump moves it to the engine.\nThe valve stops it."
-        fits = [("A leak is found in the tank room.\nWhat would you do first?", "scenario"),
-                ("The valve closes.\nWhy does the pressure rise?", "worked-example"),
-                ("Many people think LNG burns as a liquid.\nOnly the vapour burns.", "true-false"),
-                ("Cost is quantity times rate.\nDock hire: 10 days x EUR 4,000 = EUR 40,000.", "worked-example"),
-                ("First isolate the line.\nThen vent it.\nNext purge it.\nFinally test it.", "procedure"),
-                ("Methanol tank:\n• kept inerted\n• breathes through valves\nGas cylinders:\n• relief valves\n• on open deck", "compare-two"),
-                ("Detection: the gas is found.\nShutdown: the valve closes.\nVentilation: the gas is cleared.", "three-content-blocks"),
-                ("The phases in order.\nInitiating: why.\nPlanning: how.\nExecuting: the work.\nClosing: the handover.", "reference-table"),
-                ("The tank is filled to 98 % at most.\nThe relief valve opens at 10 bar.\nThe LNG is at -162 °C.", "key-numbers")]
-        got = [(cs.template_fit(mod([]), sl(1, t)) or ("",))[0] for t, _ in fits]
-        check("2.127.0: a plain slide's words say which template they fit - a situation, a question, a wrong belief, a "
-              "calculation, steps, two groups, three parts, named rows, numbers", got == [w for _, w in fits], got)
-        f6 = cs.template_fit(mod([]), sl(1, fits[5][0]))
-        f7 = cs.template_fit(mod([]), sl(1, fits[6][0]))
-        check("... with the build sheet's \"blocks\" worked out for it", f6[2]["blocks"] == "[[1, 3], [4, 6]]"
-              and f7[2]["blocks"] == "[[1, 1], [2, 2], [3, 3]]", (f6, f7))
+        fits = [("A leak is found in the tank room.\nWhat would you do first?", "case"),
+                ("The valve closes.\nWhy does the pressure rise?", "case"),
+                ("Many people think LNG burns as a liquid.\nOnly the vapour burns.", "case"),
+                ("Cost is quantity times rate.\nDock hire: 10 days x EUR 4,000 = EUR 40,000.", "case"),
+                ("First isolate the line.\nThen vent it.\nNext purge it.\nFinally test it.", "steps"),
+                ("Methanol tank:\n• kept inerted\n• breathes through valves\nGas cylinders:\n• relief valves\n• on open deck", "compare"),
+                ("Detection: the gas is found.\nShutdown: the valve closes.\nVentilation: the gas is cleared.", "table"),
+                ("The phases in order.\nInitiating: why.\nPlanning: how.\nExecuting: the work.\nClosing: the handover.", "table"),
+                ("The tank is filled to 98 % at most.\nThe relief valve opens at 10 bar.\nThe LNG is at -162 °C.", "table")]
+        got = [(cs.layout_fit(mod([]), sl(1, t)) or ("",))[0] for t, _ in fits]
+        check("a plain slide's words say which layout they fit - a situation, a question, a wrong belief, a calculation, "
+              "steps, two groups, named parts, named rows, numbers", got == [w for _, w in fits], got)
         check("... ordinary lines fit none, and a course in another language is read by the lines' shape only",
-              cs.template_fit(mod([]), sl(1, dull)) is None
-              and cs.template_fit(mod([], course_language="Latvian"), sl(1, fits[2][0])) is None
-              and cs.template_fit(mod([], course_language="Latvian"), sl(1, fits[6][0]))[0] == "three-content-blocks")
-        check("2.127.0: a slide already written or built as a template is not plain",
-              cs.plain_slide(sl(1, dull)) and cs.plain_slide(sl(1, dull), {"template": "reading-with-figure.v1", "composition": "two-col"})
+              cs.layout_fit(mod([]), sl(1, dull)) is None
+              and cs.layout_fit(mod([], course_language="Latvian"), sl(1, fits[2][0])) is None
+              and cs.layout_fit(mod([], course_language="Latvian"), sl(1, fits[6][0]))[0] == "table")
+        check("a slide with a layout named, or written in a layout's own fields or lines, is not plain",
+              cs.plain_slide(sl(1, dull)) and not cs.plain_slide(sl(1, dull, layout="steps"))
               and not cs.plain_slide(sl(1, "1 Isolate.\n2 Vent.\n3 Purge."))
               and not cs.plain_slide(sl(1, "LNG | -162 °C\nLPG | -42 °C"))
-              and not cs.plain_slide(sl(1, dull, claim="LNG burns as a liquid.", claim_is="false"))
-              and not cs.plain_slide(sl(1, dull), {"blocks": [[1, 1], [2, 2], [3, 3]]})
-              and not cs.plain_slide(sl(1, dull), {"template": "compare-two"}))
+              and not cs.plain_slide(sl(1, dull, claim="LNG burns as a liquid.", claim_is="false")))
+        lp = lambda **kw: [k for k, _ in cs.layout_problems(sl(1, dull, **kw))]
+        check("a layout outside the approved twelve, a setting the layout does not take or a value it does not know are "
+              "found; an approved layout with its settings is not",
+              lp(layout="reading-with-figure") == ["t_layout_unknown"] and lp(layout="figure-stage", side="left") == ["t_layout_setting"]
+              and lp(layout="steps", side="middle") == ["t_layout_setting"]
+              and lp(layout="steps", side="left", share="most", tone="dark") == [] and lp() == [])
         six = [sl(i, dull) for i in range(1, 5)] + [sl(5, fits[4][0]), sl(6, fits[6][0])]
-        tf = cs.template_findings(mod(six))
-        # rule registry: t_template_mix is gone - "ordinary lines beside a picture" is the shape class the shape cap counts
-        check("2.127.0: six plain slides, two of which fit a template - each is told the template, as a suggestion; the mix "
-              "of the module is the shape cap's",
-              [f["rule"] for f in tf] == ["t_fits_template", "t_fits_template"] and all(f["level"] == cs.NOTE for f in tf)
-              and "three-content-blocks" in tf[1]["detail"]
+        tf = cs.layout_findings(mod(six))
+        check("six plain slides, two of which fit a layout - each is told the layout, as a suggestion; the mix of the module "
+              "is the layout cap's",
+              [f["rule"] for f in tf] == ["t_fits_layout", "t_fits_layout"] and all(f["level"] == cs.NOTE for f in tf)
+              and "\"table\"" in tf[1]["detail"]
               and ("t_shape_cap", cs.NOTE) in [(f["rule"], f["level"]) for f in cs.mix_findings(mod(six))], tf)
         mixed = six[:3] + [sl(7, dull, claim="LNG burns as a liquid.", claim_is="false"), sl(8, "1 Isolate.\n2 Vent.\n3 Purge."),
                            sl(9, "LNG | -162 °C\nLPG | -42 °C\nMethanol | 20 °C")]
-        check("... and nothing when no slide's words fit a template", not cs.template_findings(mod(mixed)), cs.template_findings(mod(mixed)))
-        # 2.148.0 - what the eye sees: shape classes from the blueprints' grids, the kinds of visual, the unused templates
+        check("... and nothing when no slide's words fit a layout", not cs.layout_findings(mod(mixed)), cs.layout_findings(mod(mixed)))
         photo = dict(visual_kind="photo", visual="A photograph.")
         none = dict(visual_kind="none", visual="")
         pc = cs.planned_class
-        check("2.148.0: a slide's planned shape class - its build sheet's template, its own fields, its lines, its picture",
+        check("a slide's planned layout - the writer's, else its own fields, its lines, its picture",
               [pc(sl(1, dull)), pc(sl(1, dull, **none)), pc(sl(1, "1 Isolate.\n2 Vent.\n3 Purge.", **none)),
                pc(sl(1, "LNG | -162 °C\nLPG | -42 °C")), pc(sl(1, dull, claim="LNG burns.", claim_is="false")),
-               pc(sl(1, dull, **photo), {"template": "figure-stage", "variant": "figure-top"}),
-               pc(sl(1, dull, **photo), {"composition": "photo"}), pc(sl(1, dull, recap=True)),
-               pc(sl(1, dull), {"figure_b": "b.png"}), pc(sl(1, dull), {"blocks": [[1, 1], [2, 2], [3, 3]]})]
-              == ["words-beside-picture", "text", "steps", "table", "words-beside-picture", "picture-stage", "picture-ground",
-                  "cards", "pair", "blocks-beside-picture"])
+               pc(sl(1, dull, **photo)), pc(sl(1, dull, layout="pins", **photo)), pc(sl(1, dull, recap=True)),
+               pc(sl(1, dull, points=["Tank", "Pump"], **photo)), pc(sl(1, dull, layout="nope"))]
+              == ["figure-stage", "text", "text", "table", "case", "photo-full", "pins", "recap", "steps", "figure-stage"])
         parts = sl(1, "Detection: the gas is found.\nShutdown: the valve closes.\nVentilation: the gas is cleared.", **photo)
         nums = sl(2, "First fill to 98 %.\nThen open at 10 bar.\nNext cool to -162 °C.\nFinally test 5 times.")
         states = sl(3, "We used to log the readings by hand.\nNowadays the AMS logs them.")
-        check("2.148.0: every template a slide's words fit, the best first - named parts on a photograph fit name-parts too, "
-              "two states of one thing before-after",
-              [f[0] for f in cs.template_fits(mod([]), parts)] == ["three-content-blocks", "name-parts"]
-              and [f[0] for f in cs.template_fits(mod([]), nums)] == ["procedure", "key-numbers"]
-              and [f[0] for f in cs.template_fits(mod([]), states)] == ["before-after"]
-              and cs.template_fit(mod([]), nums)[0] == "procedure")
-        check("... over the shape cap the unused template is named first (key-numbers before procedure); under it the best fit",
-              cs.promoted_fit(mod([]), nums, "words-beside-picture")[0] == "key-numbers"
-              and cs.promoted_fit(mod([]), nums, "")[0] == "procedure"
-              and cs.promoted_fit(mod([]), parts, "words-beside-picture")[0] == "three-content-blocks")
+        check("every layout a slide's words fit, the best first - named parts on a photograph fit pins, two states of one "
+              "thing compare",
+              [f[0] for f in cs.layout_fits(mod([]), parts)] == ["pins", "table"]
+              and [f[0] for f in cs.layout_fits(mod([]), nums)] == ["steps", "table"]
+              and [f[0] for f in cs.layout_fits(mod([]), states)] == ["compare"])
+        check("... over the cap the best fit of another layout is named; under it the best fit",
+              cs.promoted_fit(mod([]), nums, "steps")[0] == "table" and cs.promoted_fit(mod([]), nums, "")[0] == "steps")
         rule = lambda fs: [(f["rule"], f["level"]) for f in fs]
         same = [sl(i, dull) for i in range(1, 7)]
-        check("six slides of one shape - over the cap and neighbours of one shape: notes naming the class; "
-              "the module's first slide is told about the opening slide",
+        check("six slides of one layout - over the cap and neighbours of one layout: notes naming it; the module's first "
+              "slide is told about the section layout",
               rule(cs.mix_findings(mod(same))) == [("t_shape_cap", cs.NOTE), ("t_shape_neighbours", cs.NOTE),
                                                   ("t_visual_neighbours", cs.NOTE), ("t_opening", cs.NOTE)]
-              and "words-beside-picture" in cs.mix_findings(mod(same))[0]["detail"], cs.mix_findings(mod(same)))
+              and "figure-stage" in cs.mix_findings(mod(same))[0]["detail"], cs.mix_findings(mod(same)))
         kept = cs.mix_findings(mod(same, shape_why="Old course.", visuals_why="One drawing kind."))
         check("... an old script's reason fields (\"shape_why\", \"visuals_why\") change nothing",
               rule(kept) == rule(cs.mix_findings(mod(same))), rule(kept))
         over = [sl(1, dull)] + [sl(i, nums["text"] if i == 3 else dull) for i in range(2, 7)]
-        check("... the cap names a slide whose words fit an unused template, with that template",
-              "fits key-numbers" in cs.mix_findings(mod(over))[0]["detail"], cs.mix_findings(mod(over))[0]["detail"])
-        varied = [sl(1, dull, **photo), sl(2, dull), sl(3, "LNG | -162 °C\nLPG | -42 °C"), sl(4, dull),
-                  sl(5, dull, claim="LNG burns.", claim_is="false", **none), sl(6, dull, **photo),
-                  sl(7, dull, visual_kind="chart", visual="A chart."), sl(8, dull, **photo)]
-        vb = {"screens": {"p01": {"template": "opening", "variant": "photo"}, "p02": {"figure_b": "b.png"},
-                          "p06": {"template": "figure-stage", "variant": "figure-top"},
-                          "p08": {"template": "figure-stage", "variant": "figure-top"}}}
-        check("2.148.0: eight slides in five shapes and five kinds, opened by the opening slide - nothing to say",
-              cs.mix_findings(mod(varied), vb) == [], cs.mix_findings(mod(varied), vb))
+        check("... the cap names a slide whose words fit another layout, with that layout",
+              "fits steps" in cs.mix_findings(mod(over))[0]["detail"], cs.mix_findings(mod(over))[0]["detail"])
+        varied = [sl(1, dull, layout="section", **photo), sl(2, dull, layout="steps"),
+                  sl(3, "LNG | -162 °C\nLPG | -42 °C", layout="table"), sl(4, dull, layout="figure-stage"),
+                  sl(5, dull, claim="LNG burns.", claim_is="false", layout="case", **none), sl(6, dull, layout="pins", **photo),
+                  sl(7, dull, visual_kind="chart", visual="A chart.", layout="figure-stage"), sl(8, dull, layout="compare", **photo)]
+        vb = None
+        check("eight slides in seven layouts and five kinds, opened by a section slide - nothing to say",
+              cs.mix_findings(mod(varied), vb) == [] and cs.layout_findings(mod(varied)) == [], cs.mix_findings(mod(varied), vb))
         bare = [sl(i, dull, **(none if i in (2, 3, 5) else photo)) for i in range(1, 9)]
         got = rule(cs.mix_findings(mod(bare, shape_why="kept", visuals_why="kept")))
         check("three of eight teaching slides with no picture (over 20 %) and two of them in a row - both found "
@@ -639,10 +624,6 @@ def main():
         check("words that point at a picture on a slide with none are found (IT M01 s04 \"Look at the photograph\")",
               ("t_refers_to_picture", cs.NOTE) in rule(cs.mix_findings(mod(look)))
               and ("t_refers_to_picture", cs.NOTE) not in rule(cs.mix_findings(mod([sl(1, look[0]["text"], **photo)]))))
-        check("2.150.2: of two templates in other classes, the shape-variety suggestion names the one that carries a picture "
-              "before the unused one that does not (procedure beside its drawing before key-numbers cards)",
-              cs.slide_mix.picture_carrying("three-content-blocks") and not cs.slide_mix.picture_carrying("key-numbers")
-              and cs.promoted_fit(mod([]), nums, "text")[0] == "procedure", cs.promoted_fit(mod([]), nums, "text"))
         before = mod([sl(1, dull, **photo), sl(2, dull)])
         after = mod([sl(1, dull, **none), sl(2, dull)])
         check("2.150.2: a change that takes a slide's picture away is refused; kept only with \"picture_removed_why\"",

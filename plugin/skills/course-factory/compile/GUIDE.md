@@ -186,99 +186,34 @@ to the tablets. Write a fragment as the deck sees it: its links start `../assets
 
 ## 2 · How a slide is laid out — the same in every module
 
-**Every slide is one of the owner's layout templates (L61, 2.52.0; twenty of them).** Each one's slots, what fills them and
-its live reference, one line a template: `course-module-ui/knowledge/blueprints.json`. The compiler chooses it from the rows
-below and names it on the slide: `data-template="explain-figure.v1"` `data-variant="figure-right"`
-(`course-module-ui/knowledge/layout-templates.json`). `gb_layouts.css` gives it the owner's look in the brandbook's
-colours, the official logo top right, Raleway bundled. What the compiler chooses on its own:
+**Every slide is one of the twelve approved layouts** (`course-module-ui/knowledge/layout-templates.json` `"layouts"`,
+preview `design/layout-preview/index.html`): photo-full, section, pins, figure-stage, steps, compare, number, table, case,
+band, task, recap. Each says what it shows, what it needs, the settings it takes and how many words it holds. The writer
+names it per slide - `"layout"` and its settings `"side"` (left | right), `"share"` (third | half | most), `"tone"` (light
+| dark) - and the compiler builds it as given (`<section class="slide L-<name>" data-side data-share>`, `deck.css`); an
+unapproved name or setting is refused (`t_layout_unknown`, `t_layout_setting` on the script). A slide with no layout is
+built in the one its fields, words and picture make it. `tokens.css` holds every brand value; `deck.css` draws the
+layouts. Words past a layout's budget get `.dense` and a compile note; the engine steps the type down to 22 px at most.
+Approved words are never cut or paged: the writer shortens them or puts the screen words in `"points"`.
 
-| The slide | Its template |
-|---|---|
-| a photograph full screen / beside the words / in its own column | `photo-explain` `full` / `split` / `column` |
-| a drawing on a stage | `figure-stage` |
-| a picture beside up to 60 words | `explain-figure` `figure-right` (`figure-left` with `"figure_first"`) |
-| a picture beside more than 60 words | `reading-with-figure` - or `long-explanation` when the picture is 3D |
-| a picture beside more words than its column holds (`budgets` `beside_picture`) | `reading-with-figure`, the words whole (2.116.0: never paged by the factory - the writer makes them short points, `v_paged_slide`); `content-in-parts` (the lines in order, in parts of about `parts.part_words`, a tab each) only when the build sheet asks for it |
-
-**Word budgets (measured at 1024 x 768 with these templates, the larger logo and the 22 px body text -
-`layout-templates.json` `budgets`, the only place the numbers are).** The compiler chooses by them; a slide built over its layout's budget (a template asked for by name) is a `Note:` in the build's answer before
-the audit measures it.
-| lines numbered 1, 2, 3 ... | `procedure` (`with-figure`, or `text-only`) |
-| lines whose cells are separated by ` \| ` | `reference-table` - one row a line, the separator kept in the line (hidden) |
-| a short slide with no picture | `explain-figure` `text-only` |
-| the opener / the recap / a task slide or room activity | `opening` / `recap` / `task-launch` (`tablet`, `check`, `room`) |
-| a slide whose own words ask for it: `"claim"`, `"choices"`, the `"ask"` and `"reveal"` of a worked example, an explain-then-reveal or a predict-then-reveal slide, `"points"` (with an `"ask"` and `"reveal"`, the room's turn under the points), `"drill"` | `true-false`, `scenario`, `worked-example`, `long-explanation` `points`, `drill` |
-| `"ask"` and the build sheet's `"spots"` / lines `"value \| meaning"`, no picture / `"figure_b"` and lines `"A \| B"`, `"what \| A \| B"` | `name-parts` / `key-numbers` / `before-after` |
-
-Asked for by name in the build sheet: `"template"` (any of the first thirteen - the last seven come from the slide's
-own words, `script/GUIDE.md` §1; `compare-two` needs `"blocks": [[1, 2], [3, 4]]`
-and `"figure_b"`, `three-content-blocks` needs three `"blocks"`), `"variant"`, `"split": 0.5`-`0.6` (the text's share),
-`"box"` (the picture's box, below), `"parts": [[1, 4], [5, 9]]`, `"panel": "light"` (a drawing made for a white page; the panel is Navy otherwise). An
-unknown or unsuitable template or variant is a problem with the slide's id.
-
-**A photograph's shape beats a layout named only by habit.** A wide photograph (1.3 or wider) that the sheet's `"template"` /
-`"composition"` puts in a side column or the framed slot is placed across the slide, or in its own column, by its words; a tall
-one (0.85 or narrower) the sheet spreads across the slide goes in the side column - a `Note:` names the slide and how to undo
-it: `"photo_layout": "keep"` in the entry. A hand-marked slide, a slide with `"parts"`, `"blocks"`, `"figure_b"`, `"tiles"` or
-`"spots"`, and a picture that is not a photograph are never moved. `"zoom"` and `"spots"` are in the photograph's own pixels,
-so they hold in any layout; a wide photograph with `"zoom"` or `"photos"` takes its own column, as the stage has neither.
-A photograph moved across the slide (`figure-stage`, either variant) fills the slide's width, cropped to its focus point
-(`.lt-across`): drawn whole, a 1.5 : 1 photograph in the wider box came out half the width and pushed to one side by its
-focus point, an empty band beside it (IT M01 s01, 2.146); a lead sentence over labelled lines goes across both columns
-of the words under it. The compose audit fails a picture that leaves such a band (`audit_compose.js`, 2.148.0).
+**A photograph's shape.** The photo's pixel shape picks among the photo layouts when the writer named none (1.3 or wider:
+photo-full or band; narrower: beside the words). `"zoom"` and `"spots"` are in the photograph's own pixels, so they hold in
+any layout. A slide whose words point at a picture has one (`t_refers_to_picture`).
 
 **A photograph shows its slide's topic (2.148.0, S2: a decorative picture lowers learning).** Every photograph a slide
 shows has a `"shows"` in its `_photo_meta.json` - its parts, the place - sharing a key word with the slide's title or
 words, or with what the script says its picture shows (`picture.shows`); the module's first slide with its own title or
 words. A photograph with no `"shows"`, or one off its slide's topic, is a problem naming the slide.
 
-**`"blocks"` ask for their template without naming it (2.127.0).** Beside a picture, `"blocks"` of three line ranges is
-`three-content-blocks`, and `"blocks"` of two with `"figure_b"` is `compare-two` - `"template"` is not needed (before, the
-blocks did nothing without it). A sheet that names a template, or a layout other than the starter's `two-col`, keeps its
-own way. Every build prints the templates the deck is built in, most used first - `Templates in M02: 9
-reading-with-figure, 4 photo-explain, ... (5 of 21 templates)` - and, when the script check finds the module mostly plain
-with slides that fit a template, a note for the writer (`t_fits_template`). Only the eight gates of
-`docs/FACTORY_LAWS.md` stop a build; every other finding here is a note.
-
-**A repeat of a look is a note (L62).** The compiler never builds a slide another way to avoid a repeat; a repeat, or more
-than a fifth of slides on the dark ground, is a `Note:` line, never a problem. Since 2.148.0 a repeat is one **shape class**
-on two neighbours (`layout-templates.json` `"shapes"`, worked out from the blueprints' grids by
-`course-module-ui/scripts/slide_mix.py`): `reading-with-figure`, `worked-example` and `photo-explain column` are all
-`words-beside-picture`, and the picture on the other side is the same shape. Every build prints the shapes of the
-teaching slides after the templates; the note is the script check's (`t_shape_cap`, `t_shape_neighbours`) and the built
-deck's (`course-module-ux/measure/scripts/check_slide_mix.py`). A slide whose OWN layout does not fit (the
-larger logo can cost a long title its first line beside it) is yours: give it `"parts"` or a shorter picture column, as for
-any slide that spills. A photograph under
-1600 px on its long side is enlarged once (Lanczos, a light sharpening, at most four times; the original kept in
+**Variety is measured, never forced.** The compiler never builds a slide another way to avoid a repeat. The script check
+and the built deck's check (`course-module-ux/measure/scripts/check_slide_mix.py`) note one layout on more than a third of
+the teaching slides (`t_shape_cap`), two neighbours in one layout (`t_shape_neighbours`), too few kinds of visual and
+text-only slides; the numbers are in `knowledge/theory-rules.json` `"variety"`. Only the eight gates of
+`docs/FACTORY_LAWS.md` stop a build; every other finding here is a note. A photograph under 1600 px on its long side is
+enlarged once (Lanczos, a light sharpening, at most four times; the original kept in
 `working_claude/photo_originals/M01/`); under 800 px it is listed - a larger original is still the real fix.
 
-**The picture's box.** A picture beside words gets one of four boxes (`layout-templates.json` `"boxes"`,
-`compile/scripts/layout_fit.py`): `text-wide` 40 % of the width, `even` 45 % (the default), `picture-wide` 58 %,
-`picture-large` 65 %. The compiler counts what the picture shows at once - a kit drawing's labelled parts, a 3D scene's
-labels, an SVG's words, a photograph's spots - and gives it the box those names need (up to 6 any box, 7-10 even,
-11-15 picture-wide, 16-22 picture-large, 23 or more the whole slide; a 3D model picture-wide at least), the words what
-is left. Growing is worth it while it costs the words at most one part more than the
-even box; past that, or when the picture needs the whole slide and the words are more than 45, the compile stops on
-the slide: make it another kind of picture - in steps (a few names a step), a 3D model whose names show on tap, the
-picture on a slide of its own (`"composition": "stage"`), or fewer names. Each such slide carries `data-box`. When the
-audit finds a drawing's words too small or its labels colliding, or the fit gate sees a picture only in part, the next
-build's layout solver gives it the next larger box (`settled: ... its picture needed more room`). `python
-compile/scripts/layout_fit.py <figure> --words N` says what a figure gets before a build.
-
-**The owner's rules, checked at every build:** a split slide is 55 / 45 by default (50-60 % text when the picture is
-simple, never 80 / 20); approved words are never cut, summarised or set smaller, and the factory never pages them - when
-they need more room the writer shortens them or gives the slide `"parts"`.
-
-| In the script, or in the delivery file | On the screen |
-|---|---|
-| `layout` `visual_full` + a photograph | `.slide.photo` — the photo is the screen, the words over it; past 45 words (2.52.0) the photo beside the words (`two-col`, the split photo) - set by itself, no build-sheet choice |
-| `layout` `split` | `two-col` — the words left, the picture right |
-| `layout` `visual_wide` | `stage` when the words are short (45 or fewer), else `two-col wide-right` |
-| `"composition"` in the build sheet | overrides: `opener`, `flow`, `two-col`, `wide-left`, `wide-right`, `stage` |
-| a photograph + `two-col` | the photo fills the right of the screen, the words on a dark scrim (`photo split`, fixed width) |
-| a photograph + `wide-left` / `wide-right` (2.49.1) | a real column layout: the words as wide as the layout says, the photo cropped to fill its own column, its credit line on the slide. Use it when the words do not fit beside a `photo split` (IGF M06 s10 spilled 14 px) |
-| a photograph inside a figure fragment (2.49.1) | keeps the slide's visible credit line (the photo's, unless the build sheet's `"credit"` says otherwise, or the fragment's own caption already has it) |
-| a task slide | `activity` with its code, `data-task-href` to `tasks\sc1_<title>.html` / `assessment\check.html` |
+A task slide is `task` with its code, `data-task-href` to `tasks\sc1_<title>.html` / `assessment\check.html`.
 
 The words: one line is a statement; several lines are a statement and its support list; a line starting
 `• ` is a list item. Every line carries `data-i="1"`, `"2"` … so a figure that steps can light up its
@@ -296,7 +231,7 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
 - **No empty space.** A drawing, animation or 3D model gets the wider column (`fig-wide`) and the column's
   height; words are at reading size (`.copy`). Before showing a deck: `audit_compose.js` (every screen composed,
   none weak), `audit_deck.js` (no spill, no overfill, no tiny labels), `audit_collide.js` - at 1280 × 800 and
-  1024 × 768. Two floors: a label inside a drawing below 12.5 px on screen is fixed in the drawing; body text is at least `course-module-ux/measure/knowledge/floor.json` `body_text` (set by `--lt-fs` in gb_layouts.css).
+  1024 × 768. Two floors: a label inside a drawing below 12.5 px on screen is fixed in the drawing; body text is at least `course-module-ux/measure/knowledge/floor.json` `body_text` (set in deck.css).
 - **Every drawing whole and clean (L54).** Also `audit_drawing.js`: no part pokes out of the hull, tank, room or box
   it sits in (draw the room along a sloping stern, or clip it), nothing is cut off at the drawing's frame, every label
   keeps 4 px clear of other shapes, lines and labels. A crossing that is meant is marked in the drawing:
@@ -325,7 +260,7 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   `stage` stays for a figure that is the whole screen and has no lines to light.
 
 - **Every picture opens full screen, a photo with what it shows (L51, L56) - nothing to ask for.** Every compiled deck
-  loads L51's one viewer, `gb_zoom.js`: a tap on any picture opens it full screen (pinch / + / − to look closer); a
+  loads L51's one viewer, `gb_deck.js`: a tap on any picture opens it full screen (pinch / + / − to look closer); a
   photograph's record - what it shows and its credit - stands under it, written by the compiler from the photo's
   `description` in `_photo_meta.json` (write it for the trainee when the photo comes in; a photo without one is reported
   at build). A full-screen photo slide opens on a tap of its bare picture and has the ⤢ button. A generated picture
@@ -643,7 +578,7 @@ blanks - fill s07: its picture"). Choosing a picture is the one judgement in a b
 
 ## 2h · The upgraded slide bodies (2.89.0, L67)
 
-Every compiled deck loads `gb_upgrade.css` and `gb_steps.js`; the compiler writes these bodies by itself, and Next walks
+Every compiled deck loads `deck.css` and `gb_deck.js`; the compiler writes these bodies by itself, and Next walks
 their stops. The approved words never change - only what is round them.
 
 | Slide | What the compiler writes | Build sheet |
@@ -651,8 +586,7 @@ their stops. The approved words never change - only what is round them.
 | the summary (`"recap": true`) | cards that open one by one on Next or a tap; the instructor asks the room first | - |
 | a task slide | its words on the left with chips (minutes, the set's questions, alone / in teams); the exercise's `"photo"` on the right, else the tablet render | `"photo"` |
 | numbered steps, no picture | step boxes, a badge each, a line under them that fills | - |
-| `compare-two` | each card's first line its name, the lines under it boxes that Next lights | `"figure_b"`, `"blocks"` |
-| `figure-stage` with two visuals | two columns, each its visual and its lines boxed under it | `"figure_b"`, `"blocks"` |
+| `compare` | two or three pictures side by side, a name and a line under each | `"tiles"` |
 | a full photograph | a point lights on the photo with its line | `"spots": {"2": [x, y]}` |
 | a split photograph | the photo zooms to the part the line names, a ring round it | `"zoom": {"2": [x, y, 2.2]}` (scale 1-4) |
 
@@ -680,24 +614,15 @@ photo of its own keeps the previous one, and the first photo (`"figure"`, or the
 (composition `wide-left` / `wide-right`), and cannot be combined with `"spots"` or `"zoom"`; a bad key or a file that is
 not a photograph is reported.
 
-**A photograph per line on a reference table or three content blocks** is the same `"photos"` map, with the photograph
-in its column: a table row's line number brings its photo (the row is a line - line 1 is the header row), and a block
-brings its photo with its first line. The keys are the slide's own line numbers, counted over all its lines - never per
-block.
+**A photograph per line on a table or steps slide** is the same `"photos"` map: a table row's line number brings its photo
+(the row is a line - line 1 is the header row). The keys are the slide's own line numbers.
 
 ```json
-"s03": {"template": "reference-table", "variant": "with-figure", "composition": "wide-left", "figure": "assets/img/ports.jpg",
-        "photos": {"2": "assets/img/usb_port.jpg", "3": "assets/img/rj45_port.jpg"}},
-"s06": {"template": "three-content-blocks", "variant": "with-figure", "composition": "wide-left", "figure": "assets/img/pc_disk.jpg",
-        "blocks": [[1, 2], [3, 4], [5, 6]], "photos": {"3": "assets/img/ship_server.jpg", "5": "assets/img/vsat_dome.jpg"}}
+"s03": {"figure": "assets/img/ports.jpg", "photos": {"2": "assets/img/usb_port.jpg", "3": "assets/img/rj45_port.jpg"}}
 ```
 
-**Content in parts is the writer's finding, not a layout trick (2.109.0; 2.116.0: the factory never pages by itself).** A slide
-with a picture and more words than its column holds would need parts with number tabs (1 2 ...); the factory does not make them any more - no
-automatic `content-in-parts`, no automatic `points`, no pre-check fallback; trainees find the switching confusing (Aigars: "just 3-4
-bullet points"). The review page (`content_script.paged_findings`, rule `v_paged_slide`) lists such a slide as a note:
-move the explanation to the notes and keep 3-4 short lines (by proposal - the build never cuts), or keep the parts on
-purpose with `"parts"` (or `"template": "content-in-parts.v1"`) in the build sheet, which also silences the note.
+The factory never pages a slide's words with number tabs: more words than the layout holds is the writer's to shorten
+(screen words in `"points"`, the full words in the notes).
 
 ## 2i · Every figure has a reason, custom figures, and the walk review (2.116.0)
 
@@ -840,7 +765,7 @@ from what is already approved and built, nothing new:
 - A task slide whose page is not in the module folder is reported — build the task pages first.
 - Generated, like the deck: a page changed by hand is not overwritten without `--force`; the same input gives the
   same bytes. `course.json` is **not** written: the classroom's importer makes it from these two files.
-- `COURSE.html` wears the shared look: `gb_tokens.css` and `gb_page.css` are copied into `_course_shell\`.
+- `COURSE.html` wears the shared look: `tokens.css` and `gb_page.css` are copied into `_course_shell\`.
 - A module agent never runs it: two agents writing `COURSE.html` is a lost write no test catches
   (`orchestration/GUIDE.md` Rule 3).
 

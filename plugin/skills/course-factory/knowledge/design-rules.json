@@ -10,7 +10,7 @@
    ]
   },
   "picture-viewer": {
-   "says": "every picture opens full screen with a tap and closes again (gb_zoom.js on every page)",
+   "says": "every picture opens full screen with a tap and closes again (gb_deck.js on every page)",
    "law": "L51",
    "risk": "a detail on a photograph or drawing cannot be shown big to the room or looked at closely on the trainee tablet",
    "checked_by": [

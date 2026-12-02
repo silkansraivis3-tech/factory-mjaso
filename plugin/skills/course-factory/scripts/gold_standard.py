@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import content_script as cs  # noqa: E402  - the script check: the questions' and activities' rules
 import rules  # noqa: E402  - the rule registry
-slide_mix = cs.slide_mix     # a slide's shape class and kind, and what is a teaching slide (layout-templates.json "shapes")
+slide_mix = cs.slide_mix     # a slide's kind of visual, and what is a teaching slide
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "course-module-ux", "measure", "scripts"))
 import walk_review  # noqa: E402  - is the module's walk review signed for the deck as it is now
 import check_slide_mix as csm  # noqa: E402  - the deck check: the built deck read once, judged by the registry's rules
@@ -46,8 +46,9 @@ def deck_slides(html):
 
 
 def shape(s):
-    """the slide's shape class, from its blueprint's grid - the one the script check and the deck check use"""
-    return slide_mix.shape_class(s["template"], s.get("variant", ""))
+    """the slide's layout as the deck check reads it - the one the script check uses too; a deck built before the
+    layouts by its template's shape class"""
+    return s.get("cls") or slide_mix.shape_class(s.get("template", ""), s.get("variant", ""))
 
 
 def kind(s):
@@ -55,13 +56,17 @@ def kind(s):
     return slide_mix.visual_kind(s.get("visual", ""), shape(s), s.get("src", ""), slide_mix.shows_of(s.get("rec")))
 
 
+def is_teaching(s):
+    return s["teach"] if "teach" in s else slide_mix.teaching(s.get("template", ""))
+
+
 def teaching(slides):
-    return [s for s in slides if slide_mix.teaching(s["template"])]
+    return [s for s in slides if is_teaching(s)]
 
 
 def neighbours(slides):
-    """[(a, b)] two teaching slides one after the other in the deck - a task launch or recap between them parts them"""
-    return [(a, b) for a, b in zip(slides, slides[1:]) if slide_mix.teaching(a["template"]) and slide_mix.teaching(b["template"])]
+    """[(a, b)] two teaching slides one after the other in the deck - a task slide or recap between them parts them"""
+    return [(a, b) for a, b in zip(slides, slides[1:]) if is_teaching(a) and is_teaching(b)]
 
 
 # ------------------------------------------------------------------ is the module ready to be scored

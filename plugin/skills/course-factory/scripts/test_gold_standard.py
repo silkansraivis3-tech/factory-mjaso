@@ -127,29 +127,21 @@ def test_one_shape_source():
     sys.path.insert(0, cms)
     import check_slide_mix as csm  # noqa: E402
     cs = gs.cs
-    # a01: an activity with its own figure, built like a slide; a02: an activity built as a task launch, between two slides
-    sheet = {"s01": {"template": "reference-table", "variant": "text-only"},
-             "a01": {"template": "reading-with-figure", "variant": "figure-right", "figure": "assets/img/x.jpg"},
-             "s02": {"template": "explain-figure", "variant": "figure-right", "figure": "f.svg"},
-             "a02": {},
-             "s03": {"template": "photo-explain", "variant": "split", "figure": "assets/img/y.jpg"}}
-    screens = [{"id": "s01", "kind": "slide", "title": "T", "text": "a | b\nc | d"},
+    # a01: a room activity (the task layout) between two slides of one layout parts them; s03 + s04 are neighbours
+    screens = [{"id": "s01", "kind": "slide", "title": "T", "text": "a | b\nc | d", "layout": "table"},
+               {"id": "s02", "kind": "slide", "title": "T", "text": "x", "layout": "steps"},
                {"id": "a01", "kind": "activity", "title": "A", "text": "Do it."},
-               {"id": "s02", "kind": "slide", "title": "T", "text": "x"},
-               {"id": "a02", "kind": "activity", "title": "B", "text": "Do it."},
-               {"id": "s03", "kind": "slide", "title": "T", "text": "y"}]
-    deck = [slide("s01", "reference-table", "text-only", "none"), slide("a01", "reading-with-figure", "figure-right", "photo"),
-            slide("s02", "explain-figure", "figure-right", "schematic"), slide("a02", "task-launch", "room", "none"),
-            slide("s03", "photo-explain", "split", "photo")]
-    root, c = course(deck, screens)
+               {"id": "s03", "kind": "slide", "title": "T", "text": "y", "layout": "steps"},
+               {"id": "s04", "kind": "slide", "title": "T", "text": "z", "layout": "steps"}]
+    sheet = {}
+    lay = {"s01": "table", "s02": "steps", "a01": "task", "s03": "steps", "s04": "steps"}
+    root, c = course([slide(s["id"], "x", "", "schematic") for s in screens], screens)
     try:
-        json.dump({"screens": sheet}, io.open(os.path.join(c, "working_claude", "script", "M02.build.json"), "w", encoding="utf-8"))
         deck_path = os.path.join(c, "modules", "module02", "presentation", "index.html")
+        io.open(deck_path, "w", encoding="utf-8").write("".join(
+            '<section class="slide L-%s" id="%s" data-script="%s" data-visual="schematic"></section>' % (lay[s["id"]], s["id"], s["id"])
+            for s in screens))
         built = gs.deck_slides(io.open(deck_path, encoding="utf-8").read())
-        # the deck check reads data-template on the section: give it the same deck in its own form
-        deck2 = "".join('<section class="slide" id="%s" data-script="%s" data-template="%s.v1" data-variant="%s" data-visual="%s"></section>'
-                        % (s["id"], s["id"], s["template"], s["variant"], s["visual"]) for s in built)
-        io.open(deck_path, "w", encoding="utf-8").write(deck2)
         gold_cls = {s["id"]: gs.shape(s) for s in gs.teaching(built)}
         gold_nb = [(a["id"], b["id"]) for a, b in gs.neighbours(built) if gs.shape(a) == gs.shape(b)]
         script = {"module": 2, "screens": screens}
@@ -159,10 +151,10 @@ def test_one_shape_source():
         got = csm.check_deck(csm.Path(deck_path))
         check("all three see the same teaching slides and classes", gold_cls == plan_cls and sorted(gold_cls.values()) ==
               sorted(k for k, n in got["shapes"].items() for _ in range(n)), (gold_cls, plan_cls, got["shapes"]))
-        check("the activity laid out like a slide is a teaching slide in all three", gold_cls.get("a01") == plan_cls.get("a01") == "words-beside-picture")
-        check("a task launch between two slides parts them as neighbours in all three",
-              gold_nb == plan_nb == [("a01", "s02")]
-              and any("a01 + s02" in f["detail"] for f in got["findings"] if f["rule"] == "t_shape_neighbours"), (gold_nb, plan_nb, got["mustfix"]))
+        check("a room activity is the task layout, no teaching slide, in all three", "a01" not in gold_cls and "a01" not in plan_cls)
+        check("a task slide between two slides parts them as neighbours in all three",
+              gold_nb == plan_nb == [("s03", "s04")]
+              and any("s03 + s04" in f["detail"] for f in got["findings"] if f["rule"] == "t_shape_neighbours"), (gold_nb, plan_nb, got["findings"]))
     finally:
         shutil.rmtree(root)
 
