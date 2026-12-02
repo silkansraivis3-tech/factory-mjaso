@@ -140,6 +140,21 @@ def main():
     out, _, _ = dr.render(slide(layout="band", fig=IMG, is_photo=True, aspect=2.6, lines=lines("A", "B", "C", "D")))
     check("band: the stages in a row, as many columns as stages", "--n:4" in out and out.count("<li ") == 4, out)
 
+    out, _, _ = dr.render(slide(layout="pins", fig=IMG, is_photo=True, aspect=1.5, spots={1: (0, 0), 2: (1600, 1066)}, px_w=1600,
+                                lines=lines("Hose", "Valve")))
+    check("a pin on the photo's edge is kept 3 % inside it", "left:3.00%;top:3.00%" in out and "left:97.00%;top:97.00%" in out, out)
+    _, _, notes = dr.render(slide(layout="steps", fig=IMG, is_photo=True, aspect=1, lines=lines(*(["seven words in this one line here"] * 6)) [:6]))
+    check("a slide over about 35 words on screen is a note", any("a slide carries about 35" in x for x in notes), notes)
+    out, _, _ = dr.render(slide(layout="number", side="right", share="third", fig=IMG, is_photo=True, aspect=1.4, lines=lines("98 %: never full")))
+    check("number: the photo is the ground, the value on a block over it (no picture column)",
+          '<div class="cap">' in out and ' side' not in tag(out).split('"')[1] and 'data-share="third"' in tag(out), out[:300])
+    out, _, _ = dr.render(slide(layout="case", fig=IMG, is_photo=True, aspect=1.3, claim="A claim.", claim_is=True, lines=few))
+    check("case: a document sheet with its photo clipped to it", '<div class="doc">' in out and out.index('<div class="doc">') < out.index('class="pic'), out[:300])
+    out, _, _ = dr.render(slide(layout="compare", tiles=[TILE, TILE], lines=lines("One", "Two")))
+    check("compare: each picture's name and line on a block (.lab) over it", out.count('<div class="lab">') == 2, out)
+    check("on the tablet the small kicker line is dropped (it would fall under 22 px)",
+          re.search(r"@media \(max-width:1440px\),\(max-height:880px\)\{\.slide-kind\{display:none\}\}", css))
+
     # variety: measured, a note
     v = dr.variety([("Slide 1", "steps"), ("Slide 2", "steps"), ("Slide 3", "task"), ("Slide 4", "task")])
     check("two neighbouring slides in one layout is a note (task launches excepted)", len(v) == 1 and "Slide 1 and Slide 2" in v[0], v)

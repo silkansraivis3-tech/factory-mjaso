@@ -11,6 +11,7 @@ import html
 import io
 import json
 import os
+import re
 import shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,8 +38,28 @@ def head(kind, place, title):
     return '<p class="slide-kind"><b>%s</b> · %s</p><h2>%s</h2>' % (kind, place, title)
 
 
+SIDE_LAYOUTS = ("section", "pins", "steps", "table", "task")     # as deck_render.py: a picture column beside the words
+WORDS_MAX = 35                                                   # a slide carries about 35 words on screen
+
+
+def frame(layout, body):
+    """the markup deck_render.py writes around the parts: number's block over its photo, case's sheet, compare's labels"""
+    if layout == "number":
+        pic_end = body.index("</div>") + len("</div>")
+        return body[:pic_end] + '<div class="cap">' + body[pic_end:] + "</div>"
+    if layout == "case":
+        return '<div class="doc">' + body + "</div>"
+    if layout == "compare":
+        return re.sub(r"(<h3>.*?</h3><p>.*?</p>)", r'<div class="lab">\1</div>', body)
+    return body
+
+
 def section(sid, layout, body, side=None, share=None, dark=False, items=None, extra_cls="", style=""):
-    cls = ["slide", "L-" + layout] + (["side"] if side and layout not in ("photo-full",) else []) + (["dark"] if dark else []) + \
+    body = frame(layout, body)
+    words = len(re.sub(r"<[^>]+>", " ", re.sub(r'<p class="slide-kind">.*?</p>|<svg.*?</svg>|<style.*?</style>', " ", body, flags=re.S)).split())
+    if words > WORDS_MAX:
+        print("NOTE %s: %d words on screen (about %d is the most)" % (sid, words, WORDS_MAX))
+    cls = ["slide", "L-" + layout] + (["side"] if side and layout in SIDE_LAYOUTS else []) + (["dark"] if dark else []) + \
         ([extra_cls] if extra_cls else [])
     at = "".join(' data-%s="%s"' % (k, v) for k, v in (("side", side), ("share", share), ("items", items)) if v)
     return '<section id="%s" class="%s" data-layout="%s"%s%s>\n%s\n</section>' % (
@@ -71,7 +92,8 @@ def samples():
     pins5 = pins3 + [("4", 55, 84), ("5", 93, 79)]
 
     def pinned(ps, photo):
-        return '<div class="pinbox" style="--ar:1.3333">' + photo + "".join('<span class="pin" style="left:%s%%;top:%s%%">%s</span>' % (x, y, n) for n, x, y in ps) + "</div>"
+        inside = lambda v: max(3, min(97, v))          # as deck_render.py: a pin stays 3 % inside the photo's edge
+        return '<div class="pinbox" style="--ar:1.3333">' + photo + "".join('<span class="pin" style="left:%s%%;top:%s%%">%s</span>' % (inside(x), inside(y), n) for n, x, y in ps) + "</div>"
     S.append(("pins", "Numbered points on a real photograph, their names beside it - one pin lights per Next.",
               "a photograph where the trainee must find the parts (\"spots\" in the build sheet), 2-5 pins",
               [("pi-a", "side left · most · light · 3 items", section("pi-a", "pins", '<div class="pic photo">%s</div>%s<div class="words">%s</div>'
@@ -113,7 +135,7 @@ def samples():
                                                                          lines(["Open the bag, pull out the hood", "Hood over your head", "The seal round your neck", "Check that the air flows", "Leave by the escape route"], "steps")),
                                                                       side="right", share="third", dark=True, items=5))]))
 
-    S.append(("compare", "Two or three pictures side by side, a name and one line under each.",
+    S.append(("compare", "The slide split into two or three photographs, edge to edge; each one's name and line on a block at its foot.",
               "two or three kinds of one thing, \"tiles\" in the build sheet",
               [("co-a", "light · 2 items", section("co-a", "compare", '%s<div class="cols" style="--n:2"><div class="col"><div class="pic photo">%s</div><h3>Membrane</h3><p>A thin metal skin on insulation, inside the hull.</p></div><div class="col"><div class="pic photo">%s</div><h3>Moss</h3><p>Spheres that stand above the deck.</p></div></div>'
                                                 % (head("Theory", "M03 · 2", "Two ways to carry LNG as cargo"), img("lng_membrane_schneeweisschen.jpg", "A membrane-type LNG carrier"),
@@ -123,7 +145,7 @@ def samples():
                                                    img("lng_moss_fjord.jpg", "A Moss-type LNG carrier"), img("typec_tanks_shipyard.jpg", "Type C LNG tanks at the shipyard")),
                                                 dark=True, items=3))]))
 
-    S.append(("number", "One value to remember, very large; its picture beside it.",
+    S.append(("number", "The photograph is the ground; one value to remember, very large, on a solid block over it.",
               "a limit, a reading or a figure the room must remember, 1-2 lines",
               [("nu-a", "side right · half · light", section("nu-a", "number", '<div class="pic photo">%s</div>%s<div class="words"><p class="big">98<small>%%</small></p><p class="lead">The most a fuel tank may be filled, at the reference temperature.</p></div>'
                                                          % (img("viking_grace_deck_tanks_at_sea.jpg", "Two LNG fuel tanks on the deck of a ferry"), head("Theory", "M01 · 6", "Never filled to the top")),
@@ -137,16 +159,16 @@ def samples():
               [("ta-a", "side right · half · light · 3 rows", section("ta-a", "table", '<div class="pic photo">%s</div>%s<div class="words"><table class="tbl"><tr><th>Reading</th><th>What happens</th></tr><tr><td>20 %% LEL</td><td>Alarm on the bridge and in the control room</td></tr><tr><td>40 %% LEL</td><td>Gas supply to the space shut off</td></tr></table></div>'
                                                                        % (img("fixed_gas_detector.jpg", "A fixed gas detector on a bulkhead"), head("Theory", "M01 · 12", "What the gas detectors do")),
                                                                        side="right", share="half", items=3)),
-               ("ta-b", "side left · half · dark · 4 rows", section("ta-b", "table", '<div class="pic photo">%s</div>%s<div class="words"><table class="tbl"><tr><th></th><th>Gas safe</th><th>ESD-protected</th></tr><tr><td>One failure</td><td>no gas in the space</td><td>gas may enter</td></tr><tr><td>Fuel pipes</td><td>double-walled</td><td>single, with detection</td></tr><tr><td>On a leak</td><td>nothing to do</td><td>shutdown of ignition sources</td></tr></table></div>'
+               ("ta-b", "side left · half · dark · 4 rows", section("ta-b", "table", '<div class="pic photo">%s</div>%s<div class="words"><table class="tbl"><tr><th></th><th>Gas safe</th><th>ESD-protected</th></tr><tr><td>One failure</td><td>no gas inside</td><td>gas may enter</td></tr><tr><td>Fuel pipes</td><td>double-walled</td><td>single, watched</td></tr><tr><td>On a leak</td><td>no action</td><td>ignition sources off</td></tr></table></div>'
                                                                    % (img("esd_push_button.jpg", "An emergency shutdown push button"), head("Theory", "M01 · 10", "Two ways to make an engine room safe")),
                                                                    side="left", share="half", dark=True, items=4))]))
 
-    S.append(("case", "A claim to vote on, or a question with choices, beside its picture; the answer on the last Next.",
+    S.append(("case", "A document on the slide: the scenario sheet with its photograph clipped to it, a claim to vote on or choices; the answer on the last Next.",
               "the room decides before it is told: true or false, or 2-4 choices",
-              [("ca-a", "side left · half · light · claim", section("ca-a", "case", '<div class="pic photo">%s</div>%s<div class="words"><p class="claim">"A methanol-fuelled ship cannot meet the IGF Code: its detailed rules are for natural gas."</p><div class="vote"><button type="button">True</button><button type="button" class="picked">False</button></div><div class="answer"><p><b>False</b> - a ship on another fuel shows by an alternative design that it meets the same goals.</p></div></div>'
+              [("ca-a", "side left · half · light · claim", section("ca-a", "case", '<div class="pic photo">%s</div>%s<div class="words"><p class="claim">"A methanol-fuelled ship cannot meet the IGF Code."</p><div class="vote"><button type="button">True</button><button type="button" class="picked">False</button></div><div class="answer"><p><b>False</b> - an alternative design shows it meets the same goals.</p></div></div>'
                                                                  % (img("landegode_lng_ferry.jpg", "An LNG-fuelled ferry at sea", "64% 50%"), head("True or false?", "M01 · 3", "How the Code is built")),
                                                                  side="left", share="half", items=2)),
-               ("ca-b", "side right · half · dark · 3 choices", section("ca-b", "case", '<div class="pic photo">%s</div>%s<div class="words"><p class="claim">The gas alarm sounds in the fuel preparation room. What do you do first?</p><div class="opts"><button type="button" class="opt">Open the door to see</button><button type="button" class="opt picked">Stay out, raise the alarm, report</button><button type="button" class="opt">Reset the alarm and watch it</button></div></div>'
+               ("ca-b", "side right · half · dark · 3 choices", section("ca-b", "case", '<div class="pic photo">%s</div>%s<div class="words"><p class="claim">Gas alarm in the fuel preparation room. What first?</p><div class="opts"><button type="button" class="opt">Open the door to see</button><button type="button" class="opt picked">Stay out, raise the alarm, report</button><button type="button" class="opt">Reset the alarm and watch it</button></div></div>'
                                                                      % (img("gas_leak_drill_cutter.jpg", "A fire team in breathing apparatus during a gas leak drill"), head("What would you do?", "M04 · 2", "Alarm in the fuel preparation room")),
                                                                      side="right", share="half", dark=True, items=3))]))
 
@@ -172,9 +194,9 @@ def samples():
                                                                      lines(["Leader, two in breathing sets, one at the boundary", "Find the leak with the portable detector", "Report: where, how much, what you shut"], "steps")),
                                                                   side="left", share="half", dark=True, items=3))]))
 
-    take = ["<b>The IGF Code</b>: safety rules for ships on gas", "<b>Goal first</b>: functional requirements, then rules",
-            "<b>The tank</b> kept clear of side and bottom", "<b>Gas safe or ESD-protected</b> machinery spaces",
-            "<b>Detection and shutdown</b> on a leak", "<b>98 %</b>: never filled to the top"]
+    take = ["<b>IGF Code</b>: gas-fuel rules", "<b>Goals</b> first, then rules",
+            "<b>The tank</b> away from side and bottom", "<b>Gas safe</b> or ESD-protected",
+            "<b>Detect</b> and shut down", "<b>98 %</b>, never full"]
     S.append(("recap", "What to take away, numbered, across the whole slide.",
               "the module's closing slide, before the module check, 3-6 points",
               [("re-a", "light · 3 items", section("re-a", "recap", '%s<div class="words">%s</div>' % (head("Summary", "M01 · 18", "What to take away"), lines(take[:3], "steps")), items=3)),
