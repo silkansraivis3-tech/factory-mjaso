@@ -23,7 +23,7 @@ settings side by side: `design/layout-preview/index.html` in the factory reposit
 | `task_tablet.png` | a task slide's picture when the exercise has no photograph |
 | `na_pattern_on_light.svg`, `na_pattern_on_navy.svg` | the brandbook pattern on task screens |
 
-The task, simulator and figure files in the list (`gb_task.css`, `gb_answer.css`, `gb_task_look.css`, `gb_lab.js`,
+The task, simulator and figure files in the list (`gb_task.css`, `gb_task.js`, `gb_answer.css`, `gb_task_look.css`, `gb_lab.js`,
 `gb_lab_navy.css`, `gb_lab_white.css`, `gb_answer.js`, `gb_interact.js`, `gb_interact.css`, `kbd_escape.css`,
 `kbd_escape.js`, `task_complete.css`, `task_complete.js`, `gb_sim.js`, `gb_sim.css`, `kit.js`, `kit.css`, `kit3d.js`,
 `kit3d.css`, `n2d.js`, `n2d-things.js`, `n2d.css`) belong to course-task-ux and course-visuals.
