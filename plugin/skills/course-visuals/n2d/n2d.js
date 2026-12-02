@@ -798,7 +798,7 @@
       function py(y) { return bottom - (y - Y.lo) / (Y.hi - Y.lo) * (bottom - top); }
       var gGrid = E('g', null, svg);
       fills(gGrid, pad, pad, W - 2 * pad, H - 2 * pad);
-      var lsz = Math.max(18, base * 0.8), lw = s.limit ? tw(s.limit.name, lsz, 800) : 0, ly0 = s.limit ? py(s.limit.value) : 0, ltop = ly0 - base * 0.7 - lsz, lbot = ly0 - base * 0.3;
+      var pillUp = false, lsz = Math.max(18, base * 0.8), lw = s.limit ? tw(s.limit.name, lsz, 800) : 0, ly0 = s.limit ? py(s.limit.value) : 0, ltop = ly0 - base * 0.7 - lsz, lbot = ly0 - base * 0.3;
       Y.ticks.forEach(function (v) { if (!s.limit || py(v) < ltop - 4 || py(v) > lbot + 4) E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 1.0, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
       var xt = nice(X.lo, X.hi, 6, wx).ticks.filter(function (v) { return v >= X.lo && v <= X.hi; }), xEnd = -1e9;
       xt = xt.filter(function (v) { var w = tw(String(v), tick, 700), x0 = px(v) - w / 2; if (x0 < xEnd + tick * 0.6) return false; xEnd = px(v) + w / 2; return true; });
@@ -812,7 +812,7 @@
             if (!st.tag || st.upto == null) return false;
             var p = S[0].pts, yy = p[p.length - 1][1];
             for (var i = 1; i < p.length; i++) if (st.upto <= p[i][0]) { yy = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (st.upto - p[i - 1][0]) / (p[i][0] - p[i - 1][0] || 1); break; }
-            var gw = tw(st.tag, base * 0.86, 800) + base * 1.1, gx = clamp(px(st.upto) - gw * 0.35, left + gw / 2, W - pad - gw / 2), gy = Math.min(py(yy) + base * 1.8, bottom - base * 0.9);
+            var gw = tw(st.tag, base * 0.86, 800) + base * 1.1, gx = clamp(px(st.upto) - gw * 0.35, left + gw / 2, W - pad - gw / 2), gy = pillUp ? Math.max(py(yy) - base * 1.8, top + base * 0.9) : Math.min(py(yy) + base * 1.8, bottom - base * 0.9);
             return gx + gw / 2 > x0 - 8 && gx - gw / 2 < x1 + 8 && gy + base * 0.9 > ltop - 4 && gy - base * 0.9 < lbot + 4;
           });
         };
@@ -826,7 +826,9 @@
             return false;
           });
         };
-        var atRight = !onLine(right - lw, right) || onLine(left + base * 0.4, left + base * 0.4 + lw);
+        var rightFree = function () { return !onLine(right - lw, right); }, leftFree = function () { return !onLine(left + base * 0.4, left + base * 0.4 + lw); };
+        if (!rightFree() && !leftFree()) { pillUp = true; if (!rightFree() && !leftFree()) pillUp = false; }
+        var atRight = rightFree() || !leftFree();
         text(gGrid, atRight ? right : left + base * 0.4, ly0 - base * 0.7, s.limit.name, lsz, { anchor: atRight ? 'end' : 'start', fill: C.warn, wt: 800 });
       }
       var clipId = 'n2c' + Math.random().toString(36).slice(2, 8), defs = E('defs', null, svg), cp = E('clipPath', { id: clipId }, defs);
@@ -885,7 +887,7 @@
             } else if (sc) sc.g.style.opacity = 0.35;
             if (st.tag) {
               var tgw = tw(st.tag, base * 0.86, 800) + base * 1.1, ty0 = py(yAt(st.upto));
-              var pg = pill(gSpan, clamp(px(st.upto) - tgw * 0.35, left + tgw / 2, W - pad - tgw / 2), Math.min(ty0 + base * 1.8, bottom - base * 0.9), st.tag, base * 0.86, C.amber, C.amberInk, 'tz');
+              var pg = pill(gSpan, clamp(px(st.upto) - tgw * 0.35, left + tgw / 2, W - pad - tgw / 2), pillUp ? Math.max(ty0 - base * 1.8, top + base * 0.9) : Math.min(ty0 + base * 1.8, bottom - base * 0.9), st.tag, base * 0.86, C.amber, C.amberInk, 'tz');
               scaleShow(pg, false); setTimeout(function () { scaleShow(pg, true); }, 30);
             }
           });
