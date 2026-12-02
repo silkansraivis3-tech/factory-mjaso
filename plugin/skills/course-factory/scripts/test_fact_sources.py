@@ -64,6 +64,11 @@ def main():
         sc = script("Built for about 26 bar gauge.")
         sc["operator_facts"] = [{"fact": "Our simulator's tanks are built for 26 bar.", "where": "M01", "said": "2026-11-06"}]
         check("... unless the operator stated it", flagged(c, sc) == [])
+        sc = script("The test record: tripped at 131 % after 65 s.")
+        sc["case_data"] = [{"value": "131 %", "where": "s01", "what": ""}]
+        check("a teaching case's made-up value needs to say what it is", flagged(c, sc) == ["s01"])
+        sc["case_data"] = [{"value": "131 % after 65 s", "where": "s01", "what": "the course's sample protection test record"}]
+        check("... and then passes: a sample record's reading is the course's own case, not a fact", flagged(c, sc) == [])
         check("the instructor's notes are not checked - only what the slide shows",
               flagged(c, script("Built for about 18 bar gauge.", notes="- On the old ship it was 31 bar.")) == [])
         check("... and the finding is said in the operator's language", cs.LABELS["lv"].get("f_untraced") and cs.LABELS["ru"].get("f_untraced"))

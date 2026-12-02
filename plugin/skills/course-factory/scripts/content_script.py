@@ -2762,7 +2762,8 @@ def fact_findings(course, script):
     operator_facts"""
     if not course:
         return []
-    known = course_sources_text(course) + "\n" + "\n".join(as_text(f.get("fact")) for f in script.get("operator_facts") or [])
+    known = course_sources_text(course) + "\n" + "\n".join(as_text(f.get("fact")) for f in script.get("operator_facts") or []) \
+        + "\n" + "\n".join(as_text(f.get("value")) for f in script.get("case_data") or [] if str(f.get("what") or "").strip())
     have = numbers_in(known)
     kb = None
     found = []

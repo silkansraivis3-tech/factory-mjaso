@@ -314,6 +314,9 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case .words{gap:.6em}
 .L-case .doc{padding:clamp(18px,2.6vmin,40px) clamp(28px,3.4vw,60px)}
 .L-case .doc h2{font-size:calc(var(--fs-h) * .8);margin-bottom:.35em}
+.L-case .words{line-height:1.26}
+.L-case .answer{padding-top:.4em}
+.L-case .answer p{margin:0 0 .2em}
 .L-case .opts{gap:8px}
 .L-case .opt{min-height:48px;padding:.2em 1em}
 /* the sheet is white on either ground: its words keep the light-ground colours */
