@@ -807,7 +807,17 @@
       if (s.x && s.x.name) text(gGrid, (left + right) / 2, H - pad, s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : ''), Math.max(18, base * 0.82), { fill: C.sub, wt: 700 });
       if (s.limit) {
         E('path', { d: 'M' + left + ' ' + py(s.limit.value).toFixed(1) + ' H' + right, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, gGrid);
+        var tagHit = function (x0, x1) {
+          return s.steps.some(function (st) {
+            if (!st.tag || st.upto == null) return false;
+            var p = S[0].pts, yy = p[p.length - 1][1];
+            for (var i = 1; i < p.length; i++) if (st.upto <= p[i][0]) { yy = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (st.upto - p[i - 1][0]) / (p[i][0] - p[i - 1][0] || 1); break; }
+            var gw = tw(st.tag, base * 0.86, 800) + base * 1.1, gx = clamp(px(st.upto) - gw * 0.35, left + gw / 2, W - pad - gw / 2), gy = Math.min(py(yy) + base * 1.8, bottom - base * 0.9);
+            return gx + gw / 2 > x0 - 8 && gx - gw / 2 < x1 + 8 && gy + base * 0.9 > ltop - 4 && gy - base * 0.9 < lbot + 4;
+          });
+        };
         var onLine = function (x0, x1) {
+          if (tagHit(x0, x1)) return true;
           return S.some(function (q) {
             for (var i = 1; i < q.pts.length; i++) for (var k = 0; k <= 40; k++) {
               var a = q.pts[i - 1], b = q.pts[i], x = px(a[0] + (b[0] - a[0]) * k / 40), y = py(a[1] + (b[1] - a[1]) * k / 40);
