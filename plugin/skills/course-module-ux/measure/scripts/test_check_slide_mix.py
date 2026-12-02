@@ -83,7 +83,7 @@ def main():
         for f in r["findings"]:
             by.setdefault(f["rule"], []).append(f)
         check("six of seven teaching slides of one shape under three template names: over the cap, the slide that fits an "
-              "unused template named with it", [f["level"] for f in by.get("t_shape_cap", [])] == ["FAIL"]
+              "unused template named with it", [f["level"] for f in by.get("t_shape_cap", [])] == ["NOTE"]
               and "6 of the module's 7 teaching slides have one shape - words-beside-picture" in by["t_shape_cap"][0]["detail"]
               and "s04 fits key-numbers" in by["t_shape_cap"][0]["detail"], mf)
         nb = by.get("t_shape_neighbours", [{}])[0].get("detail", "")
@@ -96,9 +96,10 @@ def main():
                   "photo topic: s01 open.jpg has no \"shows\" in its _photo_meta.json - it opens the module",
                   "photo topic: s02 chart.jpg shows \"paper chart, dividers\" - not a word of the slide's title or words"], mf)
         r2 = csm.check_deck(csm.decks(course(os.path.join(tmp, "b"), secs, meta, screens, shape_why="An old course."))[0])
-        check("\"shape_why\" no longer clears the shape findings: they wait on the course expert's sign-off, the reason beside them",
-              not [f for f in r2["findings"] if f["rule"].startswith("t_shape") and f["level"] != "EXPERT"]
-              and any("An old course." in x for x in r2["expert"]) and csm.main([os.path.dirname(os.path.dirname(r2["deck"]))]) == 1, r2)
+        check("the shape findings are notes, with or without an old script's \"shape_why\"; notes never fail the deck check",
+              [f for f in r2["findings"] if f["rule"].startswith("t_shape")]
+              and not [f for f in r2["findings"] if f["rule"].startswith("t_shape") and f["level"] != "NOTE"]
+              and csm.main([os.path.dirname(os.path.dirname(r2["deck"]))]) == 0, r2)
         navy = '<div class="fill fig"><svg viewBox="0 0 10 10"><text>x</text></svg></div>'
         light = '<div class="fill fig lt-light"><svg viewBox="0 0 10 10"><text>x</text></svg></div>'
         kit = '<div class="fill fig kit-fig"><svg data-kit="#k"></svg></div>'
@@ -121,8 +122,8 @@ def main():
         root = course(os.path.join(tmp, "d"), bare, {}, [], shape_why="kept", visuals_why="kept")
         got = {f["rule"]: f["level"] for f in csm.check_deck(csm.decks(root)[0])["findings"]}
         check("pictures traded for variety: no picture on most slides, two in a row, and \"look at the photograph\" with no "
-              "photograph are must-fixes no \"why\" keeps (IT 2.150 TEST)",
-              got.get("t_text_only_share") == got.get("t_text_only_pair") == got.get("t_refers_to_picture") == "FAIL", got)
+              "photograph are all found (IT 2.150 TEST)",
+              got.get("t_text_only_share") == got.get("t_text_only_pair") == got.get("t_refers_to_picture") == "NOTE", got)
         check("no deck: exit code 2", csm.main([os.path.join(tmp, "none")]) == 2)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

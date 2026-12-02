@@ -825,10 +825,33 @@
    "photograph",
    "photo of"
   ],
-  "real_photo_min_share": 0.5,
-  "equipment_words": ["valve", "pipework", "hose", "coupling", "manifold", "pump", "compressor", "vaporizer", "vaporiser",
-   "heater", "exchanger", "boiler", "detector", "sensor", "gauge", "meter", "instrument", "panel", "button", "cylinder",
-   "extinguisher", "breathing apparatus", "suit", "fan", "duct"],
+  "equipment_words": [
+   "valve",
+   "pipework",
+   "hose",
+   "coupling",
+   "manifold",
+   "pump",
+   "compressor",
+   "vaporizer",
+   "vaporiser",
+   "heater",
+   "exchanger",
+   "boiler",
+   "detector",
+   "sensor",
+   "gauge",
+   "meter",
+   "instrument",
+   "panel",
+   "button",
+   "cylinder",
+   "extinguisher",
+   "breathing apparatus",
+   "suit",
+   "fan",
+   "duct"
+  ],
   "photo_things": [
    "tank",
    "space",
@@ -889,11 +912,6 @@
   ],
   "photo_strip_max": 4,
   "min_visual_kinds_from_slides": 6,
-  "min_visual_kinds": 3,
-  "self_check_min_mechanics": 2,
-  "module_check_min_mechanics": 3,
-  "single_choice_max_share": 0.4,
-  "hands_on_min_per_module": 1,
-  "max_same_in_a_row": 2
+  "min_visual_kinds": 3
  }
 }

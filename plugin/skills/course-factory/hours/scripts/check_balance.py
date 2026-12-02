@@ -54,7 +54,7 @@ Usage
 -----
     check_balance.py <module.html> --theory-min 480 --practice-min 800
     check_balance.py <course_dir> --programme _work/programme.json
-    check_balance.py <module.html> --programme p.json --target-active 0.8
+    check_balance.py <module.html> --programme p.json --target-active 0.67
     check_balance.py <module.html> --programme p.json --module 7
 
 ONE MODULE OF A COURSE (2.63.2).  `--programme` alone compares the programme's WHOLE-course total
@@ -65,7 +65,7 @@ programme topic, make_architecture_page.py), its theory and practical hours time
 `--theory-min` / `--practice-min` still win when given.
 
 Exit code 1 on a Track A mismatch or any Track B defect. Track B shortfall
-against the target is reported, not failed - the programme can make 80 %
+against the target is reported, not failed - the programme can make the target
 unreachable, and the rule then is that it is recorded, not faked.
 """
 
@@ -80,6 +80,8 @@ SLIDE = re.compile(r"<section[^>]*\bclass=[\"'][^\"']*\bslide\b[^\"']*[\"'][^>]*
 PRACTICE_KINDS = {"practical", "practical-run", "task", "activity-launch", "assessment",
                   "drill", "check", "marking"}
 THEORY_KINDS = {"theory", "teaching", "opener", "summary", "debrief", "hand-off"}
+TARGET_ACTIVE = json.loads((Path(__file__).resolve().parents[2] / "knowledge" / "theory-rules.json")
+                           .read_text(encoding="utf-8"))["split"]["target_active_share"]
 
 
 def attr(tag, name):
@@ -141,8 +143,8 @@ def main():
                                      "allocation, not the whole course's total row")
     ap.add_argument("--theory-min", type=int, help="allocated theory minutes")
     ap.add_argument("--practice-min", type=int, help="allocated practice minutes")
-    ap.add_argument("--target-active", type=float, default=0.8,
-                    help="Track B target, default 0.80")
+    ap.add_argument("--target-active", type=float, default=TARGET_ACTIVE,
+                    help="Track B target, default the factory's (knowledge/theory-rules.json split.target_active_share)")
     args = ap.parse_args()
 
     p = Path(args.target)
@@ -275,7 +277,7 @@ def main():
     if not failures and not warnings:
         print("  the build delivers the allocation, and every block says what the room does")
 
-    if not failures and ratio < args.target_active:
+    if not failures and round(100 * ratio) < round(100 * args.target_active):      # as both are printed
         print("\n  Track B is %.0f%%, below the %.0f%% target. That is a report, not a failure:"
               % (100 * ratio, 100 * args.target_active))
         print("  the programme can make it unreachable. Record the figure and the reason in")

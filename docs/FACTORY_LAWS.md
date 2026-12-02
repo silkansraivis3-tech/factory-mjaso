@@ -4,6 +4,12 @@ The only must-fix list is the eight gates below. Everything else the checks meas
 share, active time, Bloom reach, task families - is a note: shown on the review page and the scorecard, never a stop. A
 reviewer may turn a note into a fix; the writer decides how.
 
+The rules live in one place, `plugin/skills/course-factory/knowledge/rules.json`: about fifteen - one per gate and a few
+notes - each owning the finding codes its checks print. A code no rule owns is refused. Every number the checks use
+(active share, word aims, question counts) is in one numbers file, `knowledge/theory-rules.json`, which the module plan
+reads too, and a share is compared with its limit in whole percent, as printed. The writer never reads the rules, only
+the findings.
+
 ## The eight gates
 
 | | Gate | Checked by |

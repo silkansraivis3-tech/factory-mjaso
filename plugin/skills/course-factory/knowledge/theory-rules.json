@@ -190,5 +190,22 @@
   "instructor_tablet": "Shows the slides; the instructor terminal mirrors them to the classroom screen through the web view. The instructor notes are on the instructor's panel only. When it is time for a task, the slide on the screen only says that a task starts now and what it is about - the task itself is never on a slide - and the instructor's panel carries one button, OPEN TASK.",
   "trainee_tablet": "Carries only tasks: self-checks, the module check and the final assessment. A task opens on every trainee tablet automatically when the instructor presses OPEN TASK - and only then. The trainee cannot see a list of tasks, cannot browse or open another task, and there is no 'all tasks', 'module tasks' or 'back to tasks' button. One question per screen, Next -> Next; at the end the trainee sees their own score.",
   "scores": "Self-check: the trainee sees their own score, no pass mark. Module check: the score only, no pass mark and no verdict - its words say 'You see how many you got right - it shows what to review, it is not a grade.' The final assessment is the only official grade."
+ },
+ "variety": {
+  "self_check_min_mechanics": 2,
+  "module_check_min_mechanics": 3,
+  "single_choice_max_share": 0.4,
+  "hands_on_min_per_module": 1,
+  "max_same_in_a_row": 2,
+  "module_min_mechanics": 4,
+  "module_mechanics_from_questions": 8
+ },
+ "pictures": {
+  "real_photo_min_share": 0.5
+ },
+ "scorecard": {
+  "empty_slides_max": 0,
+  "figure_form_max_share": 0.34,
+  "figure_form_min_figures": 4
  }
 }

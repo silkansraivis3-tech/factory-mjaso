@@ -166,7 +166,7 @@ def scorecard_findings(slides, course, label):
     mins = sum(s["mins"] for s in slides)
     act = sum(s["active"] for s in slides)
     if mins:
-        low = act / mins < rules.limit("g_active_share", "min")
+        low = rules.below(act / mins, rules.limit("g_active_share", "min"))
         out["g_active_share"] = (True, ["%d %%" % round(100 * act / mins)] if low else [],
                                  "%d of %d minutes active (%d %%)" % (act, mins, round(100 * act / mins)))
     else:

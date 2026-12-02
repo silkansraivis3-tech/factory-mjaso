@@ -21,17 +21,6 @@ the course's own material. The choices - layouts, visuals, task kinds, how a top
 - **Nothing invented.** Every fact - a value, a limit, a step, a name - comes from the course's knowledge base or the
   operator's stated facts, and you can say which passage. A gap is said in the notes, never filled from memory.
 
-## The gates you must meet (everything else is a note)
-
-1. The module's minutes add up to the programme's allocation exactly.
-2. Main ILO verbatim; Sub-ILOs as the ILO map holds them.
-3. Every fact traced to a knowledge-base passage; `"sources"` not empty.
-4. Every Sub-ILO taught (a slide or activity tagged `"sub_ilo"`) and assessed (a question tagged with it); every tested
-   answer taught before its task - on a slide, in its notes or in a worked example.
-5. The words beside a picture fit the tablet (the check measures it).
-6. Every question is gradeable: its answer key in the form its mechanic needs; a calculation names its unit and rounding.
-7. Equipment a trainee must recognise is a real photograph or a drawing, never a generated picture.
-
 ## Before writing
 
 ```
@@ -167,8 +156,8 @@ python scripts/content_script.py check  <course> --module N     the findings, no
 python scripts/content_script.py render <course> --module N     once, for the operator: to_review/MNN_SCRIPT_REVIEW.html + .docx
 ```
 
-`check` prints must-fix lines (the gates) and notes. Fix every must-fix. Read the notes - they are measurements (words
-on screen, variety, picture share, active time, task families, Bloom reach); act on one when it makes the lesson better,
-leave it when the content says otherwise. Then the `fact-checker` and `task-readiness` agents read the script; what they
+You do not need the factory's rules: `check` reads them for you and prints what it finds. A `must fix` line is fixed;
+a `note` is a measurement (words on screen, variety, pictures, active time, Bloom reach) - act on it when it makes the
+lesson better, leave it when the content says otherwise. Then the `fact-checker` and `task-readiness` agents read the script; what they
 find comes back as corrections. Nothing changes after approval except through `content_script.py propose` / `apply`
 (`OPERATOR.md`), and approval is the operator's own act.

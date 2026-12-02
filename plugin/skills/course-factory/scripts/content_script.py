@@ -174,11 +174,13 @@ RULED = object()          # a finding's level: the rule registry's
 
 
 def gated(fn):
-    """only a gate's check is a must-fix (docs/FACTORY_LAWS.md): a finding of any other code a check calls FAIL is a note"""
+    """every finding's code is one a rule owns (knowledge/rules.json - an unowned code is refused), and only a gate's code
+    is a must-fix (docs/FACTORY_LAWS.md): any other code a check calls FAIL is a note"""
     @functools.wraps(fn)
     def run(*a, **kw):
         out = fn(*a, **kw)
         for f in (out[0] if isinstance(out, tuple) else out):
+            rules.code(f.get("rule"))
             if f.get("level") in (FAIL, EXPERT) and not rules.gate(f.get("rule")):
                 f["level"] = NOTE
         return out
@@ -1297,7 +1299,7 @@ def ruled(key, level):
     registered rule given a level of its own is a second source - refused"""
     if level is RULED:
         return rules.level(key)
-    if key in rules.RULES:
+    if key in rules.CODES:
         raise ValueError("%s is in knowledge/rules.json - its level comes from there (pass RULED)" % key)
     return level
 
@@ -2343,7 +2345,7 @@ def active_findings(script):
     measured threshold, g_active_share); the writer's "active_why" goes on the expert's list, it does not clear it"""
     sp = split_of(script)
     lo = rules.limit("g_active_share", "min")
-    if not sp["total"] or str(script.get("module")).lower() == "final" or sp["share"] >= lo - 1e-9:
+    if not sp["total"] or str(script.get("module")).lower() == "final" or not rules.below(sp["share"], lo):
         return []
     return [expert_finding(script, None, "minutes", "t_active_share", rules.escape_text(script, "t_active_share"),
                            ap="%.0f" % (100 * sp["share"]), lo="%.0f" % (100 * lo))]
@@ -2390,7 +2392,7 @@ def task_verdicts(script, got):
     if got["choice_share"] is not None:
         found.append(finding(script, None, "", RULED, "m_too_much_choice", pct="%.0f" % (100 * got["choice_share"]),
                              max="%.0f" % (100 * rules.limit("m_too_much_choice", "max_share"))))
-    if got["hands_on"] is not None and got["hands_on"] < MEDIA["floors"]["hands_on_min_per_module"]:
+    if got["hands_on"] is not None and got["hands_on"] < RULES["variety"]["hands_on_min_per_module"]:
         found.append(finding(script, None, "", RULED, "m_no_hands_on"))
     for q, n, m in got["runs"]:
         found.append(finding(script, q.get("id"), "", RULED, "m_same_in_a_row", n=n, how=mech_label(m, lang)))
@@ -3060,7 +3062,7 @@ def ilo_findings(course, script):
 
     def add(sid, field, key, **kw):
         found.append({"where": place(script, sid) if sid else T(script, "s_the_module"), "screen": sid or "", "field": field,
-                      "level": rules.level(key) if key in rules.RULES else NOTE, "rule": key,
+                      "level": rules.level(key), "rule": key,
                       "detail": T(script, key, **kw), "fix": ""})
 
     if not [x for x in (script.get("sources") or []) if str(x).strip()]:
@@ -3324,7 +3326,7 @@ def split_of(script):
     target = RULES["split"]["target_active_share"]
     share = (total - plain) / total if total else 0.0
     found = []
-    if total and share < target and str(script.get("module")).lower() != "final":
+    if total and rules.below(share, target) and str(script.get("module")).lower() != "final":
         big = sorted((s for s in sc if s.get("kind") == "slide" and not s.get("active")), key=lambda s: -minutes(s))[:3]
         found.append(("a_low", {"pp": "%.0f" % (100 * (1 - share)), "tp": "%.0f" % (100 * (1 - target)),
                                 "ids": ", ".join("%s (%g min)" % (place(script, s["id"]), minutes(s)) for s in big),

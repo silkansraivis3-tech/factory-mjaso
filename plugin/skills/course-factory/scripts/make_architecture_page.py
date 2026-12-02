@@ -87,6 +87,7 @@ ACTIVE = json.load(io.open(os.path.join(SKILL, "knowledge", "active-learning.jso
 sys.path.insert(0, HERE)
 import bloom_map  # noqa: E402  - what level the ILOs ask for and the tasks reach (L48)
 import ilo_map  # noqa: E402  - the ILO map, built from this page's own files (2.42.0)
+import rules  # noqa: E402  - one way to compare a share with its limit
 import course_gate  # noqa: E402  - no module starts before this page is approved (2.42.0)
 FAMILY_MARK = {"still": "▣", "moving": "▶", "interactive": "☝", "3d": "⬢", "video": "●"}
 MOVING = ("moving", "interactive", "3d", "video")
@@ -250,7 +251,7 @@ def analyse(prog, arch, plan=None):
             elif not al:
                 split_found.append(("a_no_proposal_mod", {"m": n}))
         SP = RULES["split"]
-        if m["alloc"] and m["active"] < SP["target_active_share"] * m["alloc"] - 0.5:
+        if m["alloc"] and rules.below(m["active"] / m["alloc"], SP["target_active_share"]):
             split_found.append(("a_arch_low", {"m": n, "pp": "%.0f" % (100 * m["plain"] / m["alloc"]),
                                                "tp": "%.0f" % (100 * (1 - SP["target_active_share"]))}))
         if al and not all(num(x.get("minutes")) for x in al):
@@ -260,10 +261,10 @@ def analyse(prog, arch, plan=None):
             if x not in MEDIA["mechanics"] or x.startswith("_"):
                 problems.append(("p_mech_unknown", {"m": n, "x": x}))
         for k, s in enumerate(m["sc"], 1):
-            if s["mechanics"] and len(set(s["mechanics"])) < F["self_check_min_mechanics"]:
-                problems.append(("p_sc_mix", {"m": n, "k": k, "lo": F["self_check_min_mechanics"]}))
-        if m["mc"].get("mechanics") and len(set(m["mc"]["mechanics"])) < F["module_check_min_mechanics"]:
-            problems.append(("p_mc_mix", {"m": n, "lo": F["module_check_min_mechanics"]}))
+            if s["mechanics"] and len(set(s["mechanics"])) < RULES["variety"]["self_check_min_mechanics"]:
+                problems.append(("p_sc_mix", {"m": n, "k": k, "lo": RULES["variety"]["self_check_min_mechanics"]}))
+        if m["mc"].get("mechanics") and len(set(m["mc"]["mechanics"])) < RULES["variety"]["module_check_min_mechanics"]:
+            problems.append(("p_mc_mix", {"m": n, "lo": RULES["variety"]["module_check_min_mechanics"]}))
         if planned and not any(MEDIA["mechanics"].get(x, {}).get("hands_on") for x in planned):
             problems.append(("p_no_hands_on", {"m": n}))
 
@@ -329,6 +330,10 @@ def analyse(prog, arch, plan=None):
         high = [s["id"] for s in bm["subs"] if (s.get("level") or 0) >= 3]
         if m and m["arch"] and high and not m["assessment"] and not any(s["team"] for s in m["sc"]):
             suggestions.append(("p_no_team", {"m": m["n"], "s": ", ".join(high), "roles": " / ".join(RULES["team_task"]["roles"])}))
+    for k, _ in problems + suggestions + split_found:
+        rules.code(k)                                   # every code the page prints is one a rule owns
+    suggestions += [p for p in problems if not rules.gate(p[0])]           # only a gate stops the page's approval
+    problems = [p for p in problems if rules.gate(p[0])]
     return {"ahm": ahm, "ahm_assumed": ahm_assumed, "modules": modules, "problems": problems, "suggestions": suggestions,
             "tot_th": tot_th, "tot_pr": tot_pr, "outcomes": outcomes, "bloom": bloom, "split": split_found, "waiting": waiting}
 
@@ -627,7 +632,7 @@ def build(prog, arch, a, g=None):
             e(P.t("module")), e(P.t("a_col_plain")), e(P.t("a_col_active")), e(P.t("a_col_share")), "".join(
                 '<tr><td>%d</td><td>%g %s</td><td>%g %s</td><td><span class="badge %s">%.0f %%</span></td></tr>' % (
                     m["n"], m["plain"], e(P.t("minutes")), m["active"], e(P.t("minutes")),
-                    "b-ok" if m["active"] >= SP["target_active_share"] * m["alloc"] - 0.5 else "b-bad", 100 * m["active"] / m["alloc"])
+                    "b-ok" if not rules.below(m["active"] / m["alloc"], SP["target_active_share"]) else "b-bad", 100 * m["active"] / m["alloc"])
                 for m in taught)))
         if a["split"]:
             out.append('<div class="card"><p class="note">%s</p><ul>%s</ul></div>' % (
