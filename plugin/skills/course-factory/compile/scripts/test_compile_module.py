@@ -310,6 +310,10 @@ def task_link_part(tmp):
     import compile_module as cm
     sc = {"module": 1, "title": "T", "screens": [{"id": "a01", "kind": "activity", "title": "Simulator run", "simulator": {"simulator": "LNG"},
                                                  "text": "Run it.\nReport.", "minutes": 10}]}
+    turns = [bool(cm.CUE_TURN.search(x)) for x in ("Groups of three or four rotate between stations.", "Rotate the model to the stern.",
+                                                    "Turn it to show the tank.", "Zoom in on the valve.", "The pump starts in rotation.")]
+    check("a cue asks the picture to turn only when it names the picture - groups that rotate between stations do not",
+          turns == [False, True, True, True, False], turns)
     h = cm.slide_html(sc, sc["screens"][0], 1, 1, {"figure": "assets/fig/x.svg"}, tmp, tmp, "f", [])
     check("an activity laid out with its figure still opens its simulator task page (data-task-href)",
           'data-task-href="../tasks/sim1_simulator_run.html"' in h, h[:300])

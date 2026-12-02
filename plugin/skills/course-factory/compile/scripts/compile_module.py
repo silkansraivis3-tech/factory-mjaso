@@ -1083,8 +1083,9 @@ FLAT_3D = ("%s asks for a 3D scene (%s); it has a 2D figure (%s) - build the sce
 PHOTO_KINDS = ("photo", "photo_to_take")
 FLAT_KIND = "schematic"
 # the instructor's cue asks the picture to do something: turn it, drag in it, tap it, tap its parts
-CUE_TURN = re.compile(r"(?i)\b(?:rotat\w*|spin\w*|pinch\w*|zoom\w*|turn\s+(?:it|the\s+(?:model|scene|view|section|hull|tank)s?)\b"
-                      r"|cut\b[^.;\n]{0,30}\bopen\b)")
+CUE_TURN = re.compile(r"(?i)\b(?:spin\w*|pinch\w*|zoom\w*"
+                      r"|(?:turn|rotat\w*)\s+(?:it|the\s+(?:3d\s+)?(?:model|scene|view|section|hull|tank|picture|image|drawing)s?)\b"
+                      r"|rotation\s+of\s+the\s+(?:model|scene|view)\b|cut\b[^.;\n]{0,30}\bopen\b)")
 CUE_DRAG = re.compile(r"(?i)\bdrag\w*")
 CUE_TAP_PART = re.compile(r"(?i)\b(?:tap|click)\w*\s+(?:on\s+)?(?:each|every|a|the)\s+(?:\w+\s+)?(?:part|space|component)s?\b")
 CUE_TAP = re.compile(r"(?i)\b(?:tap|click)(?:s|ped|ping)?\b")
