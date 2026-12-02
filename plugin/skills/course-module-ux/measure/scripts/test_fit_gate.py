@@ -152,6 +152,14 @@ def main():
         k1 = [n for sid, n in seen if sid == "k1"]
         check("the figure plays the step of each lit line (1, 2, 3), the question keeps it, the answer plays the reveal (4), "
               "and Next then leaves the slide - no second pass", k1 == ["1", "2", "3", "3", "4"] and seen[5][0] == "k2", seen)
+    print("-- the figure's box in each stop's record (the walk review's blank-figure check reads its pixels)")
+    with browser_slot_page(KDECK) as page:
+        page.set_content('<section id="z" style="position:relative;width:600px;height:400px"><div data-kit style="position:absolute;'
+                         'left:300px;top:100px;width:240px;height:200px"></div><div data-kit style="position:absolute;left:10px;top:10px;'
+                         'width:50px;height:50px"></div></section><section id="y" style="width:600px;height:400px">no figure</section>')
+        info = page.evaluate(fit_gate.WALKINFO, "z")
+        check("a slide's record gives its biggest figure as shares of the slide (x, y, w, h)", info["figbox"] == [0.5, 0.25, 0.4, 0.5], info)
+        check("... and none for a slide with no figure", page.evaluate(fit_gate.WALKINFO, "y")["figbox"] is None)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0
 

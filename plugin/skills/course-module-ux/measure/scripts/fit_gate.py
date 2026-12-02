@@ -126,7 +126,15 @@ WALKINFO = """(id) => { const s = document.getElementById(id); if (!s) { return 
   const rev = [].slice.call(s.querySelectorAll('.lt-ans-under, .lt-ans-over, .reveal, [data-reveal]')).filter(vis).map(t).filter(Boolean);
   let sig = ''; [].slice.call(s.querySelectorAll('[data-kit], [data-kit2d], svg, canvas')).forEach(h => { const q = h.innerHTML || '';
     let x = 0; for (let i = 0; i < q.length; i++) { x = (x * 31 + q.charCodeAt(i)) | 0; } sig += ':' + q.length + ':' + x; });
-  return { lit: lit, ask: ask, reveal: rev, fig: sig, title: t(s.querySelector('h1, h2, .title') || s).slice(0, 80) }; }"""
+  /* the biggest figure on screen as shares of the slide (x, y, w, h): the walk review's blank-figure check reads its pixels */
+  const sr = s.getBoundingClientRect(); let fb = null;
+  [].slice.call(s.querySelectorAll('[data-kit], [data-kit2d], [data-n2d], [data-custom-fig]')).filter(vis).forEach(h => {
+    const r = h.getBoundingClientRect();
+    if (r.width > 40 && r.height > 40 && sr.width && sr.height && (!fb || r.width * r.height > fb[2] * fb[3] * sr.width * sr.height)) {
+      const x0 = Math.max(r.left, sr.left), y0 = Math.max(r.top, sr.top), x1 = Math.min(r.right, sr.right), y1 = Math.min(r.bottom, sr.bottom);
+      if (x1 > x0 && y1 > y0) { fb = [(x0 - sr.left) / sr.width, (y0 - sr.top) / sr.height, (x1 - x0) / sr.width, (y1 - y0) / sr.height]; } } });
+  return { lit: lit, ask: ask, reveal: rev, fig: sig, figbox: fb ? fb.map(v => Math.round(v * 1000) / 1000) : null,
+           title: t(s.querySelector('h1, h2, .title') || s).slice(0, 80) }; }"""
 WALK_WIDTH = 480
 
 

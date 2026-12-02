@@ -20,10 +20,23 @@ python compile/scripts/compile_module.py <course> --module N --init-build [--see
 python compile/scripts/build_module.py <course> --module N --no-course-pages [--long-pole]               after every change
 python compile/scripts/build_module.py <course> --module N --slides s05,s10                             a slide check, seconds
 ```
-- (2.72.7) `--slides`: the deck laid out in memory as the next build lays it out, those slides audited at 1280 x 800 and
-  1024 x 768, their neighbours compared (L62), what the build's layout solver would settle - nothing built, nothing
-  written. Use it after every change to a slide's layout or words' room (a "split", "parts", a template, a picture), and
-  only then build. WHY: most of the 2.72.5 run's 53 builds were one layout tried by hand, 60-180 s a try.
+- **Iterate narrow, finish whole.** `--slides s05,s10` is the iteration path: the deck laid out in memory as the next build
+  lays it out, those slides audited at 1280 x 800 and 1024 x 768, their neighbours compared (L62), what the build's layout
+  solver would settle - nothing built, nothing written, seconds. Use it after every change to a slide's layout or words'
+  room (a "split", "parts", a template, a picture), and only then build. WHY: most of the 2.72.5 run's 53 builds were one
+  layout tried by hand, 60-180 s a try. The whole build is what ends the work: PASS and MODULE CLEAN need every slide at
+  1280 x 800, 1024 x 768 and 1280 x 720.
+- **A build stops where it fails.** The figures or the compile failed: the answer has them and the words check only, and
+  says `NOT RUN: the audits, the fit walk ...` - fix them, build again. The audits and the fit walk run at 1280 x 800
+  first; 1024 x 768 and 1280 x 720 run once 1280 x 800 is clean (the answer says `were not run` until then), or all at
+  once with `--full`. Do not read a missing size as a clean one: only PASS is.
+- **`--draft`** (the script is not approved yet): `the script is not approved` and what follows from it - the words check,
+  the course pages, the package's `draft - not packaged` - are expected and never count toward `SAME FINDING 3 BUILDS`.
+  The deck and the task pages are walked too: a draft whose only fails are those ends with `DRAFT CLEAN`, and
+  `walk_review.py prepare <course> --module N` works on it. A draft is never packaged or uploaded, and never PASS.
+- **`WALK FAULTS`** in the answer are measured on the walk's pictures by a machine and are must-fix: a stop whose picture
+  is the one before it (Next changes nothing), a figure panel with nothing drawn in it at a stop. Take the stop out, or
+  give each stop something to show. The reviewers' brief lists them as already found.
 - `--init-build` writes the build sheet and starters. Screens marked `"_seeded"` start from a hand-fixed predecessor's
   drawing or photo: build them AS THEY ARE, change only what the build reports. (2.72.3) It also fills what the module's
   own files decide - a photo slide's photograph (its record's `used_in`, or its description), a question "on the GA from
@@ -81,6 +94,7 @@ The answer lists only what fails (the full log's path is its last line - open it
 | `AUDITS ... small / low contrast` on a drawing | the figure's column is too narrow - a wider layout, fewer words in the drawing |
 | `TASK PAGES - FAIL` | a question graded wrong or a leader line crosses words: the sheet's `"labels"` / `"areas"`, or the drawing |
 | `(nothing changed since this build's last answer ...)` | the same report again, nothing built (2.72.3): change what it lists first - a build with no change only repeats it |
+| `WALK FAULTS - N to fix` `slide sNN, stops 1, 2, 3: the figure area is blank` / `stop 3: the picture is the same as the stop before it` | the figure shows nothing (or only its title) until a later stop, or a Next shows nothing new: start the figure's steps at the first stop, give every stop its own line or step, or take the stop out |
 | `SAME FINDING 3 BUILDS RUNNING: ...` | your changes have not moved it (2.72.7): never build for it again - list it in your report; fix only what else the build prints |
 | `STOP - everything this build prints has failed 3 builds running` | STOP now and report: the judges and the one fix round take it from here |
 

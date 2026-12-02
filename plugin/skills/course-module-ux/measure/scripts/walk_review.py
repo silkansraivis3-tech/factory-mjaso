@@ -4,12 +4,14 @@
 reviewer, before a module is done.
 
     python walk_review.py prepare <course> --module N [--slides s03,s07,<task page>] [--stale]
+    python walk_review.py faults  <course> --module N
     python walk_review.py sign    <course> --module N --review reviewer.json --built-by "<who built it>" [--built-by "<who fixed it>"]
     python walk_review.py verify  <course> --module N
     python walk_review.py accept  <course> --module N --by "<operator>" --why "<why it can ship>" [--slides s04]
     python walk_review.py reopen  <course> --module N --by "<operator>"
 
---module is a number or "final". The final assessment has ONE name, FINAL, whether it is asked for as "final" (the build)
+<course> is the course root (the folder build_module.py takes) or its course\\ folder. --module is a number or "final". The
+final assessment has ONE name, FINAL, whether it is asked for as "final" (the build)
 or by the number of the folder that holds it (the portal walks the folders): canon().
 
 WHY (operator Aleksis Vejs, 2026-11-09, after the Project Management review): the checks measure fit and overflow; they never
@@ -24,6 +26,10 @@ judge several slides at once:
            slide's stop texts and its figure's why / why_text, and the RUBRIC. --stale: only the slides with no verdict for
            what they show now (never reviewed, changed since, or reopened by the operator) - after a fix that is the changed
            slides alone. Refused when the pictures are older than the deck. Needs Pillow (python -m pip install pillow).
+  faults   the walk faults a machine can see, from the stops' pictures and walk.json: a Next that changes nothing (the
+           stop's picture is the one before it), a figure panel with nothing drawn in it at a stop. The build lists them
+           as must-fix (before any reviewer), and prepare lists them in the brief so no reviewer spends a look on them.
+           A slide whose last stop leaves its lower half empty is not here: audit_compose.js (emptyBody) judges it.
   sign     the reviewer's answer {"reviewed_by": "...", "slides": {"s03": {"ok": true, "fails": []}}} ->
            working_claude/_build/MNN_walk_review.json: who built and fixed the module, who reviewed it, the round, and for
            every slide its verdict with the fingerprint of the sheet the reviewer SAW (the manifest's, never the deck's at
@@ -110,7 +116,11 @@ def mid(module):
 
 
 def _work(course):
-    return os.path.abspath(course)
+    """the course's work folder: the course root (the master folder, as build_module.py takes it) or its course\\ folder"""
+    if FACTORY_SCRIPTS not in sys.path:
+        sys.path.insert(0, FACTORY_SCRIPTS)
+    import workspace
+    return workspace.work_folder(course, create=False)
 
 
 def build_dir(course):
@@ -253,6 +263,25 @@ def task_pages(folder):
     return out
 
 
+DEBRIEF_PAGE = re.compile(r"""data-reveal\s*=\s*["']?debrief\b""")
+DEBRIEF_NOTE = ("debrief page: the right answer is withheld by design; judge that the wrong-answer reason is readable and says what "
+                "to look at again")
+
+
+def debrief_pages(folder, pages):
+    """{page id} of the task pages that withhold the right answer by design (data-reveal="debrief"): the tablet never shows it,
+    so a reviewer must not fail the page for not showing it"""
+    out = set()
+    for pid, e in pages.items():
+        try:
+            with open(os.path.join(folder or "", *e["file"].split("/")), encoding="utf-8", errors="replace") as f:
+                if DEBRIEF_PAGE.search(f.read()):
+                    out.add(pid)
+        except OSError:
+            pass
+    return out
+
+
 def page_named(pages, name):
     """the id of the task page a name stands for - its id, its file (tasks/x.html) or the file's name - or None"""
     f = str(name).replace("\\", "/")
@@ -377,6 +406,7 @@ class Deck(object):
                 self.stops.setdefault(s["slide"], []).append(s)
         self.walked = list(self.stops)                       # the deck's walked slides
         self.pages = task_pages(module_dir(course, self.module))
+        self.debrief = debrief_pages(module_dir(course, self.module), self.pages)
         self.tasks = (load_json(os.path.join(wdir, "tasks.json"), {}) or {}).get("pages") or {}
         self.tasks_whole = _check_cache().sha(*[p["fingerprint"] for p in self.pages.values()]) if self.pages else ""
         self.units, self.about = {}, {}                      # unit -> its page's id; unit -> the walked question, or None
@@ -526,6 +556,101 @@ def contact_sheet(stops, wdir, out_path, cols=3):
     return True
 
 
+# What a machine sees on the stop pictures (~480 px wide), before any reviewer looks. Measured on the IT course's walk: the
+# stop a reviewer called "the same as the one before" moved 0.16 % of its pixels by under 48 levels (a card finishing its
+# fade); a Next that took a highlight off one card moved 0.2 % by up to 156; the figure panel that held only its title drew
+# 1 % of its area, filled it drew 7-8 %.
+STEP_LUMA = 48       # a pixel whose brightness moved by more than this between two stops has changed
+STEP_SHARE = 0.0002  # a Next that changes less than this share of the picture changes nothing a trainee can see
+INK_LUMA = 24        # a pixel this far from its area's own background is drawn
+BLANK_INK = 0.015    # a figure area with less drawn than this (its title alone is about 1 %) is blank when a later stop draws
+BLANK_AFTER = 3      # at least this many times as much; a figure that never draws more is blank only under BLANK_NEVER
+BLANK_NEVER = 0.003
+
+
+STEP_BROAD = 0.01    # ... or more than this share of it moved by even a little (a card or the ground changing tone)
+
+
+def _same(a, b):
+    """two stops' pictures show the same: no visible change of any size, and no broad change of tone"""
+    from PIL import ImageChops
+    d = ImageChops.difference(a.convert("L"), b.convert("L"))
+    area = float(max(1, a.width * a.height))
+    strong = d.point(lambda v: 255 if v > STEP_LUMA else 0).histogram()[255] / area
+    slight = d.point(lambda v: 255 if v > 12 else 0).histogram()[255] / area
+    return strong < STEP_SHARE and slight < STEP_BROAD
+
+
+def _ink(im, box):
+    """the share of the figure's box (x, y, w, h as shares of the picture) that is drawn: pixels away from its background"""
+    from PIL import Image, ImageChops
+    w, h = im.size
+    c = im.crop((round(box[0] * w), round(box[1] * h), round((box[0] + box[2]) * w), round((box[1] + box[3]) * h))).convert("L")
+    if c.width < 4 or c.height < 4:
+        return None
+    hist = c.histogram()
+    back = max(range(256), key=hist.__getitem__)
+    d = ImageChops.difference(c, Image.new("L", c.size, back)).point(lambda v: 255 if v > INK_LUMA else 0)
+    return d.histogram()[255] / float(c.width * c.height)
+
+
+def stop_faults(stops, wdir, image_of=None):
+    """[{slide, stops, kind, what}] for the deck's walked stops (walk.json's list, each with its file and, from the fit walk
+    of this factory on, the box of its figure). kind "same": a stop whose picture is the one before it - Next changes nothing;
+    "blank": a figure area with nothing drawn in it (an empty panel, or its title alone) at a stop"""
+    from PIL import Image
+    open_ = image_of or (lambda s: Image.open(os.path.join(wdir, s["file"])).convert("RGB"))
+    by, out = {}, []
+    for s in stops:
+        if s.get("file"):
+            by.setdefault(s["slide"], []).append(s)
+    for sid, st in by.items():
+        same, inks, pics = [], {}, {}
+        for s in st:
+            try:
+                pics[s["k"]] = open_(s)
+            except (OSError, ValueError):
+                continue
+        for a, b in zip(st, st[1:]):
+            pa, pb = pics.get(a["k"]), pics.get(b["k"])
+            if pa is not None and pb is not None and pa.size == pb.size and _same(pa, pb):
+                same.append(b["k"])
+        if same:
+            out.append({"slide": sid, "stops": same, "kind": "same",
+                        "what": "the picture is the same as the stop before it - Next changes nothing (take the stop out, or make it show "
+                                "something)"})
+        for s in st:
+            if s.get("figbox") and s["k"] in pics:
+                v = _ink(pics[s["k"]], s["figbox"])
+                if v is not None:
+                    inks[s["k"]] = v
+        top = max(inks.values()) if inks else 0
+        blank = [k for k, v in inks.items()
+                 if v < BLANK_NEVER or (v < BLANK_INK and top >= max(v * BLANK_AFTER, BLANK_INK * 2))]
+        if blank:
+            out.append({"slide": sid, "stops": sorted(blank), "kind": "blank",
+                        "what": "the figure area is blank - nothing drawn in it but its title, if that (draw each step's part, or start the "
+                                "figure at the first stop that has something to show)"})
+    return out
+
+
+def faults(course, module, slides=None):
+    """-> [{slide, stops, kind, what}] - what stop_faults finds in this module's last walk (none without Pillow or a walk)"""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        return []
+    wdir = walk_dir(course, module)
+    stops = (load_json(os.path.join(wdir, "walk.json"), {}) or {}).get("stops") or []
+    return [f for f in stop_faults(stops, wdir) if not slides or f["slide"] in slides]
+
+
+def fault_lines(found):
+    """the faults as one line each: `slide s11, stops 1, 2, 3: ...`"""
+    return ["slide %s, stop%s %s: %s" % (f["slide"], "s" if len(f["stops"]) > 1 else "", ", ".join(str(k) for k in f["stops"]), f["what"])
+            for f in found]
+
+
 BUILD_AGAIN = "build again (build_module.py, or fit_gate.py --walk-dir), then prepare"
 
 
@@ -579,6 +704,11 @@ def prepare(course, module, slides=None, stale_only=False):
     order = [s for s in by if s in sheets and not d.is_task(s)]
     asked = [s for s in by if s in sheets and d.is_task(s)]
     lines = ["# Walk review - %s" % d.name, ""]
+    found = faults(course, d.module, set(order))
+    if found:
+        lines += ["ALREADY FOUND BY THE BUILD (a machine measured these on the pictures; the builder must fix them - do not spend "
+                  "a look on them, and judge everything else on the slide as usual):", ""]
+        lines += ["- " + x for x in fault_lines(found)] + [""]
     if order:
         lines += ["Look at each contact sheet below: every stop of the slide, numbered, as the trainee sees it at 1280x800 "
                   "(Start, then each Next). Judge the whole set of a batch in one look. Judge by this RUBRIC - one slide, each point:", ""]
@@ -597,6 +727,9 @@ def prepare(course, module, slides=None, stale_only=False):
                   "point (points 6 and 7 for a last screen):", ""]
         lines += ["%d. %s" % (i, r) for i, r in enumerate(TASK_RUBRIC, 1)]
         lines += [""]
+        if any(d.page_of(s) in d.debrief for s in asked):
+            lines += ["A DEBRIEF page (marked below) never shows the right answer on the tablet, by design: in its pictures 3 and 4 "
+                      "the right answer is not marked, and that is no fail for points 2 and 3. %s." % DEBRIEF_NOTE, ""]
     lines += ["Return ONLY this JSON (every slide of the batch and no other; \"ok\" is true or false, never a word in "
               "quotes; \"fails\" are short, concrete sentences naming the stop number):", "",
               "    {\"reviewed_by\": \"<your name / model>\", \"slides\": {\"s03\": {\"ok\": true, \"fails\": []},",
@@ -614,7 +747,8 @@ def prepare(course, module, slides=None, stale_only=False):
             lines += ["", "## The task pages of this review", ""]
             for pid in dict.fromkeys(d.page_of(s) for s in asked):
                 page = d.tasks.get(pid) or {}
-                lines += ["- `%s` (%s%s): %s" % (page.get("file", pid), pid, ", a blind page" if page.get("blind") else "", "; ".join(
+                lines += ["- `%s` (%s%s%s): %s" % (page.get("file", pid), pid, ", a blind page" if page.get("blind") else "",
+                                                   ", a DEBRIEF page - " + DEBRIEF_NOTE if pid in d.debrief else "", "; ".join(
                     "%s%s %s" % (q.get("id", ""), " [group %s]" % q["group"] if q.get("group") else "", q.get("ask", ""))
                     for q in page.get("questions") or []))]
         lines += ["", "## Batch %d - %s" % (n, ", ".join(batch)), ""]
@@ -626,6 +760,8 @@ def prepare(course, module, slides=None, stale_only=False):
                 lines += ["Task page: %s - %s" % (page.get("file", ""), "question %s (%s)%s" % (
                     q.get("id", ""), q.get("mech", "") or "?", ", shown to group %s only" % q["group"] if q.get("group") else "")
                     if q else "its last screen%s" % (" (a blind page)" if page.get("blind") else ""))]
+                if d.page_of(sid) in d.debrief:
+                    lines += ["DEBRIEF PAGE: " + DEBRIEF_NOTE]
             else:
                 w = why.get(sid)
                 lines += ["Figure why: %s - %s" % w if w else "Figure why: (none declared - a slide with no drawing, or the build sheet has no why)"]
@@ -913,8 +1049,8 @@ def how_run(env=None, tty=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "sign", "verify", "accept", "reopen"))
-    ap.add_argument("course")
+    ap.add_argument("cmd", choices=("prepare", "faults", "sign", "verify", "accept", "reopen"))
+    ap.add_argument("course", help="the course root or its course\\ folder")
     ap.add_argument("--module", required=True)
     ap.add_argument("--slides")
     ap.add_argument("--stale", action="store_true", help="prepare: only the slides with no verdict for what they show now")
@@ -929,6 +1065,10 @@ def main(argv=None):
     how = how_run()
     if o.cmd == "prepare":
         rc, lines = prepare(o.course, o.module, slides, o.stale)
+    elif o.cmd == "faults":
+        found = faults(o.course, o.module, set(slides) if slides else None)
+        print("\n".join(fault_lines(found)) or "walk_review: no walk fault found on the pictures")
+        return 1 if found else 0
     elif o.cmd == "sign":
         if not o.review:
             print("walk_review: sign needs --review <reviewer.json>")
