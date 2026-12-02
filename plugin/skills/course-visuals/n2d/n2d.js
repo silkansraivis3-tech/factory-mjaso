@@ -273,11 +273,11 @@
       });
       var hasDown = Object.keys(down).length > 0;
       if (hasDown) nR = Math.max(nR, 2);
-      var pad = base * 0.9, lab = base * 2.5, tagRoom = base * 1.6;
+      var pad = base * 0.9, lab = th.some(function (t) { return /\s/.test(t.name || ''); }) ? base * 3.05 : base * 2.5, tagRoom = base * 1.6;
       function sizeFor(nc, nr) { var cw = (W - 2 * pad) / nc, ch = (H - 2 * pad - tagRoom) / nr; return { cw: cw, ch: ch, g: Math.min(cw * 0.64, ch - lab - base * 0.4, H * 0.36, 190) }; }
-      var wordW = Math.max.apply(null, th.map(function (t) { return Math.max.apply(null, String(t.name || '').split(/\s+/).map(function (w) { return tw(w, 18, 800); })); }));
+      var crowded = function (cw) { var wd = cols.map(function (cc) { return Math.max.apply(null, cc.map(function (id) { var f = fit(byId[id].name || '', base, 18, cw * 0.9, 2, 800); return Math.max.apply(null, f.lines.map(function (q) { return tw(q, f.size, 800); })); })); }); return wd.some(function (w, i2) { return i2 && (w + wd[i2 - 1]) / 2 > cw - 4; }); };
       var one = sizeFor(nC, nR), use = one, snake = false, k = nC;
-      if (nR === 1 && nC >= 5) { k = Math.ceil(nC / 2); var two = sizeFor(k, 2); if (two.g > one.g * 1.2 || (wordW > one.cw * 0.95 && two.cw > one.cw)) { use = two; snake = true; } }
+      if (nR === 1 && nC >= 5) { k = Math.ceil(nC / 2); var two = sizeFor(k, 2); if (two.g > one.g * 1.2 || (crowded(one.cw) && two.cw > one.cw)) { use = two; snake = true; } }
       var g = Math.max(use.g, base * 2), pos = {};
       cols.forEach(function (cc, ci) {
         cc.forEach(function (id, j) {
@@ -298,7 +298,7 @@
       L.forEach(function (l) {
         var a = pos[l.a], b = pos[l.b], pts;
         if (snake && a.row === 0 && b.row === 1) {
-          var yA = a.y + g / 2 + lab * 0.92, yM = (yA + b.y - r) / 2;
+          var yA = a.y + g / 2 + lab * 0.8, yM = (yA + b.y - r) / 2;
           pts = [[a.x, yA], [a.x, yM], [b.x, yM], [b.x, b.y - stop]];
         } else if (Math.abs(b.y - a.y) > g * 0.3 && b.x - a.x > g) {
           // the turn runs down the gap between two columns, clear of every name: names stay within their column
