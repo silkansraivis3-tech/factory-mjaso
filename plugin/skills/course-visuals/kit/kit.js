@@ -3281,6 +3281,7 @@ KIT.define('scale', function (fig, part, g, p) {
   });
   fig.fit(function (k) {
     tickN.forEach(function (o) { o.n.setAttribute('x', (-(7 + 4.5 * k)).toFixed(1)); o.n.setAttribute('y', (o.y + 4.5 * k).toFixed(1)); });
+    thinTicks(tickN.map(function (o) { return o.n; }), tickN.length > 1 ? Math.abs(tickN[1].y - tickN[0].y) : 0, 'height');
     if (unitT) unitT.setAttribute('y', (-(5 + 7 * k)).toFixed(1));
     limitT.forEach(function (o) { o.n.setAttribute('y', (o.y - (3.5 + 7.5 * k)).toFixed(1)); });
     markT.forEach(function (o) { o.word.setAttribute('y', (o.note ? -2 * k : 5 * k).toFixed(1)); if (o.note) o.note.setAttribute('y', (14 * k).toFixed(1)); });
@@ -3298,6 +3299,14 @@ KIT.define('scale', function (fig, part, g, p) {
     });
     drag(v);
   };
+  /* the tick numbers grown to the floor no longer fit between their ticks: every second (third ...) number is shown, from
+     the scale's start, as a printed gauge does - the ticks themselves all stay */
+  function thinTicks(ns, gap, dim) {
+    var big = 0, n = 1;
+    ns.forEach(function (t) { t.style.display = ''; try { big = Math.max(big, t.getBBox()[dim]); } catch (e) {} });
+    if (gap > 0 && big + 3 > gap) n = Math.ceil((big + 3) / gap);
+    ns.forEach(function (t, i) { if (i % n) t.style.display = 'none'; });
+  }
   /* the dragged marker: one per scale - the first that asks (a second would take the first one's place under a finger) */
   function dragger(fig, h, part, g, p, made, markT, lo, hi, every, at, box, value) {
     var dm = -1;
@@ -3355,6 +3364,7 @@ KIT.define('scale', function (fig, part, g, p) {
     });
     fig.fit(function (k) {
       tickN.forEach(function (n) { n.setAttribute('y', (th + 7 + 16 * k).toFixed(1)); });       // under its tick by as far as the type is tall
+      thinTicks(tickN, tickN.length > 1 ? Math.abs(+tickN[1].getAttribute('x') - +tickN[0].getAttribute('x')) : 0, 'width');
       if (unitT) unitT.setAttribute('y', (th / 2 + 4.5 * k).toFixed(1));
       markT.forEach(function (o) {
         o.word.setAttribute('y', (-o.rise + (o.note ? -2 * k : 5 * k)).toFixed(1));

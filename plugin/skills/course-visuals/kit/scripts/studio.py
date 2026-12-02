@@ -281,12 +281,17 @@ def generic_slide(spec, panel):
     m = re.fullmatch(r"(\d+)x(\d+)", panel or "")
     if m:
         return ('<div class="studio-box" style="width:%spx;height:%spx">%s</div>' % (m.group(1), m.group(2), fig))
-    words = "".join('<li data-i="%d">Line %d of the slide, beside the figure, at reading size.</li>' % (i, i) for i in range(2, 6))
-    cls = {"two-col": "two-col fig-wide", "wide-left": "wide-left", "dark": "two-col fig-wide"}.get(panel, "two-col fig-wide")
-    dark = " dark" if panel == "dark" else ""
-    return ('<section class="slide%s" id="studio"><div class="slide-kind"><b>Studio</b></div><h2>The figure in its slide</h2>'
-            '<div class="slide-body %s"><div class="copy"><p class="statement" data-i="1">The statement of the slide.</p>'
-            '<ul class="support">%s</ul></div>%s</div></section>' % (dark, cls, words, fig))
+    # the deck's own slide builder: "two-col" / "dark" a picture column beside the words (steps, half), "wide-left" the
+    # figure across the slide under its title (figure-stage)
+    import deck_render
+    lines = [(1, "The statement of the slide.")] + [(i, "Line %d of the slide, beside the figure, at reading size." % i)
+                                                     for i in range(2, 6)]
+    stage = panel == "wide-left"
+    c = {"fig": fig, "panel": "dark", "title": "The figure in its slide", "label": "Studio", "place": "studio",
+         "lines": lines[:3] if stage else lines, "layout": "figure-stage" if stage else "steps", "n": 1, "side": "right",
+         "share": "half", "tone": "dark" if panel == "dark" else "light", "fig_walks": True, "attrs": {"id": "studio"},
+         "words": sum(len(x.split()) for _, x in (lines[:3] if stage else lines))}
+    return deck_render.render(c)[0]
 
 
 PROBE = r"""
@@ -364,7 +369,7 @@ def generic_head(panel):
     head += ("<style>body{margin:0;background:var(--grey)} .studio-box{margin:20px auto;display:flex}"
              " .studio-box .kit-fig{height:100%} .studio-task{max-width:1240px;margin:20px auto;padding:20px;background:var(--white)}"
              " .studio-task .ga{width:640px;max-width:100%;position:relative} .studio-task .ga svg{display:block;width:100%;height:auto}"
-             " .slide{position:absolute;inset:0;display:flex}"
+             " .slide{position:absolute;inset:0;display:grid;animation:none}"
              " .sheet{display:grid;gap:16px;padding:16px;box-sizing:border-box} .sheet-cell{min-width:0}"
              " .sheet-cap{font:700 15px/1.2 sans-serif;color:var(--navy);height:28px;overflow:hidden;white-space:nowrap}"
              " .sheet .kit-screen{width:100%}</style>")
@@ -373,9 +378,9 @@ def generic_head(panel):
 
 # the figure's panel, as the deck shows it, at each window width - the contact sheet draws every step at this width, so the
 # words are grown (the 12.5 px floor) exactly as on the real slide
-# 2.67.0 - the templates' figure column (L61): 504 px at 1280 x 800, 392 at 1024 x 768 - it was the old two-col 682 / 443, so
-# the sheet showed a drawing larger than its slide does and its words passed here and failed the build (gas M15)
-PANEL_W = {1280: 504, 1024: 392}
+# the deck's picture column (deck_render "steps", half): 694 px at 1280 x 800, 555 at 1024 x 768 - a sheet wider than
+# the slide's column showed a drawing larger than its slide does, and its words passed here and failed the build (gas M15)
+PANEL_W = {1280: 694, 1024: 555}
 
 
 def sheet_size(spec, size, split=False, n=None):
