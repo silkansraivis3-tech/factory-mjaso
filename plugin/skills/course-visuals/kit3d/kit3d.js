@@ -33,7 +33,16 @@
   'use strict';
 
   var T = null;                                   /* THREE, taken when the first scene is built */
-  var NAVY = '#0A2463', BLUE = '#53A7DB', AMBER = '#E9A51E';
+  /* the colours that mean something are the brand's tokens, read from the page (the value after each is the token's
+     own, for a scene shown alone): amber is "now", good is good, hazard is the one red. The palette below is what
+     things are made of - steel, insulation, LNG - and stays the colour of the real material. */
+  var ROOT = w.getComputedStyle && d.documentElement ? w.getComputedStyle(d.documentElement) : null;
+  function tok(name, dflt) {
+    var v = ROOT ? String(ROOT.getPropertyValue(name) || '').trim() : '';
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : dflt;
+  }
+  var NAVY = tok('--navy', '#0A2463'), BLUE = tok('--blue', '#53A7DB'), AMBER = tok('--amber', '#E9A51E');
+  var GOOD = tok('--good', '#12805A'), HAZARD = tok('--fig-hazard', tok('--warn', '#B4453A'));
   var DEG = Math.PI / 180;
   var PIXEL_BUDGET = 2.4e6;           /* 2.70.0 - the most pixels a frame draws (P.size) */
   /* lite light: a device a scene juddered on is remembered, and every scene after builds lite there (P.goLite) */
@@ -59,8 +68,8 @@
     saddle: ['#56616c', 0.7, 0.3], insulation: ['#e9dfc2', 0.92, 0.0], barrier: ['#b07a2e', 0.55, 0.3],
     membrane: ['#d3dae0', 0.3, 0.85], stainless: ['#d6dde3', 0.3, 0.8],
     gas: ['#e3b023', 0.45, 0.25], cold: ['#cfe8f4', 0.55, 0.05], vapour: ['#e3b023', 0.45, 0.25],
-    red: ['#d0342c', 0.5, 0.1], amber: [AMBER, 0.5, 0.0], yellow: ['#e3b023', 0.5, 0.2],
-    green: ['#3f9b5a', 0.5, 0.1], rubber: ['#2b333c', 0.8, 0.1],
+    red: [HAZARD, 0.5, 0.1], amber: [AMBER, 0.5, 0.0], yellow: ['#e3b023', 0.5, 0.2],
+    green: [GOOD, 0.5, 0.1], rubber: ['#2b333c', 0.8, 0.1],
     engine: ['#3a6a94', 0.45, 0.35], engine_dark: ['#2c4f6f', 0.5, 0.4], cover: ['#c4ccd3', 0.5, 0.3],
     foundation: ['#4d5660', 0.7, 0.4], cabinet: ['#e6eaee', 0.5, 0.1], panel: ['#cdd5db', 0.5, 0.15],
     screen: ['#2f3a44', 0.3, 0.2], accommodation: ['#e8ecef', 0.7, 0.05], window: ['#2a3d52', 0.2, 0.3],
@@ -2427,7 +2436,7 @@
       k.add(new T.SphereGeometry(0.3, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), act, 0, 1.95, 0);
       k.box(0.3, 0.34, 0.24, k.mat({ color: '#7c8893', rough: 0.55, metal: 0.45 }), 0.5, 1.45, 0);
       k.anchor('label', [0, 2.25, 0]);
-      var a0 = act.color.clone(), ar = k.col('#d0342c');      /* shut: the actuator shows red, as a shut valve's wheel */
+      var a0 = act.color.clone(), ar = k.col(HAZARD);      /* shut: the actuator shows red, as a shut valve's wheel */
       k.state(self.id + '.shut', 0, function (v) { act.color.copy(a0).lerp(ar, v * 0.8); if (act.userData.c0) { act.userData.c0.copy(act.color); } });
     } else {
       k.cyl('y', 0.05, 0.75, mid, 0, 0.95, 0, { seg: 8 });
@@ -2436,7 +2445,7 @@
       k.box(0.68, 0.05, 0.05, wm, 0, 1.3, 0); k.box(0.05, 0.05, 0.68, wm, 0, 1.3, 0);
       k.anchor('label', [0, 1.36, 0]);
       if (grey) {
-        var g0 = wm.color.clone(), rc = k.col('#d0342c');
+        var g0 = wm.color.clone(), rc = k.col(HAZARD);
         k.state(self.id + '.shut', 0, function (v) { wm.color.copy(g0).lerp(rc, v); if (wm.userData.c0) { wm.userData.c0.copy(wm.color); } });
       }
     }

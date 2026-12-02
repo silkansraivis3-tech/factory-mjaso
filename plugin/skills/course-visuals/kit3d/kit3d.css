@@ -3,10 +3,10 @@
    pill blue. Every colour is a token here (audit_ui.py: no raw chrome colours outside :root), taken from the deck's
    own tokens where the deck has them. */
 :root{
-  --k3-navy:var(--navy,#0A2463);--k3-blue:var(--blue,#53A7DB);--k3-amber:var(--amber,#E9A51E);--k3-deep:#0A182E;
-  --k3-white:#fff;--k3-ink:#1b1300;--k3-pill:rgba(255,255,255,.96);--k3-tag-white:rgba(255,255,255,.92);
+  --k3-navy:var(--navy,#0A2463);--k3-blue:var(--blue,#53A7DB);--k3-amber:var(--amber,#E9A51E);--k3-deep:var(--deep,#0A182E);
+  --k3-white:var(--white,#fff);--k3-ink:var(--deep,#0A182E);--k3-pill:rgba(255,255,255,.96);--k3-tag-white:rgba(255,255,255,.92);
   --k3-dark-pill:rgba(10,36,99,.92);--k3-dark-edge:rgba(255,255,255,.7);--k3-stem-edge:rgba(10,36,99,.55);
-  --k3-red:#d0342c;--k3-green:#3f9b5a;--k3-shadow:rgba(10,24,46,.28);--k3-btn-shadow:rgba(10,24,46,.4);--k3-dot-shadow:rgba(0,0,0,.45)
+  --k3-red:var(--fig-hazard,var(--warn,#B4453A));--k3-green:var(--good,#12805A);--k3-shadow:rgba(10,24,46,.28);--k3-btn-shadow:rgba(10,24,46,.4);--k3-dot-shadow:rgba(0,0,0,.45)
 }
 .kit3d-fig{display:flex;flex-direction:column;min-height:0}
 .kit3d-stage{position:relative;flex:1 1 auto;width:100%;min-height:360px;height:100%}
