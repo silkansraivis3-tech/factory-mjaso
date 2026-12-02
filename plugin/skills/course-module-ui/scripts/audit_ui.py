@@ -46,12 +46,17 @@ STRICT = False
 ALLOW_CONTEXT = re.compile(r"url\(|data:|linear-gradient|radial-gradient")
 
 
+ALIASES = {"--blue-soft-d": "--blue-wash-d", "--blue-soft-l": "--blue-wash-l",
+           "--amber-soft-d": "--amber-wash-d", "--amber-soft-l": "--amber-wash-l"}
+
+
 def load_canon():
-    p = Path(__file__).resolve().parents[1] / "knowledge" / "tokens.json"
-    d = json.loads(p.read_text(encoding="utf-8"))
-    canon = {k: v["value"] for k, v in d["tokens"].items()}
-    aliases = {k: v for k, v in d.get("aliases", {}).items() if not k.startswith("_")}
-    return canon, aliases
+    """the canonical token set: templates/tokens.css, the one file brand values are written in"""
+    p = Path(__file__).resolve().parents[1] / "templates" / "tokens.css"
+    text = re.sub(r"/\*.*?\*/", "", p.read_text(encoding="utf-8"), flags=re.S)
+    root = re.search(r":root\s*\{(.*?)\}", text, re.S).group(1)
+    canon = {k: v.strip() for k, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", root)}
+    return canon, dict(ALIASES)
 
 
 COMMENT = re.compile(r"/\*.*?\*/", re.S)

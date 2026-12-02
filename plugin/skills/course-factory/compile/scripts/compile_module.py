@@ -122,11 +122,12 @@ sys.path.insert(0, os.path.join(SKILL, "scripts"))
 if HERE not in sys.path:                                       # 2.49.1 - `python -I` leaves the script's own folder off
     sys.path.insert(0, HERE)                                   # sys.path: task_pages, module_plan, answer_key, label_layout
 import content_script as cs  # noqa: E402
+import deck_render  # noqa: E402
 import layout_fit  # noqa: E402
 import workspace  # noqa: E402
 
-SHELL = os.path.join(SKILLS, "course-module-ui", "templates", "gb_shell.html")
-STYLES = ("gb_tokens.css", "gb_shell.css", "gb_compose.css", "gb_layouts.css")   # one cascade in layers (gb_tokens.css); gb_layouts.css: the owner's templates (L61) and their bodies
+STYLES = ("tokens.css", "deck.css")           # the brand values, then the deck: frame and layouts (course-module-ui/templates)
+ENGINE = "gb_deck.js"                         # the deck engine, the picture viewer and the drawing fit (course-module-ux/assets)
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 KIT_SPEC = ".kit.json"                       # a figure made from the figure kit (course-visuals/kit)
 KIT_FILES = ("kit.css", "kit.js")             # shipped with the module by design_system.py, like gb_deck.js
@@ -137,30 +138,8 @@ KIT3D_PARTS = "assets/kit3d_parts.js"         # 3D parts this course added to th
 KIT2D_SPEC = ".kit2d.json"                   # an old 2D kit figure: refused, kit2d_to_n2d.py converts it
 N2D_SPEC = ".n2d.json"                       # a 2D figure written as words and data (course-visuals/n2d/SPEC.md)
 N2D_FILES = ("n2d.css", "n2d-things.js", "n2d.js")
-PHOTO_FILES = ("gb_zoom.css", "gb_zoom.js")    # every picture opens full screen with its record (L51, L56), like gb_deck.js
-COMPOSITIONS = ("opener", "flow", "two-col", "wide-left", "wide-right", "stage")
-STAGE_MAX_WORDS = 45
-STATEMENT_MAX_WORDS = 22
-# 2.49.2 (F4) - how many words a column keeps room for when a photograph sits under them (inset), at 1280 x 800. Measured on IGF:
-# M01 s03 (58 words) and M04 s02 (82, audit_deck clean) fitted; M07 s08 (95), s12 (101) and M09 s06 (91) spilled
-# 105 / 92 / 79 px off the slide - so the line is drawn between 82 and 91
-INSET_MAX_WORDS = {"two-col": 86, "wide-left": 86, "wide-right": 86, "photo-split": 96}   # 2.63.0: set from the budgets below
 MC_WORDS = "You see how many you got right - it shows what to review, it is not a grade."   # 2.63.2 (Aleksis, 2026-10-22)
 CHECK_PAGES = {"MC":"../assessment/check.html", "FA": "../assessment/final.html"}   # the module check and the (single) final
-LAYOUTS = json.load(io.open(os.path.join(SKILLS, "course-module-ui", "knowledge", "layout-templates.json"), encoding="utf-8"))
-TEMPLATES = LAYOUTS["templates"]
-DENSE_WORDS = LAYOUTS["dense"]["words"]
-PARTS_FROM, PART_WORDS = LAYOUTS["parts"]["auto_from_words"], LAYOUTS["parts"]["part_words"]
-SPLIT_LO, SPLIT_HI = LAYOUTS["split"]["text"]
-# 2.116.0: the factory never flips a slide's layout to avoid a repeat (operator, 2026-11-09). CF_LAYOUT_FLIP=1 exists only so the
-# factory's own tests can still exercise the old choose_layout machinery; a real build never sets it.
-LAYOUT_FLIP = os.environ.get("CF_LAYOUT_FLIP") == "1"
-FRAMED_PHOTO_WORDS = LAYOUTS["variety"]["photo_framed_max_words"]
-# 2.63.0 - the words each layout holds, measured at 1024 x 768 with the real templates (layout-templates.json "budgets")
-BUDGETS = LAYOUTS["budgets"]
-INSET_MAX_WORDS.update({k: BUDGETS["beside_picture_with_inset"] for k in ("two-col", "wide-left", "wide-right")})
-
-
 _SAID = set()
 
 
@@ -172,34 +151,8 @@ def note_once(text):
         print(text)
 
 
-def word_budget(tid, variant, inset=False, band=False):
-    """(words the layout holds, what it is) - None for one with no measured budget (a recap, a task launch, a comparison)"""
-    if tid == "worked-example" and variant == "figure":       # its steps and the room's question
-        return ((BUDGETS["worked_band"], "in the steps and the question under a band drawing") if band else
-                (BUDGETS["worked_beside"], "in the steps and the question beside the drawing"))
-    if inset and tid not in ("photo-explain", "figure-stage"):
-        return BUDGETS["beside_picture_with_inset"], "beside a picture with a photo under the words"
-    if tid == "photo-explain":
-        return {"full": (BUDGETS["photo_full"], "on a full-screen photograph"), "split": (BUDGETS["photo_framed"], "beside a framed photograph"),
-                "column": (BUDGETS["photo_column"], "beside a photo column")}.get(variant)
-    if tid == "figure-stage" and variant == "figure-top":
-        return BUDGETS["under_top_photo"], "under a photograph across the slide"
-    if tid == "content-in-parts":
-        return BUDGETS["part"], "in a part"
-    if tid in ("explain-figure", "reading-with-figure", "long-explanation", "procedure", "three-content-blocks") and variant != "text-only":
-        return BUDGETS["beside_picture"], "beside a picture"
-    return None
-STAGE_WORDS = LAYOUTS["variety"]["stage_max_words"]
-TOP_WORDS = LAYOUTS["variety"]["picture_top_max_words"]
-VARIETY_WINDOW = LAYOUTS["variety"]["window"]
-PHOTO_WIDE, PHOTO_TALL = LAYOUTS["boxes"]["photo_wide"], LAYOUTS["boxes"]["photo_tall"]
-PHOTO_FRAMED_MAX = LAYOUTS["boxes"]["photo_framed_max_aspect"]
-DARK_SHARE = 0.2            # 2.62.1 - 80 / 20 (owner, 2026-10-21): at most a fifth of a module's slides on the dark ground
-PHOTO_LONG, PHOTO_LOW = 1600, 800        # L62: a photograph is shipped at 1600 px on its long side or more; under 800 is low
-FIGURE_FREE = {("explain-figure", "text-only"), ("procedure", "text-only"), ("opening", "statement"), ("key-numbers", "cards"),
-               ("drill", "quick-fire"), ("true-false", "text-only"), ("scenario", "text-only"), ("worked-example", "text-only"),
-               ("reference-table", "text-only")}     # 2.125.1: a table needs no picture (Project Management review)
-FIGURE_FREE_IDS = {"opening"}
+DARK_SHARE = 0.2            # at most a fifth of a module's slides on the Navy ground (a note, never a block)
+PHOTO_LONG, PHOTO_LOW = 1600, 800        # a photograph is shipped at 1600 px on its long side or more; under 800 is low
 RECORD = "compiled.json"
 FINAL_SET = re.compile(r"^F[A-Z]$")           # 2.49.2 - a final assessment's set: FA, and FB when it has a second variant
 DRAFT_MARK = "DRAFT_NOT_PACKAGED.txt"         # 2.49.2 - in a module folder built from a script that is not approved (--draft)
@@ -353,18 +306,36 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "_", t).strip("_")[:50] or "task"
 
 
+CHROME = """<div id="progress"></div>
+<div id="blockTag"></div>
+<div id="overview">
+  <div class="ov-head">
+    <b>All screens</b><span>Tap a screen to jump there · G closes this view</span>
+    <button class="fbtn" id="ovClose" type="button" style="margin-left:auto">Close</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+<div id="cue"></div>
+<div id="chrome">
+  <button class="cbtn" id="btnGrid" type="button" title="All screens (G)" aria-label="All screens"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></button>
+  <button class="cbtn" id="btnCue" type="button" title="Instructor cue (N)" aria-label="Instructor cue"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 4h16v2H4zm0 4h11v2H4zm0 4h11v2H4z"/></svg></button>
+  <button class="cbtn" id="btnPrev" type="button" title="Back (←)" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+  <span id="counter"><b>1</b> / 1</span>
+  <button class="cbtn" id="btnNext" type="button" title="Next (→)" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z"/></svg></button>
+  <button class="cbtn" id="btnFull" type="button" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"/></svg></button>
+  <button class="cbtn" id="btnExit" type="button" title="Leave" aria-label="Leave"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
+</div>
+"""
+START_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'
+
+
 def chrome_block():
-    """the chrome from the factory's own frame, word for word - never retyped here"""
-    t = io.open(SHELL, encoding="utf-8").read()
-    i, j = t.find('<div id="progress">'), t.find("<!-- ============================= STAGE")
-    if i < 0 or j < 0:
-        raise SystemExit("Stopped - the factory's frame %s no longer has the chrome block this tool copies." % SHELL)
-    return t[i:j].rstrip() + "\n"
+    """the deck's controls: progress, overview (G), instructor cue (N), back / next, fullscreen, leave"""
+    return CHROME
 
 
 def start_icon():
-    m = re.search(r'<button id="startBtn"[^>]*>\s*(<svg.*?</svg>)', io.open(SHELL, encoding="utf-8").read(), re.S)
-    return m.group(1) if m else ""
+    return START_ICON
 
 
 # ------------------------------------------------------------------ the words
@@ -379,147 +350,6 @@ def marked(x, bold=True):
     if m and 1 <= len(m.group(1).split()) <= 4 and not m.group(1)[:1].islower():
         return "<b>%s</b>%s%s" % (e(m.group(1)), e(m.group(2)), e(x[m.end():]))
     return e(x)
-
-
-HOOK_ATTR = re.compile(r"^data-[a-z0-9-]+$")
-
-
-def hook_attrs(h):
-    """a figure script's hook on a line: extra class words and data-* attributes - never a look of its own"""
-    out = []
-    for k, v in sorted((h or {}).items()):
-        if k == "class":
-            continue
-        if HOOK_ATTR.match(k):
-            out.append(' %s="%s"' % (k, a(str(v))))
-    return "".join(out), re.sub(r"[^\w -]", "", (h or {}).get("class") or "").strip()
-
-
-def words_html(lines, first_statement=True, dark_photo=False, emph=None, legend=False, idx=None):
-    """the slide's lines, each one marked as approved text (check_script_match reads data-script-field) and
-    numbered data-i="1", "2" ... in script order, so a figure that steps can light up its line
-    (document.querySelector('#s04 [data-i="3"]')). `idx` gives the script numbers when only some lines are drawn here.
-
-    emph (from the build sheet):
-      "boxes": [2, 3]            each line in a box (blue - all of them; amber is kept for the line a figure is on)
-      "box_alt": [4]             these boxes grey: the other of two options side by side
-      "conclusion": 5            the line the room leaves with (navy)
-      "groups": [{"lines": [2, 7], "class": "box z1"}]   lines 2-7 in one box: the first as its heading
-      "hooks": {"3": {"class": "m02-steptext", "data-step": "2"}}   a figure script's hook on a line"""
-    emph = emph or {}
-    idx = list(idx or range(1, len(lines) + 1))
-    boxes, concl = list(emph.get("boxes") or []), emph.get("conclusion")
-    alts = emph.get("box_alt")
-    hooks = {str(k): v for k, v in (emph.get("hooks") or {}).items()}
-
-    def line(tag, cls, i, x, bold=True, num=False):
-        extra, hcls = hook_attrs(hooks.get(str(i)))
-        cls = " ".join(c for c in (cls, hcls) if c)
-        m = STEP_NUM.match(x) if num else None
-        # a step's own number becomes its marker (.n); the words stay whole, so the match check still reads "1 Risk ..."
-        words = ('<span class="n">%s</span>%s%s' % (e(m.group(1)), m.group(2), marked(x[m.end():], bold)) if m
-                 else marked(x, bold))
-        return '<%s%s data-script-field="text" data-i="%d"%s>%s</%s>' % (
-            tag, ' class="%s"' % cls if cls else "", i, extra, words, tag)
-
-    pairs = list(zip(idx, lines))
-    if not pairs:             # a title-and-figure slide: the script may have no words for it
-        return []
-    if legend:
-        # the badge counts 1, 2, 3 in the row (data-n); when the approved words already start with their own
-        # number ("1 Fuel tank ...") the row shows those and draws no second number
-        own = all(re.match(r"^\d+[ .)]", x) for _, x in pairs)
-        rows = [line("li", "", i, x).replace(' data-i="%d"' % i, ' data-i="%d" data-n="%d"' % (i, n), 1)
-                for n, (i, x) in enumerate(pairs, 1)]
-        return ['<ol class="legend%s">' % (" own-numbers" if own else "")] + ["  " + r for r in rows] + ["</ol>"]
-    if dark_photo:            # the shared look styles .lead over a photograph, not a list - a bullet stays a lead line,
-        # marked .sub (the list's square marker); the lines between them are their headings, .head - bold, as a
-        # text slide marks its opening line
-        # steps the script numbers itself are .lead.sub too, their own number the marker, as on a text slide
-        nums = [int(m.group(1).rstrip(".)")) for m in (STEP_NUM.match(x) for _, x in pairs) if m]
-        steps = len(nums) >= 2 and nums == list(range(1, len(nums) + 1))
-        head = "lead head" if any(x.startswith("•") for _, x in pairs) or steps else "lead"
-        return [line("p", "lead sub", i, x.lstrip("•").strip(), bold=False) if x.startswith("•")
-                else line("p", "lead sub step", i, x, bold=False, num=True) if steps and STEP_NUM.match(x)
-                else line("p", head, i, x, bold=False) for i, x in pairs]
-    if len(pairs) == 1 and not boxes and not concl and not emph.get("groups"):
-        # one line is a statement - except around a stage drawing, where it is reading text and the drawing is the point
-        return [line("p", "statement" if first_statement else "lead", pairs[0][0], pairs[0][1], bold=not first_statement)]
-    group_of = {}
-    for g in emph.get("groups") or []:
-        lo, hi = (g.get("lines") or [0, 0])[0], (g.get("lines") or [0, 0])[-1]
-        for k in range(lo, hi + 1):
-            group_of[k] = (lo, hi, re.sub(r"[^\w -]", "", g.get("class") or "box"))
-    bullets = any(x.startswith("•") for x in lines)
-    # steps the script numbers itself ("1 Risk assessment ...", "2 Isolate ...") are one numbered list: every step
-    # the same size, its number the marker - not step 1 as the headline and the rest as squares (IGF M11 s04)
-    nums = [int(m.group(1).rstrip(".)")) for m in (STEP_NUM.match(x) for x in lines) if m]
-    seq = len(nums) >= 2 and nums == list(range(1, len(nums) + 1)) and not boxes and not group_of
-    # a first line is the headline only when it is short - a long opening paragraph set as a headline fills the column
-    plain = (first_statement and not bullets and not seq and not boxes and not group_of
-             and cs.wc(lines[0]) <= STATEMENT_MAX_WORDS)
-    roles = []
-    for n, (i, x) in enumerate(pairs):
-        if i in group_of:
-            roles.append(("group", i, x))
-        elif i == concl:
-            roles.append(("call", i, x))
-        elif i in boxes:
-            # no automatic second colour: blue / amber in turn read as "selected" (IGF M05, 2026-10-19)
-            alt = i in (alts or ())
-            # a box sets its line apart already - a typed "•" in it is a second bullet look (IGF M03, 2026-10-19)
-            roles.append(("box alt" if alt else "box", i, x.lstrip("•").strip()))
-        elif x.startswith("•"):
-            roles.append(("li", i, x.lstrip("•").strip()))
-        elif seq and STEP_NUM.match(x):
-            roles.append(("li", i, x))
-        elif plain and n == 0:
-            roles.append(("statement", i, x))
-        elif plain:
-            roles.append(("li", i, x))
-        else:
-            roles.append(("lead", i, x))
-    out, run, grp = [], [], []
-
-    def flush_run(dest):
-        if run:
-            steps = seq and all(STEP_NUM.match(r) for _, r in run)
-            dest.append('<ol class="support seq">' if steps else '<ul class="support">')
-            dest.extend("  " + line("li", "", k, r, num=steps) for k, r in run)
-            dest.append("</ol>" if steps else "</ul>")
-            del run[:]
-
-    def flush_group():
-        if grp:
-            lo, hi, cls = group_of[grp[0][0]]
-            inner = []
-            for n, (i, x) in enumerate(grp):
-                if x.startswith("•"):
-                    run.append((i, x.lstrip("•").strip()))
-                    continue
-                flush_run(inner)
-                inner.append(line("p", "lead" if n else "", i, x))
-            flush_run(inner)
-            out.append('<div class="%s">' % cls)
-            out.extend("  " + y for y in inner)
-            out.append("</div>")
-            del grp[:]
-
-    for role, i, x in roles + [(None, None, None)]:
-        if role == "group":
-            if grp and group_of[grp[0][0]][0] != group_of[i][0]:
-                flush_group()
-            flush_run(out)
-            grp.append((i, x))
-            continue
-        flush_group()
-        if role == "li":
-            run.append((i, x))
-            continue
-        flush_run(out)
-        if role:
-            out.append(line("p", role, i, x, bold=role != "statement"))
-    return out
 
 
 # ------------------------------------------------------------------ the pictures
@@ -2331,150 +2161,74 @@ def exercise_problems(course, script):
 
 
 # ------------------------------------------------------------------ one slide
+# ------------------------------------------------------------------ the slides (laid out by deck_render.py)
+HAND_MARKED = set()          # slides a person marked in the deck on disk
+TABLET_PIC = "task_tablet.png"          # a static tablet with an empty task screen (design-system.json ships it)
+DECK_LAYOUTS = {}            # slide id -> layout of the last compile, for the summary line and build_module.py
+
+
 def photo_aspect(mdir, rel):
-    """width / height of the photograph a slide shows, as it is shown; None when there is none or it cannot be read"""
+    """width / height of the photograph a slide shows; None when there is none or it cannot be read"""
     return layout_fit.raster_aspect(os.path.join(mdir, rel.replace("\\", "/"))) if mdir and rel else None
 
 
-def photo_place(words, aspect):
-    """where a photograph of this shape goes, by the words beside it: "stage" (across the slide, the words under it),
-    "wide-left" (its own column), "two-col" (the framed photo, a tall slot) - or None when its shape is not known"""
-    if not aspect:
+VIEWBOX = re.compile(r'<svg\b[^>]*\bviewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', re.I)
+
+
+def fig_aspect(fig):
+    """width / height of a drawing, from its first viewBox; None when it has none (a scene, a kit figure drawn later)"""
+    m = VIEWBOX.search(fig or "")
+    try:
+        return float(m.group(1)) / float(m.group(2)) if m and float(m.group(2)) else None
+    except ValueError:
         return None
-    if aspect >= PHOTO_WIDE and words <= TOP_WORDS:
-        return "stage"
-    if aspect >= PHOTO_FRAMED_MAX or aspect <= PHOTO_TALL or words > BUDGETS["photo_framed"]:
-        return "wide-left"
-    return "two-col"
-
-
-HAND_MARKED = set()          # slides a person marked in the deck on disk (data-sme, an SME comment): their layout is theirs
-SIDE_TEMPLATES = ("explain-figure", "reading-with-figure", "long-explanation")
-
-
-def named_placement(b):
-    """where the build sheet's own "composition" / "template" puts the slide's picture: "side" (a column or the framed
-    slot), "across" (the stage, a full photograph) - or None when it names nothing, or a layout with a structure of its own"""
-    comp, tid, var = b.get("composition"), (b.get("template") or "").split(".v")[0], b.get("variant") or ""
-    if comp:
-        return "side" if comp in ("two-col", "wide-left", "wide-right") else "across" if comp in ("stage", "photo") else None
-    if tid in SIDE_TEMPLATES:
-        return None if var == "text-only" else "side"
-    if tid == "photo-explain":
-        return "side" if var in ("split", "column") else "across" if var == "full" else None
-    return "across" if tid == "figure-stage" else None
-
-
-def shape_wins(s, b, lines, mdir, where):
-    """a photograph's own shape beats a layout the build sheet named only by habit: a wide one in a side column or the framed
-    slot goes where photo_place puts it, a tall one across the slide goes in the side column. Never when the entry says
-    "photo_layout": "keep", the slide was hand-fixed, the picture is not a photograph, or the layout carries a structure
-    (parts, blocks, a second picture, tiles, spots) the other placement would not build"""
-    rel = (b.get("figure") or "").replace("\\", "/")
-    aspect = photo_aspect(mdir, rel)
-    if not aspect or b.get("photo_layout") == "keep" or s["id"] in HAND_MARKED:
-        return b
-    if any(b.get(k) for k in ("parts", "blocks", "figure_b", "tiles", "spots")):
-        return b
-    named = named_placement(b)
-    if aspect >= PHOTO_WIDE and named == "side":
-        want = photo_place(cs.wc(s.get("text", "")), aspect)
-        if want == "stage" and (b.get("zoom") or b.get("photos")):      # the stage has no zoom ring and no carousel
-            want = "wide-left"
-        tid, var = (b.get("template") or "").split(".v")[0], b.get("variant") or ""
-        if want == "wide-left" and (b.get("composition") in ("wide-left", "wide-right") or not b.get("composition") and (
-                tid in SIDE_TEMPLATES or (tid, var) == ("photo-explain", "column"))):
-            return b                      # already its own column (the compiler gives a photograph named in a template one)
-    elif aspect <= PHOTO_TALL and named == "across":
-        want = "wide-left"
-    else:
-        return b
-    was = b.get("composition") or "%s%s" % (b.get("template"), "/" + b["variant"] if b.get("variant") else "")
-    note_once("Note: %s: the photograph %s is %s (%.2f wide for 1 high) and the build sheet's layout \"%s\" puts it %s - it is "
-              "placed %s instead; to keep the sheet's layout put \"photo_layout\": \"keep\" in this slide's build sheet entry"
-              % (where, rel, "wide" if aspect >= PHOTO_WIDE else "tall", aspect, was,
-                 "in a side column" if named == "side" else "across the slide",
-                 "across the slide" if want == "stage" else "in its own column"))
-    out = dict((k, v) for k, v in b.items() if k not in ("composition", "template", "variant"))
-    if want == "wide-left" and aspect >= PHOTO_WIDE:
-        out["composition"] = want
-    return out
-
-
-def composition(s, b, is_photo, has_fig, aspect=None):
-    c = b.get("composition")
-    if c:
-        return c
-    lay = s.get("layout")
-    # a photograph that is wide or tall is placed by its shape; one near square keeps the script's layout below
-    shaped = is_photo and has_fig and aspect and (aspect >= PHOTO_FRAMED_MAX or aspect <= PHOTO_TALL)
-    if shaped and lay != "visual_full":
-        return photo_place(cs.wc(s.get("text", "")), aspect)
-    if lay == "visual_full":
-        if shaped and aspect <= PHOTO_TALL:
-            return "wide-left"
-        # 2.52.0 - words over a full-screen photograph sit in a fixed column on a scrim: past STAGE_MAX_WORDS they spill off
-        # the slide (IGF M01 s01, 70 words: 18 px at 1280 x 800, 42 px at 1024 x 768, every benchmark build; M02 s01, 82
-        # words: 8 / 32 px), and M03-M15 each set "two-col" by hand. A long one is the photo beside the words.
-        # 2.62.1 - in its own column (wide-left), not the split photo: the split's words sit in one fixed box with no parts,
-        # and with the larger logo the openings spilled 19-46 px in all 5 runs of the M01 / M02 build (14 of 64 logged
-        # runs since 2.56, M01 M02 M13); a builder's "parts" there did nothing. The column takes parts and is measured
-        if is_photo:
-            return "photo" if cs.wc(s.get("text", "")) <= STAGE_MAX_WORDS else "wide-left"
-        return "stage"
-    # 2.63.2 - a photograph beside its words as "two-col" is the FRAMED photo (words on the photo), whose measured budget
-    # is 50 words: IGF M06 s08 / s10 / s13 (82-102 words), s01, M05 s03 / s07 / s08 / s09 and M08 s01 spilled up to 15 px
-    # at 1024 and their builders moved each to content-in-parts by hand, several rounds a module (2.63.0 full-course
-    # build). Past that budget the photo is its own column (wide-left), which takes 85 words and parts past them
-    long_photo = is_photo and cs.wc(s.get("text", "")) > BUDGETS["photo_framed"]
-    if lay == "split":
-        return ("wide-left" if long_photo else "two-col") if has_fig else "flow"
-    if lay == "visual_wide":
-        if not has_fig:
-            return "flow"
-        if long_photo:
-            return "wide-left"
-        return "stage" if cs.wc(s.get("text", "")) <= STAGE_MAX_WORDS else "wide-right"
-    return "two-col" if has_fig else "flow"
 
 
 def fill(fig):
-    """the picture's box: .fill makes it take the room the words leave. A fragment whose own outer element is
-    already a .fill is its own box - wrapping it again would leave its contents no width (a 3D canvas at 0 px)"""
+    """the picture's box; a fragment that is already its own .fill box is kept as it is"""
     if re.match(r'\s*<\w+\b[^>]*\bclass="[^"]*\bfill\b', fig or ""):
         return fig
     return '<div class="fill fig">%s</div>' % (fig or "")
 
 
-def light_panel(box, b):
-    """the picture's box on the light panel when the build sheet says "panel": "light" - a drawing made for a white page
-    (an authored .svg too, in a template of its own as well as in the plain layout)"""
-    return box.replace('class="fill fig"', 'class="fill fig lt-light"', 1) if b.get("panel") == "light" else box
-
-
 def inset_html(mdir, ins, probs, where):
-    """a real photograph under the words (L52): {"photo": "assets/img/x.jpg", "caption": "..."} - the caption is
-    instructor-chosen context with the credit, marked data-script-ignore so QA sees it counted"""
+    """a real photograph beside the words: {"photo": "assets/img/x.jpg", "caption": "..."}"""
     rel = (ins.get("photo") or "").replace("\\", "/")
     if not os.path.isfile(os.path.join(mdir, rel)):
         probs.append("%s: its inset photograph %s is not in the module folder" % (where, rel or "(none named)"))
         return ""
     meta = photo_meta(mdir, rel)
-    credit = ins.get("credit") or credit_line(meta, with_title=not ins.get("caption"))
-    caption = (ins.get("caption") or "").strip()
-    if is_generated(meta):              # no credit line for a generated picture
-        credit = ""
-    cap = caption[:1].upper() + caption[1:]           # 2.63.0: the credit is in the full-screen view, never on the slide
-    alt = ins.get("alt") or first_sentence(ins.get("caption")) or first_sentence(meta.get("description"))
-    return ('<figure class="inset"><img src="../%s" alt="%s"%s>%s</figure>'
-            % (a(rel), a(alt), photo_panel(meta, credit or credit_line(meta), rel, probs, where, mdir),
-               '<figcaption data-script-ignore>%s</figcaption>' % e(cap) if cap else ""))
+    credit = "" if is_generated(meta) else (ins.get("credit") or credit_line(meta))
+    cap = (ins.get("caption") or "").strip()
+    alt = ins.get("alt") or first_sentence(cap) or first_sentence(meta.get("description"))
+    return ('<figure class="inset" data-script-ignore><img src="../%s" alt="%s"%s>%s</figure>'
+            % (a(rel), a(alt), photo_panel(meta, credit, rel, probs, where, mdir),
+               "<figcaption>%s</figcaption>" % e(cap[:1].upper() + cap[1:]) if cap else ""))
+
+
+def tiles_list(mdir, b, probs, where):
+    """"tiles": several photographs side by side, each {"img": <img ...>, "caption": ...}"""
+    out = []
+    for t in b.get("tiles") or []:
+        t = {"photo": t} if isinstance(t, str) else dict(t or {})
+        rel = str(t.get("photo") or "").replace("\\", "/")
+        if not rel or not os.path.isfile(os.path.join(mdir, rel)):
+            probs.append("%s: its tile %s is not in the module folder" % (where, rel or "(no \"photo\")"))
+            continue
+        meta = photo_meta(mdir, rel)
+        cap = str(t.get("caption") or "").strip()
+        credit = t.get("credit") or credit_line(meta)
+        if meta.get("attribution_required") and not credit:
+            probs.append("%s: the photograph %s needs a credit line, and its _photo_meta.json record gives none" % (where, rel))
+        alt = cap or first_sentence(meta.get("description")) or os.path.basename(rel)
+        out.append({"img": '<img src="../%s" alt="%s"%s>' % (a(rel), a(alt), photo_panel(meta, credit, rel, probs, where, mdir)),
+                    "caption": cap})
+    return out
 
 
 def task_href(code, short, mdir, script=None):
-    """the set's one page, as the deck links it: assessment\\check.html / final.html (final_a.html, final_b.html when the
-    final has variants), or tasks\\<code>_<title>.html - a page already there for this code keeps its name, so the deck
-    and task_pages.py always agree"""
+    """the set's one page, as the deck links it: assessment\\check.html / final.html, or tasks\\<code>_<title>.html - a
+    page already there for this code keeps its name, so the deck and task_pages.py always agree"""
     if is_check(code):
         return check_page(code, script)
     tdir = os.path.join(mdir, "tasks")
@@ -2485,17 +2239,6 @@ def task_href(code, short, mdir, script=None):
 
 def attrs(d):
     return " ".join('%s="%s"' % (k, a(str(v))) for k, v in d.items() if v not in (None, ""))
-
-
-# ------------------------------------------------------------------ the layout templates (L61)
-def template_attrs(d, tid, variant, split=None):
-    """name the slide's template on it: data-template="<id>.v1" and data-variant - gb_layouts.css styles by them, so the
-    slide's classes stay what every check already reads"""
-    d["data-template"] = "%s.v%d" % (tid, TEMPLATES[tid]["version"])
-    d["data-variant"] = variant
-    if split:
-        d["style"] = "--lt-text:%g" % round(100 * split, 1)
-    return d
 
 
 def is_steps(lines):
@@ -2513,309 +2256,69 @@ def is_3d(s):
     return (cs.MEDIA["visual_kinds"].get(s.get("visual_kind") or "", {}) or {}).get("family") == "3d"
 
 
-def auto_template(s, b, comp, is_photo, has_fig, lines, split_photo, photo_col):
-    """the template the approved script and the build sheet already describe"""
-    words = cs.wc(" ".join(lines))
-    side = "figure-left" if b.get("figure_first") else "figure-right"
-    if comp == "opener":
-        return "opening", "photo" if is_photo else "statement"
-    if is_photo and comp == "photo":
-        return "photo-explain", "split" if split_photo else "full"
-    if photo_col:                       # 2.116.0: the words stay beside the photo - never moved into parts by the factory
-        return "photo-explain", "column"
-    if not has_fig:                    # 2.125.1: table rows with no picture are a table, not plain lines
-        if is_table(lines):
-            return "reference-table", "text-only"
-        return ("procedure", "text-only") if is_steps(lines) else ("explain-figure", "text-only")
-    if comp == "stage":
-        return "figure-stage", "figure-top" if is_photo and words > STAGE_WORDS else "figure"
-    if is_table(lines):
-        return "reference-table", "with-figure"
-    if is_steps(lines):
-        return "procedure", "with-figure"
-    if words > DENSE_WORDS:        # 2.116.0: no automatic content-in-parts - the words stay whole (v_paged_slide is the writer's finding)
-        return ("long-explanation", "model") if is_3d(s) else ("reading-with-figure", side)
-    return "explain-figure", side
+def words_of(script):
+    """the compiler's own few words in the course language (LANDING), English when the language is not in the factory"""
+    return LANDING.get(lang_code(script.get("course_language") or "English")) or LANDING["en"]
 
 
-TEMPLATE_COMPOSITION = {"figure-stage": "stage", "opening": "opener", "explain-figure": "two-col", "reading-with-figure": "two-col",
-                        "long-explanation": "two-col", "procedure": "two-col", "content-in-parts": "two-col",
-                        "three-content-blocks": "two-col", "reference-table": "two-col"}
+def set_questions(script, code):
+    """how many questions one trainee answers in the set a task slide opens: the shared ones plus their group's"""
+    qs = [q for q in script.get("screens", []) if q.get("kind") in cs.TASKS and
+          ((q.get("set") or "").strip() or {"self-check": "SC1", "module-check": "MC", "final": "FA"}.get(q["kind"], "")) == code]
+    per = {}
+    for q in qs:
+        g = (q.get("group") or "").strip()
+        if g:
+            per[g] = per.get(g, 0) + 1
+    return len([q for q in qs if not (q.get("group") or "").strip()]) + max(per.values() or [0])
 
 
-def asked_composition(b):
-    """a template asked for in the build sheet decides the composition, unless the sheet names one itself"""
-    tid = (b.get("template") or "").split(".v")[0]
-    if tid in TEMPLATE_COMPOSITION and not b.get("composition"):
-        return dict(b, composition=TEMPLATE_COMPOSITION[tid])
-    return b
+def photo_points(b, nlines, probs, where):
+    """the build sheet's "spots" {line: [x, y]} in the photograph's own pixels, checked"""
+    out = {}
+    for k, v in (b.get("spots") or {}).items():
+        try:
+            i, v = int(k), [float(x) for x in v]
+        except (TypeError, ValueError):
+            i, v = 0, []
+        if not 1 <= i <= nlines or len(v) != 2:
+            probs.append("%s: \"spots\" %s: %s - give a line number of the slide and [x, y] in the photograph's own pixels"
+                         % (where, k, v))
+            continue
+        out[i] = v
+    return out
 
 
-def implied_template(s, b, lines):
-    """2.127.0 - a build sheet that gives a template's own inputs asks for that template without naming it: "blocks" of three
-    line ranges beside a picture is three-content-blocks, "blocks" of two with a second picture ("figure_b") is compare-two.
-    WHY: both were built only when "template" said so as well, and no build sheet of three courses ever did - "blocks" alone
-    did nothing, silently. A sheet that names a template, or a layout other than the starter's two-col, keeps its own way;
-    so does a slide whose own words ask for a template (shaped_template)."""
-    if b.get("template") or b.get("composition") not in (None, "", "two-col") or not b.get("figure") or not b.get("blocks"):
-        return b
-    if shaped_template(s, b, lines):
-        return b
-    if line_ranges(b["blocks"], len(lines), 3):
-        return dict(b, template="three-content-blocks")
-    if b.get("figure_b") and line_ranges(b["blocks"], len(lines), 2):
-        return dict(b, template="compare-two")
-    return b
-
-
-def line_ranges(spec, n, howmany=None):
-    """[[1, 3], [4, 6]] - line ranges in order, each line once; None when they are not that"""
+def spot_width(mdir, m, rel):
+    """the width the spots were given in: the original's, before enlarge_photos() made it larger"""
     try:
-        rs = [(int(r[0]), int(r[-1])) for r in spec]
-    except (TypeError, ValueError, IndexError):
-        return None
-    if howmany and len(rs) != howmany:
-        return None
-    if any(lo < 1 or hi > n or lo > hi for lo, hi in rs) or any(a_[1] >= b_[0] for a_, b_ in zip(rs, rs[1:])):
-        return None
-    return rs
+        from PIL import Image
+        here = Image.open(os.path.join(mdir, rel)).size
+        keep = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(mdir))), "working_claude", "photo_originals", m,
+                            os.path.basename(rel))
+        was = Image.open(keep).size if os.path.isfile(keep) else here
+    except (OSError, ValueError, ImportError):
+        return 0
+    return was[0] if was[0] < here[0] and abs(was[0] / float(was[1]) - here[0] / float(here[1])) < 0.02 else here[0]
 
 
-def pick_template(s, b, comp, is_photo, has_fig, lines, split_photo, photo_col, probs, where, in_parts=False):
-    auto = auto_template(s, b, comp, is_photo, has_fig, lines, split_photo, photo_col)
-    want = (b.get("template") or "").split(".v")[0]
-    # 2.116.0: `in_parts` (2.67.0, the layout's own spill) no longer makes content-in-parts - only a build sheet that asks does
-    # 2.66.0 - "parts" asks for the words in parts: content-in-parts, without naming it too (the timed gas M02 build: s22's
-    # "parts" did nothing beside a picture until "template" said it as well - two runs)
-    budget = word_budget(auto[0], auto[1])
-    fits = bool(budget) and cs.wc(" ".join(lines)) <= budget[0]       # words that fit their layout are not built in parts
-    if not want and b.get("parts") and auto[0] != "content-in-parts" and not fits:
-        if has_fig:
-            want = "content-in-parts"
-        else:
-            probs.append("%s: \"parts\" walks the words in parts beside a picture (content-in-parts) - this slide has no picture, "
-                         "so its parts are not used; give it a picture, or take \"parts\" out (L61)" % where)
-    if not want:
-        tid, var = auto
-    elif want not in TEMPLATES:
-        probs.append("%s: the build sheet asks for the template \"%s\" - the templates are %s (L61)"
-                     % (where, b["template"], ", ".join(sorted(TEMPLATES))))
-        tid, var = auto
-    else:
-        tid, var = want, auto[1] if auto[0] == want else TEMPLATES[want]["variants"][0]
-        why = None
-        if tid in ("task-launch", "recap"):
-            why = "is for a task slide or the module's recap, not a teaching slide"
-        elif tid == "photo-explain" and not is_photo:
-            why = "needs a photograph"
-        # 2.125.1: a figure-free template (key-numbers cards) asked by name needs no picture either (PM M01 s13)
-        elif tid not in ("explain-figure", "procedure", "opening", "reference-table") and (tid, var) not in FIGURE_FREE and not has_fig:
-            why = "needs a picture beside the words"
-        elif tid == "key-numbers" and not (2 <= len([x for x in lines if " | " in x]) <= 8
-                                           and all(len(cells(x)) == 2 for x in lines[1:])
-                                           and (" | " not in lines[0] or len(cells(lines[0])) == 2)):
-            why = "needs 2 to 8 lines \"front | back\" (a first line without \" | \" is the lead)"
-        elif tid == "procedure" and not is_steps(lines):
-            why = "needs steps the script numbers itself (1, 2, 3 ...)"
-        elif tid == "reference-table" and not is_table(lines):
-            why = "needs table rows - the cells of a line separated by \" | \""
-        elif tid == "long-explanation" and not is_3d(s):
-            why = "is the 3D template - the slide's picture is not a 3D model"
-        elif tid == "compare-two" and not (line_ranges(b.get("blocks"), len(lines), 2) and b.get("figure_b")):
-            why = "needs \"blocks\": two line ranges and \"figure_b\", the second picture"
-        elif tid == "three-content-blocks" and not line_ranges(b.get("blocks"), len(lines), 3):
-            why = "needs \"blocks\": three line ranges"
-        if why:
-            probs.append("%s: the build sheet asks for the template %s, which %s (L61)" % (where, tid, why))
-            tid, var = auto
-    if b.get("variant") and tid == want:
-        if b["variant"] in TEMPLATES[tid]["variants"]:
-            var = b["variant"]
-        else:
-            probs.append("%s: the template %s has no variant \"%s\" - its variants are %s (L61)"
-                         % (where, tid, b["variant"], ", ".join(TEMPLATES[tid]["variants"])))
-    if not has_fig and (tid, var) not in FIGURE_FREE and tid != "photo-explain":
-        var = "text-only" if "text-only" in TEMPLATES[tid]["variants"] else var
-    return tid, var
-
-
-def auto_parts(lines, ranges=None, part_words=None):
-    """the slide's lines in readable parts, in order: the build sheet's "parts", or about PART_WORDS words each (fewer
-    beside a larger picture box) - the script's own rule (content_script.parts_of, 2.73.0: no part over the budget when the
-    lines allow it)"""
-    return cs.parts_of(lines, ranges, part_words or PART_WORDS)
-
-
-def parts_html(lines, parts, emph):
-    """content-in-parts: every part on the slide, the first shown; Next walks them (gb_deck.js), the numbered tabs too"""
-    out = ['<div class="lt-parts" data-parts="%d">' % len(parts)]
-    for k, ix in enumerate(parts, 1):
-        words = words_html([lines[i - 1] for i in ix], first_statement=(k == 1), emph=emph, idx=ix)
-        out.append('  <div class="lt-part%s" data-part="%d">' % (" on" if k == 1 else "", k))
-        out += ["    " + y for y in words]
-        out.append("  </div>")
-    out.append('  <div class="lt-tabs">%s</div>' % "".join(
-        '<button type="button" class="lt-tab%s" data-part="%d" aria-label="Part %d of %d">%d</button>'
-        % (" on" if k == 1 else "", k, k, len(parts), k) for k in range(1, len(parts) + 1)))
-    out.append("</div>")
-    return out
-
-
-def table_html(lines, idx=None):
-    """reference-table: the lines with " | " are the rows; the separator stays in the line (hidden), so the slide
-    still says exactly the approved words"""
-    idx = list(idx or range(1, len(lines) + 1))
-    pre, rows, post = [], [], []
-    for i, x in zip(idx, lines):
-        (rows if " | " in x else (post if rows else pre)).append((i, x))
-    out = words_html([x for _, x in pre], idx=[i for i, _ in pre]) if pre else []
-    tr = []
-    for i, x in rows:
-        cells = x.split(" | ")
-        tr.append('<tr data-script-field="text" data-i="%d">%s</tr>' % (i, "".join(
-            '<td>%s%s</td>' % (e(c), '<span class="lt-sep"> | </span>' if n < len(cells) - 1 else "") for n, c in enumerate(cells))))
-    out.append('<table class="lt-table"><tbody>%s</tbody></table>' % "".join(tr))
-    if post:
-        out += words_html([x for _, x in post], first_statement=False, idx=[i for i, _ in post])
-    return out
-
-
-def shape_of(tid, variant, left=False):
-    """the shape the eye sees (L62) - two templates that look alike are one shape"""
-    if tid == "drill":
-        return "drill " + variant                  # a quick-fire and a say-it drill do not look alike
-    if tid in ("task-launch", "recap", "opening", "compare-two") + SHAPED:
-        return tid
-    if variant == "text-only":
-        return "table" if tid == "reference-table" else "text"
-    if tid == "photo-explain" and variant in ("full", "split"):
-        return "photo-full" if variant == "full" else "photo-framed"
-    if tid == "figure-stage":
-        return "picture-top"
-    return "picture-left" if left or variant == "figure-left" else "picture-right"
-
-
-def layout_key(slide):
-    """what the eye sees of a slide (L62): its shape and its ground - light, or dark / photo"""
-    t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', slide)
-    v = re.search(r'\bdata-variant="([\w-]+)"', slide)
-    c = re.search(r'<section class="([^"]*)"', slide)
-    body = re.search(r'<div class="slide-body ([^"]*)"', slide)
-    ground = "dark" if c and re.search(r"\b(dark|photo)\b", c.group(1)) else "light"
-    left = bool(body and "fig-first" in body.group(1).split())
-    return (shape_of(t.group(1) if t else "", v.group(1) if v else "", left), ground)
-
-
-KEY_CLASS = {"picture-right": "words-beside-picture", "picture-left": "words-beside-picture",
-             "photo-framed": "words-beside-picture", "picture-top": "picture-stage", "photo-full": "picture-ground",
-             "text": "text", "table": "table"}
-
-
-def key_class(key):
-    """2.148.0 - the shape class (layout-templates.json "shapes") of a look (layout_key): picture-right and picture-left
-    are two ways of one shape"""
-    shape = (key or ("",))[0] or ""
-    if shape in KEY_CLASS:
-        return KEY_CLASS[shape]
-    if shape.startswith("drill "):
-        return cs.slide_mix.shape_class("drill", shape.split()[1])
-    return cs.slide_mix.template_class(shape) or shape
-
-
-def slide_class(slide):
-    """2.148.0 - the shape class of a built slide, from its data-template and data-variant ("" for a task screen)"""
-    t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', slide)
-    v = re.search(r'\bdata-variant="([\w-]+)"', slide)
-    return cs.slide_mix.shape_class(t.group(1), v.group(1) if v else "") if t else ""
-
-
-def template_mix(m, slides):
-    """2.127.0 - "Templates in M02: 9 reading-with-figure, 4 photo-explain, ... (5 of 21 templates)": what the deck was built
-    in, most used first. WHY: nobody saw that a course used a handful of the templates until the decks were counted by hand"""
-    n, c = {}, {}
-    for x in slides:
-        t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', x)
-        if t:
-            n[t.group(1)] = n.get(t.group(1), 0) + 1
-        k = slide_class(x)
-        if t and t.group(1) not in ("task-launch", "recap") and k:
-            c[k] = c.get(k, 0) + 1
-    most = lambda d: ", ".join("%d %s" % (k, t) for t, k in sorted(d.items(), key=lambda p: (-p[1], p[0]))) or "none"
-    return "Templates in %s: %s (%d of %d templates); shapes of its teaching slides: %s" % (m, most(n), len(n), len(TEMPLATES), most(c))
-
-
-LEFT = {"explain-figure": "figure-left", "reading-with-figure": "figure-left", "long-explanation": "figure-left",
-        "procedure": "figure-left", "content-in-parts": "figure-left", "three-content-blocks": "figure-left",
-        "reference-table": "figure-left"}
-RIGHT = {"explain-figure": "figure-right", "reading-with-figure": "figure-right", "long-explanation": "model",
-         "procedure": "with-figure", "content-in-parts": "with-figure", "three-content-blocks": "with-figure",
-         "reference-table": "with-figure"}
-
-
-def layout_options(tid, variant, is_photo, words, b, comp, own_left, own_dark, dark_ok=True):
-    """the ways one slide can be built - the first is its own; each a dict the slide builder applies (L62)"""
-    own = {"tid": tid, "variant": variant, "comp": None, "first": own_left, "dark": own_dark,
-           "key": (shape_of(tid, variant, own_left), "dark" if own_dark or comp == "photo" else "light")}
-    opts = [own]
-    if tid in ("compare-two", "opening", "recap", "task-launch") + SHAPED:
-        return opts
-    if variant == "text-only":                                   # no picture: the other ground is all there is
-        return opts + [dict(own, dark=not own_dark, key=("text", "light" if own_dark else "dark"))]
-    side = tid if tid in RIGHT else ("reading-with-figure" if words > DENSE_WORDS else "explain-figure")
-    col = "wide-left" if is_photo else "two-col"
-    # 2.62.1 - the ground is never a way to vary (owner, 2026-10-21: 80 / 20 - at least 80 % of a module's slides light;
-    # the instructors: "a lot of dark slides"): a slide keeps its own ground and varies its shape. dark_ok is kept for
-    # the callers: a picture made for one ground never changed it
-    for dark in (bool(own_dark),):
-        g = "dark" if dark else "light"
-        opts.append({"tid": side, "variant": RIGHT[side], "comp": col, "first": False, "dark": dark, "key": ("picture-right", g)})
-        opts.append({"tid": side, "variant": LEFT[side], "comp": col, "first": True, "dark": dark, "key": ("picture-left", g)})
-        if is_photo and words <= TOP_WORDS:     # a photograph across the slide; a chart, 3D or a drawing needs its height
-            opts.append({"tid": "figure-stage", "variant": "figure" if words <= STAGE_WORDS else "figure-top", "comp": "stage",
-                         "first": False, "dark": dark, "key": ("picture-top", g)})
-        if is_photo and words <= FRAMED_PHOTO_WORDS and own_dark:     # the framed photo is a dark slide: dark ones only
-            opts.append({"tid": "photo-explain", "variant": "split", "comp": "photo", "first": False, "dark": False,
-                         "key": ("photo-framed", "dark")})
-    return opts
-
-
-def choose_layout(opts, recent, measured_out=(), prefer=None):
-    """the first way that looks unlike the last VARIETY_WINDOW slides - the slide's own first; failing that, unlike the
-    slide before; failing that, its own (the build then reports the repeat). measured_out: the other ways this slide was
-    built and the audit found did not fit (build_module.py, 2.62.0) - never tried again while its words are the same.
-    prefer (2.62.1): the way it was built last time, kept while it is still unlike the slide before - a fix on one slide
-    no longer moves its neighbours to a new way the audit has not seen (every 2.62.0 build retried other slides).
-    2.72.7: the slide's OWN way may be measured out too (build_module.py's layout solver: its words do not fit it, or the
-    slide after it has no other way that fits) - while another way is left"""
-    own = opts[0]
-    opts = [o for o in opts if o["key"] not in measured_out] or opts[:1]
-    if prefer:
-        p = next((o for o in opts if o["key"] == tuple(prefer)), None)
-        if p and (not recent or p["key"] != recent[-1]):
-            return p, p is not own
-    # 2.148.0: unlike the slide before in its shape class first - the picture on the other side is the same shape
-    last = key_class(recent[-1]) if recent else None
-    for avoid in (recent[-VARIETY_WINDOW:], recent[-1:]):
-        for o in opts:
-            if o["key"] not in avoid and key_class(o["key"]) != last:
-                return o, o is not own
-    for avoid in (recent[-VARIETY_WINDOW:], recent[-1:]):
-        for o in opts:
-            if o["key"] not in avoid:
-                return o, o is not own
-    return opts[0], opts[0] is not own
+def active_mins(s):
+    """the block's learner-active minutes (data-active): a slide marked "active", a task slide and a room activity"""
+    if not cs.minutes(s):
+        return ""
+    on = s.get("kind") in ("task-slide", "activity") or (s.get("kind") == "slide" and bool(s.get("active")))
+    return "%g" % cs.minutes(s) if on else "0"
 
 
 def enlarge_photos(mdir, keep_dir, rels, notes):
-    """L62: a photograph shipped smaller than PHOTO_LONG px on its long side is enlarged in the module - Lanczos and a
-    light sharpening, so a projector shows a soft photograph instead of blocks of pixels. The original is kept once in
-    keep_dir. Under PHOTO_LOW px it is listed too: no enlargement makes detail that is not there - find a larger one."""
+    """a photograph shipped smaller than PHOTO_LONG px on its long side is enlarged in the module (Lanczos, a light
+    sharpening) so a projector shows a soft photograph instead of blocks; the original is kept once in keep_dir"""
     try:
         from PIL import Image, ImageFilter
     except ImportError:
         if rels:
             notes.append((None, None, "small photographs are not enlarged: the image library Pillow is not installed "
-                                      "(python -m pip install pillow) - L62"))
+                                      "(python -m pip install pillow)"))
         return []
     done = []
     for rel in sorted(set(rels)):
@@ -2831,8 +2334,8 @@ def enlarge_photos(mdir, keep_dir, rels, notes):
         if max(w, h) >= PHOTO_LONG:
             continue
         keep = os.path.join(keep_dir, os.path.basename(rel))
-        os.makedirs(keep_dir, exist_ok=True)              # the original as found - a new small picture put in its place
-        with open(p, "rb") as src, open(keep, "wb") as dst:   # replaces an older kept one (2.65.0)
+        os.makedirs(keep_dir, exist_ok=True)
+        with open(p, "rb") as src, open(keep, "wb") as dst:
             dst.write(src.read())
         k = min(4.0, PHOTO_LONG / float(max(w, h)))
         size = (int(round(w * k)), int(round(h * k)))
@@ -2849,951 +2352,103 @@ def enlarge_photos(mdir, keep_dir, rels, notes):
         done.append((rel, w, h, size))
         if max(w, h) < PHOTO_LOW:
             notes.append((None, None, "%s was only %d x %d px - enlarged to %d x %d so it is not blocky, but a larger original "
-                                      "would be sharper; find one (L62)" % (rel, w, h, size[0], size[1])))
+                                      "would be sharper; find one" % (rel, w, h, size[0], size[1])))
     return done
 
 
-def has_teaching_visual(slide):
-    """for the sequence rule: a teaching slide with a picture - not a task launch or the recap (they do not count)"""
-    t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', slide)
-    v = re.search(r'\bdata-variant="([\w-]+)"', slide)
-    if not t:
-        return None
-    tid, var = t.group(1), v.group(1) if v else ""
-    if tid in ("task-launch", "recap"):
-        return None
-    return (tid, var) not in FIGURE_FREE
-
-
-# 2.89.0 - the upgraded bodies of gb_upgrade.css (L67, owner 2026-11-03): Next walks their stops (gb_steps.js, [data-k] /
-# [data-stop]). The approved words stay exactly as they are; what the compiler adds - a step's number badge, the chips on a
-# task slide - is data-script-ignore, and the summary's "Tap to open" is an attribute the CSS shows, never page text.
-TABLET_PIC = "task_tablet.png"          # a static 3D tablet with an empty task screen (design-system.json ships it)
-TAP_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
-           'aria-hidden="true"><path d="M9 11.5V4.8a1.6 1.6 0 0 1 3.2 0v5.4"/><path d="M12.2 9.6a1.6 1.6 0 0 1 3.2 0v1.2"/>'
-           '<path d="M15.4 10.4a1.6 1.6 0 0 1 3.2 0V14c0 3.6-2.6 6.3-6.2 6.3h-1.1c-2 0-3.3-.8-4.4-2.3l-2.7-3.6a1.6 1.6 0 0 1 2.5-2L9 15"/></svg>')
-
-
-def words_of(script):
-    """the compiler's own few words in the course language (LANDING), English when the language is not in the factory"""
-    return LANDING.get(lang_code(script.get("course_language") or "English")) or LANDING["en"]
-
-
-def set_questions(script, code):
-    """how many questions one trainee answers in the set a task slide opens: the questions for everyone plus their group's
-    (2.116.1, PM FINAL: 13 shared + 12 per group said "Questions: 37" beside "25 questions")"""
-    qs = [q for q in script.get("screens", []) if q.get("kind") in cs.TASKS and
-          ((q.get("set") or "").strip() or {"self-check": "SC1", "module-check": "MC", "final": "FA"}.get(q["kind"], "")) == code]
-    per = {}
-    for q in qs:
-        g = (q.get("group") or "").strip()
-        if g:
-            per[g] = per.get(g, 0) + 1
-    return len([q for q in qs if not (q.get("group") or "").strip()]) + max(per.values() or [0])
-
-
-def steps_body(lines):
-    """2.89.0 - numbered steps as step boxes, a badge each (its own number, done = a tick) and the line under them that
-    fills as Next walks them; up to four boxes a row. None when the lines are not all numbered steps"""
-    # 2.125.1: an unnumbered first line is the lead, above the boxes (PM M03 s04 fell back to a plain list without steps)
-    lead = 1 if len(lines) >= 3 and not STEP_NUM.match(lines[0]) else 0
-    steps = lines[lead:]
-    nums = [STEP_NUM.match(x) for x in steps]
-    if len(steps) < 2 or not all(nums) or [int(m.group(1).rstrip(".)")) for m in nums] != list(range(1, len(steps) + 1)):
-        return None
-    per = len(steps) if len(steps) <= 4 else (len(steps) + 1) // 2
-    boxes = []
-    for i, (x, m) in enumerate(zip(steps, nums), 1):
-        boxes.append('<div class="lt-step lt-in" data-stop style="--i:%d"><span class="lt-b" data-script-ignore><span class="nn">%d</span>'
-                     '<span class="ok">✓</span></span>\n          <p class="lt-t" data-script-field="text" data-i="%d"><span class="n">%s</span>%s%s</p></div>'
-                     % (i, i, i + lead, e(m.group(1)), m.group(2), marked(x[m.end():], True)))
-    rows = ['<div class="lt-row">\n        %s\n      </div>' % "\n        ".join(boxes[k:k + per]) for k in range(0, len(boxes), per)]
-    top = ('<p class="lt-nlead" data-script-field="text" data-i="1">%s</p>\n      ' % marked(lines[0], False)) if lead else ""
-    return ('<div class="slide-body lt-steps" style="--n:%d">\n      %s%s\n      <div class="lt-track"><i></i></div>\n    </div>'
-            % (per, top, "\n      ".join(rows)))
-
-
-def boxed_lines(lines, idx, k0=0):
-    """2.89.0 - a card's lines under its picture as boxes that Next lights one by one (data-k from k0); the box's number is
-    the compiler's mark, the line the approved words"""
-    return ['<ul class="lt-boxes">'] + ['  <li data-k="%d"><i data-script-ignore>%02d</i><div><b data-script-field="text" data-i="%d">%s</b></div></li>'
-                                        % (k0 + j, j + 1, i, marked(x, False)) for j, (i, x) in enumerate(zip(idx, lines))] + ["</ul>"]
-
-
-def step_marks(words, marks):
-    """data-k (and the photo's zoom) on each approved line: marks = {line: extra attributes}; a line with none still walks"""
-    def one(m):
-        i = int(m.group(1))
-        return 'data-i="%d" data-k="%d"%s' % (i, i, marks.get(i, ""))
-    return [re.sub(r'data-i="(\d+)"', one, w) for w in words]
-
-
-def carousel_keys(b, nlines, probs, where):
-    """2.109.0 (F5) - the build sheet's "photos" {"1": "assets/img/a.jpg", ...}: {line number: file}, checked. Aigars (PM review):
-    "a carousel inside the slide, each type with its own visual and description"."""
-    out = {}
-    for k, v in (b.get("photos") or {}).items():
-        try:
-            i = int(k)
-        except (TypeError, ValueError):
-            i = 0
-        if not 1 <= i <= nlines or not isinstance(v, str) or not v.strip():
-            probs.append("%s: \"photos\" %s: %r - give a line number of the slide and a photograph file" % (where, k, v))
-            continue
-        out[i] = v.replace("\\", "/")
-    return out
-
-
-def carousel_cards(keys, b, mdir, figdir, s, probs, where):
-    """each carousel photo as its picture (the same record, description and full-screen view as any photo - L51, L56; credits
-    stay in _photo_meta.json, never on the slide): {line: html}. A line with no photo of its own keeps the previous one"""
-    base, out = (b.get("figure") or "").replace("\\", "/"), {}
-    for i, rel in sorted(keys.items()):
-        if rel == base and i == min(keys):
-            continue
-        html_, _, ok = figure_html(mdir, figdir, s, dict(b, figure=rel), probs, where)
-        if html_ and not ok:
-            probs.append("%s: \"photos\" %s: %s is not a photograph - the carousel swaps photographs" % (where, i, rel))
-        elif html_:
-            out[i] = html_
-    return out
-
-
-def carousel_figure(fig, cards):
-    """the slide's first photo and the carousel's, stacked in one frame: each <img> carries data-ph (0 = the first); gb_steps.js
-    lights the one the line now holds (opacity only - a crossfade, nothing that moves carries a filter, L65)"""
-    tag = lambda h, i: h.replace("<img ", '<img data-ph="%d" ' % i, 1)
-    first = tag(fig, 0).replace('data-ph="0"', 'data-ph="0" class="on"', 1)
-
-    def own_alt(h):
-        # 2.116.1 (PM M01 s06): every carousel photo carried the slide's alt (the first photo's); its own description is its alt
-        m = re.search(r'data-about="([^"]*)"', h)
-        return re.sub(r'\balt="[^"]*"', lambda _: 'alt="%s"' % m.group(1), h, count=1) if m and m.group(1) else h
-    return first + "".join(own_alt(tag(h, i)) for i, h in sorted(cards.items()))
-
-
-def photo_points(b, nlines, key, probs, where, z=False):
-    """the build sheet's "spots" {line: [x, y]} or "zoom" {line: [x, y, scale]} in the photograph's own pixels, checked.
-    2.137.2 - a zoom may give a 4th number, the ring's width in the photograph's pixels, so the ring holds the whole part
-    (Aleksis, IT course M01 s03: "some of the circles dont circle the entire thing" - a fixed ring sat between two
-    sockets); without it the ring keeps its fixed size"""
-    out = {}
-    for k, v in (b.get(key) or {}).items():
-        try:
-            i, v = int(k), [float(x) for x in v]
-        except (TypeError, ValueError):
-            i, v = 0, []
-        if not 1 <= i <= nlines or len(v) not in ((3, 4, 5) if z else (2,)) or (z and not 1 <= v[2] <= 4):
-            probs.append("%s: \"%s\" %s: %s - give a line number of the slide and %s in the photograph's own pixels"
-                         % (where, key, k, v, "[x, y, scale 1-4], + the ring's width, + its height (a box)" if z else "[x, y]"))
-            continue
-        out[i] = v
-    return out
-
-
-def zoom_mark(v):
-    """a zoom point on its line: where (x, y), how close (z) and, when given, the ring's width (r) - photograph pixels"""
-    return (' data-x="%g" data-y="%g" data-z="%g"' % tuple(v[:3]) + (' data-r="%g"' % v[3] if len(v) > 3 else "")
-            + (' data-rh="%g"' % v[4] if len(v) > 4 else ""))
-
-
-# The information decides the slide: a slide's own approved fields say what it holds - a claim
-# to judge, a situation and its choices, a worked example and the room's turn, short points with the full words for the
-# instructor, a drill - and the shape of its lines says the rest: numbers to remember, two states side by side, the parts to
-# name on a picture. layout-templates.json "picking" is the table. The words are the approved ones; what the compiler adds
-# (a number, a stamp, the clock) is data-script-ignore or a control.
-DRILLS = ("quick-fire", "say-it", "find-it")
-NUM_CELL = re.compile(r"^[-−–+~≈<>≤≥]?\s*\d")
-SHAPED = ("drill", "true-false", "scenario", "worked-example", "name-parts", "before-after", "key-numbers")
-
-
-def cells(x):
-    return [c.strip() for c in x.split(" | ")]
-
-
-KEY_CELL = re.compile(r"^[A-Z]{1,3}$")        # 2.125.1: a short key - the letters of SMART or RACI, CPI, SPI
-
-
-def is_numbers(lines):
-    """numbers (or short keys) to remember: every line "value | what it means", the value a number or 1-3 capital
-    letters (2.125.1, Project Management review: SMART and RACI as cards fell back to plain text)"""
-    return 3 <= len(lines) <= 8 and all(len(cells(x)) == 2 and (NUM_CELL.match(cells(x)[0]) or KEY_CELL.match(cells(x)[0]))
-                                         for x in lines)
-
-
-def is_two_states(lines):
-    """two states of one thing: the first line names them ("Gas safe | ESD-protected"), each line after it "what | in the
-    first | in the second\""""
-    return len(lines) >= 3 and len(cells(lines[0])) == 2 and all(len(cells(x)) == 3 for x in lines[1:])
-
-
-def shaped_template(s, b, lines):
-    """the template a slide's own fields or the shape of its lines ask for; None for every other slide"""
-    if s.get("drill"):
-        return "drill", s["drill"] if s["drill"] in DRILLS else "say-it"
-    if s.get("claim"):
-        return "true-false", "picture"
-    if s.get("choices"):
-        return "scenario", "picture-left"
-    if s.get("points"):
-        return "long-explanation", "points"
-    # the room's turn and its answer: a worked example, and any slide with an "ask" and a "reveal" (predict- or
-    # explain-then-reveal) - its lines first, then the question, the answer on the last Next. Never built without them.
-    if s.get("ask") and s.get("reveal") and (s.get("active") == "worked-example" or not b.get("spots")):
-        return "worked-example", "figure"
-    if s.get("ask") and b.get("spots"):
-        return "name-parts", "picture"
-    if b.get("figure_b") and is_two_states(lines):
-        return "before-after", "slider"
-    if is_numbers(lines) and not b.get("figure"):
-        return "key-numbers", "cards"
-    # 2.125.1: cards asked by name - "front | back" lines under an optional lead line (PM M01 s13, a charter item by item)
-    if (b.get("template") or "").split(".v")[0] == "key-numbers" and not b.get("figure") and 2 <= len(lines) <= 9 \
-            and all(len(cells(x)) == 2 for x in lines[1:]) and (" | " not in lines[0] or len(cells(lines[0])) == 2):
-        return "key-numbers", "cards"
-    return None
-
-
-def joined(parts, tags):
-    """a line's cells, each in its own element ("b", "span a" = a span of class a); the separator stays, hidden, so the line
-    still says its approved words"""
-    out = []
-    for t, x in zip(tags, parts):
-        tag, _, cls = t.partition(" ")
-        out.append("<%s%s>%s</%s>" % (tag, ' class="%s"' % cls if cls else "", e(x), tag))
-    return '<span class="lt-sep"> | </span>'.join(out)
-
-
-ORDER_ASK = re.compile(r"(?i)\b(order|sequence|arrange|rank|sort)\b")
-
-
-def worked_lead(s, b, lines):
-    """2.109.0 (F3) - 1 when the first line is an intro (not a step): a predict- / explain-then-reveal slide of three lines or
-    more whose first line does not begin with a number. A worked example's lines are all steps. The build sheet's "lead"
-    (true / false) decides it"""
-    if "lead" in b and isinstance(b["lead"], bool):
-        return 1 if b["lead"] and len(lines) >= 2 else 0
-    return 1 if s.get("active") != "worked-example" and len(lines) >= 3 and not STEP_NUM.match(lines[0]) else 0
-
-
-def worked_letters(s, b, lines):
-    """2.109.0 (F3) - the items are labelled A, B, C: the build sheet's "letters": true, or an ordering prediction (the question,
-    the title or the lead asks to put things in order) - numbers would imply the very order the room is to find"""
-    if isinstance(b.get("letters"), bool):
-        return b["letters"]
-    asked = " ".join(x for x in (s.get("ask"), s.get("title"), lines[0] if worked_lead(s, b, lines) else "") if x)
-    return s.get("active") != "worked-example" and bool(ORDER_ASK.search(asked))
-
-
-def room_turn(s, k):
-    """the room's turn: its question, and its answer on the slide's last Next"""
-    return ('\n        <li data-k="%d" class="you"><span class="n" data-script-ignore>?</span><div><b class="ask" data-script-field="ask">%s</b>%s</div></li>'
-            % (k, e(s.get("ask")), "".join('<span class="ans" data-script-field="reveal">%s</span>' % e(x) for x in cs.lines_of(s.get("reveal")))))
-
-
-def answer_over(side, s):
-    """the room's answer over the picture on the last Next: beside the words, the picture's column is the slide's largest
-    room. The answer stays in the list too, for the word check; on screen the question stays and the answer opens over
-    the picture, so the steps above keep their place (GAS BASIC: 37 of 37 answers cut at 1280 x 800 when the answer was
-    added under them)"""
-    if not side or not (s.get("ask") and s.get("reveal")):
-        return side
-    # 2.115.0 a kit drawing, 2.137.2 every picture: the answer's words open in a card under it, never over it - over a
-    # photograph or a drawn table it hid what the answer names (IT course walk review: M01 a02, M02 a02 and a05 - "the
-    # answer panel lies over picture 2", "covers the Chart 1 and Chart 2 labels")
-    card = '<div class="lt-ans-under" data-script-ignore>%s</div>' % "".join("<p>%s</p>" % e(x) for x in cs.lines_of(s.get("reveal")))
-    return '<div class="lt-scol">%s%s</div>' % (side, card)
-
-
-def img_tag(fig):
-    m = re.search(r"<img\b[^>]*>", fig or "")
-    return m.group(0) if m else ""
-
-
-def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir, figdir, probs, where, vkind):
-    """the slide built in the template its information asks for - None when it cannot be (the slide is then built as before)"""
+def task_html(script, s, b, base, m, mdir, probs, where):
+    """a task slide (a set the tablets open) or a room activity, as the task layout"""
+    kind, lines = s["kind"], cs.lines_of(s.get("text"))
+    code = (s.get("opens") or "").strip() or s["id"].upper()
+    title = s.get("title") or ""
+    short = title.split(" - ", 1)[1] if " - " in title else title
+    graded = is_check(code)
+    opens = kind == "task-slide" or bool((s.get("opens") or "").strip())
+    d = {"data-title": ("%s — %s" % (code, short[:1].upper() + short[1:])) if opens else (title[:1].upper() + title[1:]),
+         "data-kind": "Check" if graded else "Task",
+         "data-block": "%s · %s" % (m, code) if opens else "%s · In class" % m,
+         "data-visual": "none", "data-activity": code}
+    if kind == "task-slide":
+        d["data-task-href"] = task_href(code, short, mdir, script)
+        team = s.get("team") or {}
+        if team:
+            d.update({"data-mode": "team", "data-team-size": team.get("size", ""), "data-roles": "|".join(cs.team_roles(team))})
+    else:
+        d["data-link-hint"] = b.get("link_hint") or (lines[0] if lines else "")
+        if s.get("simulator"):
+            import sim_tasks
+            d["data-task-href"] = task_href(sim_tasks.code_of(script, s), title, mdir, script)
+    d.update(base)
+    d["data-track"] = "practice" if kind == "activity" else "theory"
+    if kind == "activity" and s.get("practice_minutes"):
+        d.update({"data-mins": "0", "data-active": "0", "data-practical-mins": "%g" % float(s["practice_minutes"])})
+    if code == "MC" and re.search(r"\bPASSED\b|\bpass mark\b|\bnot passed\b", " ".join(lines), re.I):
+        note_once("Note: %s - its approved words promise a pass mark or PASSED / NOT PASSED; a module check shows the score "
+                  "only - change the words with content_script.py propose" % where)
     w = words_of(script)
-    lt = lambda f: cs.lines_of(s.get(f))
-    side = light_panel(fill(fig), b).replace('class="fill', 'class="lt-in fill', 1) if fig else ""
-    if fig and 'style="' not in side.split(">", 1)[0]:
-        side = side.replace(">", ' style="--i:1">', 1)
-    d = {"class": "slide" + (" dark" if b.get("dark") else ""), "data-title": s.get("title"), "data-kind": "Theory",
-         "data-block": "%s · %d" % (m, n), "data-visual": vkind}
-    d.update(base)
-    head = '  <div class="slide-kind"><b>Theory</b> · %s · %d / %d</div>' % (m, n, total)
-    h2 = '<h2 data-script-field="title">%s</h2>' % e(s.get("title"))
-    body = None
-
-    if tid == "long-explanation":
-        # short points on the slide, beside its picture or alone; the full approved words in the instructor's notes
-        # (data-cue) - said, never cut
-        d["data-cue"] = "\n".join(x for x in ("%s %s" % (w["full"], " ".join(lines)), base.get("data-cue")) if x and x.strip())
-        pts = "".join('\n        <li data-k="%d" data-script-field="points">%s</li>' % (j, marked(x)) for j, x in enumerate(lt("points")))
-        you = ""
-        if s.get("ask") and s.get("reveal"):        # the points, then the room's turn under them
-            you = '<ol class="lt-work">%s\n      </ol>' % room_turn(s, len(lt("points")))
-            d["data-stops"] = str(len(lt("points")) + 2)
-            side = answer_over(side, s)
-        body = ('<div class="slide-body lt-split" style="--cols:%s"><div class="copy lt-in" style="--i:0"><ul class="lt-points">%s\n      </ul>%s</div>%s</div>'
-                % ("42fr 58fr" if fig else "1fr", pts, you, "\n    " + side if fig else ""))
-
-    elif tid == "true-false":
-        # the claim, the room votes, then Next opens why (the approved text) and the stamp says which it was
-        right = "t" if str(s.get("claim_is", "")).strip().lower() in ("true", "yes", "1") else "f"
-        why = "".join('<p data-script-field="text" data-i="%d">%s</p>' % (i, marked(x, False)) for i, x in enumerate(lines, 1))
-        vote = "".join('<button type="button" data-v="%s"%s>%s</button>' % (v, ' class="ok"' if v == right else "", e(w[k]))
-                       for v, k in (("t", "true"), ("f", "false")))
-        variant = "picture" if fig else "text-only"
-        # a claim that also has an "ask" and a "reveal": the ask is the question under the claim, the reveal opens with why
-        ask = '\n      <p class="lt-ask lt-in" style="--i:1" data-script-field="ask">%s</p>' % e(s.get("ask")) if s.get("ask") and s.get("reveal") else ""
-        if ask:
-            why += "".join('<p class="ans" data-script-field="reveal">%s</p>' % e(x) for x in lt("reveal"))
-        verdict = w["true" if right == "t" else "false"]
-        # the verdict is a plain word with a glyph; when the first line already opens with it, the word is not said twice
-        said = bool(lines) and re.match(r"\W*" + re.escape(verdict) + r"\b", re.sub(r"<[^>]+>", "", marked(lines[0], False)), re.I)
-        why_box = ('<div class="lt-why" data-k="1">%s<div>%s</div></div>'
-                   % ("" if said else '<span class="stamp" data-v="%s" data-script-ignore>%s</span>' % (right, e(verdict)), why))
-        tfk = ""
-        if fig and re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', side):
-            # 2.137.0 - beside a drawing, why never opens over it: over it the stamp and the lines hid the drawing's own answer
-            # (Aleksis, IT course M02 s04: "the false always shows and blocks other elements"). 2.137.4 - nor under it: a why of
-            # four lines left the drawing 94 px tall (IT course M03 s17 at 1024 x 768). It opens in the words' column, under
-            # the claim, in the place of the vote (its stamp says which it was), and the drawing keeps its whole column
-            tfk = " lt-tfk"
-        elif fig:
-            # beside a picture, why opens over the picture's column: under the claim and the vote it had a third of the
-            # slide, and a why of three lines was cut (the factory trial, M01 s04)
-            i = side.rfind("</")
-            side, why_box = side[:i] + why_box + side[i:], ""
-        body = ('<div class="slide-body lt-split" style="--cols:%s"><div class="copy lt-tf%s">\n      <p class="lt-claim lt-in" style="--i:1" '
-                'data-script-field="claim">%s</p>%s\n      <div class="lt-vote lt-in" style="--i:2">%s</div>\n      %s</div>%s</div>'
-                % (("54fr 46fr" if tfk else "48fr 52fr") if fig else "1fr", tfk, e(s.get("claim")), ask, vote, why_box, "\n    " + side if fig else ""))
-
-    elif tid == "scenario":
-        # the situation and the question, the choices the room picks from; Next shows why each, the right one green
-        ch, why, right = lt("choices"), lt("why"), (s.get("right") or "").strip().upper()
-        opts = "".join('\n        <li class="lt-opt %s" data-v="%s"><span class="l" data-script-ignore>%s</span><div><b data-script-field="choices"%s>%s</b>'
-                       '<span class="fb" data-script-field="why">%s</span></div></li>'
-                       % ("ok" if L == right else "no", L, L, ' data-correct="true"' if L == right else "", e(c), e(f))
-                       for L, c, f in zip(cs.letters(len(ch)), ch, why + [""] * len(ch)))
-        sit = "".join('<p class="lt-sit lt-in" style="--i:1" data-script-field="text" data-i="%d">%s</p>' % (i, e(x)) for i, x in enumerate(lines, 1))
-        d["data-stops"] = "2"
-        variant = "picture-left" if fig else "text-only"
-        if fig:
-            # the situation under the picture, the question and its choices beside them: in one column with the whys
-            # open, every scenario of the first factory trial ran 50 to 290 px past the slide
-            side, sit = '<div class="lt-scol">%s%s</div>\n    ' % (side.replace("--i:1", "--i:0"), sit), ""
-        body = ('<div class="slide-body lt-split" style="--cols:%s">%s<div class="copy lt-dcopy">%s<p class="lt-ask lt-in" style="--i:2" '
-                'data-script-field="ask">%s</p><ol class="lt-opts lt-in" style="--i:3">%s\n      </ol></div></div>'
-                % ("46fr 54fr" if fig else "1fr", side if fig else "", sit, e(s.get("ask")), opts))
-
-    elif tid == "worked-example":
-        # each step of the worked example lights on Next; then the room's turn, and its answer on the last Next
-        # 2.109.0 (F3) - the intro line of a predict- / explain-then-reveal slide is a lead, not step 1; and when the task is to
-        # find the ORDER, its items are lettered A, B, C - a number would give the answer away (Aigars, PM M02 s02)
-        lead, letters = worked_lead(s, b, lines), worked_letters(s, b, lines)
-        steps = "".join('\n        <li data-k="%d"%s>%s<div data-script-field="text" data-i="%d">%s</div></li>'
-                        % (j, ' class="lead"' if j < lead else "",
-                           '<span class="n" data-script-ignore>%s</span>' % (
-                               "" if j < lead else chr(65 + j - lead) if letters else j + 1 - lead) if j >= lead else "",
-                           j + 1, joined(cells(x), ("b", "span")) if " | " in x else "<b>%s</b>" % e(x)) for j, x in enumerate(lines))
-        you = room_turn(s, len(lines))
-        d["data-stops"] = str(len(lines) + 2)
-        variant = "figure" if fig else "text-only"
-        side = answer_over(side, s)
-        # 2.137.7 - "band": true: a wide, short drawing runs as a band ABOVE the steps and the steps get the whole width -
-        # beside the drawing a worked example of long quoted lines needed 537 px of a 496 px column and lost its drawing
-        # (IT course M05 s08, s10; Aleksis: "make it fit")
-        band = bool(fig) and bool(b.get("band"))
-        body = ('<div class="slide-body lt-split%s" style="--cols:%s"><div class="copy"><ol class="lt-work">%s%s\n      </ol></div>%s</div>'
-                % (" lt-band" if band else "", "56fr 44fr" if fig and not band else "1fr", steps, you, "\n    " + side if fig else ""))
-
-    elif tid == "name-parts":
-        # the room names each numbered part on the picture first; Next shows the names one by one
-        img = img_tag(spot_width(fig, mdir, m, (b.get("figure") or "").replace("\\", "/")))
-        spots = photo_points(b, len(lines), "spots", probs, where)
-        if not img or len(spots) != len(lines):
-            probs.append("%s: naming the parts needs a picture (a static 3D render or a photograph) and a \"spots\" point for every "
-                         "line - %s" % (where, "it has no picture" if not img else "%d of %d lines have one" % (len(spots), len(lines))))
-            return None
-        names = "".join('\n        <li data-k="%d"><span class="n" data-script-ignore>%d</span><span class="blank"></span>'
-                        '<b data-script-field="text" data-i="%d">%s</b></li>' % (i, i, i, e(x)) for i, x in enumerate(lines, 1))
-        marks = "".join('<span class="lt-spot" data-k="%d" data-x="%g" data-y="%g"><i>%d</i></span>' % (i, x, y, i) for i, (x, y) in sorted(spots.items()))
-        body = ('<div class="slide-body lt-split" style="--cols:38fr 62fr"><div class="copy"><p class="lt-ask lt-in" style="--i:0" '
-                'data-script-field="ask">%s</p>\n      <ol class="lt-name lt-in" style="--i:1">%s\n      </ol></div>\n    '
-                '<figure class="lt-pic lt-in" style="--i:1">%s<div class="lt-spots" data-script-ignore>%s</div></figure></div>'
-                % (e(s.get("ask")), names, img, marks))
-
-    elif tid == "before-after":
-        # one picture over the other, a line between them that Next (or a finger) moves; the differences light beside it
-        fig_b = figure_html(mdir, figdir, s, dict(b, figure=b.get("figure_b")), probs, where)[0]
-        one, two = img_tag(fig), img_tag(fig_b)
-        if not (one and two):
-            probs.append("%s: spot the difference needs two pictures of the same thing (static 3D renders or photographs) - "
-                         "\"figure\" and \"figure_b\"" % where)
-            return None
-        a_, b_ = cells(lines[0])
-        xs = " ".join(["50"] + ["80" if j % 2 == 0 else "20" for j in range(len(lines) - 2)] + ["50"])
-        rows = "".join('\n        <li data-k="%d" data-script-field="text" data-i="%d">%s</li>' % (i - 1, i, joined(cells(x), ("b", "span a", "span b")))
-                       for i, x in enumerate(lines[1:], 2))
-        body = ('<div class="slide-body lt-split" style="--cols:58fr 42fr"><div class="lt-ba lt-in" style="--i:0;--x:50%%" data-x="%s">%s%s'
-                '<span class="side l" data-script-ignore>%s</span><span class="side r" data-script-ignore>%s</span><span class="bar"><i></i></span></div>\n    '
-                '<div class="copy"><div class="lt-diff-h" data-script-field="text" data-i="1"><span></span>%s</div><ol class="lt-diff">%s\n      </ol></div></div>'
-                % (xs, one, two.replace("<img ", '<img class="b" ', 1), e(a_), e(b_), joined([a_, b_], ("span a", "span b")), rows))
-
-    elif tid == "key-numbers":
-        # the number first, the room says what it means, Next turns the card
-        # 2.125.1: data-alt-face - the two faces are never shown together (the turned-away one is visibility:hidden);
-        # audit_collide.js skips the hidden face of such a pair instead of reading front and back as text on text
-        # 2.125.1: a first line with no " | " is the lead (the task the room answers, PM M01 s13 - a charter written item by
-        # item); the build sheet's "hint" replaces "What is it?" on the front of every card
-        lead = 1 if len(lines) > 1 and " | " not in lines[0] and all(" | " in x for x in lines[1:]) else 0
-        hint = str(b.get("hint") or w["what"])
-        cards = "".join('\n      <li data-k="%d" class="lt-in" style="--i:%d"><div class="fc" data-alt-face data-script-ignore><b data-ink>%s</b><span class="q" data-ink>%s</span></div>'
-                        '<div class="bc" data-alt-face data-script-field="text" data-i="%d">%s</div></li>'
-                        % (i - lead, i - lead, e(cells(x)[0]), e(hint), i, joined(cells(x), ("b", "span")))
-                        for i, x in enumerate(lines, 1) if i > lead)
-        top = ('<p class="lt-nlead lt-in" style="--i:0" data-script-field="text" data-i="1">%s</p>' % e(lines[0])) if lead else ""
-        body = '<div class="slide-body lt-nbody%s">%s<ol class="lt-nums">%s\n    </ol></div>' % (" lt-nled" if lead else "", top, cards)
-
-    elif tid == "drill":
-        # a short timed drill before the module check: the clock runs, and at zero the answer shows by itself
-        d["class"] += " lt-drill"
-        d["data-kind"] = "Drill"
-        head = head.replace("<b>Theory</b>", "<b>Drill</b>")
-        secs = int(s.get("seconds") or {"quick-fire": 6, "say-it": 30, "find-it": 20}[variant])
-        clock = lambda small=False, run="1": ('<div class="lt-timer%s" data-secs="%d" data-run="%s" data-script-ignore><svg viewBox="0 0 120 120">'
-                                              '<circle class="tr" cx="60" cy="60" r="54"/><circle class="tf" cx="60" cy="60" r="54"/></svg>'
-                                              '<b>%d</b><span>%s</span></div>' % (" sm" if small else "", secs, run, secs, e(w["seconds"])))
-        if variant == "quick-fire":
-            d["class"] = d["class"].replace(" dark", "")
-            d["style"] = "--qf-s:%ds" % secs
-            dots = "".join('<i data-k="%d"></i>' % j for j in range(len(lines)))
-            # one card shown at a time: the others are hidden faces of one stack (audit_collide.js, [data-alt-face])
-            items = "".join('\n      <li data-k="%d" data-alt-face data-script-field="text" data-i="%d">%s<i class="bar"></i></li>'
-                            % (j, j + 1, joined(cells(x), ("p pr", "b an"))) for j, x in enumerate(lines))
-            body = '<div class="slide-body lt-qf"><div class="lt-qf-dots">%s</div><ol class="lt-qf-list">%s\n    </ol></div>' % (dots, items)
-        elif variant == "say-it":
-            acts = "".join('<li style="--i:%d"><i data-script-ignore>%d</i><span data-script-field="reveal">%s</span></li>' % (j, j + 1, e(x))
-                           for j, x in enumerate(lt("reveal")))
-            sit = "".join('<p class="lt-sit lt-in" style="--i:1" data-script-field="text" data-i="%d">%s</p>' % (i, e(x)) for i, x in enumerate(lines, 1))
-            body = ('<div class="slide-body lt-split" style="--cols:%s">%s<div class="copy lt-dcopy">%s\n      <p class="lt-do lt-in" style="--i:2" '
-                    'data-script-field="ask">%s</p>\n      <div class="lt-trow">%s<span class="lt-hint" data-k="0" data-script-ignore>%s</span></div>\n      '
-                    '<ol class="lt-acts" data-k="2">%s</ol></div></div>'
-                    % ("52fr 48fr" if fig else "1fr", side.replace("--i:1", "--i:0") + "\n    " if fig else "", sit, e(s.get("ask")),
-                       clock(), e(w["clock"]), acts))
-        else:
-            # find it on the photograph: each line asks for a part; the clock runs, then its spot shows
-            img = img_tag(spot_width(fig, mdir, m, (b.get("figure") or "").replace("\\", "/")))
-            spots = photo_points(b, len(lines), "spots", probs, where)
-            if not img or len(spots) != len(lines):
-                probs.append("%s: \"find-it\" needs a photograph (or a static 3D render) and a \"spots\" point for every line"
-                             % where)
-                return None
-            d["class"] = "slide photo lt-drill lt-find"
-            d["data-stops"] = str(3 * len(lines))
-            sp = "".join('<span class="lt-spot" data-k="%d" data-x="%g" data-y="%g"><i></i></span>' % (3 * (i - 1) + 2, x, y)
-                         for i, (x, y) in sorted(spots.items()))
-            asks = "".join('\n    <p class="lead head lt-ask2" data-k="%s" data-script-field="text" data-i="%d">%s</p>'
-                           % (" ".join(str(3 * (i - 1) + k) for k in range(3)), i, marked(x, False)) for i, x in enumerate(lines, 1))
-            hint = " ".join(str(3 * j) for j in range(len(lines)))
-            run = " ".join(str(3 * j + 1) for j in range(len(lines)))
-            template_attrs(d, tid, variant)
-            return ('<section %s>\n  <div class="photo-wrap">%s<div class="lt-spots" data-script-ignore>%s</div></div>\n  <div class="photo-scrim"></div>\n%s\n'
-                    '  <div class="photo-copy">\n    %s%s\n    <div class="lt-trow">%s<span class="lt-hint" data-k="%s" data-script-ignore>%s</span></div>\n  </div>\n</section>'
-                    % (attrs(d), img, sp, head, h2, asks, clock(True, run), hint, e(w["clock"])))
-    if body is None:
-        return None
-    body = split_cols(body, b)
-    template_attrs(d, tid, variant)
-    return '<section %s>\n%s\n  %s\n  %s\n</section>' % (attrs(d), head, h2, body)
-
-
-def split_cols(body, b):
-    """2.116.1 (PM M03 s05, s13) - the shaped templates fixed their two columns ("46fr 54fr"...), so the build sheet's "split"
-    (the text's share) was ignored and a narrow text column overflowed at 1024. The text column takes "split", whichever side
-    it is on"""
-    m = re.search(r'(<div class="slide-body lt-split" style="--cols:)(\d+(?:\.\d+)?)fr (\d+(?:\.\d+)?)fr(">)', body)
-    try:
-        t = float(b.get("split"))
-    except (TypeError, ValueError):
-        # no "split": a drawing of our own with labels gets at least half the slide - its words are drawn in the drawing's
-        # own units and shrink with its panel (IGF Basic M01 s04: a 40 % panel showed 35-unit labels at 18 px)
-        if not m or not labelled_svg(body):
-            return body
-        text_first = body[m.end():].lstrip().startswith('<div class="copy')
-        text = float(m.group(2)) if text_first else float(m.group(3))
-        if text <= 50:
-            return body
-        cols = "50fr 50fr"
-        return body[:m.start()] + m.group(1) + cols + m.group(4) + body[m.end():]
-    if not SPLIT_LO <= t <= SPLIT_HI:
-        return body                                   # the problem is reported where "split" is checked
-    if not m:
-        return body
-    text_first = body[m.end():].lstrip().startswith('<div class="copy')
-    a = int(round(100 * t))
-    cols = "%dfr %dfr" % ((a, 100 - a) if text_first else (100 - a, a))
-    return body[:m.start()] + m.group(1) + cols + m.group(4) + body[m.end():]
-
-
-def labelled_svg(body):
-    """an authored drawing (not a kit figure) with at least four words of its own"""
-    return any("data-kit" not in m.group(0).split(">", 1)[0] and m.group(0).count("<text") >= 4
-               for m in re.finditer(r"<svg\b.*?</svg>", body, re.S))
-
-
-def spot_width(fig, mdir, m, rel):
-    """the build sheet's spots and zoom are in the photograph's own pixels - the original's, before L62 enlarged it to
-    PHOTO_LONG px: the picture says that width (data-px-w), so gb_steps.js puts each point where it was meant"""
-    try:
-        from PIL import Image
-        here = Image.open(os.path.join(mdir, rel)).size
-        keep = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(mdir))), "working_claude", "photo_originals", m,
-                            os.path.basename(rel))
-        was = Image.open(keep).size if os.path.isfile(keep) else here
-    except (OSError, ValueError, ImportError):
-        return fig
-    w = was[0] if was[0] < here[0] and abs(was[0] / float(was[1]) - here[0] / float(here[1])) < 0.02 else here[0]
-    return re.sub(r"<img\b", '<img data-px-w="%d"' % w, fig, count=1)
-
-
-def recap_html(s, base, m, n, total, lines, dark=False, tap="Tap to open"):
-    """L51 - the module's closing slide, "what to take away", in the one shared design (gb_compose.css 15): one box
-    per approved line, "Short title - one sentence"; the numbers are drawn by CSS, so the slide says exactly the
-    approved words. No picture, no layout choice - every module the same. 2.62.1: on the light ground unless the build
-    sheet asks "dark" (owner, 2026-10-21: 80 / 20)"""
-    d = {"class": "slide %srecap lt-ask4" % ("dark " if dark else ""), "data-title": s.get("title"), "data-kind": "Summary",
-         "data-block": "%s · %d" % (m, n), "data-visual": "none"}
-    d.update(base)
-    template_attrs(d, "recap", "cards")
-    items, asks = [], cs.lines_of(s.get("asks"))
-    # 2.89.0: the cards open one by one (Next or a tap), the instructor asking the room first; the tap mark's words are
-    # an attribute, so the card holds only its approved line
-    for k, x in enumerate(lines, 1):
-        t, sep, rest = x.partition(" - ")
-        items.append('<li class="rc-item" data-script-field="text" data-k="%d">' % k
-                     + ('<span class="lt-q2" data-script-field="asks">%s</span>' % e(asks[k - 1]) if k <= len(asks) else "")
-                     + ('<b class="rc-t">%s</b><span class="rc-sep"> - </span><span class="rc-d">%s</span>' % (e(t), e(rest))
-                        if sep else '<span class="rc-d">%s</span>' % e(x))
-                     + '<span class="lt-shine"></span><span class="lt-tap" data-label="%s"><i>%s</i></span></li>' % (a(tap), TAP_SVG))
-    return ('<section %s>\n  <div class="slide-kind"><b>Summary</b> · %s · %d / %d</div>\n'
-            '  <h2 data-script-field="title">%s</h2>\n  <div class="slide-body recap">\n    <ol class="rc-grid" data-n="%d">\n'
-            '      %s\n    </ol>\n    <p class="rc-next" data-script-ignore data-k="%d">Next: the module check</p>\n  </div>\n</section>'
-            % (attrs(d), m, n, total, e(s.get("title")), len(items), "\n      ".join(items), len(items)))
-
-
-def active_mins(s):
-    """2.52.0 - the block's learner-active minutes for check_balance.py (data-active, Track B), as the script's L49 split
-    counts them: a slide marked "active", a task slide and a room activity are the trainees doing; a plain theory slide 0"""
-    if not cs.minutes(s):
-        return ""
-    on = s.get("kind") in ("task-slide", "activity") or (s.get("kind") == "slide" and bool(s.get("active")))
-    return "%g" % cs.minutes(s) if on else "0"
-
-
-# build-sheet fields that never decide a slide's layout - an edit to them keeps what was measured and built (2.62.1)
-NOT_LAYOUT = ("alt", "labels", "unlabel", "areas", "link_hint", "not_things", "declined_3d", "photo_wanted", "photo_badges",
-              "why", "why_text", "reuse_why")
-
-
-def words_key(s, b=None):
-    """the slide's approved words and the build-sheet fields that decide its layout, short - a layout measured out
-    (layout_avoid) or kept from the last build (layouts) holds only while they are the same. 2.62.1: an edit to a label
-    or an alt text keeps it (every such edit used to forget what was measured and try the misfits again); a builder's
-    own "composition", "template", "split", picture ... always wins over a remembered layout"""
-    # the entry as slide_html reads it (asked_composition: a template's composition) - the same key wherever it is made
-    keep = {k: v for k, v in asked_composition(b or {}).items() if k not in NOT_LAYOUT and not k.startswith("_")}
-    return hashlib.sha1(("%s\n%s\n%s" % (s.get("title") or "", s.get("text") or "", json.dumps(keep, sort_keys=True)))
-                        .encode("utf-8")).hexdigest()[:12]
-
-
-# 2.72.7 - the build-sheet fields that only pick the slide's OWN way: the other ways the compiler builds it never read them
-# (layout_options sets their own column and side), so an edit to them changes nothing about whether those ways fit
-OWN_WAY = ("composition", "figure_first", "dark")
-
-
-def fit_key(s, b=None):
-    """the key a measured-out way (and a layout the solver settled) holds by: the slide's words, its picture and the
-    fields that change what fits beside it (split, parts, template, an inset ...) - not OWN_WAY. WHY (the 2.72.5 timed run):
-    M03's builders tried flow, wide-left and wide-right on s10, and each edit forgot every way measured out before - 12
-    builds of the same L62 repeat. A slide built with a settled layout keeps the key of the sheet it was settled from"""
-    if b and b.get("_fit_key"):
-        return b["_fit_key"]
-    return words_key(s, {k: v for k, v in (b or {}).items() if k not in OWN_WAY})
-
-
-def settled(avoid, s, b):
-    """the build-sheet entry with what build_module.py's layout solver settled for this slide ("set": {"split": 0.6} or
-    {"parts": [[1, 3], [4, 6], [7, 8]]}, 2.72.7), while the words, picture and sheet it was settled from are the same"""
-    a = (avoid or {}).get(s.get("id")) or {}
-    if not a.get("set") or a.get("words") != fit_key(s, b):
-        return b
-    return dict(b, _fit_key=a["words"], **a["set"])
-
-
-def load_layout_avoid(work, mid_):
-    """working_claude\\_build\\<M01>_layout_avoid.json - the layouts build_module.py measured out; {} when there is none.
-    Every builder of the deck reads it - the compile and the studio / figure_fit alike, so a figure is measured on the
-    layout the deck really has (2.62.1)"""
-    try:
-        return json.load(io.open(os.path.join(work, "_build", "%s_layout_avoid.json" % mid_), encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def load_layouts(work, mid_):
-    """working_claude\\_build\\<M01>_layouts.json - each teaching slide's way as the last compile built it
-    {sid: {"words": words_key, "key": [shape, ground]}}; {} when there is none (2.62.1)"""
-    try:
-        return json.load(io.open(os.path.join(work, "_build", "%s_layouts.json" % mid_), encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def measured_out(avoid, s, b=None):
-    """the layouts build_module.py measured out for this slide: [(shape, ground), ...] while its words and picture are
-    unchanged (2.72.7: fit_key - an edit of its own composition keeps them)"""
-    a = (avoid or {}).get(s.get("id")) or {}
-    return [tuple(k) for k in a.get("avoid") or []] if a.get("words") == fit_key(s, b) else []
-
-
-def last_layout(last, s, b=None):
-    """the way this slide was built at the last compile, while its words and picture are unchanged - or None"""
-    a = (last or {}).get(s.get("id")) or {}
-    return tuple(a["key"]) if a.get("key") and a.get("words") == words_key(s, b) else None
+    meta = []
+    if kind == "task-slide":
+        team = (s.get("team") or {}).get("size")
+        meta = ([w["minutes"].format(n="%g" % cs.minutes(s))] if cs.minutes(s) else []) + \
+               ([w["questions"].format(n=set_questions(script, code))] if set_questions(script, code) else []) + \
+               [w["team"].format(n=team) if team else w["alone"]]
+    elif cs.minutes(s):
+        meta = [w["minutes"].format(n="%g" % cs.minutes(s))]
+    pic = task_picture(mdir, b, probs, where)
+    tablet = False
+    if not pic and kind == "task-slide" and os.path.isfile(os.path.join(mdir, "assets", TABLET_PIC)):
+        pic, tablet = '<img src="../assets/%s" alt="">' % TABLET_PIC, True
+    c = {"attrs": d, "title": title, "label": d["data-kind"], "place": "%s · %s" % (m, code) if opens else m,
+         "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind, "n": 1,
+         "task": {"code": code, "code_shown": opens, "meta": meta, "before": cs.lines_of(s.get("before")), "pic": pic,
+                  "tablet": tablet}}
+    c.update({k: v for k, v in writer_layout(s, b).items() if k != "layout"})
+    return deck_render.render(dict(c, layout="task"))
 
 
 def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, pool=None, taken=None, build=None,
                recent=None, avoid=None, last=None):
+    """one slide's <section>: its content gathered here, its layout chosen and drawn by deck_render.py"""
     m = cs.mid(script.get("module"))
     sid, kind = s["id"], s["kind"]
     where = "%s (%s)" % (cs.place(script, sid), sid)
-    lines = cs.lines_of(s.get("text"))
     base = {"id": sid, "data-script": sid, "data-track": "theory", "data-mins": ("%g" % cs.minutes(s)) if cs.minutes(s) else "",
             "data-active": active_mins(s), "data-foot": foot, "data-cue": (s.get("notes") or "").strip()}
-
-    # a room activity that has its own figure (trace a path on a drawing) is laid out like a teaching slide,
-    # and keeps the classroom's Task marks: its code and how the room works
     act = kind == "activity" and bool(b.get("figure"))
     if kind in ("task-slide", "activity") and not act:
-        code = (s.get("opens") or "").strip() or sid.upper()
-        title = s.get("title") or ""
-        short = title.split(" - ", 1)[1] if " - " in title else title
-        graded = is_check(code)
-        # 2.62.1 - on the light ground unless the build sheet asks "dark" (owner, 2026-10-21: 80 / 20 - every task
-        # launch and module check was dark: 4-6 of a 20-slide module before any teaching slide)
-        d = {"class": "slide %sactivity" % ("dark " if b.get("dark") else ""), "data-title": ("%s — %s" % (code, short[:1].upper() + short[1:])) if kind == "task-slide" or (s.get("opens") or "").strip()
-             else (title[:1].upper() + title[1:]),
-             "data-kind": "Check" if graded else "Task",
-             "data-block": "%s · %s" % (m, code) if kind == "task-slide" or (s.get("opens") or "").strip() else "%s · In class" % m,
-             "data-visual": "none",
-             "data-activity": code}
-        if kind == "task-slide":
-            d["data-task-href"] = task_href(code, short, mdir, script)
-            team = s.get("team") or {}
-            if team:
-                d.update({"data-mode": "team", "data-team-size": team.get("size", ""),
-                          "data-roles": "|".join(cs.team_roles(team))})
-        else:
-            d["data-link-hint"] = b.get("link_hint") or (lines[0] if lines else "")
-            if kind == "activity" and s.get("simulator"):     # the trainees' tablets open its briefing, checklist and report
-                import sim_tasks
-                d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
-        d.update(base)
-        d["data-track"] = "practice" if kind == "activity" else "theory"
-        if kind == "activity" and s.get("practice_minutes"):    # 2.63.2 item 13: an exercise in the practical hours
-            d.update({"data-mins": "0", "data-active": "0", "data-practical-mins": "%g" % float(s["practice_minutes"])})
-        template_attrs(d, "task-launch", "room" if kind == "activity" else "check" if graded else "tablet")
-        # 2.109.0 (F2) - a room activity with no "opens" has no code of its own: the screen id (S19) is the factory's, never
-        # shown (Aigars, PM review: a huge "S19" on a workshop slide). Only a task that opens a task set prints its code
-        shown = kind == "task-slide" or bool((s.get("opens") or "").strip())
-        body = (['<p class="act-code" data-script-ignore>%s</p>' % e(code)] if shown else []) + \
-               ['<h2 class="act-title" data-script-field="title">%s</h2>' % e(title)]
-        if code == "MC" and re.search(r"\bPASSED\b|\bpass mark\b|\bnot passed\b", " ".join(lines), re.I):
-            # 2.63.0 (L27, owner 2026-10-21): the module check shows no verdict - approved words that promise one are the
-            # operator's to change (IGF M01 v263: "You see PASSED or NOT PASSED" on the launch slide)
-            # 2.63.2: the note gives the approved sentence (Aleksis, 2026-10-22) to propose instead
-            note_once("Note: %s - its approved words promise a pass mark or PASSED / NOT PASSED; a module check shows the score "
-                      "only (L27, 2.63.0) - change the words with content_script.py propose, e.g. \"%s\"" % (where, MC_WORDS))
-        pic = task_picture(mdir, b, probs, where)          # 2.63.0: the exercise's photo, else an icon that says what it is
-        icon = task_icon(script, code, "room" if kind == "activity" else "tablet")
-        if kind == "task-slide":
-            # 2.89.0 (L67): the words on the left with how long, how many questions and alone or in teams; on the right the
-            # exercise's photograph, or the tablet the trainees are about to pick up (a static 3D render, no words on it)
-            w = words_of(script)
-            team = (s.get("team") or {}).get("size")
-            chips = ([w["minutes"].format(n="%g" % cs.minutes(s))] if cs.minutes(s) else []) + \
-                    ([w["questions"].format(n=set_questions(script, code))] if set_questions(script, code) else []) + \
-                    [w["team"].format(n=team) if team else w["alone"]]
-            left = body + ['<div class="act-lines">'] + \
-                   ['  <p class="act-inst" data-script-field="text">%s</p>' % e(x) for x in lines] + ["</div>"] + \
-                   ['<div class="lt-chips" data-script-ignore>%s</div>' % "".join("<span>%s</span>" % e(c) for c in chips)]
-            before = cs.lines_of(s.get("before"))
-            # the few things to check before the self-check, ticked off on the way to it - under both columns, so its
-            # words have the slide's width (in the words' column they wrapped to six lines and the slide scrolled)
-            path = ('    <div class="lt-path">%s</div>\n' % (
-                "".join('<div class="st" style="--d:%d"><i data-script-ignore>%d</i><span data-script-field="before">%s</span></div>'
-                        % (j, j + 1, e(x)) for j, x in enumerate(before)))
-                    if before else "")
-            # no photograph: the words take the slide's width - a decorative tablet mock-up teaches nothing (IGF M01 t01)
-            right = ('    <div class="lt-tab3d lt-3dbox lt-photo lt-in" style="--i:1">%s</div>\n' % pic) if pic else ""
-            return ('<section %s>\n  <div class="slide-kind"><b>%s</b> · %s · %s</div>\n  <div class="slide-body lt-task2%s">\n'
-                    '    <div class="lt-tcopy lt-in" style="--i:0">\n      %s\n    </div>\n%s%s  </div>\n</section>'
-                    % (attrs(d), d["data-kind"], m, code, "" if pic else " lt-solo", "\n      ".join(left), right, path))
-        body.append(pic or icon)
-        body.append('<div class="act-lines">')
-        # 2.109.0 (F2) - a long activity text: its first line is the lead statement, the rest are bullets, as on a teaching slide
-        long_text = len(lines) >= 3
-        body += ['  <p class="act-inst%s" data-script-field="text" data-i="%d">%s</p>' % (
-            (" act-lead" if i == 1 else " act-bullet") if long_text else "", i, e(x)) for i, x in enumerate(lines, 1)]
-        body.append("</div>")
-        return ('<section %s>\n  <div class="slide-kind"><b>%s</b> · %s%s</div>\n  <div class="slide-body activity%s">\n    %s\n  </div>\n</section>'
-                % (attrs(d), d["data-kind"], m, " · " + code if shown else "", "" if shown else " no-code", "\n    ".join(body)))
+        out, layout, note = task_html(script, s, b, base, m, mdir, probs, where)
+        DECK_LAYOUTS[sid] = layout
+        return out
 
-    if kind == "slide" and s.get("recap"):
-        return recap_html(s, base, m, n, total, lines, bool(b.get("dark")), words_of(script)["tap"])
-
-    if kind == "slide" and not shaped_template(s, b, lines):
-        b = shape_wins(s, b, lines, mdir, where)
-    own_comp = b.get("composition")
-    if kind == "slide":
-        b = implied_template(s, b, lines)       # 2.127.0: "blocks" (and "figure_b") ask for their template without naming it
-    b = asked_composition(b)                      # L61: a template asked for by name decides the composition
-    ph_keys = carousel_keys(b, len(lines), probs, where)
-    if ph_keys and not b.get("figure"):           # 2.109.0 (F5): no "figure" - the first card's photo is the slide's first picture
-        b = dict(b, figure=ph_keys[min(ph_keys)])
+    field = "points" if s.get("points") else "text"
+    lines = cs.lines_of(s.get(field))
     fig, credit, is_photo = figure_html(mdir, figdir, s, b, probs, where)
-    # what picture was BUILT (2.54.0) - its own name: `kind` stays the slide's kind, which L61's dense rule below reads
-    # (the merge of 2.52.0 and 2.54.0 had both under one name, so a dense slide with no picture went uncaught)
-    vkind = built_kind(s, fig, is_photo, photo_meta(mdir, (b.get("figure") or "").replace("\\", "/")) if is_photo else None)
+    tiles = tiles_list(mdir, b, probs, where) if b.get("tiles") and not b.get("figure") else []
+    if tiles:
+        fig, is_photo = "", False
+    rel = (b.get("figure") or "").replace("\\", "/") if is_photo else ""
+    vkind = built_kind(s, fig or ("photos" if tiles else ""), is_photo, photo_meta(mdir, rel) if is_photo else None)
     if kind == "slide" and is_photo and b.get("figure"):
         probs += photo_topic_problems(script, s, b, mdir, where)
     said = cs.slide_mix.refers_to_picture(s.get("title"), s.get("text"), cs.as_text(s.get("ask")))
-    if kind in ("slide", "activity") and not s.get("recap") and said and not fig and not b.get("tiles"):
+    if kind in ("slide", "activity") and not s.get("recap") and said and not fig and not tiles:
         probs.append("%s: its words say \"%s\" and the slide has no picture - give it the picture its words point at, or "
-                     "reword it (a slide never loses its picture to look different)" % (where, said))
-    shaped = kind == "slide" and shaped_template(s, b, lines)
-    # what the cue asks the room to do on a slide of its own template (vote, pick, drag the line) is the template's to do
-    if not str(b.get("cue_kept") or "").strip() and not shaped:       # the operator kept the cue as it is, with their reason
+                     "reword it" % (where, said))
+    if not str(b.get("cue_kept") or "").strip() and not (s.get("claim") or (s.get("ask") and s.get("reveal"))):
         probs += cue_problems(s, fig, vkind, is_photo, build or {}, mdir, where)
-    if shaped:
-        want_t = (b.get("template") or "").split(".v")[0]
-        if want_t and want_t != shaped[0]:
-            probs.append("%s: the build sheet asks for the template %s, and the slide's own words ask for %s - take \"template\" "
-                         "out, or change the words (L61)" % (where, want_t, shaped[0]))
-        out = shaped_html(script, s, b, shaped[0], shaped[1], fig, lines, base, m, n, total, mdir, figdir, probs, where, vkind)
-        if out:
-            return out
-    pic_rel = (b.get("figure") or "") if is_photo else ""
-    comp = composition(s, b, is_photo, bool(fig), photo_aspect(mdir, pic_rel))
-    if fig and not b.get("composition") and s.get("layout") in ("visual_full", "visual_wide") and comp not in ("stage", "photo"):
-        # the script asked for the picture across the slide (or as its ground); its words are more than go with it
-        note_once("Note: %s - the script asks for the picture %s (\"layout\": \"%s\"), but %d words are more than go with "
-                  "it (%d): it is built %s. To have it %s, cut the words to %d (the rest to the instructor's notes)"
-                  % (where, "as the slide's ground" if s["layout"] == "visual_full" and is_photo else "across the slide",
-                     s["layout"], cs.wc(s.get("text", "")), STAGE_MAX_WORDS,
-                     "with the picture in its own column" if comp in ("wide-left", "wide-right") else "beside the words",
-                     "so", STAGE_MAX_WORDS))
-    if comp not in COMPOSITIONS + ("photo",):
-        probs.append("%s: the build sheet asks for the layout \"%s\" - the layouts are %s" % (where, comp, ", ".join(COMPOSITIONS)))
-        comp = "flow"
-    if comp == "photo" and not is_photo:
-        comp = "stage"
-    if ph_keys and comp not in ("photo", "two-col", "wide-left", "wide-right"):      # 2.137.2: a photo column steps too
-        probs.append("%s: \"photos\" (a carousel of photographs) needs the slide to be a photograph slide (composition \"photo\") - "
-                     "it is built as \"%s\", so the carousel is not used" % (where, comp))
-    # 2.63.0 (IGF M01 v263 runs 2-3): a template asked for by name on a PHOTOGRAPH - words in parts, or the photo column -
-    # is the photo in its own column; its "two-col" made the framed photo with the words on it, and the ask did nothing
-    want_t = (b.get("template") or "").split(".v")[0]
-    if is_photo and not own_comp and comp in ("two-col", "photo") and (
-            want_t in TEMPLATE_COMPOSITION and TEMPLATE_COMPOSITION[want_t] == "two-col"
-            or (want_t == "photo-explain" and b.get("variant") == "column")):
-        comp = "wide-left"
-    # a photograph beside the words fills the right of the screen (two-col: the words on a scrim, fixed width) - never a
-    # small photo in a column. 2.49.1: "wide-left" / "wide-right" are honoured for a photograph - a real column layout, the
-    # words as wide as asked and the photo filling its own column (cropped to it), its credit line still on the slide
-    split_photo = is_photo and comp == "two-col"
-    photo_col = is_photo and comp in ("wide-left", "wide-right")
-    if split_photo:
-        comp = "photo"
-    # L61 - the slide's template, and the owner's rules for it
-    # 2.67.0 - build_module.py measured this slide's own layout spilling (its words unchanged since): its words go in parts
-    # the picture's box (layout-templates.json "boxes", layout_fit.py): the box the picture needs to be read, the words
-    # beside it or in parts, the picture alone on the stage - or, when no box beside these words can show it, a problem:
-    # the picture is to be made another kind
-    fitc, want_t = None, (b.get("template") or "").split(".v")[0]
-    if fig and not is_photo and comp == "two-col":
-        if b.get("box") and b["box"] not in layout_fit.ORDER:
-            probs.append("%s: \"box\": %s - the picture's boxes are %s (layout-templates.json \"boxes\")"
-                         % (where, b["box"], ", ".join(layout_fit.ORDER)))
-        need = layout_fit.demand(fig, is_3d(s) or "data-3d-box" in fig, len(b.get("spots") or []))
-        fitc = layout_fit.choose(cs.wc(" ".join(lines)), need, b.get("box") if b.get("box") in layout_fit.ORDER else None)
-        if fitc["action"] == "stage" and not own_comp and not want_t:
-            comp = "stage"
-        elif need["wide"] and not own_comp and not want_t and cs.wc(" ".join(lines)) > STAGE_WORDS:
-            note_once("Note: %s - its picture is %s or more times wider than high, a picture for across the slide "
-                      "(figure-stage), but %d words are more than go under it (%d, layout-templates.json variety "
-                      "stage_max_words): it is built beside the words, drawn smaller. To have it across the slide, cut the "
-                      "words to %d (the rest to the instructor's notes) or give the picture a slide of its own"
-                      % (where, layout_fit.BOX["wide_aspect"], cs.wc(" ".join(lines)), STAGE_WORDS, STAGE_WORDS))
-        elif fitc["action"] == "swap" and not want_t:
-            probs.append("%s: %s - no box beside the words shows it readably; %s (L61, L71)"
-                         % (where, fitc["why"], layout_fit.SWAP_ADVICE))
-    in_parts = False                       # 2.116.0: never automatic (wants_parts / the box's parts are gone)
-    tid, variant = pick_template(s, b, comp, is_photo, bool(fig), lines, split_photo, photo_col, probs, where, in_parts)
-    if variant == "text-only" and not fig and comp in ("two-col", "wide-left", "wide-right"):
-        # 2.125.1: a slide with no picture - a table, or a template named in the build sheet ("explain-figure" asks for
-        # two-col) - gets the slide's whole width, not an empty navy picture column (PM M01 s02, M02 s01 / s06b)
-        comp = "flow"
-    nwords_all = cs.wc(" ".join(lines))
-    if kind == "slide" and not fig and nwords_all > DENSE_WORDS:
-        # 2.116.0: a note only - a slide may have no picture when its words read on their own (no picture quota)
-        note_once("Note: %s: %d words and no picture beside them - fine when the words read on their own; add a picture only "
-                  "when it teaches something (L61 no longer requires one above %d words)" % (where, nwords_all, DENSE_WORDS))
-    split = b.get("split")
-    if split is not None:
-        try:
-            split = float(split)
-        except (TypeError, ValueError):
-            split = -1
-        if not SPLIT_LO <= split <= SPLIT_HI:
-            probs.append("%s: \"split\": %s - the text takes %d-%d %% of a split slide, the picture the rest (L61)"
-                         % (where, b.get("split"), 100 * SPLIT_LO, 100 * SPLIT_HI))
-            split = None
-    if tid == "compare-two" and comp not in ("photo",):
-        comp = "compare"
-    part_w = None
-    if fitc and fitc["box"] and TEMPLATE_COMPOSITION.get(tid) == "two-col" and variant != "text-only":
-        dflt = layout_fit.BOX["default"]
-        grown = layout_fit.picture_share(fitc["box"]) > layout_fit.picture_share(dflt)
-        if b.get("box") in layout_fit.ORDER or (split is None and fitc["box"] != dflt) \
-                or (grown and split is not None and split > fitc["text"]):
-            split = fitc["text"]                            # the picture's room comes first; words past it go in parts
-        part_w = layout_fit.PART_WORDS * layout_fit.BOX[fitc["box"]]["words"] // layout_fit.BOX[dflt]["words"]   # whole words: parts_of counts parts with it
-    if photo_col and pic_rel and split is None:
-        # a wide photograph in its own column takes the picture-wide box when the words fit beside it; the words never go in parts
-        need = layout_fit.demand(fig, False, len(b.get("spots") or []), photo=os.path.join(mdir, pic_rel.replace("\\", "/")))
-        pick = layout_fit.choose(nwords_all, need, b.get("box") if b.get("box") in layout_fit.ORDER else None)
-        if pick["action"] == "box" and pick["box"] != layout_fit.BOX["default"]:
-            split = pick["text"]
-    if tid == "opening" and variant == "photo":            # the opening's photograph is the screen, the title over it
-        comp = "photo"
-    # L62 (owner, 2026-10-21) - never the same look on two slides in a row: built another way when it would repeat
-    varied, wkey = None, fit_key(s, b)                   # 2.72.7: the key build_module.py measures a way out by
-    # 2.116.0 (operator, 2026-11-09): no automatic layout flipping - a repeat is reported as a note (compile_deck), the slide
-    # is built the way its template and build sheet say. LAYOUT_FLIP stays for the factory's own tests of choose_layout.
-    if LAYOUT_FLIP and recent is not None and kind == "slide" and not s.get("recap") and not (ph_keys and comp == "photo"):   # a carousel keeps its photo layout
-        # a photograph, or a figure-kit drawing (made for the dark panel), may move to the dark ground; a drawing or a
-        # widget made for a white page keeps the light one - its own controls would vanish (gas M01 s07, s15, s19, s26)
-        dark_ok = is_photo or bool(re.search(r'data-kit="|class="kit-screen', fig or ""))
-        pick, moved = choose_layout(layout_options(tid, variant, is_photo, nwords_all, b, comp, bool(b.get("figure_first")),
-                                                   bool(b.get("dark")), dark_ok), recent, measured_out(avoid, s, b),
-                                     last_layout(last, s, b))
-        if moved:
-            varied = pick["key"]
-            tid, variant = pick["tid"], pick["variant"]
-            b = dict(b, figure_first=pick["first"], dark=pick["dark"])
-            if pick["comp"] == "photo":
-                comp, split_photo, photo_col = "photo", True, False
-            elif pick["comp"] == "stage":
-                comp, split_photo, photo_col = "stage", False, False
-            elif pick["comp"] in ("wide-left", "two-col"):
-                comp, split_photo, photo_col = pick["comp"], False, is_photo and pick["comp"] == "wide-left"
-    if b.get("panel") not in (None, "light"):
-        probs.append("%s: \"panel\": %s - the picture's panel is the Navy one, or \"light\" for a drawing made for a white page (L61)"
+    if b.get("panel") not in (None, "light", "dark"):
+        probs.append("%s: \"panel\": %s - the picture's panel is \"dark\" (Navy) or \"light\" (a drawing made for a white page)"
                      % (where, b.get("panel")))
-    light = b.get("panel") == "light"                         # a drawing made for a white page: the light panel (gb_layouts.css)
-    box_of = lambda f: light_panel(fill(f), b)
-    emph = {k: b[k] for k in ("boxes", "box_alt", "conclusion", "groups", "hooks") if k in b}
-    if tid == "three-content-blocks":
-        emph["groups"] = [{"lines": [lo, hi], "class": "lt-block"} for lo, hi in line_ranges(b.get("blocks"), len(lines), 3)]
-    inset = inset_html(mdir, b["inset"], probs, where) if b.get("inset") else ""
-    aside = ""
-    if b.get("aside"):                    # a small drawing that belongs with the words (two mini figures on a photo)
-        aside, err = read_figure(mdir, b["aside"], figdir)
-        if err:
-            probs.append("%s: its aside %s %s" % (where, b["aside"], err))
-            aside = ""
-        elif aside:
-            aside = '<div class="aside">%s</div>' % photos_in(aside, mdir, probs, where)
-    # an inset photo goes under the words - or under the drawing ("under": "figure") when the words fill their column
-    on_slide = set(IMG_SRC.findall(fig + inset + aside))
-    # under the drawing only when the drawing's box is the compiler's own column; a fragment that is its own .fill and
-    # lays itself out (a 3D model beside its controls, a row) would put it beside the canvas and squeeze it to 0 px -
-    # there it goes with the words
-    room_under = fig and not is_photo and (OWN_BOX.match(fig) or not FILL_BOX.match(fig))
-    if inset and (b.get("inset") or {}).get("over"):
-        fig, inset = over_figure(fig, inset, b["inset"]["over"], probs, where)
-    cap = INSET_MAX_WORDS.get("photo-split" if split_photo else comp)
-    nwords = cs.wc(" ".join(lines))
-    if inset and (b.get("inset") or {}).get("under") == "figure" and room_under:
-        sh = under_share(fig)
-        if sh and sh[0] < UNDER_MIN_SHARE and not (cap and nwords > cap):
-            # 2.63.0 - the drawing keeps its size and the photo goes under the words, which now give it the room they leave
-            # (gb_compose.css): reported, a run lost each time (IGF M01 v262 run 3: s02 / s03 / s04 / s07 at 33-49 %)
-            note_once("Note: %s - the inset is under the words, not under the drawing: there it would leave the drawing only "
-                      "about %d %% of its panel" % (where, round(100 * sh[0])))
-        elif sh and sh[0] < UNDER_MIN_SHARE:
-            probs.append("%s: the inset under the drawing leaves the drawing only about %d %% of its panel (about %d of %d px high at "
-                         "1280 x 800), so the drawing is drawn at about half its size - put the inset under the words, lay it "
-                         "over a blank part of the drawing (\"over\"), or draw the figure wider and less tall"
-                         % (where, round(100 * sh[0]), round(sh[1] - INSET_H), round(sh[1])))
-            fig, inset = under_figure(fig, inset), ""
-        else:
-            fig, inset = under_figure(fig, inset), ""
-    if inset and cap and nwords > cap:                 # F4 (2.49.2): said at build, before the drawing check finds the spill
-        probs.append("%s: %d words in the reading column and an inset photograph under them - the column holds about %d words "
-                     "with a photograph, so the photograph will spill about %d px off the slide at 1280 x 800 (IGF M07 s08 / s12, "
-                     "M09 s06: 79-105 px at 91-101 words). Cut the words, show the photograph on a task question or another slide, "
-                     "or lay it over a blank part of a kit drawing (\"over\")" % (where, nwords, cap, round((nwords - cap) * 4.5)))
-    # 2.63.0 - an early warning, before the audit measures it: the slide's words past the measured budget of its layout
-    bud = word_budget(tid, variant, bool(inset), bool(b.get("band")))
-    if tid == "worked-example":
-        nwords += cs.wc(cs.as_text(s.get("ask")))
-    if bud and part_w and not inset and fitc["box"] != layout_fit.BOX["default"] and tid != "worked-example":
-        # beside a picture box of another size: that box's words
-        if tid == "content-in-parts":
-            bud = (int(part_w), "in a part beside the %s box" % fitc["box"])
-        elif bud[1] == "beside a picture":
-            bud = (layout_fit.BOX[fitc["box"]]["words"], "beside the %s picture box" % fitc["box"])
-    if bud and not (inset and cap and nwords > cap):
-        many = nwords
-        if tid == "content-in-parts":
-            rr = line_ranges(b.get("parts"), len(lines)) if b.get("parts") else None
-            many = max(cs.wc(" ".join(lines[i - 1] for i in ix)) for ix in auto_parts(lines, rr, part_w))
-        if many > bud[0]:
-            note_once("Note: %s - %d words %s; the layout holds about %d at 1024 x 768 (measured, layout-templates.json "
-                      "\"budgets\"): expect the audit to find it spilling - %s" % (where, many, bud[1], bud[0],
-                  "make the parts smaller (\"parts\")" if tid == "content-in-parts" else
-                  "put the drawing above the steps (\"band\": true), or move the words past the budget to the instructor's "
-                  "notes" if tid == "worked-example" else
-                  "let the compiler choose the layout, or put the words in parts (\"template\": \"content-in-parts\")"))
-    # L57: a drawing of real things carries their real photographs, under the drawing - 2.116.0: only when the build sheet asks
-    # ("photo_row": true) or the figure's why is real-thing-recognition (never unasked under every drawing)
-    strip = ""
-    wants_row = bool(b.get("photo_row")) or b.get("why") == "real-thing-recognition" \
-        or bool(re.search(r'"why"\s*:\s*"real-thing-recognition"', fig or ""))
-    if wants_row and fig and not is_photo and comp != "photo" and notes is not None and not strip_off(figdir, s, b):
-        strip = part_photos(lines, fig, on_slide, mdir, pool or [], notes, sid, taken, b.get("no_photo") or [], b.get("not_things") or [])
-        if strip and room_under:
-            fig, strip = under_figure(fig, strip), ""
-    extra = [x for x in (inset, aside, strip) if x]
-    own = re.sub(r"[^\w -]", "", b.get("class") or "")          # a hook for the module's drawing styles, never a look
-    d = {"class": "slide" + (" photo split" if split_photo else " photo" if comp == "photo" else " dark" if b.get("dark") else "")
-                  + (" " + own if own else ""),
-         "data-title": s.get("title"), "data-kind": "Theory", "data-block": "%s · %d" % (m, n),
-         "data-visual": vkind}
+    walks = bool(re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', fig or ""))
+    panel = b.get("panel") or ("dark" if re.search(r'data-kit="|class="kit-screen|data-kit3d', fig or "") else
+                               None if is_photo else "light" if fig else None)
+    spots = photo_points(b, len(lines), probs, where) if is_photo and b.get("spots") else {}
+    label, d = "Theory", {"data-title": s.get("title"), "data-kind": "Theory", "data-block": "%s · %d" % (m, n), "data-visual": vkind}
     d.update(base)
-    if b.get("photo_badges") is False:          # 2.63.2: a part's camera badge is recommended, a builder may turn it off
-        d["data-photo-badges"] = "off"
-    template_attrs(d, tid, variant, split)
-    if fitc and fitc["box"] and TEMPLATE_COMPOSITION.get(tid) == "two-col" and variant != "text-only":
-        d["data-box"] = fitc["box"] if (split or layout_fit.BOX[layout_fit.BOX["default"]]["text"]) == fitc["text"] else "own"
-    if varied:              # built another way for L62: build_module.py measures it out if the audit finds it does not fit
-        d["data-varied"] = "%s|%s|%s" % (varied[0], varied[1], wkey)
-    label = "Theory"
-    if is_practical(s):        # 2.63.2: the practical slide counts in the practical hours, not the theory minutes
+    if s.get("recap"):
+        d.update({"data-kind": "Summary"})
+        label = "Summary"
+    if is_practical(s):
         pm = s.get("practical_minutes")
         d.update({"data-kind": "Practical", "data-track": "practice", "data-mins": "0", "data-active": "0",
                   "data-practical-mins": "%g" % float(pm) if pm not in (None, "") else ("%g" % cs.minutes(s))})
@@ -3802,179 +2457,71 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         code = (s.get("opens") or "").strip() or sid.upper()
         d.update({"data-kind": "Task", "data-activity": code, "data-track": "practice", "data-block": "%s · %s" % (m, code),
                   "data-link-hint": b.get("link_hint") or (lines[0] if lines else "")})
-        if s.get("simulator"):                   # the page the trainees' tablets open must stay linked in any template
+        if s.get("simulator"):
             import sim_tasks
             d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
         elif (s.get("opens") or "").strip():
             ttl = s.get("title") or ""
             d["data-task-href"] = task_href(code, ttl.split(" - ", 1)[1] if " - " in ttl else ttl, mdir, script)
         label = "Task"
-    head = '  <div class="slide-kind"><b>%s</b> · %s · %d / %d</div>' % (label, m, n, total)
-    h2 = '<h2 data-script-field="title">%s</h2>' % e(s.get("title"))
-    # 2.63.0 (owner Raivis, 2026-10-21, the instructors' review: "remove the kallerna credit"): no credit text on the slide.
-    # It is the photo's record in its full-screen view (data-credit, gb_zoom) and the course's credits page
-    # (compile_course.py CREDITS.html) - CC BY-SA attribution kept. L56
-    credit_html = ""
-    ind = lambda xs, k: ("\n" + " " * k).join(xs)
-    copy = lambda xs, k: ('<div class="copy">\n' + " " * (k + 2) + ind(xs + extra, k + 2)
-                          + "\n" + " " * k + "</div>")
+    w = words_of(script)
+    claim_is = s.get("claim_is")
+    if isinstance(claim_is, str):
+        claim_is = claim_is.strip().lower() in ("true", "yes", "t")
+    options = s.get("choices") or (s.get("options") if s.get("claim") is None and kind == "slide" and s.get("correct") is not None else None)
+    words = cs.wc(" ".join(lines)) + cs.wc(s.get("claim") or "") + cs.wc(cs.as_text(s.get("ask")))
+    c = {"attrs": d, "title": s.get("title"), "label": label, "place": "%s · %d / %d" % (m, n, total), "n": n, "kind": kind,
+         "lines": list(enumerate(lines, 1)), "field": field, "words": words,
+         "fig": fill(fig) if fig and not is_photo else fig, "is_photo": is_photo, "panel": panel, "is_3d": is_3d(s) or "data-kit3d" in (fig or ""),
+         "aspect": photo_aspect(mdir, rel) if rel else None, "fig_ar": fig_aspect(fig), "fig_walks": walks,
+         "static": bool(b.get("static")) or kind == "activity", "tiles": tiles, "spots": spots,
+         "px_w": spot_width(mdir, m, rel) if spots else 0, "recap": bool(s.get("recap")),
+         "claim": s.get("claim"), "claim_is": claim_is, "options": options, "correct": s.get("correct"),
+         "true_word": w.get("true"), "false_word": w.get("false"),
+         "ask": cs.as_text(s.get("ask")), "reveal": s.get("reveal"), "reveal_lines": cs.lines_of(s.get("reveal")),
+         "inset": inset_html(mdir, b["inset"], probs, where) if b.get("inset") else "",
+         "own_class": re.sub(r"[^\w -]", "", b.get("class") or "")}
+    if b.get("aside"):
+        aside, err = read_figure(mdir, b["aside"], figdir)
+        if err:
+            probs.append("%s: its aside %s %s" % (where, b["aside"], err))
+        elif aside:
+            c["aside"] = '<div class="aside">%s</div>' % photos_in(aside, mdir, probs, where)
+    c.update(writer_layout(s, b))
+    probs += ["%s: %s" % (where, x) for x in deck_render.check(c)]
+    out, layout, notes = deck_render.render(c)
+    DECK_LAYOUTS[sid] = layout
+    for x in notes if n else ():                 # n 0: compile_deck's first look at the photographs, said on the real pass
+        note_once("Note: %s - %s" % (where, x))
+    return out
 
-    if comp == "photo":
-        words, layer = words_html(lines, dark_photo=True), ""
-        # 2.89.0: "spots" {line: [x, y]} - a point lights on the photograph with its line; "zoom" {line: [x, y, scale]} on a
-        # split photo - the photograph zooms to the part its line names. Both in the photograph's own pixels
-        spots = photo_points(b, len(lines), "spots", probs, where)
-        zoom = photo_points(b, len(lines), "zoom", probs, where, z=True) if split_photo else {}
-        if b.get("zoom") and not split_photo:
-            probs.append("%s: \"zoom\" is for a photograph beside its words (photo-explain split) - use \"spots\" on a full photograph" % where)
-        # 2.109.0 (F5) - "photos" {line: file}: a carousel, Next walks the lines and the photo changes with them
-        cards = carousel_cards(ph_keys, b, mdir, figdir, s, probs, where)
-        if cards and (spots or zoom):
-            probs.append("%s: \"photos\" (a carousel) and \"spots\" / \"zoom\" both move the photograph - use one" % where)
-            cards = {}
-        if cards:
-            fig = carousel_figure(fig, cards)
-            words = step_marks(words, dict((i, ' data-photo="%d"' % i) for i in cards))
-            d["class"] += " lt-carousel"
-        if spots or zoom:
-            fig = spot_width(fig, mdir, m, (b.get("figure") or "").replace("\\", "/"))
-            words = step_marks(words, dict((i, zoom_mark(v)) for i, v in zoom.items()))
-            if spots:
-                layer = '<div class="lt-spots">%s</div>' % "".join('<span class="lt-spot" data-k="%d" data-x="%g" data-y="%g"><i></i></span>'
-                                                                   % (i, x, y) for i, (x, y) in sorted(spots.items()))
-            if zoom:
-                d["class"] += " lt-zoom"
-                layer += '<span class="lt-ring"></span>'
-        return ('<section %s>\n  <div class="photo-wrap">%s%s</div>\n  <div class="photo-scrim"></div>\n%s\n'
-                '  <div class="photo-copy">\n    %s\n    %s\n  </div>%s\n</section>'
-                % (attrs(d), fig, layer, head, h2, ind(words + extra, 4), credit_html))
-    if comp == "stage" and b.get("figure_b") and not b.get("legend"):
-        # 2.89.0: two visuals - each its own column, its lines boxed under it ("blocks": the lines of each, else halves)
-        fig_b, _, _ = figure_html(mdir, figdir, s, dict(b, figure=b.get("figure_b")), probs, where)
-        cols = []
-        for k, ((lo, hi), pic) in enumerate(zip(line_ranges(b.get("blocks"), len(lines), 2), (fig, fig_b))):
-            ix = list(range(lo, hi + 1))
-            words = words_html([lines[i - 1] for i in ix], first_statement=False, emph=emph, idx=ix) if ix else []
-            cols.append('<div class="lt-col"><figure class="lt-in" style="--i:%d">%s</figure>\n      <div class="copy lt-in" style="--i:%d">\n        %s\n      </div></div>'
-                        % (k, pic, k + 2, ind(words, 8)))
-        return ('<section %s>\n%s\n  %s\n  <div class="slide-body stage lt-duo">\n    %s\n  </div>%s\n</section>'
-                % (attrs(d), head, h2, "\n    ".join(cols), credit_html))
-    if comp == "stage":
-        leg = b.get("legend")
-        if is_photo:     # a photograph across the slide fills its width (gb_layouts.css .lt-across), never drawn small to one side
-            box_of = lambda f, _b=box_of: _b(f).replace('class="fill fig', 'class="fill fig lt-across', 1)
-        if isinstance(leg, list) and len(leg) == 2:
-            # "legend": [2, 6] - lines 2-6 are the numbered row under the drawing; the lines before it go above,
-            # the lines after it below
-            lo, hi = leg
-            nums = list(range(1, len(lines) + 1))
-            pre = [(i, x) for i, x in zip(nums, lines) if i < lo]
-            mid = [(i, x) for i, x in zip(nums, lines) if lo <= i <= hi]
-            post = [(i, x) for i, x in zip(nums, lines) if i > hi]
-            part = lambda ps, **kw: words_html([x for _, x in ps], first_statement=False, emph=emph,
-                                               idx=[i for i, _ in ps], **kw) if ps else []
-            above = ind(part(pre), 4) if pre else ""
-            below = "\n    ".join(y for y in (ind(part(mid, legend=True), 4), ind(part(post), 4), ind(extra, 4)) if y)
-            body = "\n    ".join(y for y in (above, box_of(fig), below) if y)
-        else:
-            words = words_html(lines, first_statement=False, emph=emph, legend=bool(leg))
-            body = box_of(fig) + "\n    " + (ind(words + extra, 4) if leg else copy(words, 4))
-        return ('<section %s>\n%s\n  %s\n  <div class="slide-body stage">\n    %s\n  </div>%s\n</section>'
-                % (attrs(d), head, h2, body, credit_html))
-    if comp in ("two-col", "wide-left", "wide-right"):
-        # a drawing, an animation or a 3D model gets the wider column (owner, 2026-10-15: bigger pictures)
-        cls = "two-col " + (comp if comp != "two-col" else "fig-wide")
-        # 2.137.2 - "photos" beside the words too: the photo column changes with the lines (IT course walk review, M01 s06 /
-        # s09: "the same single photo at every stop"; their words do not fit on a split photo, so they keep the column)
-        ph_marks = {}
-        if photo_col and ph_keys:
-            cards = carousel_cards(ph_keys, b, mdir, figdir, s, probs, where)
-            if cards:
-                fig = carousel_figure(fig, cards)
-                d["class"] += " lt-carousel"
-                ph_marks = dict((i, ' data-photo="%d"' % i) for i in cards)
-        elif ph_keys:
-            probs.append("%s: \"photos\" (a carousel of photographs) needs a photograph slide - it is built as \"%s\", so the "
-                         "carousel is not used" % (where, comp))
-        # 2.137.2 - "zoom" in the photo column too: the photograph zooms to the part its line names, a ring marks it (IT
-        # course walk review, M01 s02 / s03: "the photo never changes or marks any part"; their words spill on a split photo)
-        zoom_col = photo_points(b, len(lines), "zoom", probs, where, z=True) if photo_col and b.get("zoom") and not ph_marks else {}
-        if zoom_col:
-            fig = spot_width(fig, mdir, m, (b.get("figure") or "").replace("\\", "/")) + '<span class="lt-ring"></span>'
-            d["class"] += " lt-zoom"
-            ph_marks = dict((i, zoom_mark(v)) for i, v in zoom_col.items())
-        box = box_of(fig)
-        if photo_col:                      # the photograph is cropped to its column, which has the slide's height
-            box = box.replace('class="fill fig"', 'class="fill fig photo-col"', 1)
-            cls += " photo-col"
-            if credit_html:                # 2.60.0 - its credit is a strip at the column's foot, under the photo: the photo
-                # crops a little, the words beside it lose nothing (IGF M15 s01 / s06: a three-line credit under the slide
-                # made 108-133 words spill at 1024 x 768)
-                head_, tail_ = box.rsplit("</div>", 1)
-                box, credit_html = head_ + credit_html.strip() + "</div>" + tail_, ""
-        if tid == "content-in-parts":
-            ranges = line_ranges(b.get("parts"), len(lines)) if b.get("parts") else None
-            if b.get("parts") and not ranges:
-                probs.append("%s: \"parts\" must be line ranges in order, each line once - e.g. [[1, 4], [5, 9]] (L61)" % where)
-            if ranges and sum(hi - lo + 1 for lo, hi in ranges) != len(lines):
-                probs.append("%s: \"parts\" leave out some lines - every approved line is in a part (L61)" % where)
-                ranges = None
-            reading = copy(parts_html(lines, auto_parts(lines, ranges, part_w), emph), 4)
-        else:
-            words = table_html(lines) if tid == "reference-table" else words_html(lines, emph=emph)
-            # 2.125.1 - words beside a photograph walk line by line too (see the plain return below; L67)
-            if len(lines) >= 2 and not re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', fig or "") and not b.get("static") \
-                    and s.get("kind") != "activity":      # a task screen stays still (PM FINAL a04, up between defences)
-                words = step_marks(words if isinstance(words, list) else [words], ph_marks)
-                d["class"] += " lt-walk"
-            reading = copy(words, 4)
-        # 2.54.0 (L23; built as 2.52.0 on its own branch) - the figure first in the markup: a portrait tablet (one column)
-        # shows it in its first screen. On a landscape screen gb_compose.css (.dom-fig) puts the words back first, so the
-        # template's text column (gb_layouts.css, L61) holds the words - the projector picture is unchanged
-        cols = [box, reading]
-        if b.get("figure_first"):          # the drawing on the left, the words on the right
-            cls = cls.replace("fig-wide", "fig-wide fig-first") if "fig-wide" in cls else cls + " fig-first"
-        else:
-            cls += " dom-fig"
-        return ('<section %s>\n%s\n  %s\n  <div class="slide-body %s">\n    %s\n    %s\n  </div>%s\n</section>'
-                % (attrs(d), head, h2, cls, cols[0], cols[1], credit_html))
-    if comp == "compare":
-        fig_b, credit_b, _ = figure_html(mdir, figdir, s, dict(b, figure=b.get("figure_b")), probs, where)
-        rs = line_ranges(b.get("blocks"), len(lines), 2)
-        inside = set(i for lo, hi in rs for i in range(lo, hi + 1))
-        cards, k0 = [], 0
-        for (lo, hi), pic in zip(rs, (fig, fig_b)):
-            ix = list(range(lo, hi + 1))
-            # 2.89.0: the card's first line is its name; the lines under it are boxes that Next lights one by one
-            words = words_html([lines[ix[0] - 1]], first_statement=False, idx=ix[:1], emph=emph) if ix else []
-            if len(ix) > 1:
-                words += boxed_lines([lines[i - 1] for i in ix[1:]], ix[1:], k0)
-                k0 += len(ix) - 1
-            cards.append('<div class="lt-card"><div class="lt-card-visual">%s</div><div class="lt-card-copy">\n      %s\n    </div></div>'
-                         % (pic, ind(words, 6)))
-        rest = [i for i in range(1, len(lines) + 1) if i not in inside]
-        note = ind(words_html([lines[i - 1] for i in rest], first_statement=False, idx=rest), 4) if rest else ""
-        return ('<section %s>\n%s\n  %s\n  <div class="slide-body lt-compare lt-cmp">\n    %s\n  </div>%s%s\n</section>'
-                % (attrs(d), head, h2, "\n    ".join(cards), ("\n  <div class=\"lt-compare-note\">%s</div>" % note) if note else "",
-                   credit_html))                       # 2.63.0: the credits are in each photo's full-screen view
-    if comp == "opener":
-        return ('<section %s>\n%s\n  <div class="slide-body opener mid">\n    %s\n    %s\n  </div>%s\n</section>'
-                % (attrs(d), head, h2, ind(words_html(lines, first_statement=False), 4), credit_html))
-    if tid == "procedure" and not fig and not extra and not emph:
-        sb = steps_body(lines)                     # 2.89.0: numbered steps without a picture are step boxes
-        if sb:
-            return '<section %s>\n%s\n  %s\n  %s%s\n</section>' % (attrs(d), head, h2, sb, credit_html)
-    figure = (box_of(fig) + "\n    ") if fig else ""      # 2.54.0 (L23): first in the markup, placed under the words by CSS
-    words = table_html(lines) if tid == "reference-table" else words_html(lines, emph=emph)
-    # 2.125.1 - every slide moves on Next (L67): words beside a photograph, a table or plain words walk line by line - the
-    # line now lit, the ones not reached yet dimmed. A drawing with steps of its own (kit) walks its lines itself; the
-    # build sheet's "static": true keeps a slide still (PM review: 21 of 64 slides "don't play the steps")
-    if len(lines) >= 2 and not re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', fig or "") and not b.get("static") \
-            and s.get("kind") != "activity":
-        words = step_marks(words if isinstance(words, list) else [words], {})
-        d["class"] += " lt-walk"
-    return ('<section %s>\n%s\n  %s\n  <div class="slide-body%s">\n    %s%s\n  </div>%s\n</section>'
-            % (attrs(d), head, h2, " dom-fig" if fig else "", figure, copy(words, 4), credit_html))
+
+def writer_layout(s, b):
+    """the layout and settings the writer chose for a slide: the build sheet's, else the script's ("layout", "side",
+    "share", "tone"). An older script's "layout" (split, visual_full ...) is no layout name and is left out"""
+    out = {}
+    for k in ("layout", "side", "share", "tone"):
+        v = b.get(k) if b.get(k) not in (None, "") else s.get(k)
+        if k == "layout" and v and v not in deck_render.LAYOUTS + deck_render.CANDIDATES and b.get(k) in (None, ""):
+            v = None
+        if v not in (None, ""):
+            out[k] = str(v)
+    if "side" not in out and "figure_first" in b:
+        out["side"] = "left" if b.get("figure_first") else "right"
+    return out
+
+
+def layout_mix(m, slides):
+    """the layouts a deck is built in, said on every build"""
+    got = [re.search(r'\bdata-layout="([\w-]+)"', x) for x in slides]
+    count = {}
+    for g in got:
+        if g:
+            count[g.group(1)] = count.get(g.group(1), 0) + 1
+    if not count:
+        return ""
+    return "Layouts in %s: %s (%d of %d)" % (m, ", ".join("%d %s" % (v, k) for k, v in sorted(count.items(), key=lambda x: (-x[1], x[0]))),
+                                            len(count), len(deck_render.LAYOUTS))
 
 
 # ------------------------------------------------------------------ the page
@@ -5161,7 +3708,7 @@ def deck_floor(build):
     return v if v > 12.5 else 0
 
 
-def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, last=None, chosen=None):
+def compile_deck(script, build, mdir, figdir, version, approved):
     probs = []
     CUE_FIXES.clear()
     HAND_MARKED.clear()
@@ -5223,27 +3770,17 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
         hit = next((at for l2, at in seen if same_look(lk, l2)), None)
         if hit and item[3] not in taken:
             taken[item[3]] = hit
+    DECK_LAYOUTS.clear()
     for n, s in enumerate(screens, 1):
-        b = settled(avoid, s, (build.get("screens") or {}).get(s["id"]) or {})     # 2.72.7: the layout solver's settle
-        recent =[layout_key(x) for x in slides[-VARIETY_WINDOW:]]   # L62: the look of the slides just before this one
-        slides.append(mark_slot(slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes, pool, taken, build, recent,
-                                           avoid, last), s["id"]))
+        b = (build.get("screens") or {}).get(s["id"]) or {}
+        slides.append(mark_slot(slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes, pool, taken, build), s["id"]))
         n2d_built(slides[-1], s, probs, "%s (%s)" % (cs.place(script, s["id"]), s["id"]))
-        if chosen is not None and s["kind"] == "slide" and not s.get("recap"):    # 2.62.1: kept for the next compile
-            chosen[s["id"]] = {"words": words_key(s, b), "key": list(layout_key(slides[-1]))}
-    for a_, b_, s in zip(slides, slides[1:], screens[1:]):
-        # 2.148.0: by shape class (layout-templates.json "shapes") - two template names with one shape look the same
-        cls = slide_class(b_)
-        if cls and cls == slide_class(a_) and layout_key(b_)[0] not in ("task-launch", "recap", ""):
-            note_once("Note: %s: the same shape as the slide before it (%s) - a note only (2.116.0): the factory does not "
-                      "change a slide to avoid a repeat; the script check (t_shape_neighbours) names the template its words "
-                      "fit, or ask for another template in the build sheet" % (cs.place(script, s["id"]), cls))
-    note_once(template_mix(m, slides))             # 2.127.0: the templates this deck is built in, said on every build
-    # 2.62.1 - 80 / 20 (owner, 2026-10-21): at least 80 % of the module's slides on the light ground. The rule is the
-    # background's colour: a slide on the Navy ground ("dark") and a photograph framed on it count; a full-screen
-    # photograph is its own background and does not
-    dark = [s["id"] for s, x in zip(screens, slides)
-            if re.search(r'<section class="[^"]*\b(dark|split)\b', x) and re.search(r'<section class="[^"]*\b(dark|photo)\b', x)]
+    for x in deck_render.variety([(cs.place(script, s["id"]), DECK_LAYOUTS.get(s["id"])) for s in screens]):
+        note_once("Note: %s: %s - a note for the visual review" % (m, x))
+    note_once(layout_mix(m, slides))
+    # at most a fifth of the module's slides on the Navy ground; a full-screen photograph is its own ground
+    dark = [s["id"] for s, x in zip(screens, slides) if re.search(r'<section class="[^"]*\bdark\b', x)
+            and DECK_LAYOUTS.get(s["id"]) != "photo-full"]
     if len(dark) > DARK_SHARE * len(slides):
         note_once("Note: %s: %d of its %d slides are on the dark ground (%s) - more than the 80 / 20 guide (%d); a note only "
                   "(2.116.0), never a block" % (m, len(dark), len(slides), ", ".join(dark), int(DARK_SHARE * len(slides))))
@@ -5261,7 +3798,7 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
                          "design_system.py install --update on the module folder" % x)
     uses_kit = any(' data-kit="' in x for x in slides)
     kit_parts = uses_kit and os.path.isfile(os.path.join(mdir, KIT_PARTS))
-    shipped = [(x, os.path.join(SKILLS, "course-module-ux", "assets", x)) for x in PHOTO_FILES]
+    shipped = [(ENGINE, os.path.join(SKILLS, "course-module-ux", "assets", ENGINE))]
     shipped += [(x, os.path.join(SKILLS, "course-visuals", "kit", x)) for x in (KIT_FILES if uses_kit else ())]
     uses_kit3d = any(" data-kit3d=" in x for x in slides)       # the 3D kit (course-visuals/kit3d)
     kit3d_parts = uses_kit3d and os.path.isfile(os.path.join(mdir, KIT3D_PARTS))
@@ -5307,20 +3844,17 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
             "<!-- %s -->" % stamp, '<meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
             "<title>%s — %s</title>" % (m, e(title))]
-    # one cascade in layers (gb_tokens.css): the zoom viewer and the kits are components, a module's own sheets adjust
-    # its templates, and neither can out-rank the state layer
-    layered = lambda href, layer: '<style>@import url("%s") layer(%s);</style>' % (href, layer)
-    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in STYLES]
-    head.append(layered("../assets/gb_zoom.css", "components"))
+    link = lambda href: '<link rel="stylesheet" href="%s">' % href
+    head += [link("../assets/%s" % x) for x in STYLES]
     if uses_kit:
-        head.append(layered("../assets/kit.css", "components"))
-        if deck_floor(build):                          # 2.63.3 (item 4): a course's projector floor for its deck figures
+        head.append(link("../assets/kit.css"))
+        if deck_floor(build):                          # a course's projector floor for its deck figures
             head.append("<style>.slide .kit-fig{--kit-floor:%g}</style>" % deck_floor(build))
     if uses_kit3d:
-        head.append(layered("../assets/kit3d.css", "components"))
+        head.append(link("../assets/kit3d.css"))
     if uses_n2d:
-        head.append(layered("../assets/n2d.css", "components"))
-    head += [layered("../" + a(x), "templates") for x in build.get("styles", [])]
+        head.append(link("../assets/n2d.css"))
+    head += [link("../" + a(x)) for x in build.get("styles", [])]
     head.append("</head>")
     rule = build.get("landing_rule") or ""
     landing = ['<div id="landing">', '  <div class="landing-card">',
@@ -5328,18 +3862,13 @@ def compile_deck(script, build, mdir, figdir, version, approved, avoid=None, las
     if rule:
         landing.append('    <div class="landing-rule">%s</div>' % e(rule))
     landing += ['    <div class="landing-mod">%s · %s</div>' % (m, e(w["module"].format(n=script.get("module")))),
-                # 2.63.0 - no stats chips under the title ("40 min · 9 teaching screens · Self-check SC1 · Module check MC"):
-                # the instructors' review of IGF Basic, 2026-10-21 - the module and its title only
                 '    <h1 class="landing-title">%s</h1>' % e(title),
                 '    <button id="startBtn" type="button">%s<span class="btn-label">Start</span></button>' % start_icon(),
                 '    <div class="landing-hint">→ / Space next · ← back · F fullscreen · G all screens · N instructor cue</div>',
                 "  </div>", "</div>"]
     body = ["<body>", '<a class="gbt-topback" href="../START_HERE_EXTENDED.html" hidden>Back</a>']
     body += inline + landing + [chrome_block(), '<main id="stage">', "\n\n".join(slides), "</main>",
-                                '<script src="../assets/gb_steps.js"></script>',     # 2.88.0: Next walks an upgraded slide's stops; before the deck
-                                '<script src="../assets/gb_deck.js"></script>',
-                                '<script src="../assets/gb_fit.js"></script>',
-                                '<script src="../assets/gb_zoom.js"></script>']
+                                '<script src="../assets/%s"></script>' % ENGINE]
     if uses_kit:                        # before GBDeck.init: kit.js registers each figure's slide hooks
         body.append('<script src="../assets/kit.js"></script>')
     if kit_parts:
@@ -5704,8 +4233,7 @@ def import_sme_figures(o, script, build, mdir, figdir, approved):
         print("Nothing to import - there is no deck yet:\n    %s" % out)
         return 2
     old = io.open(out, encoding="utf-8").read()
-    work_, mid_ = workspace.claude_path(o.course), cs.mid(o.module) if str(o.module).isdigit() else str(o.module)
-    page, _, _ = compile_deck(script, build, mdir, figdir, plugin_version(), approved, load_layout_avoid(work_, mid_), load_layouts(work_, mid_), {})
+    page, _, _ = compile_deck(script, build, mdir, figdir, plugin_version(), approved)
     diffs = sme_figure_diffs(old, page)
     if not diffs:
         print("Nothing to import - no marked slide of the deck holds a drawing that differs from its source spec.")
@@ -5926,12 +4454,7 @@ def main(argv=None):
     # file of the compiler's own that the next run refuses as "changed by hand"
     if o.only in ("all", "deck"):
         written.append(out)
-        # 2.62.0 - the layouts build_module.py measured out (a slide built another way for L62 that the audit found does
-        # not fit), per slide while its words are unchanged
-        work_, mid_ = workspace.claude_path(o.course), cs.mid(o.module) if str(o.module).isdigit() else str(o.module)
-        avoid, chosen = load_layout_avoid(work_, mid_), {}
-        page, probs, notes = compile_deck(script, build, mdir, figdir, plugin_version(), approved, avoid,
-                                          load_layouts(work_, mid_), chosen)
+        page, probs, notes = compile_deck(script, build, mdir, figdir, plugin_version(), approved)
         # 2.63.2 (item 22) - a drawing a person fixed inside the deck (its section marked data-sme / SME) and not in its source
         # spec is lost by this write. Checked here, after the compile, because only now is "what this compile writes" known
         # (figure_fit's fit and the layout in it); --force does not skip it - it skips the by-hand check, not a person's mark
@@ -5943,12 +4466,6 @@ def main(argv=None):
             if diffs:
                 print(sme_stop_message(diffs, o, mdir, build, figdir))
                 return 2
-        try:                    # 2.62.1 - each slide's way, so the next compile keeps it while its words are unchanged
-            os.makedirs(os.path.join(work_, "_build"), exist_ok=True)
-            with io.open(os.path.join(work_, "_build", "%s_layouts.json" % mid_), "w", encoding="utf-8", newline="\n") as f:
-                f.write(json.dumps(chosen, indent=1, sort_keys=True))
-        except OSError:
-            pass
         probs = write_cue_fixes(o.course, o.module, probs)            # 2.52.0: the drafted cue lines, ready for propose
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with io.open(out, "w", encoding="utf-8", newline="\n") as f:

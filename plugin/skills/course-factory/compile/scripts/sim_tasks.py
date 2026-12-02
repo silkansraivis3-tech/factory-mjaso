@@ -308,7 +308,7 @@ def trainee_page(script, sp, code, version, approved, w=None):
     o = ["<!DOCTYPE html>", '<html lang="%s">' % a(lang), "<head>", "<!-- %s -->" % stamp, '<meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">',
          "<title>%s — %s</title>" % (e(code), e(sp["title"])),
-         '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_task.css">', "</head>",
+         '<link rel="stylesheet" href="../assets/tokens.css">', '<link rel="stylesheet" href="../assets/gb_task.css">', "</head>",
          '<body class="sim" data-code="%s" data-title="%s" data-sim="%s" data-run="%d">' % (
              a(code), a(sp["title"]), a(sp["sim"]), int(round(sp["run_minutes"] * 60))),
          '<a class="gbt-topback" href="#"><span aria-hidden="true">&#9664;</span> %s</a>' % e(w["back"]),
@@ -419,7 +419,7 @@ def grading_sheet(script, sp, code, version, approved, w=None):
          "on a trainee tablet. Do not edit: correct the script and compile again. -->" % (version, m, sp["id"]),
          '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
          "<title>%s</title>" % e(w["g_title"].format(code="%s %s" % (m, code))),
-         '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_task.css">',
+         '<link rel="stylesheet" href="../assets/tokens.css">', '<link rel="stylesheet" href="../assets/gb_task.css">',
          "</head>", '<body class="sim-sheet">',
          '<a class="gbt-topback" href="../START_HERE_EXTENDED.html"><span aria-hidden="true">&#9664;</span> %s</a>' % e(w["back"]),
          '<main class="sg">',

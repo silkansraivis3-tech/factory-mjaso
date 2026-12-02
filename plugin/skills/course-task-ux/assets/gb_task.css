@@ -1,6 +1,6 @@
 /* ==========================================================================
    gb_task.css - the one stylesheet of every trainee task page (gb_task.js): the sets and the simulator run page.
-   Loads after gb_tokens.css and gb_page.css (and gb_zoom.css, kit.css, kit3d.css when a page has them).
+   Loads after tokens.css and gb_page.css (and kit.css, kit3d.css when a page has them).
      1. the task controls: state bar, question, option, verdict, the big button
      2. the screens at the tablet's 1280 x 800: 56 px controls, tap-the-picture areas, cards to drag with their
         tap-then-tap state, the "show the gesture" hand, the result ring

@@ -1,5 +1,21 @@
 {
-  "_authority": "The production contract of the layout templates (L61): every slide of every module is built in this style, with the official logo and the brandbook colours. The design is the library design/course-layout-templates/ (preview.html). Why a number is what it is: knowledge/HISTORY.md.",
+  "_authority": "\"layouts\" is the approved slide library (owners, 2026-12-02; the look: design/layout-preview/index.html). The writer picks one per slide in the script (\"layout\") with its settings (\"side\", \"share\", \"tone\"); compile/scripts/deck_render.py fills exactly that and never draws a layout that is not here; course-module-ui/templates/deck.css draws it. \"candidates\" holds layouts a writer proposed (each with one sample slide) until the owners approve them - then they move into \"layouts\". Every other key below describes the retired template system and is read only by content_script.py's script checks (stream A) until they move to \"layouts\".",
+  "layouts": {
+    "photo-full":   {"shows": "the photograph is the slide; title and a line on a solid block in a bottom corner", "needs": "a photograph at least 1.3 wide", "settings": ["side", "tone"], "items": [1, 3], "words": 28},
+    "section":      {"shows": "opens the module or a part: its photograph on half the slide, or as the whole ground (share most)", "needs": "a photograph", "settings": ["side", "share", "tone"], "items": [1, 2], "words": 35},
+    "pins":         {"shows": "numbered pins on a photograph, their names beside it, one per Next", "needs": "a photograph and \"spots\"", "settings": ["side", "share", "tone"], "items": [2, 5], "words": 55},
+    "figure-stage": {"shows": "one drawing or 3D scene fills the slide, its numbered names in a row under it", "needs": "a drawing or 3D scene", "settings": ["tone"], "items": [2, 5], "words": 30},
+    "steps":        {"shows": "a photograph or drawing beside its numbered steps or points", "needs": "a picture", "settings": ["side", "share", "tone"], "items": [2, 5], "words": 60},
+    "compare":      {"shows": "two or three pictures side by side, a name and a line under each", "needs": "\"tiles\" (2-3 photographs)", "settings": ["tone"], "items": [2, 3], "words": 45},
+    "number":       {"shows": "one value to remember, very large, its picture beside it", "needs": "a number with its unit in the first line", "settings": ["side", "share", "tone"], "items": [1, 2], "words": 25},
+    "table":        {"shows": "a short table (\"a | b | c\" lines) beside its picture", "needs": "table lines", "settings": ["side", "share", "tone"], "items": [2, 5], "words": 70},
+    "case":         {"shows": "a claim to vote on, or a question with choices, beside its picture; the answer on the last Next", "needs": "\"claim\", \"choices\", or \"ask\" + \"reveal\"", "settings": ["side", "share", "tone"], "items": [2, 4], "words": 60},
+    "band":         {"shows": "a panoramic photograph across the slide, the stages of a sequence in a row under it", "needs": "a wide photograph", "settings": ["tone"], "items": [3, 5], "words": 36},
+    "task":         {"shows": "a task: its code, what to do, how long, the photo of the place or the tablet", "needs": "a task slide or room activity", "settings": ["side", "share", "tone"], "items": [1, 5], "words": 60},
+    "recap":        {"shows": "what to take away, numbered across the slide", "needs": "\"recap\"", "settings": ["tone"], "items": [3, 6], "words": 70}
+  },
+  "candidates": {},
+  "_candidates_note": "A writer whose slide fits no layout proposes one here: {\"name\": {\"shows\": ..., \"needs\": ..., \"sample\": \"<the slide's id and module>\", \"proposed_by\": ..., \"why\": ...}}. The compiler refuses it on a slide until the owners move it into \"layouts\" and deck.css draws it.",
   "version": 1,
   "rule": "Every slide the compiler builds is one of the templates below, named on the slide as data-template=\"<id>.v1\" with a supported data-variant. The compiler chooses it from the approved script and the build sheet; a build sheet may ask for a template or variant by name, and an unknown or unsuitable one is a problem with the slide's id. No slide invents its own structure or overrides the shared layout CSS (gb_layouts.css).",
   "look": {

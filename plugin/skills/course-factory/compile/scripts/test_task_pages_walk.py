@@ -25,7 +25,7 @@ import task_pages as tp  # noqa: E402
 SKILLS = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 CSS = open(os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.css"), encoding="utf-8").read()
 JS = open(os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.js"), encoding="utf-8").read()
-ZOOM = open(os.path.join(SKILLS, "course-module-ux", "assets", "gb_zoom.js"), encoding="utf-8").read()
+ZOOM = open(os.path.join(SKILLS, "course-module-ux", "assets", "gb_deck.js"), encoding="utf-8").read()   # the picture viewer
 
 FAILS = []
 

@@ -181,7 +181,7 @@ def page(course_title, n, title, screens, sheet, mdir, lang):
         "<!doctype html>", '<html lang="%s">' % a(lang), "<head>", '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         "<title>%s - %s - %s</title>" % (e(w["handout"]), e(head), e(title)),
-        '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_zoom.css">',
+        '<link rel="stylesheet" href="../assets/tokens.css">',
         "<style>%s</style>" % CSS, "</head>", "<body>",
         '<a class="gbt-topback" href="#" hidden>%s</a>' % e(w["back"]),
         '<header><div class="k">%s · %s</div><h1>%s</h1></header>' % (e(course_title), e(head), e(title)),
@@ -189,7 +189,7 @@ def page(course_title, n, title, screens, sheet, mdir, lang):
         % (a(w["search"]), a(w["search"]), a(w["found"])),
         "<main>", '<nav><h2>%s</h2><ol>%s</ol></nav>' % (e(w["contents"]), "".join(nav)),
         '<p class="empty" id="empty">%s</p>' % e(w["none"]), "\n".join(body), "</main>",
-        "<script>%s</script>" % JS, '<script src="../assets/gb_zoom.js"></script>', "</body>", "</html>", ""])
+        "<script>%s</script>" % JS, '<script src="../assets/gb_deck.js"></script>', "</body>", "</html>", ""])
 
 
 def build(course, n, mdir, course_title, lang):

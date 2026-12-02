@@ -76,7 +76,7 @@ import content_script as cs
 import interact_pages as ip       # the GB_MECH mechanics of gb_task.js
 
 ENGINE = ("gb_task.css", "gb_task.js")                 # the one task engine (course-task-ux/assets)
-PAGE_CSS = ("gb_tokens.css", "gb_page.css", "gb_task.css")
+PAGE_CSS = ("tokens.css", "gb_page.css", "gb_task.css")
 # the two looks of a task screen (gb_task.css): white, the page's one surface, and Navy for a screen whose photograph
 # needs the dark; a question's build sheet asks for it ("theme": "white" | "navy")
 THEMES = {"white": "th-w", "navy": "th-n"}
@@ -477,7 +477,7 @@ def photo_alt(meta):
 def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0):
     """a REAL photograph of real equipment as the picture of a task: the file is in the module (read_figure reported it
     when it is not), its record is assets\\img\\_photo_meta.json - a missing record is reported, never invented. Its
-    credit goes into the full-screen viewer (gb_zoom); what it shows (the record's "description") does not - on a task
+    credit goes into the full-screen viewer (gb_deck.js viewer); what it shows (the record's "description") does not - on a task
     it could give the answer away. (2.73.2) A generated picture is used like a photograph - the owner fixes it after."""
     meta = cm.photo_meta(mdir, rel)
     if not meta:
@@ -990,7 +990,7 @@ def picture(q, b, mdir, figdir, figs, probs, where):
 
 def instrument_box(fig, uid):
     """the picture shown with a question that is not answered on it. 2.49.2 (IGF M07-M15, F20): a real photograph there
-    carries its credit as a line under it and the round corner button (gb_zoom's data-zoom="button") that opens it full
+    carries its credit as a line under it and the round corner button (gb_deck.js viewer's data-zoom="button") that opens it full
     screen - as on a slide; before, the credit was only inside the viewer and the picture showed no sign it could open"""
     zoom = ' data-zoom="button"' if fig.kind == "img" else ""
     # 2.63.0 (owner, 2026-10-21): no credit line on the page - the full-screen view shows it (data-credit on the <img>)
@@ -1118,7 +1118,7 @@ def kit_symbol(sid, n, states, start, control=""):
 # appeared, and IGF M01 and M03 placed their boxes by hand. A card can be dropped in any box, so every box of a drawing
 # is as wide as its longest label needs, in at most two lines of 16 px (gb_task.css .lbox .chip).
 NARROW, WIDE = set("ijlt.,:;'!|()[]f ·-"), set("mwMW@%")
-CORNER_PX = 60.0                                     # the ⤢ button: 48 px, 8 px from the drawing's top right (gb_zoom.css)
+CORNER_PX = 60.0                                     # the ⤢ button: 48 px, 8 px from the drawing's top right (gb_deck.js viewer.css)
 
 
 def text_px(s, size=16.0):
@@ -1179,7 +1179,7 @@ def rows_fit(places, vb):
     import label_layout
     wp = vb[2] * ppu(vb)                                   # the drawing's width in px at 1280 x 800
     w = min(max(max(label_px(p["t"]) for p in places), BOX_PX * 2) * 100.0 / wp, 96.0)
-    corner = CORNER_PX * 100.0 / wp                        # the top row keeps clear of the ⤢ button (gb_zoom, top right)
+    corner = CORNER_PX * 100.0 / wp                        # the top row keeps clear of the ⤢ button (gb_deck.js viewer, top right)
     return True if label_layout.label_boxes(places, vb, ppu(vb), w, BAND_PX, BOX_PX, corner) else w
 
 
@@ -1780,7 +1780,7 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
                  '<meta name="task-roles" content="%s">' % a("|".join(n for n, _ in team_jobs(team))),
                  '<meta name="task-scope" content="%s">' % a(team.get("scope") if team.get("scope") in cs.TEAM_SCOPES else "team")]
     three = figs.get("_3d")                             # 2.74.0 - a 3D task: the factory's three.js and the 3D kit, as a 3D slide
-    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in PAGE_CSS[:-1] + (("gb_zoom.css",) if pictures else ()) + (("kit.css",) if kit else ())
+    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in PAGE_CSS[:-1] + (("kit.css",) if kit else ())
              + (("kit3d.css",) if three else ()) + PAGE_CSS[-1:]]         # the task's own sheet last
     head.append("</head>")
     groups = cs.groups_of(script) if any(cs.group_of(q) for q in qs) else {}
@@ -1822,8 +1822,8 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
     if three:
         body += ['<script src="../%s"></script>' % cm.THREE_JS, '<script src="../assets/kit3d.js"></script>']
     body.append('<script src="../assets/gb_task.js"></script>')
-    if pictures:
-        body.append('<script src="../assets/gb_zoom.js"></script>')
+    if pictures:                                        # the full-screen picture viewer (it brings its own look)
+        body.append('<script src="../assets/gb_deck.js"></script>')
     body += ["</body>", "</html>", ""]
     if code_l not in WORDS:                             # reported, never a silent fall-back
         probs.append("%s: the course is in %s - the task screen's own words (Check, Next, Your score ...) are not in the factory in "

@@ -578,9 +578,9 @@ def check(folder):
                     loaded = {os.path.basename(local(v)[0] or "") for _, _, v in pg.refs}
                     # a sheet pulled in as <style>@import url("x.css") layer(components);</style> is loaded as much as a <link>
                     loaded |= {os.path.basename(local(u)[0] or "") for c in pg.css for u in CSS_IMPORT.findall(c)}
-                    if not {"gb_zoom.js", "gb_zoom.css"} <= loaded:
-                        viewer_probs.append("%s shows pictures but does not load gb_zoom.js and gb_zoom.css - every picture opens full "
-                                            "screen and closes again (L51; design_system.py install copies them)" % rel(p))
+                    if not ({"gb_zoom.js", "gb_zoom.css"} <= loaded or "gb_deck.js" in loaded):
+                        viewer_probs.append("%s shows pictures but does not load the picture viewer (gb_deck.js) - every picture "
+                                            "opens full screen and closes again (L51; design_system.py install copies it)" % rel(p))
                 trainee = TRAINEE_FOLDERS.search(rel(p)) and not INSTRUCTOR_ONLY.search(rel(p))
                 seen_marks = set()
                 if pg is not None and f.lower().endswith((".html", ".htm")) and not INSTRUCTOR_NAMES.search(rel(p)) \

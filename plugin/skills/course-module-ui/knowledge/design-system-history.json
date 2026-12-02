@@ -1,6 +1,15 @@
 {
  "_what": "Written by course-module-ui/scripts/design_system.py history. The sha256 of every version of each design file the factory has shipped, so a module's older copy is known as the factory's own, not a hand edit (states() = OUTDATED, put right by itself). Internal - never shipped to a tablet.",
  "files": {
+  "deck.css": [
+   "21f66e73475987beb8cb9c3dfe42355ac912d1e3bd4ac833222c7c827bfa11f5",
+   "3c150681de82738aad4916355b68ee282c1fd9f3e6bd0365e4e946e1b3cfb182",
+   "515bf95e3c6d9b5868934eb3681508e063ba95e993e3a3fdacbe54928dadb04d",
+   "5546c43702e4faa9bdf9723b21f5c501208b79d8e17e4586fd171a50675e772a",
+   "9d344b9b9312232948b76b3c4ba2bccff9b0f5c6d84d70b6ead5d4f434f2370c",
+   "d2e0a76c0c0ed2d38b0addc29305e94346443c33f65acaebbcbe2008d44d2d97",
+   "ec5518eb55318bd854876e1d001e683962b4920a23b714be939098f554f136b5"
+  ],
   "gb_answer.css": [
    "095817cbcb445349d3c0ad23331b880fdbd54e9b029b829c32826eaf9b4bde1e",
    "1aa3907344d057dacb4e921a43acd594777e505477bf7cdf1e1642605b57c9a0",
@@ -126,6 +135,7 @@
    "2405f136ea0ab3b10c0442f8c3aaf25a2a2affdf106a9d09edc2ac021cf29861",
    "2e4afea9bbdac520c71b4fb786f7ce8fc1daa35cd17433ae68a31d27bbaae43d",
    "4275fa6172be7d726e3dcee88a4bef6328cd72c6d40d89989dec37f25b90bf63",
+   "450af4620ca9855062c4209e5b261decab765d32ecb170a6e462a3b6df754d16",
    "4ebdbc6939cefceba1e458dafa873308f9c064f7d518e3de4e88343689ca7880",
    "62cfffe2d26b4e32d867e7451b24f549293f413c9928a78f72232dd6489759d1",
    "7af47bc738034fa297e08b6e4120e335c102653ba8ecfb738c4f7ee477c06dba",
@@ -541,6 +551,9 @@
   ],
   "task_tablet.png": [
    "a95f723022e58e77db4a69fc4b33e8797862243c0cef222cf3f4acee0705f09a"
+  ],
+  "tokens.css": [
+   "ed833a6cd2e6e8c7f27649e1812fc159dd395deb2431d1b507b91c9b7ac1314b"
   ]
  }
 }

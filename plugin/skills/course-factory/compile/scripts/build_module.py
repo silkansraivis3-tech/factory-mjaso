@@ -380,82 +380,6 @@ def figure_slides(text):
     return set(re.findall(r"^  (s\d+\w*) \(", text, re.M))
 
 
-LAYOUT_ROUNDS = 2       # 2.62.0: how many times one build builds again the slides it moved for L62 that did not fit
-
-
-def moved_misfits(deck_html, audit_out):
-    """the slides the compiler built another way for L62 (data-varied) that the audit failed: {sid: (shape, ground, words)}.
-    No word count tells whether a slide fits another way (IGF M04 s05's 102 words over a photograph spilled 66 px, M05
-    s06's 105 beside a 3D model on the left scrolled 22 px): the audit measures it, and the slide is built its next way"""
-    bad = set(re.findall(r"slide \d+ \((\w+)\):", audit_out))
-    out = {}
-    for tag in re.findall(r"<section [^>]*>", deck_html):
-        sid = re.search(r'\bdata-script="(\w+)"', tag)
-        v = re.search(r'\bdata-varied="([^"|]+)\|([^"|]+)\|(\w+)"', tag)
-        if sid and v and sid.group(1) in bad:
-            out[sid.group(1)] = v.groups()
-    return out
-
-
-def measure_out(path, misfits):
-    """each misfit's layout joins its slide's measured-out list (compile_module.measured_out); a slide whose approved
-    words changed starts a new list"""
-    try:
-        avoid = json.load(io.open(path, encoding="utf-8"))
-    except (OSError, ValueError):
-        avoid = {}
-    for sid, (shape, ground, words) in misfits.items():
-        a = avoid.get(sid) or {}
-        if a.get("words") != words:
-            a = {"words": words, "avoid": []}
-        if [shape, ground] not in a["avoid"]:
-            a["avoid"].append([shape, ground])
-        avoid[sid] = a
-    io.open(path, "w", encoding="utf-8", newline="\n").write(json.dumps(avoid, indent=1, sort_keys=True))
-
-
-# 2.72.5 - THE LAYOUT PRE-CHECK. WHY (Desktop\IGF_course_2.66_figures\SPEED_ANALYSIS.md): a slide the compiler built
-# another way for L62 that did not fit was found only by the deck audit at the END of a build, and the whole module was
-# built again (a LAYOUT round: the figures - a moved slide's figure measured and re-fitted in its new column - the
-# compile and every check) - 23.5 of IGF M03's 39.5 build-minutes in the 2.72.3 run, 30 of M02's in the 2.66 run 2,
-# where s02 / s14 went through it in four builds running. Now, before the figures, the deck is laid out in memory
-# (compile_deck, as figure_fit does) and ONLY the slides built another way that the last build did not build so are
-# audited, by run_audits.py's own probes at the build's sizes, the whole deck loaded (run_audits --only's way); a misfit
-# is measured out at once (MNN_layout_avoid.json, as before) and the deck laid out again, at most LAYOUT_ROUNDS times.
-# The audit at the end still judges every slide, and still builds again if one does not fit after all (a figure fitted
-# in the build can change its panel). CF_LAYOUT_PRECHECK=off: not run.
-# 2.72.5 (its timed run): "the last build built it so" was not enough - a fixer changed only the DRAWING on a slide kept
-# its way (M02 s04, M03 s02), it no longer fit, and the round at the end built the module again. A slide is passed over
-# only when it was checked fitting as it is now: its whole markup, the drawing in it, kept in MNN_precheck_fit.json
-def section_sha(deck_html, sid):
-    m = re.search(r'<section [^>]*\bdata-script="%s"[^>]*>.*?</section>' % re.escape(sid), deck_html, re.S)
-    return hashlib.sha1(m.group(0).encode("utf-8")).hexdigest()[:16] if m else ""
-
-
-def varied_new(deck_html, fitted, seen=()):
-    """{sid: slide index from 0} - the slides built another way for L62 (data-varied) that were not checked fitting as
-    they are now (fitted: {sid: section_sha}), and not checked in this pre-check already (seen: (sid, shape, ground))"""
-    out = {}
-    for k, (sid, shape, ground, words) in varied_slides(deck_html):
-        if (fitted or {}).get(sid) != section_sha(deck_html, sid) and (sid, shape, ground) not in seen:
-            out[sid] = k
-    return out
-
-
-def varied_slides(deck_html):
-    """[(slide index from 0, (sid, shape, ground, words key))] of the slides built another way for L62"""
-    out, k = [], 0
-    for tag in re.findall(r"<section [^>]*>", deck_html):
-        if not re.search(r'\bclass="[^"]*\bslide\b', tag):
-            continue
-        sid = re.search(r'\bdata-script="(\w+)"', tag)
-        v = re.search(r'\bdata-varied="([^"|]+)\|([^"|]+)\|(\w+)"', tag)
-        if sid and v:
-            out.append((k, (sid.group(1),) + v.groups()))
-        k += 1
-    return out
-
-
 def browser_audit():
     """audit(deck path, size, [slide index]) -> (result, error): run_audits.measure at its own budget, the window's frame
     measured once - None when there is no Chrome or Edge"""
@@ -501,20 +425,22 @@ def slide_order(deck_html):
     return out
 
 
+LAYOUT_OF = re.compile(r'\bdata-layout="([\w-]+)"')
+
+
+def layout_of(section):
+    m = LAYOUT_OF.search(section or "")
+    return m.group(1) if m else ""
+
+
 def l62_pairs(deck_html):
-    """[(the slide before, the slide)] - two slides in a row that look the same (L62), as compile_deck reports them"""
-    import compile_module as cm
+    """[(the slide before, the slide)] - two slides in a row in one layout, as compile_deck notes them"""
     secs = slide_order(deck_html)
     return [(a_, b_) for (_, a_, x), (_, b_, y) in zip(secs, secs[1:])
-            if cm.layout_key(x) == cm.layout_key(y) and cm.layout_key(y)[0] not in ("task-launch", "recap", "")]
+            if layout_of(x) and layout_of(x) == layout_of(y) and layout_of(y) not in ("task", "recap")]
 
 
 FIT_WORDS = re.compile(r"\b(scrolls|spills|over-filled)\b")
-# a picture that needs more room than its box gives it: its drawing's words under the floor, or the picture shown only in
-# part (fit_gate.py) - the layout solver gives it the next larger picture box (layout-templates.json "boxes")
-ROOM = re.compile(r"drawing text too small|drawn at [\d.]+ px - the floor|labels collide|shows \d+ % of itself|"
-                  r"of its box is seen")
-FIT_GATE_PICTURE = re.compile(r"^\s+(\w+) step [\d,]+\s+picture\s", re.M)
 
 
 def slide_audit(got, deck_html):
@@ -541,446 +467,6 @@ def slide_audit(got, deck_html):
     return out
 
 
-def fit_misses(deck_html, audit_out):
-    """the slides whose words the build's audits found scrolling, spilling or over-filling (run_audits.py's answer) - the
-    next build's pre-check measures them first and the layout solver settles them (2.72.7)"""
-    ids = {k: sid for k, sid, _ in slide_order(deck_html)}
-    out = set(re.findall(r"slide \d+ \((\w+)\): (?:scrolls|spills)\b", audit_out))
-    for line in re.findall(r"over-filled: (.*)", audit_out):
-        out |= {ids.get(int(n) - 1) for n in re.findall(r"(\d+) \(\d+ %\)", line)}
-    return sorted(x for x in out if x)
-
-
-# 2.72.7 - THE LAYOUT SOLVER. WHY (Desktop\IGF_course_2.66_figures\NEXT_ROUND.md, the 2.72.5 timed run): of its 53 builds
-# 24 failed on a slide whose words scroll or over-fill (M02 s05 in all 20 of M02's) and 29 on an L62 repeat (M03 s10 like
-# s09 in 12 running) - the builders searched layouts by hand, a full build (60-180 s) a try. The pre-check now settles
-# them before the figures, each try the deck laid out in memory and only the slides it changes audited, at both sizes,
-# by run_audits' own probes (a few seconds):
-#   words that do not fit - the words' column at the owner's 60 % ("split"), the words in parts (content-in-parts; one
-#     part more when they are in parts already), both, then the slide's other ways (L62's, its own measured out);
-#   an L62 repeat - the slide BEFORE it built its next way (the repeat's own ways did not fit).
-# A try is taken only when the slides it changed fit, no slide looks like its neighbour that did not before and the
-# compile finds nothing new. What settles is kept in MNN_layout_avoid.json ("set", beside the ways measured out) while
-# the slide's words, picture and sheet are the same (compile_module.fit_key); the build sheet stays the builder's. A try
-# that failed is not tried again for those words ("tried"). CF_LAYOUT_PRECHECK=off: not run.
-SOLVE_TRIES = 6         # tries a build (each: the deck laid out in memory, ~1-2 s, and one audit at both sizes, ~8-10 s)
-
-
-def worse(new, old):
-    """a try leaves a slide worse than it was: more findings on it, or its drawing's words smaller (the replay of the 2.72.5
-    run's M02: a words' column at 60 % settled s04's L62 and took its drawing words from 12 to 10.4 px)"""
-    n, o = (new or {}).get("other") or [], (old or {}).get("other") or []
-    px = lambda xs: min([float(v) for x in xs if "too small" in x for v in re.findall(r"(\d+(?:\.\d+)?) px", x)] or [99.0])
-    return len(n) > len(o) or px(n) < px(o) - 0.3
-
-
-def parts_in(lines, k):
-    """[[lo, hi], ...] - the lines in k parts of about the same words, in order (compile_module.auto_parts' way)"""
-    import content_script as cs
-    target = sum(cs.wc(x) for x in lines) / float(k)
-    parts, cur, acc = [], [], 0
-    for i, x in enumerate(lines, 1):
-        w = cs.wc(x)
-        if cur and acc + w / 2.0 > target and len(parts) < k - 1:
-            parts.append(cur)
-            cur, acc = [], 0
-        cur.append(i)
-        acc += w
-    parts.append(cur)
-    return [[p[0], p[-1]] for p in parts]
-
-
-def fit_tries(s, b, have, sec):
-    """the solver's tries for a slide whose words do not fit: [(what it is, the record's "set")], least change first -
-    each changes what is beside the words, never the words. have: what is settled already ("set")"""
-    import compile_module as cm
-    import content_script as cs
-    if not re.search(r'<div class="slide-body two-col', sec):       # words beside a picture: the only kind with a column
-        return []
-    now, lines = dict(b, **have), cs.lines_of(s.get("text"))
-    try:
-        split = float(now["split"]) if now.get("split") is not None else cm.LAYOUTS["split"]["default"]
-    except (TypeError, ValueError):
-        split = cm.LAYOUTS["split"]["default"]
-    wider = {"split": cm.SPLIT_HI} if split < cm.SPLIT_HI else {}
-    # 2.116.0 (operator, 2026-11-09): the factory never moves the words into parts by itself - only a wider words' column
-    # is tried. Words that still do not fit are the writer's finding (v_paged_slide): shorten them with the operator's approval.
-    w = "the words' column at %d %% (\"split\": %g)" % (round(100 * cm.SPLIT_HI), cm.SPLIT_HI)
-    return [(w, dict(have, **wider))] if wider else []
-
-
-def room_tries(have, sec):
-    """the solver's tries for a slide whose picture needs more room: the next larger picture boxes, [(what, the record's
-    "set")] - the words stay beside it, or go in parts when they no longer fit (compile_module, layout_fit.choose)"""
-    import layout_fit as lf
-    m = re.search(r'\bdata-box="([\w-]+)"', sec)
-    if not m or m.group(1) not in lf.ORDER:
-        return []
-    return [("the picture's box %s (%d %% of the width, \"box\": \"%s\")" % (nb, round(100 * lf.picture_share(nb)), nb),
-             dict(have, box=nb)) for nb in lf.ORDER[lf.ORDER.index(m.group(1)) + 1:]]
-
-
-def solve_layouts(script, build, mdir, figdir, avoid, last, fit, audit, sizes, pairs=None, tries=SOLVE_TRIES, known=None,
-                  room=None):
-    """-> (avoid as it settled, [log lines], {sid: how it settled}, {sid: section_sha} of the slides a taken try measured
-    with no finding at all - checked fitting as they are now). fit: the slides whose words do not fit as the pre-check
-    measured them, {sid: their other findings}; the L62 repeats are found in the deck laid out (pairs: only these).
-    room: the slides whose picture needs more room, {sid: those findings} - given the next larger picture box.
-    Nothing is written here"""
-    import copy
-    import compile_module as cm
-    screens = {s["id"]: s for s in script.get("screens") or []}
-    av = copy.deepcopy(avoid or {})
-    laid = {}
-
-    def lay(a):
-        """the deck laid out with the record a - once for each record (a compile is 1-2 s, 7 s cold)"""
-        k = json.dumps(a, sort_keys=True)
-        if k not in laid:
-            laid[k] = cm.compile_deck(script, build, mdir, figdir, "CACHE", True, a, last, {})
-        return laid[k]
-    deck, probs, _ = lay(av)
-    other = lambda pr: len([x for x in pr if "looks exactly like the slide before it" not in x])
-    lines, done, budget, fits = [], {}, [tries], {}
-    base = {sid: {"other": v} for sid, v in fit.items()}        # each slide's findings before the solver (2.72.7: worse())
-    base.update({sid: f for sid, f in (known or {}).items() if sid not in base})
-
-    def taken(r, targets):
-        """a try taken: the slides it measured with nothing found are checked fitting as they are now"""
-        for i in set(targets) | r[3]:
-            if i not in r[2]:
-                fits[i] = section_sha(r[0], i)
-            else:
-                fits.pop(i, None)
-
-    def rec(a_, sid):
-        """the slide's record in a_, a fresh one when its words, picture or sheet changed since"""
-        s = screens[sid]
-        k = cm.fit_key(s, (build.get("screens") or {}).get(sid) or {})
-        if (a_.get(sid) or {}).get("words") != k:
-            a_[sid] = {"words": k, "avoid": []}
-        return a_[sid]
-
-    def sec_of(d, sid):
-        return next((x for _, i, x in slide_order(d) if i == sid), "")
-
-    def screen(av2, gone=()):
-        """a try laid out, not audited: ((deck, probs, changed slides), "") - or (None, why it is not worth an audit: it
-        changes nothing, a slide then looks like its neighbour, the compile finds something new). An audit is ~8-10 s, a
-        lay-out 1-2 s: the replay of the 2.72.5 run's M02 spent 4 of 8 audits on tries the layout alone ruled out"""
-        deck2, probs2, _ = lay(av2)
-        cur = {i: x for _, i, x in slide_order(deck)}
-        changed = {i for _, i, x in slide_order(deck2) if cur.get(i) != x}
-        if not changed:
-            return None, "it changes nothing"
-        new = set(l62_pairs(deck2)) - (set(l62_pairs(deck)) - set(gone))
-        if new:
-            return None, "then %s looks like the slide before it (L62)" % ", ".join(b_ for _, b_ in sorted(new))
-        if set(gone) & set(l62_pairs(deck2)):
-            return None, "still alike"
-        if other(probs2) > other(probs):
-            return None, "the compile finds something new: %s" % next(x for x in probs2 if x not in probs)[:120]
-        return (deck2, probs2, changed), ""
-
-    def measure(pre, targets):
-        """the targets and every slide the try changed, audited at every size -> {sid: findings}, None when not measured"""
-        budget[0] -= 1
-        got = audit_in_memory(pre[0], mdir, sizes, [k for k, i, _ in slide_order(pre[0]) if i in set(targets) | pre[2]], audit)
-        return slide_audit(got, pre[0]) if all(res is not None for _, res, _ in got) else None
-
-    def judge(pre, f, targets):
-        """'' when the try is good, else why not: words that still do not fit, or a slide left worse than it was (its
-        findings before measured once, only when the try found something on it)"""
-        look = set(targets) | pre[2]
-        bad = sorted(i for i in look if (f.get(i) or {}).get("fit"))
-        if bad:
-            return "the words still do not fit on %s (%s)" % (", ".join(bad), (f.get(bad[0]) or {}).get("fit", [""])[0])
-        unseen = sorted(i for i in look if f.get(i) and i not in base and i in screens)
-        if unseen and budget[0] > 0:
-            budget[0] -= 1
-            got = audit_in_memory(deck, mdir, sizes, [k for k, i, _ in slide_order(deck) if i in unseen], audit)
-            if all(res is not None for _, res, _ in got):
-                f0 = slide_audit(got, deck)
-                base.update({i: f0.get(i) or {} for i in unseen})
-        hurt = sorted(i for i in look if f.get(i) and (i not in base or worse(f.get(i), base[i])))
-        if hurt:
-            return "it leaves %s worse (%s)" % (", ".join(hurt), ((f.get(hurt[0]) or {}).get("other") or ["more findings"])[-1][:90])
-        return ""
-
-    def ways(t, n=2):
-        """[(what, record)] - the slide's next way, then the one after it (its current ways measured out, one by one)"""
-        out, a_ = [], copy.deepcopy(av)
-        for _ in range(n):
-            key = list(cm.layout_key(sec_of(lay(a_)[0], t)))
-            r_ = rec(a_, t)
-            if key in r_["avoid"]:
-                break
-            a_ = copy.deepcopy(a_)
-            rec(a_, t)["avoid"].append(key)
-            out.append(("its way %s measured out" % "/".join(rec(a_, t)["avoid"][-1]), a_))
-        return out
-
-    def with_set(t, st):
-        """the record with this settle for t - and the ways measured out beside the old column forgotten (they may fit
-        beside this one)"""
-        a_ = copy.deepcopy(av)
-        r_ = rec(a_, t)
-        r_["set"], r_["avoid"] = st, []
-        return a_
-
-    # 1 - words that do not fit: a wider column, parts, both - then the slide's other ways
-    for sid in [x for x in fit if x in screens]:
-        s = screens[sid]
-        a0 = rec(copy.deepcopy(av), sid)
-        tried = set(a0.get("tried") or [])
-        plan = [(w, with_set(sid, st), True) for w, st in fit_tries(s, (build.get("screens") or {}).get(sid) or {},
-                                                                  a0.get("set") or {}, sec_of(deck, sid)) if w not in tried]
-        # 2.116.0: no "other ways" (layout flipping) any more - a slide's look is never changed by the factory
-        # (compile_module.LAYOUT_FLIP, off in a real build, keeps the old solver reachable for the factory's own tests)
-        if cm.LAYOUT_FLIP and s.get("kind") == "slide" and not s.get("recap"):
-            plan += [(w, a_, False) for w, a_ in ways(sid)]
-        why = ""
-        for what, av2, is_set in plan:
-            if budget[0] <= 0:
-                lines.append("%s: no tries left in this build (%d) - the next build goes on" % (sid, tries))
-                break
-            pre, why = screen(av2)
-            if pre is None:
-                lines.append("tried %s on %s (laid out, not audited): %s" % (what, sid, why))
-                continue
-            f = measure(pre, [sid])
-            if f is None:
-                lines.append("%s: not measured - the audit at the end judges every slide" % sid)
-                return av, lines, done, fits
-            why = judge(pre, f, [sid])
-            if not why:
-                if rec(av, sid).get("tried"):              # the tries that failed before this one stay tried
-                    rec(av2, sid)["tried"] = list(rec(av, sid)["tried"])
-                av, deck, probs = av2, pre[0], pre[1]
-                taken((pre[0], None, f, pre[2]), [sid])
-                done[sid] = what
-                lines.append("settled: %s - its words did not fit; %s" % (sid, what))
-                break
-            lines.append("tried %s on %s: %s" % (what, sid, why))
-            if is_set:
-                rec(av, sid).setdefault("tried", []).append(what)
-        else:
-            if sid not in done and (plan or a0.get("tried")):
-                lines.append("%s: no way found that fits (%s) - fewer words in a part, or a smaller picture beside them"
-                             % (sid, why or "every try made before"))
-            elif not plan and s.get("kind") == "activity" and not ((build.get("screens") or {}).get(sid) or {}).get("figure") \
-                    and (s.get("visual_kind") or "none") != "none":
-                # the 2.72.5 run's M02 s05: 20 builds over-filled - a room activity whose script plans a picture
-                # (flow_animation) was built with none (--init-build writes no figure for an activity), as a task slide
-                # with all its lines; no composition, split or parts changes that layout
-                lines.append("%s: no way found that fits - it is a room activity built with no picture, so its %d lines "
-                             "stand on the task slide; its script plans one (%s): give it its \"figure\" in the build sheet "
-                             "(a kit spec) and it is laid out beside it, its words in parts" % (
-                                 sid, len(cm.cs.lines_of(s.get("text"))), s.get("visual_kind")))
-    # 1b - a picture that needs more room: the next larger picture box, taken when the slide's words still fit, nothing is
-    # left worse and fewer of its picture's findings are left
-    for sid in [x for x in (room or {}) if x in screens and x not in done]:
-        a0 = rec(copy.deepcopy(av), sid)
-        tried = set(a0.get("tried") or [])
-        before = max(1, len([x for x in room[sid] if ROOM.search(x)]))
-        for what, st in room_tries(a0.get("set") or {}, sec_of(deck, sid)):
-            if what in tried:
-                continue
-            if budget[0] <= 0:
-                lines.append("%s: no tries left in this build (%d) - the next build goes on" % (sid, tries))
-                break
-            pre, why = screen(with_set(sid, st))
-            if pre is None:
-                lines.append("tried %s on %s (laid out, not audited): %s" % (what, sid, why))
-                continue
-            f = measure(pre, [sid])
-            if f is None:
-                return av, lines, done, fits
-            why = judge(pre, f, [sid])
-            left = len([x for x in (f.get(sid) or {}).get("other") or [] if ROOM.search(x)])
-            if not why and left < before:
-                av, deck, probs = with_set(sid, st), pre[0], pre[1]
-                taken((pre[0], None, f, pre[2]), [sid])
-                done[sid] = what
-                lines.append("settled: %s - its picture needed more room; %s" % (sid, what))
-                break
-            lines.append("tried %s on %s: %s" % (what, sid, why or "its picture's findings are no fewer"))
-            rec(av, sid).setdefault("tried", []).append(what)
-    # 2 - an L62 repeat: the slide before it built its next way; then (the 2.72.5 run's M02 s04 / s05: s04's other side did
-    # not fit, s05 an activity that never varies) a wider words' column or parts on either, so a side measured out beside
-    # the old column may be built again
-    # every try laid out first and the ones the layout already rules out dropped (no audit); then the slide with a side
-    # measured out and the slide before it built its next way, fewest slides changed first; then the rest
-    for prev, sid in ([x for x in l62_pairs(deck) if pairs is None or x in pairs] if cm.LAYOUT_FLIP else []):
-        # 2.116.0: an L62 repeat is a note, never settled by changing a slide (only with the test switch CF_LAYOUT_FLIP=1)
-        if (prev, sid) not in l62_pairs(deck):
-            continue
-        cands = []
-        for t in (prev, sid):
-            st_ = screens.get(t) or {}
-            if st_.get("kind") == "slide" and not st_.get("recap"):
-                have = rec(copy.deepcopy(av), t)
-                cands += [(bool(have.get("avoid")), "%s: %s" % (t, w), with_set(t, st), t)
-                          for w, st in fit_tries(st_, (build.get("screens") or {}).get(t) or {}, have.get("set") or {}, sec_of(deck, t))]
-        sp = screens.get(prev) or {}
-        if sp.get("kind") == "slide" and not sp.get("recap"):
-            cands += [(True, "%s, the slide before it: %s" % (prev, w), a_, prev) for w, a_ in ways(prev)]
-        ready = []
-        for first, what, av2, t in cands:
-            pre, why = screen(av2, [(prev, sid)])
-            if pre is None:
-                lines.append("tried %s for %s's L62 (laid out, not audited): %s" % (what, sid, why))
-            else:
-                ready.append((not first, len(pre[2]), what, av2, t, pre))
-        for _, _, what, av2, t, pre in sorted(ready, key=lambda x: x[:2]):
-            if budget[0] <= 0:
-                break
-            f = measure(pre, [prev, sid])
-            if f is None:
-                return av, lines, done, fits
-            why = judge(pre, f, [prev, sid])
-            if not why:
-                av, deck, probs = av2, pre[0], pre[1]
-                taken((pre[0], None, f, pre[2]), [prev, sid])
-                done[sid] = "%s (now %s)" % (what, "/".join(cm.layout_key(sec_of(deck, t))))
-                lines.append("settled: %s looked like %s (L62) - %s" % (sid, prev, done[sid]))
-                break
-            lines.append("tried %s for %s's L62: %s" % (what, sid, why))
-    return av, lines, done, fits
-
-
-def last_misses(logdir, m):
-    """the slides whose words the last build's audits found not fitting (MNN_fit_misses.json) - "all" when no build has
-    measured them yet (2.72.7: the first build's pre-check measures every slide, the layout solver settles them before the
-    figures are fitted to their columns)"""
-    try:
-        return set(json.load(io.open(os.path.join(logdir, "%s_fit_misses.json" % m), encoding="utf-8")))
-    except (OSError, ValueError):
-        return "all"
-
-
-def last_room(logdir, m):
-    """the slides whose picture the last build's fit gate found shown only in part (MNN_room_misses.json)"""
-    try:
-        return set(json.load(io.open(os.path.join(logdir, "%s_room_misses.json" % m), encoding="utf-8")))
-    except (OSError, ValueError):
-        return set()
-
-
-def layout_precheck(course, module, mdir, logdir, m, sizes, audit=None, extra=None):
-    """-> ([log lines], {sid: (shape, ground)} measured out). audit(deck path, size, [slide index]) -> (result, error):
-    run_audits.measure by default (the test passes its own). extra (2.72.7): slides to audit in the first round besides
-    the ones built another way - the last build's misfits, or "all" (no build measured them yet); then the layout solver
-    settles what does not fit and every L62 repeat (solve_layouts) - "settled: ..." lines"""
-    import workspace
-    import content_script as cs
-    import compile_module as cm
-    if MEASURE not in sys.path:
-        sys.path.insert(0, MEASURE)
-    import run_audits as ra
-    mid_ = cs.mid(module)
-    work = workspace.claude_path(course)
-    p = cs.paths(course, module)
-    script, build = cs.load(p["script"]), cs.load(os.path.join(p["dir"], mid_ + ".build.json"))
-    figdir = os.path.join(os.path.dirname(p["dir"]), "figures", mid_)
-    last = cm.load_layouts(work, mid_)
-    fit_path = os.path.join(logdir, "%s_precheck_fit.json" % m)
-    try:
-        fitted = json.load(io.open(fit_path, encoding="utf-8"))
-    except (OSError, ValueError):
-        fitted = {}
-    lines, out, seen, nofit, known = [], {}, set(), {}, {}
-    if extra != "all":                             # the pictures the last fit gate saw in part are measured first too
-        extra = set(extra or ()) | last_room(logdir, m)
-    if audit is None:
-        audit = browser_audit()
-        if audit is None:
-            return ["no Chrome or Edge - not checked (the audit at the end judges every slide)"], {}
-    for rnd in range(LAYOUT_ROUNDS + 1):
-        deck, _, _ = cm.compile_deck(script, build, mdir, figdir, "CACHE", True, cm.load_layout_avoid(work, mid_), last, {})
-        todo = varied_new(deck, fitted, seen)
-        if rnd == 0 and extra:
-            todo.update({sid: k for k, sid, _ in slide_order(deck) if sid and (extra == "all" or sid in extra)})
-        if not todo:
-            break
-        got = audit_in_memory(deck, mdir, sizes, todo.values(), audit)
-        text = []
-        for _, res, err in got:
-            if res is None:
-                lines.append("not measured (%s) - the audit at the end judges every slide" % err)
-                return lines, out
-            for name, _, _ in ra.PROBES:
-                text += ra.summarise(name, res.get(name) or {"ABORTED": "no result"})[2]
-        mis = {k: v for k, v in moved_misfits(deck, "\n".join(text)).items() if k in todo}
-        found = slide_audit(got, deck)
-        known.update({sid: found.get(sid) or {} for sid in todo})
-        seen |= {(sid, shape, ground) for _, (sid, shape, ground, _) in varied_slides(deck) if sid in todo}
-        own_bad = []
-        for sid in todo:                           # what fits as it is now is not checked again until it changes
-            f = found.get(sid) or {}
-            # 2.72.7 - a slide whose words do not fit, as measured: {sid: (its markup then, its other findings)}
-            nofit[sid] = (section_sha(deck, sid), f.get("other") or []) if f.get("fit") else None
-            if sid in mis or nofit[sid] is not None:
-                fitted.pop(sid, None)
-                own_bad += [sid] if sid not in mis and nofit[sid] is not None else []
-            else:
-                fitted[sid] = section_sha(deck, sid)
-        try:
-            io.open(fit_path, "w", encoding="utf-8", newline="\n").write(json.dumps(fitted, indent=1, sort_keys=True))
-        except OSError:
-            pass
-        said = ["%s (%s, %s ground)" % (k, v[0], v[1]) for k, v in sorted(mis.items())] + ["%s (its words)" % k for k in sorted(own_bad)]
-        lines.append("round %d: %d slide(s) %s checked (%s)%s" % (
-            rnd + 1, len(todo), "built another way or not fitting last time" if rnd == 0 and extra else "built another way",
-            ", ".join(sorted(todo)), "; did not fit: " + ", ".join(said) if said else " - every one fits"))
-        if not mis:
-            break
-        measure_out(os.path.join(logdir, "%s_layout_avoid.json" % m), mis)
-        out.update({k: v[:2] for k, v in mis.items()})
-    # 2.72.7 - what still does not fit as it is laid out now, and every L62 repeat, to the layout solver
-    avoid = cm.load_layout_avoid(work, mid_)
-    deck, _, _ = cm.compile_deck(script, build, mdir, figdir, "CACHE", True, avoid, last, {})
-    bad = {sid: v[1] for sid, v in nofit.items() if v is not None and v[0] == section_sha(deck, sid)}
-    moved = {sid: k for k, sid, _ in slide_order(deck) if nofit.get(sid) is not None and sid not in bad}
-    if moved:                                # did not fit, and built another way since: measured once more as it is now
-        got = audit_in_memory(deck, mdir, sizes, moved.values(), audit)
-        if all(res is not None for _, res, _ in got):
-            found = slide_audit(got, deck)
-            known.update({sid: found.get(sid) or {} for sid in moved})
-            for sid in moved:
-                f = found.get(sid) or {}
-                if f.get("fit"):
-                    bad[sid] = f.get("other") or []
-                elif not f:
-                    fitted[sid] = section_sha(deck, sid)
-            lines.append("measured again as now built: %s%s" % (", ".join(sorted(moved)), "; did not fit: " + ", ".join(
-                sorted(x for x in moved if x in bad)) if set(moved) & set(bad) else " - every one fits"))
-    room = {sid: [x for x in (f.get("other") or []) if ROOM.search(x)] for sid, f in known.items()}
-    room = {sid: v for sid, v in room.items() if v}
-    for sid in last_room(logdir, m):
-        room.setdefault(sid, ["the last build's fit gate: its picture shown in part"])
-    if bad or room or (cm.LAYOUT_FLIP and l62_pairs(deck)):
-        t = time.time()
-        av, said, done, fits = solve_layouts(script, build, mdir, figdir, avoid, last,
-                                             {sid: bad[sid] for _, sid, _ in slide_order(deck) if sid in bad}, audit, sizes,
-                                             known=known, room=room)
-        lines += said
-        fitted.update(fits)
-        if av != avoid:
-            try:
-                io.open(os.path.join(logdir, "%s_layout_avoid.json" % m), "w", encoding="utf-8", newline="\n").write(
-                    json.dumps(av, indent=1, sort_keys=True))
-            except OSError:
-                pass
-        lines.append("the layout solver: %d settled, %.0f s" % (len(done), time.time() - t))
-    if moved or bad:
-        try:
-            io.open(fit_path, "w", encoding="utf-8", newline="\n").write(json.dumps(fitted, indent=1, sort_keys=True))
-        except OSError:
-            pass
-    return lines, out
-
-
 def drawing_findings(deck_html, mdir, only):
     """what the build's drawing check (drawing_check.py, 1280x800: scrolls, parts out of a box, cut off, contrast...) says
     about these slides (indexes from 0) of the deck laid out in memory - the audits of run_audits.py do not run it"""
@@ -1000,23 +486,17 @@ def drawing_findings(deck_html, mdir, only):
 
 
 def check_slides(course, module, sids, sizes, audit=None):
-    """--slides s05,s10 (2.72.7): the deck laid out in memory as the next build lays it out (the layouts measured out and
-    settled), those slides audited at both sizes, their neighbours compared (L62), the compile's lines on them, and - when
-    one does not fit or repeats - what the layout solver would settle. Nothing is written: seconds, not a build.
-    WHY (NEXT_ROUND.md): most of the 2.72.5 run's 53 builds were a layout tried by hand; a build is 60-180 s and the agent
-    then reads its whole answer. -> (exit code: 0 clean, 1 not, 2 not measured; [lines])"""
-    import workspace
+    """--slides s05,s10: the deck laid out in memory, those slides audited at both sizes, their neighbours compared, the
+    compile's lines on them. Nothing is written: seconds, not a build. -> (exit code: 0 clean, 1 not, 2 not measured; [lines])"""
     import content_script as cs
     import compile_module as cm
     mid_ = cs.mid(module)
-    work = workspace.claude_path(course)
     p = cs.paths(course, module)
     script, build = cs.load(p["script"]), cs.load(os.path.join(p["dir"], mid_ + ".build.json"))
     mdir, _ = cm.module_folder(course, module)
     figdir = os.path.join(os.path.dirname(p["dir"]), "figures", mid_)
-    avoid, last = cm.load_layout_avoid(work, mid_), cm.load_layouts(work, mid_)
     t0 = time.time()
-    deck, probs, _ = cm.compile_deck(script, build, mdir, figdir, "CACHE", True, avoid, last, {})
+    deck, probs, _ = cm.compile_deck(script, build, mdir, figdir, "CACHE", True)
     order = slide_order(deck)
     idx = {sid: k for k, sid, _ in order}
     lines = ["  %s: not a slide of the deck (its slides: %s)" % (x, ", ".join(i for _, i, _ in order if i)) for x in sids if x not in idx]
@@ -1037,29 +517,17 @@ def check_slides(course, module, sids, sizes, audit=None):
             found.setdefault(f.group(1), {"fit": [], "other": []})["fit" if FIT_WORDS.search(f.group(2)) else "other"].append(
                 "1280x800 " + f.group(2)[:240])
     secs = {sid: x for _, sid, x in order}
-    bad, fit = False, {}
+    bad = False
     for sid in want:
-        t = re.search(r'\bdata-template="([\w-]+)\.v\d+"', secs[sid])
-        v = re.search(r'\bdata-variant="([\w-]+)"', secs[sid])
-        key = cm.layout_key(secs[sid])
         f = found.get(sid) or {}
         mine = [x for x in probs if "(%s)" % sid in x]
-        alike = ["looks like the slide before it, %s (L62)" % a_ for a_, b_ in pairs if b_ == sid] + \
-                ["the slide after it, %s, looks like it (L62)" % b_ for a_, b_ in pairs if a_ == sid]
-        lines.append("  %s - %s / %s, %s %s: %s" % (sid, t.group(1) if t else "?", v.group(1) if v else "?", key[0], key[1],
-                                                    "fits at %s" % " and ".join("%dx%d" % s for s in sizes)
-                                                    if not f.get("fit") else "DOES NOT FIT - " + "; ".join(f["fit"][:3])))
+        alike = ["the same layout as the slide before it, %s" % a_ for a_, b_ in pairs if b_ == sid] + \
+                ["the slide after it, %s, has the same layout" % b_ for a_, b_ in pairs if a_ == sid]
+        lines.append("  %s - %s: %s" % (sid, layout_of(secs[sid]) or "?",
+                                        "fits at %s" % " and ".join("%dx%d" % s for s in sizes)
+                                        if not f.get("fit") else "DOES NOT FIT - " + "; ".join(f["fit"][:3])))
         lines += ["    " + x for x in alike + (f.get("other") or [])[:6] + ["compile: " + x[:200] for x in mine[:4]]]
-        bad = bad or bool(f.get("fit") or alike or mine or f.get("other"))
-        if f.get("fit"):
-            fit[sid] = f.get("other") or []
-    mypairs = [x for x in pairs if set(x) & set(want)]
-    if fit or mypairs:
-        _, said, done, _ = solve_layouts(script, build, mdir, figdir, avoid, last, fit, audit, sizes, pairs=mypairs)
-        lines += ["  the next build's pre-check: " + x for x in said if x.startswith("settled: ") or "no way found" in x]
-        if not done:
-            lines.append("  the next build's pre-check settles none of it by itself - change the build sheet (fewer words in a "
-                         "part, \"parts\", a smaller picture) and check again")
+        bad = bad or bool(f.get("fit") or mine or f.get("other"))
     lines.append("  (%.0f s; nothing written)" % (time.time() - t0))
     return (1 if bad else 0), lines
 
@@ -1461,7 +929,7 @@ def build(argv=None):
     if not os.environ.get("CF_TIMING") or o.layout_round == 0:
         os.environ["CF_TIMING"] = timing
         if o.layout_round == 0:
-            for old in [timing] + [os.path.join(logdir, "%s_build.round%d.log" % (m, k)) for k in range(1, LAYOUT_ROUNDS + 1)]:
+            for old in [timing] + [os.path.join(logdir, "%s_build.round%d.log" % (m, k)) for k in (1, 2)]:
                 try:
                     os.remove(old)
                 except OSError:
@@ -1477,28 +945,7 @@ def build(argv=None):
         stages.append((title, time.time() - since))
         return time.time()
 
-    # 2.72.5 - the slides built another way for L62 are audited before anything is built (layout_precheck); its seconds
-    # are a stage of their own, the figures' clock starts after it
     t_fig = t0
-    if o.layout_round == 0 and not o.draft and str(o.module).isdigit() and os.path.isdir(os.path.join(mdir, "presentation")) \
-            and (os.environ.get("CF_LAYOUT_PRECHECK") or "").lower() not in ("off", "0", "no"):
-        try:
-            pre_lines, pre_out = layout_precheck(course, o.module, mdir, logdir, m,
-                                                 [(1280, 800), (1024, 768)] + [tuple(int(x) for x in v.split("x")) for v in o.viewport
-                                                                              if v not in ("1280x800", "1024x768")],
-                                                 extra=last_misses(logdir, m))
-        except Exception as err:                     # noqa: BLE001 - the audit at the end still judges every slide
-            pre_lines, pre_out = ["could not run (%s) - the audit at the end judges every slide" % err], {}
-        logged("layout pre-check (L62)", "\n".join(pre_lines) or "no slide built another way that the last build did not build so")
-        t_fig = timed("layout pre-check (L62)", t0)
-        if pre_out:
-            notes.append("LAYOUT (pre-check) - %d slide(s) built another way so no two neighbours look alike (L62) did not "
-                         "fit and are built their next way: %s (kept in %s_layout_avoid.json while their words are unchanged)"
-                         % (len(pre_out), ", ".join("%s (%s, %s ground)" % (k, v[0], v[1]) for k, v in sorted(pre_out.items())), m))
-        # 2.72.7 - what the layout solver settled, said once: nothing for the builder to copy
-        notes += ["LAYOUT (pre-check) - %s (kept in %s_layout_avoid.json while its words, picture and sheet are unchanged; "
-                  "nothing to copy)" % (x[len("settled: "):], m) for x in pre_lines if x.startswith("settled: ")]
-        notes += ["LAYOUT (pre-check) - " + x for x in pre_lines if ": no way found that fits" in x]
     # 2.63.3 - a module's first build (never built here: no _last.json) measures every figure and tries every fix: one at a
     # time on the computer, the others wait their turn (a queue, 2.71.0) - held through the figures and the compile
     cold = contextlib.ExitStack()
@@ -1665,31 +1112,13 @@ def build(argv=None):
                      "that first (--slides s05,s08 checks single slides in seconds; --full runs every stage regardless)"
                      % " and the ".join(f for f in ("figures", "compile") if f in real))
 
-    def will_retry(k, res):
-        """the audits failed a slide the compiler built another way for L62: this round is built again (2.62.0)"""
-        if not k.startswith("audits") or res[0] == 0 or o.layout_round >= LAYOUT_ROUNDS or not os.path.isfile(deck) or drawings_open:
-            return None
-        return moved_misfits(io.open(deck, encoding="utf-8").read(), res[1])
-    results, took, early = run_checks(jobs, pkg_cmd, will_retry, later)
+    results, took, early = run_checks(jobs, pkg_cmd, None, later)
     jobs.update({k: v for k, v in (later() if later and ak2 in results else {}).items()})    # what the second wave ran
     ak = ak2 if ak2 in results else ak1
     if later and ak1 in results and ak2 not in results:
         notes.append("1024x768 and 1280x720 were not run: 1280x800 is not clean yet (they run once it is, or with --full; "
                      "the verdict PASS needs all three)")
     t = timed("the checks, at the same time (wall clock)", t)
-    if ak in results and os.path.isfile(deck):    # 2.72.7: the slides whose words did not fit - the next pre-check's first
-        try:
-            io.open(os.path.join(logdir, "%s_fit_misses.json" % m), "w", encoding="utf-8").write(
-                json.dumps(fit_misses(io.open(deck, encoding="utf-8").read(), results[ak][1])))
-        except OSError:
-            pass
-    fk = [k for k in jobs if k.startswith("fit ") and k in results]
-    if fk:                                         # the pictures the fit gate saw in part: the next pre-check grows their box
-        try:
-            io.open(os.path.join(logdir, "%s_room_misses.json" % m), "w", encoding="utf-8").write(
-                json.dumps(sorted(set(sum((FIT_GATE_PICTURE.findall(results[k][1]) for k in fk), [])))))
-        except OSError:
-            pass
     stages += [("  " + k, took[k]) for k in list(jobs) + ["course package"] if k in took]
     if early:
         # 2.63.0 - the round is built again: what the checks found on the slides is said; the task pages' job and the
@@ -1741,31 +1170,6 @@ def build(argv=None):
             say.append("WALK FAULTS - %d to fix (measured on the walk's pictures; the reviewers will not look at them):" % len(found_))
             say += ["  " + x for x in walk_review_py().fault_lines(found_)]
             logged("walk faults", "\n".join(walk_review_py().fault_lines(found_)))
-    # 2.62.0 - a slide the compiler built another way for L62 that the audit found does not fit is measured out and built
-    # its next way, at once: the builder never pins a layout by hand for what the compiler chose
-    if ak in fails and drawings_open and o.layout_round < LAYOUT_ROUNDS and os.path.isfile(deck):
-        held = moved_misfits(io.open(deck, encoding="utf-8").read(), results[ak][1])
-        if held:
-            say.append("LAYOUT - %d slide(s) built another way for L62 did not fit (%s): built their next way once the drawings "
-                       "pass - not now, while drawings are still to fix (2.66.0)" % (len(held), ", ".join(sorted(held))))
-    if ak in fails and not drawings_open and o.layout_round < LAYOUT_ROUNDS and os.path.isfile(deck):
-        page_ = io.open(deck, encoding="utf-8").read()
-        mis = early or moved_misfits(page_, results[ak][1])
-        # 2.116.0: no automatic parts for a slide whose own layout spilled (spilled_own / parts_out are gone) - the factory never
-        # moves or pages the words; the writer shortens them (v_paged_slide) with the operator's approval
-        if mis:
-            measure_out(os.path.join(logdir, "%s_layout_avoid.json" % m), mis)
-            log.write("\n===== this round's findings (the build runs again for the slides above)\n%s\n" % "\n".join(say))
-            write_stages(log, stages, t0, timing)
-            log.close()
-            os.replace(log.name, os.path.join(logdir, "%s_build.round%d.log" % (m, o.layout_round + 1)))
-            if mis:
-                print("LAYOUT - %d slide(s) built another way so no two neighbours look alike (L62) did not fit: %s - built "
-                      "again their next way (%.0f s; kept in %s_layout_avoid.json while their words are unchanged)"
-                      % (len(mis), ", ".join("%s (%s, %s ground)" % (k, v[0], v[1]) for k, v in sorted(mis.items())),
-                         time.time() - t0, m))
-            sys.stdout.flush()
-            return main(list(sys.argv[1:] if argv is None else argv) + ["--layout-round", str(o.layout_round + 1)])
     passed = not fails
     # 2.63.3 - MODULE CLEAN: in a parallel build (--no-course-pages) everything but the course package passed - the package is
     # judged after assembly

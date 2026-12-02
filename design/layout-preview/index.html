@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slide layouts</title><link rel="stylesheet" href="assets/tokens.css"><style>
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.45}
+header{background:var(--navy);color:var(--white);padding:40px 48px 32px}
+header h1{margin:0 0 .3em;font-size:44px;font-weight:800;letter-spacing:-.01em}
+header p{margin:0;max-width:1100px;color:var(--on-navy)}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 48px;background:var(--white);border-bottom:1px solid var(--line-l)}
+.bar button{min-height:44px;padding:0 18px;border:2px solid var(--navy);border-radius:var(--r-s);background:var(--white);color:var(--navy);font:700 15px var(--font);cursor:pointer}
+.bar button.on{background:var(--navy);color:var(--white)}
+.bar a{color:var(--steel);font-weight:600;text-decoration:none;margin-right:6px}
+.layout{padding:40px 48px 8px;border-bottom:1px solid var(--line-l)}
+.layout h2{margin:0;font-size:30px;font-weight:800;color:var(--navy)}
+.layout h2 span{color:var(--blue);margin-right:.4em}
+.layout .what{margin:.3em 0 0;max-width:1000px}
+.layout .when{margin:.2em 0 18px;color:var(--dim-l)}
+.row{display:flex;gap:28px;flex-wrap:wrap;padding-bottom:32px}
+figure{margin:0}
+.frame{position:relative;overflow:hidden;border:1px solid var(--line-l);background:var(--white)}
+.frame iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+figcaption{margin-top:8px;font-weight:700;color:var(--navy)}
+figcaption a{margin-left:10px;font-weight:600;color:var(--steel)}
+.settings{margin:10px 48px 0;border-collapse:collapse;font-size:15px}
+.settings td,.settings th{padding:6px 18px 6px 0;border-bottom:1px solid var(--line-l);text-align:left;vertical-align:top}
+footer{padding:32px 48px 60px;color:var(--dim-l);font-size:14px}
+footer li{margin:.2em 0}
+</style></head><body>
+<header><h1>Slide layouts - for approval</h1><p>Twelve layouts, each a different shape. The writer picks one per slide and sets it: <b>side</b> (where the picture goes), <b>share</b> (third, half or most of the slide), <b>light or dark</b>, and <b>items</b> (how many lines, pins, pictures or steps). The code fills exactly that layout and never invents one. Each frame is a real slide at 1920 x 1080 (or the tablet, 1280 x 800), drawn by the deck's own stylesheet; "open" shows it full size. Rules kept by the checks: never the same layout on two neighbouring slides, none on more than about a third of a module, text at least 22 px on the tablet.</p></header>
+<div class="bar"><button data-s="desk" onclick="size('desk')">1920 x 1080</button><button data-s="tab" onclick="size('tab')">Tablet 1280 x 800</button><button onclick="wide(600)">Small</button><button onclick="wide(900)">Large</button><span style="width:16px"></span><a href="#photo-full">photo-full</a><a href="#section">section</a><a href="#pins">pins</a><a href="#figure-stage">figure-stage</a><a href="#steps">steps</a><a href="#compare">compare</a><a href="#number">number</a><a href="#table">table</a><a href="#case">case</a><a href="#band">band</a><a href="#task">task</a><a href="#recap">recap</a></div>
+<section class="layout" id="photo-full"><h2><span>1</span>photo-full</h2><p class="what">The photograph is the slide. The title and one line sit on a solid block in a bottom corner.</p><p class="when">Used for: a strong wide photograph (1.3 wide or more), at most ~25 words</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#pf-a" title="photo-full side right · dark" loading="lazy"></iframe></div><figcaption>side right · dark<a href="slides.html#pf-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#pf-b" title="photo-full side left · light" loading="lazy"></iframe></div><figcaption>side left · light<a href="slides.html#pf-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="section"><h2><span>2</span>section</h2><p class="what">Opens the module or a part of it: its photograph on half the slide, or as the whole ground.</p><p class="when">Used for: the first slide of a module or a part</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#se-a" title="section side left · half · dark" loading="lazy"></iframe></div><figcaption>side left · half · dark<a href="slides.html#se-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#se-b" title="section side right · most (photo as ground) · dark" loading="lazy"></iframe></div><figcaption>side right · most (photo as ground) · dark<a href="slides.html#se-b" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#se-c" title="section side right · half · light" loading="lazy"></iframe></div><figcaption>side right · half · light<a href="slides.html#se-c" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="pins"><h2><span>3</span>pins</h2><p class="what">Numbered points on a real photograph, their names beside it - one pin lights per Next.</p><p class="when">Used for: a photograph where the trainee must find the parts (&quot;spots&quot; in the build sheet), 2-5 pins</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#pi-a" title="pins side left · most · light · 3 items" loading="lazy"></iframe></div><figcaption>side left · most · light · 3 items<a href="slides.html#pi-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#pi-b" title="pins side right · half · dark · 5 items" loading="lazy"></iframe></div><figcaption>side right · half · dark · 5 items<a href="slides.html#pi-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="figure-stage"><h2><span>4</span>figure-stage</h2><p class="what">One drawing or 3D scene fills the slide; its numbered names in a row underneath.</p><p class="when">Used for: a drawing that is the point of the slide, 2-5 names under it</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#fs-a" title="figure-stage light · 3 items" loading="lazy"></iframe></div><figcaption>light · 3 items<a href="slides.html#fs-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#fs-b" title="figure-stage dark · 5 items" loading="lazy"></iframe></div><figcaption>dark · 5 items<a href="slides.html#fs-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="steps"><h2><span>5</span>steps</h2><p class="what">A photograph or drawing beside its numbered steps - the picture on either side, half or most of the slide.</p><p class="when">Used for: a procedure or the parts of one picture, 2-5 steps</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#st-a" title="steps side right · half · light · 4 items" loading="lazy"></iframe></div><figcaption>side right · half · light · 4 items<a href="slides.html#st-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#st-b" title="steps side left · most · light · 3 items" loading="lazy"></iframe></div><figcaption>side left · most · light · 3 items<a href="slides.html#st-b" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#st-c" title="steps side right · third · dark · 5 items" loading="lazy"></iframe></div><figcaption>side right · third · dark · 5 items<a href="slides.html#st-c" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="compare"><h2><span>6</span>compare</h2><p class="what">Two or three pictures side by side, a name and one line under each.</p><p class="when">Used for: two or three kinds of one thing, &quot;tiles&quot; in the build sheet</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#co-a" title="compare light · 2 items" loading="lazy"></iframe></div><figcaption>light · 2 items<a href="slides.html#co-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#co-b" title="compare dark · 3 items" loading="lazy"></iframe></div><figcaption>dark · 3 items<a href="slides.html#co-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="number"><h2><span>7</span>number</h2><p class="what">One value to remember, very large; its picture beside it.</p><p class="when">Used for: a limit, a reading or a figure the room must remember, 1-2 lines</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#nu-a" title="number side right · half · light" loading="lazy"></iframe></div><figcaption>side right · half · light<a href="slides.html#nu-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#nu-b" title="number side left · most · dark" loading="lazy"></iframe></div><figcaption>side left · most · dark<a href="slides.html#nu-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="table"><h2><span>8</span>table</h2><p class="what">A short table beside its picture - the picture a third or half of the slide.</p><p class="when">Used for: values side by side (&quot;a | b | c&quot; lines), 2-5 rows</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#ta-a" title="table side right · half · light · 3 rows" loading="lazy"></iframe></div><figcaption>side right · half · light · 3 rows<a href="slides.html#ta-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#ta-b" title="table side left · half · dark · 4 rows" loading="lazy"></iframe></div><figcaption>side left · half · dark · 4 rows<a href="slides.html#ta-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="case"><h2><span>9</span>case</h2><p class="what">A claim to vote on, or a question with choices, beside its picture; the answer on the last Next.</p><p class="when">Used for: the room decides before it is told: true or false, or 2-4 choices</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#ca-a" title="case side left · half · light · claim" loading="lazy"></iframe></div><figcaption>side left · half · light · claim<a href="slides.html#ca-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#ca-b" title="case side right · half · dark · 3 choices" loading="lazy"></iframe></div><figcaption>side right · half · dark · 3 choices<a href="slides.html#ca-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="band"><h2><span>10</span>band</h2><p class="what">A panoramic photograph across the slide; the stages of a sequence in a row under it.</p><p class="when">Used for: a process in stages that one wide photograph shows, 3-5 stages</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#ba-a" title="band light · 4 items" loading="lazy"></iframe></div><figcaption>light · 4 items<a href="slides.html#ba-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#ba-b" title="band dark · 5 items" loading="lazy"></iframe></div><figcaption>dark · 5 items<a href="slides.html#ba-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="task"><h2><span>11</span>task</h2><p class="what">A task the trainees open on the tablet, or do in the room: its code, what to do, how long.</p><p class="when">Used for: every task slide and room activity; the photo of the place, or the tablet</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#tk-a" title="task side right · third · light · tablet" loading="lazy"></iframe></div><figcaption>side right · third · light · tablet<a href="slides.html#tk-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#tk-b" title="task side left · half · dark · photo" loading="lazy"></iframe></div><figcaption>side left · half · dark · photo<a href="slides.html#tk-b" target="_blank">open</a></figcaption></figure>
+</div></section>
+<section class="layout" id="recap"><h2><span>12</span>recap</h2><p class="what">What to take away, numbered, across the whole slide.</p><p class="when">Used for: the module&#x27;s closing slide, before the module check, 3-6 points</p><div class="row">
+<figure><div class="frame"><iframe src="slides.html#re-a" title="recap light · 3 items" loading="lazy"></iframe></div><figcaption>light · 3 items<a href="slides.html#re-a" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#re-b" title="recap light · 4 items" loading="lazy"></iframe></div><figcaption>light · 4 items<a href="slides.html#re-b" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="slides.html#re-c" title="recap dark · 6 items" loading="lazy"></iframe></div><figcaption>dark · 6 items<a href="slides.html#re-c" target="_blank">open</a></figcaption></figure>
+</div></section>
+<footer><b>Photographs</b> (Gas Library; each opens full screen in a real deck with this record):<ul><li>lng_moss_fjord.jpg - Own work, CC BY 3.0 - <a href="https://commons.wikimedia.org/wiki/File:Gas-tanker_hg.jpg">source</a></li><li>bergensfjord_lng_truck_bunkering.jpg - Tholme (Wikimedia Commons user), own work, CC BY-SA 4.0 - <a href="https://commons.wikimedia.org/wiki/File:MF_Bergensfjord_filling_LNG_in_Arsv%C3%A5gen.jpg">source</a></li><li>lng_membrane_schneeweisschen.jpg - LNG SCHNEEWEISSCHEN, CC BY-SA 2.0 - <a href="https://commons.wikimedia.org/wiki/File:LNG_SCHNEEWEISSCHEN_(51945842954).jpg">source</a></li><li>typec_tanks_shipyard.jpg - Own work, CC BY-SA 3.0 - <a href="https://commons.wikimedia.org/wiki/File:LNG-s%C3%A4ili%C3%B6t,_MS_Viking_Grace,_Pernon_telakka,_Turku,_5.1.2013_(2).JPG">source</a></li><li>viking_grace_deck_tanks_at_sea.jpg - kallerna (Wikimedia Commons user), own work, CC BY-SA 4.0 - <a href="https://commons.wikimedia.org/wiki/File:Viking_Grace_2019.jpeg">source</a></li><li>eebd_donning_training.jpg - Own work, CC BY-SA 3.0 - <a href="https://commons.wikimedia.org/wiki/File%3ATraining_EEBD_23.jpg">source</a></li><li>fixed_gas_detector.jpg - Cjp24, CC BY-SA 3.0 - <a href="https://commons.wikimedia.org/wiki/File:Gas_detector.jpg">source</a></li><li>gas_leak_drill_cutter.jpg - U.S. Coast Guard photo by Petty Officer 1st Class Timothy Tamargo, Public domain - <a href="https://commons.wikimedia.org/wiki/File:A_U.S._Coast_Guard_fire_team_aboard_the_maritime_security_cutter_USCGC_Bertholf_(WMSL_750)_prepares_to_enter_an_area_during_a_gas_leak_drill_as_part_of_Arctic_Shield_2012_in_the_Arctic_Ocean_120829-G-VS714-086.jpg">source</a></li><li>lng_truck_to_ship_bunkering.jpg - Sinikka Halme, CC BY-SA 4.0 - <a href="https://commons.wikimedia.org/wiki/File:Gasum_LNG-trucks_refuelling_LNG-bunker_MS_Seagas_IMO_7382691_in_Frihamnen_Stockholm_in_May_2022.jpg">source</a></li><li>landegode_lng_ferry.jpg - Gordon Leggett, CC BY-SA 4.0 - <a href="https://commons.wikimedia.org/wiki/File:2023-05-08_LNG_ferry,_LANDEGODE_-_IMO_9607370.jpg">source</a></li><li>esd_push_button.jpg - John Konrad, own work, CC BY-SA 3.0 - <a href="https://commons.wikimedia.org/wiki/File:ESD_Button.jpg">source</a></li></ul>Drawings: IGF Basic, Module 1 (NOVIKONTAS).</footer>
+<script>
+var SIZES={desk:[1920,1080],tab:[1280,800]},W=600,cur="desk";
+function size(k){cur=k;var s=SIZES[k],sc=W/s[0];document.querySelectorAll(".frame").forEach(function(f){
+f.style.width=W+"px";f.style.height=Math.round(s[1]*sc)+"px";var i=f.querySelector("iframe");i.style.width=s[0]+"px";i.style.height=s[1]+"px";i.style.transform="scale("+sc+")";});
+document.querySelectorAll(".bar button[data-s]").forEach(function(b){b.classList.toggle("on",b.dataset.s===k)});}
+function wide(n){W=n;size(cur);}
+size("desk");
+</script></body></html>

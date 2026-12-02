@@ -123,11 +123,11 @@ def main():
         code, out = run(PRE, c, "--module", "1")
         check("2.66.0: a picture waiting in assets/img/_unused/ is there - the build brings it back (gas M02 run 5 was stopped)",
               code == 0 and "waits in assets/img/_unused/ - the build brings it back" in out, out)
-        c, md = course(tmp, "tmpl", sheet={"s02": {"figure": "assets/fig/scale.svg", "template": "fancy"},
+        c, md = course(tmp, "tmpl", sheet={"s02": {"figure": "assets/fig/scale.svg", "layout": "fancy"},
                                            "s03": {"figure": "ga.html", "template": "explain-figure", "variant": "diagonal"}})
         code, out = run(PRE, c, "--module", "1")
-        check("a template, or a variant, the factory does not have", code == 1 and "the template \"fancy\"" in out
-              and "has no variant \"diagonal\"" in out, out)
+        check("a layout the factory does not have is a must-fix; the old \"template\" is said to be no longer read",
+              code == 1 and "the layout \"fancy\"" in out and "\"template\" in the build sheet is no longer read" in out, out)
         dense = {"id": "s05", "kind": "slide", "title": "Why gas needs rules", "visual_kind": "none", "minutes": 3,
                  "text": " ".join(["Natural gas is stored cold and every part that touches it must stay cold and tight."] * 6)}
         scr = json.loads(json.dumps(tc.SCREENS))
@@ -148,10 +148,10 @@ def main():
         drawn = [{"id": "d%d" % i, "kind": "slide", "title": "Drawing %d" % i, "layout": "split", "visual_kind": "schematic",
                   "visual": "x", "minutes": 2, "text": "A line about the drawing."} for i in range(1, 5)]
         c, md = course(tmp, "forced", screens=drawn + tc.SCREENS[-2:],
-                       sheet={x["id"]: {"figure": "ga.html", "template": "explain-figure"} for x in drawn})
+                       sheet={x["id"]: {"figure": "ga.html", "layout": "steps"} for x in drawn})
         code, out = run(PRE, c, "--module", "1")
-        check("the same template forced on 4 slides in a row is a note - the compiler varies the look itself (L62)",
-              code == 0 and "forces the template explain-figure on 4 slides in a row (d1 ... d4)" in out, out)
+        check("the same layout forced on 4 slides in a row is a note - the compiler picks each slide's layout itself",
+              code == 0 and "forces the layout steps on 4 slides in a row (d1 ... d4)" in out, out)
 
         print("\n-- build_module.py runs it first: nothing is built on a module that could not pass")
         c, md = course(tmp, "stop", sheet={"s01": {"figure": "assets/img/tiny.png"}}, photos={"tiny.png": (400, 300)})
@@ -187,27 +187,22 @@ def main():
               and "OVER the gold standard's 20 min" in cf_timing.fix_line(25 * 60))
         check("... a fix under a minute says its seconds, never \"0 min\"", "this fix took 24 s" in cf_timing.fix_line(24))
 
-        print("\n-- 2.67.0: a slide whose own layout spills is built again with its words in parts - not a builder's run")
-        import build_module as bm
+        print("\n-- the compiler picks each slide's layout; one asked for by name is built as asked")
         import compile_module as cm
         c, md = course(tmp, "spill")
         run(tc.COMPILE, c, "--module", "1", "--no-drawing-check")
         sc = tc.cs.load(os.path.join(c, "working_claude", "script", "M01.json"))
         sheet = tc.cs.load(cm.build_path(c, 1))["screens"]
         sid = next(x["id"] for x in sc["screens"] if x["kind"] == "slide" and (sheet.get(x["id"]) or {}).get("figure")
-                   and not (sheet.get(x["id"]) or {}).get("template") and len(tc.cs.lines_of(x.get("text"))) >= 2)
+                   and len(tc.cs.lines_of(x.get("text"))) >= 2)
         deck_html = io.open(os.path.join(md, "presentation", "index.html"), encoding="utf-8").read()
-        # 2.116.0 (operator, 2026-11-09): the automatic paging of a slide whose own layout spilled (spilled_own / parts_out, and the
-        # pre-check fallback that overrode a requested template) was the rule - removed: the factory never pages or moves the words
-        check("2.116.0: the factory has no automatic words-in-parts fallback any more (spilled_own, parts_out, wants_parts are gone)",
-              not hasattr(bm, "spilled_own") and not hasattr(bm, "parts_out") and not hasattr(cm, "wants_parts"))
         tag = re.search(r'<section [^>]*data-script="%s"[^>]*>' % sid, deck_html).group(0)
-        check("... a slide the compiler laid out itself is never built content-in-parts unasked", 'data-template="content-in-parts' not in tag, tag)
-        tc.build_of(c, lambda b: b["screens"][sid].update({"template": "explain-figure"}))
+        check("a slide the compiler laid out itself names its layout", re.search(r'data-layout="[\w-]+"', tag), tag)
+        tc.build_of(c, lambda b: b["screens"][sid].update({"layout": "steps"}))
         run(tc.COMPILE, c, "--module", "1", "--no-drawing-check")
         tag2 = re.search(r'<section [^>]*data-script="%s"[^>]*>' % sid, io.open(os.path.join(md, "presentation", "index.html"),
                                                                                encoding="utf-8").read()).group(0)
-        check("... and a template the builder asked for by name is built as asked", 'data-template="explain-figure' in tag2, tag2)
+        check("... and a layout the builder asked for by name is built as asked", 'data-layout="steps"' in tag2, tag2)
 
         print("\n-- a rebuild of a built module is a fix (fix.py rebuild)")
         c, md = course(tmp, "rebuild")

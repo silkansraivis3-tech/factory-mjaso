@@ -24,7 +24,7 @@ EVERY BLOCK IS FROM AN APPROVED FILE, NOTHING IS TYPED
                       the tablets the tasks use, and the pictures the script says must be captured at the school
   the sources         the script's own list
 
-The shared document look (gb_tokens.css, gb_page.css), in the course language; no script of its own. Never edit it by
+The shared document look (tokens.css, gb_page.css), in the course language; no script of its own. Never edit it by
 hand - compile_module.py records what it wrote and stops before overwriting a changed plan (--force overwrites).
 """
 from __future__ import annotations
@@ -305,7 +305,7 @@ def plan_page(script, build, mdir, course, version, approved, probs):
             % (version, m, ("approved " + script.get("approved_hash", "")) if approved else "DRAFT - NOT APPROVED"),
             '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
             "<title>%s — %s</title>" % (e(title), e(script.get("title"))),
-            '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_page.css">',
+            '<link rel="stylesheet" href="../assets/tokens.css">', '<link rel="stylesheet" href="../assets/gb_page.css">',
             "<style>td ul{margin:0;padding-left:1.1em}td li{margin:0 0 3px}</style>",     # the notes' bullets, inside a table cell
             "</head>", "<body>",
             '<a class="gbt-topback" href="../START_HERE_EXTENDED.html"><span class="gbt-ico">&#9664;</span> %s</a>' % e(w["back"]),

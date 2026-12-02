@@ -15,9 +15,7 @@ identical, and the model reads references/vocabulary.md - the names and when to 
 instead of the files. (Phase 5 step 11b, 2.11.1.)
 
 WHAT IT COPIES
-Every file listed in knowledge/design-system.json, into <module>/assets/. With
---start-deck it also writes module.html from templates/gb_shell.html - but only when the
-module has no module.html yet; the deck is the module's own work and is never overwritten.
+Every file listed in knowledge/design-system.json, into <module>/assets/.
 
 A module folder that does not exist yet is made (a new module has none).
 
@@ -76,7 +74,6 @@ def load_list():
         spec = json.load(f)
     for item in spec["files"]:
         item["src"] = shipped_src(os.path.normpath(os.path.join(SKILLS, item["from"])))
-    spec["starter_deck"]["src"] = os.path.normpath(os.path.join(SKILLS, spec["starter_deck"]["from"]))
     return spec
 
 
@@ -158,13 +155,6 @@ def install(module, start_deck=False, update=False):
               "  already identical)." % (len(copied), len(same)))
 
     deck_note = ""
-    if start_deck:
-        deck = os.path.join(module, spec["starter_deck"]["to"])
-        if os.path.exists(deck):
-            deck_note = "module.html was already there and was left exactly as it is."
-        else:
-            shutil.copyfile(spec["starter_deck"]["src"], deck)
-            deck_note = "module.html was started from the factory's deck frame."
 
     record = {
         "_what": "Written by course-module-ui/scripts/design_system.py. Fingerprints of the "
@@ -368,8 +358,6 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("install", help="copy the design system into a module's assets/")
     a.add_argument("module")
-    a.add_argument("--start-deck", action="store_true",
-                   help="also write module.html from the deck frame, if the module has none")
     a.add_argument("--update", action="store_true",
                    help="overwrite files that differ from the factory's (new work only)")
     c = sub.add_parser("check", help="prove the module's copies are identical to the factory's")
@@ -380,7 +368,7 @@ def main(argv=None):
     if ns.cmd == "history":
         return history_command()
     if ns.cmd == "install":
-        return install(ns.module, ns.start_deck, ns.update)
+        return install(ns.module, update=ns.update)
     return check(ns.module, ns.json)
 
 

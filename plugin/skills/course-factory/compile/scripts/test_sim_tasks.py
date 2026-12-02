@@ -105,7 +105,7 @@ def build(tmp):
     os.makedirs(os.path.join(md, "assets"))
     for x in st.ENGINE:
         shutil.copyfile(os.path.join(SKILLS, "course-task-ux", "assets", x), os.path.join(md, "assets", x))
-    shutil.copyfile(os.path.join(SKILLS, "course-module-ui", "templates", "gb_tokens.css"), os.path.join(md, "assets", "gb_tokens.css"))
+    shutil.copyfile(os.path.join(SKILLS, "course-module-ui", "templates", "tokens.css"), os.path.join(md, "assets", "tokens.css"))
     course = os.path.join(tmp, "with_map")                   # the outcomes' words come from the course's ILO map
     os.makedirs(os.path.join(course, "working_claude"))
     io.open(os.path.join(course, "working_claude", "ilo_map.json"), "w", encoding="utf-8").write(json.dumps({"rows": [

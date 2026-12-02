@@ -144,8 +144,8 @@ def check_file(path: str, raw: str) -> None:
             fail(path,
                  f"{n} screens and no tappable way forward "
                  f"(no next control, no swipe handler)",
-                 "keyboard arrows are not navigation on a tablet - add the chrome "
-                 "block from course-module-ui/templates/gb_shell.html")
+                 "keyboard arrows are not navigation on a tablet - compile the deck "
+                 "again (compile_module.py writes the controls)")
         elif not has_fwd and swipe:
             warn(path,
                  f"{n} screens; forward is swipe-only",

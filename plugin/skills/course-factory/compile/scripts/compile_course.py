@@ -67,7 +67,7 @@ import course_overview  # noqa: E402
 import workspace  # noqa: E402
 
 RECORD = "compiled_course.json"
-SHELL_CSS = ("gb_tokens.css", "gb_page.css")          # copied into _course_shell\\ - COURSE.html wears the same look
+SHELL_CSS = ("tokens.css", "gb_page.css")          # copied into _course_shell\\ - COURSE.html wears the same look
 MODULE = re.compile(r"^module\d{2}$")
 SECTION = re.compile(r"<section\b([^>]*\bclass=\"[^\"]*\bslide\b[^>]*)>", re.S)
 ATTR = re.compile(r'([\w-]+)="([^"]*)"')
@@ -219,7 +219,7 @@ def head(lang, title, css, extra=""):
 
 def start_here(info, lang, w):
     m = cs.mid(info["n"])
-    return "\n".join(head(lang, "%s — %s" % (m, w["start"]), ["assets/gb_tokens.css", "assets/gb_page.css"],
+    return "\n".join(head(lang, "%s — %s" % (m, w["start"]), ["assets/tokens.css", "assets/gb_page.css"],
                           '<meta http-equiv="refresh" content="0; url=presentation/index.html">') + [
         "<body>",
         '<a class="gbt-topback" href="START_HERE_EXTENDED.html"><span class="gbt-ico">◀</span> %s</a>' % e(w["back"]),
@@ -268,7 +268,7 @@ def start_extended(info, course_title, tasks, mdir, lang, w, probs):
         block(w["reading"], [("handout/index.html", w["handout"])])
     block(w["instructor"], instructor_files(mdir))
     body += ["", '  <div class="foot"><p>%s</p></div>' % e(w["foot"]), "</div>", "</body>", "</html>", ""]
-    return "\n".join(head(lang, "%s — %s" % (m, w["everything"]), ["assets/gb_tokens.css", "assets/gb_page.css"]) + body)
+    return "\n".join(head(lang, "%s — %s" % (m, w["everything"]), ["assets/tokens.css", "assets/gb_page.css"]) + body)
 
 
 def course_page(title, infos, planned, sheet, prog, lang, w, credits=False):
@@ -286,7 +286,7 @@ def course_page(title, infos, planned, sheet, prog, lang, w, credits=False):
     if planned > built:
         later = (w["later"].format(a=built + 1, b=planned) if planned > built + 1 else w["later_one"].format(a=planned))
     return "\n".join(
-        head(lang, title, ["_course_shell/gb_tokens.css", "_course_shell/gb_page.css"],
+        head(lang, title, ["_course_shell/tokens.css", "_course_shell/gb_page.css"],
              '<meta name="description" content="%s">' % a(desc)) + [
             "<body>",
             '<span id="gb-home" hidden></span><!-- the course start page: Android Back leaves the course here, by design -->',
@@ -332,7 +332,7 @@ def credits_page(title, infos, rows, lang, w):
         if mine:
             body.append("  <h2>%s · %s</h2>" % (cs.mid(i["n"]), e(i["title"])))
             body.append("  <ul>" + "".join("<li><b>%s</b> - %s</li>" % (e(r[2]), e(r[3])) for r in mine) + "</ul>")
-    return "\n".join(head(lang, "%s — %s" % (title, w["credits"]), ["gb_tokens.css", "gb_page.css"]) + body +
+    return "\n".join(head(lang, "%s — %s" % (title, w["credits"]), ["tokens.css", "gb_page.css"]) + body +
                      ["</div>", "</body>", "</html>", ""])
 
 

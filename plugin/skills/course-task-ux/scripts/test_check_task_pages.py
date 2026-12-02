@@ -95,8 +95,8 @@ def states_tests():
     code, out = states("el.classList.toggle('kit-dark', true); g.classList.toggle('kit-coupling-parted', c); g.classList.toggle('kit-spill-boil', b);",
                        js_name="kit.js")
     check("the factory's own marks in kit.js (kit-dark, kit-coupling-parted, kit-spill-boil) are not unstyled", code == 0, out)
-    code, out = states("p.classList.add('gbz-answer');", js_name="gb_zoom.js")
-    check("... nor gbz-answer in gb_zoom.js", code == 0, out)
+    code, out = states("p.classList.add('gbz-answer');", js_name="gb_deck.js")
+    check("... nor gbz-answer in the picture viewer (gb_deck.js)", code == 0, out)
     code, out = states("p.classList.add('gbz-answer');", js_name="app.js")
     check("... but the same name set by a page's own script is still judged", code == 1 and "gbz-answer" in out, out)
 

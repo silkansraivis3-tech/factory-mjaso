@@ -575,7 +575,7 @@ STATE_HOOKS = {
     "kit.js": ("kit-dark",              # kit.js: the light/dark theme mark on the figure's <svg>
                "kit-coupling-parted",   # the coupling figure: parted / joined, read by its own step text
                "kit-spill-boil"),       # the spill figure: boiling / not, read by its own step text
-    "gb_zoom.js": ("gbz-answer",),      # the zoom engine: marks the answered panel for its own bookkeeping
+    "gb_deck.js": ("gbz-answer",),      # the picture viewer: marks the answered panel for its own bookkeeping
 }
 STATE_HOOK_COMMENT = re.compile(r"state-hook\s*:\s*([^*\n]+)", re.I)
 

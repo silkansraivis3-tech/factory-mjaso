@@ -1,0 +1,159 @@
+"""deck_render.py: the approved layout library, the writer's choice and settings drawn exactly, an unapproved layout
+never drawn, the markup contract the deck engine, the editor and the checks read, and the variety notes.
+No browser, no build: plain dicts in, HTML out (well under a second)."""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import deck_render as dr  # noqa: E402
+
+PASS, FAIL = [], []
+UI = os.path.join(HERE, "..", "..", "..", "course-module-ui")
+
+
+def check(name, ok, detail=""):
+    (PASS if ok else FAIL).append(name)
+    print(("  ok    " if ok else "  FAIL  ") + name + (("  -> " + str(detail)[:400]) if detail and not ok else ""))
+
+
+IMG = '<img src="../assets/img/x.jpg" alt="x">'
+SVG = '<div class="fill fig"><svg viewBox="0 0 800 400"><rect width="800" height="400"/></svg></div>'
+TILE = {"img": IMG, "caption": "A"}
+
+
+def slide(**kw):
+    c = {"attrs": {"id": "s05", "data-title": "T", "data-cue": "Say: the cue.", "data-kind": "Theory"},
+         "title": "The fuel tank", "label": "Theory", "place": "M01 · 5 / 19", "n": 5, "kind": "slide",
+         "lines": [], "field": "text", "words": 0}
+    c.update(kw)
+    if "lines" in kw and "words" not in kw:
+        c["words"] = sum(dr.wc(x) for _, x in kw["lines"])
+    return c
+
+
+def lines(*xs):
+    return list(enumerate(xs, 1))
+
+
+def tag(out):
+    return re.match(r"<section ([^>]*)>", out).group(1)
+
+
+def main():
+    few = lines("Filled to the top less a margin", "Room to expand")
+    lots = lines(*(["A line of about nine words that says one thing"] * 8))
+
+    # the library: twelve approved layouts, proposals apart
+    check("the library is the twelve approved layouts, in order",
+          dr.LAYOUTS == ("photo-full", "section", "pins", "figure-stage", "steps", "compare", "number", "table", "case", "band",
+                         "task", "recap"), dr.LAYOUTS)
+    kn = json.load(open(os.path.join(UI, "knowledge", "layout-templates.json"), encoding="utf-8"))
+    check("every layout says what it shows, what it needs, its settings and how many items",
+          all(set(v) >= {"shows", "needs", "settings", "items", "words"} for v in kn["layouts"].values()))
+    css = open(os.path.join(UI, "templates", "deck.css"), encoding="utf-8").read()
+    missing = [x for x in dr.LAYOUTS if ".L-%s" % x not in css]
+    check("deck.css draws every approved layout", not missing, missing)
+    check("deck.css draws every setting: side, share (third, half, most), the Navy ground",
+          all(x in css for x in ('[data-side="left"]', '[data-share="third"]', '[data-share="half"]', '[data-share="most"]', ".slide.dark")))
+
+    # the writer's choice is drawn exactly
+    out, lay, notes = dr.render(slide(layout="steps", side="left", share="most", tone="dark", fig=IMG, is_photo=True, aspect=1.5,
+                                      lines=few))
+    t = tag(out)
+    check("the writer's layout and settings, exactly", lay == "steps" and 'data-side="left"' in t and 'data-share="most"' in t
+          and " dark" in t and "side" in t.split('"')[1].split(), t)
+    check("... and no note when the writer chose", not [x for x in notes if "no layout chosen" in x], notes)
+    out, lay, _ = dr.render(slide(layout="steps", fig=SVG, fig_ar=2.2, lines=few))
+    check("a wide drawing the writer put beside its steps stays beside them (the code never re-chooses)", lay == "steps", lay)
+
+    # an unapproved layout is never drawn
+    c = slide(layout="hexagon-grid", fig=IMG, is_photo=True, aspect=1.5, lines=few)
+    probs = dr.check(c)
+    out, lay, _ = dr.render(c)
+    check("a layout that is not approved is a must-fix and is never drawn",
+          probs and "not an approved layout" in probs[0] and lay in dr.LAYOUTS and "hexagon-grid" not in out, (probs, lay))
+    saved = dr.CANDIDATES
+    dr.CANDIDATES = ("timeline",)
+    probs = dr.check(slide(layout="timeline", lines=few))
+    dr.CANDIDATES = saved
+    check("a proposal waiting for the owners is refused as such", probs and "waiting for the owners' approval" in probs[0], probs)
+    probs = dr.check(slide(layout="pins", fig=IMG, is_photo=True, aspect=1.5, lines=few))
+    check("a layout without what it needs (pins with no spots) is a must-fix", probs and "needs" in probs[0], probs)
+    probs = dr.check(slide(layout="steps", side="up", share="all", tone="grey", fig=IMG, is_photo=True, lines=few))
+    check("a setting the layout does not have is a must-fix, each named", len(probs) == 3, probs)
+
+    # no choice: picked from the slide, and said
+    pick = lambda **kw: dr.render(slide(**kw))
+    out, lay, notes = pick(fig=IMG, is_photo=True, aspect=1.6, lines=lines("Two tanks on the open deck"))
+    check("no choice: a wide photo with few words is photo-full, and the compile says no layout was chosen",
+          lay == "photo-full" and any("no layout chosen" in x for x in notes), (lay, notes))
+    check("... a panorama with a sequence is a band", pick(fig=IMG, is_photo=True, aspect=2.6, lines=lines("Hose on", "Transfer"))[1] == "band")
+    check("... a photo with spots is pins", pick(fig=IMG, is_photo=True, aspect=1.5, spots={1: (10, 20)}, lines=few)[1] == "pins")
+    check("... a wide drawing is figure-stage", pick(fig=SVG, fig_ar=2.0, lines=lines("The fuel's path"))[1] == "figure-stage")
+    check("... a picture with many words is steps", pick(fig=SVG, fig_ar=1.2, lines=lots)[1] == "steps")
+    check("... a number to remember", pick(fig=IMG, is_photo=True, aspect=1.2, lines=lines("Filled to 98 %", "Room"))[1] == "number")
+    check("... table lines", pick(lines=lines("Concept | Gas safe | ESD", "Failure | none | may"))[1] == "table")
+    check("... a claim", pick(claim="Methanol cannot meet the Code.", claim_is=False, lines=few)[1] == "case")
+    check("... tiles", pick(tiles=[TILE, TILE], lines=few)[1] == "compare")
+    check("... the recap", pick(recap=True, lines=few)[1] == "recap")
+    check("... the first slide with a photo opens the module", pick(n=1, fig=IMG, is_photo=True, aspect=1.5, lines=few)[1] == "section")
+
+    # defaults that suit the picture when the writer gave no setting
+    t = tag(pick(layout="steps", fig=IMG, is_photo=True, aspect=0.75, lines=few)[0])
+    check("a tall photo beside the words takes half the slide by default", 'data-share="half"' in t, t)
+    t = tag(pick(layout="steps", fig=IMG, is_photo=True, aspect=1.6, lines=few)[0])
+    check("a wide photo beside the words takes most of it by default", 'data-share="most"' in t, t)
+    sides = [tag(pick(layout="steps", n=k, fig=IMG, is_photo=True, aspect=1, lines=few)[0]) for k in (1, 2)]
+    check("the picture's side alternates by slide when the writer gave none", 'data-side="right"' in sides[0] and 'data-side="left"' in sides[1], sides)
+
+    # the contract the engine, the editor and the checks read
+    out, lay, notes = dr.render(slide(layout="steps", fig=SVG, fig_ar=1.2, lines=lots))
+    t = tag(out)
+    check("the section is .slide with its layout class and data-layout", 'class="slide L-steps' in t and 'data-layout="steps"' in t, t)
+    check("the cue and the title stay on the section", 'data-cue="Say: the cue."' in t and 'data-title="T"' in t and 'id="s05"' in t, t)
+    check("every approved line is marked for the editor and numbered in script order",
+          re.findall(r'data-script-field="text" data-i="(\d+)"', out) == [str(i) for i in range(1, 9)], out)
+    check("lines walk on Next: one stop each", re.findall(r'data-k="(\d+)"', out) == [str(i) for i in range(8)], out)
+    check("the title is marked for the editor", '<h2 data-script-field="title">The fuel tank</h2>' in out)
+    check("more words than the layout holds: dense, and a note says how many", " dense" in t and any("80 words" in x for x in notes), (t, notes))
+    out, _, _ = dr.render(slide(layout="steps", fig=SVG, fig_ar=1.2, fig_walks=True, lines=lots))
+    check("a figure that walks its own lines leaves them unmarked", "data-k=" not in out, out[:300])
+    out, _, _ = dr.render(slide(layout="steps", fig=IMG, is_photo=True, aspect=1, lines=lines("Bunkering: fuel comes on board", "Two")))
+    check("the term before \": \" is bold; the words are unchanged", "<b>Bunkering</b>: fuel comes on board" in out, out)
+    out, _, _ = dr.render(slide(layout="case", claim="Methanol cannot meet the Code.", claim_is=False, lines=lines("False - it can.")))
+    check("a claim: its vote, the right one marked, the answer waiting for the last Next",
+          'data-v="f" class="ok"' in out and '<div class="answer reveal" data-k="1">' in out and 'data-script-field="claim"' in out, out)
+    out, _, _ = dr.render(slide(layout="pins", fig=IMG, is_photo=True, aspect=1.5, spots={1: (100, 50), 2: (300, 60)}, px_w=1200,
+                                ask="Name each part.", lines=lines("Hose", "Valve")))
+    check("pins: one pin per spot, in percent of the photo (its own pixels over the width they were given in), in a box of "
+          "the photo's shape, the names waiting",
+          out.count('class="pin"') == 2 and "left:8.33%;top:6.25%" in out and '<div class="pinbox" style="--ar:1.5000">' in out
+          and 'class="reveal"' in out and 'data-items="2"' in out, out)
+    out, _, _ = dr.render(slide(layout="compare", tiles=[TILE, TILE, TILE], lines=lines("One", "Two", "Three")))
+    check("compare: one column a picture, its name, its line; data-items is the pictures",
+          out.count('class="col"') == 3 and 'data-items="3"' in out and out.count('data-script-field="text"') == 3, out)
+    out, _, _ = dr.render(slide(layout="section", share="most", fig=IMG, is_photo=True, aspect=1.5, lines=few))
+    check("section with share most: the photograph is the ground, the title on its block", '<div class="cap">' in out, out[:300])
+    out, _, _ = dr.render(slide(layout="band", fig=IMG, is_photo=True, aspect=2.6, lines=lines("A", "B", "C", "D")))
+    check("band: the stages in a row, as many columns as stages", "--n:4" in out and out.count("<li ") == 4, out)
+
+    # variety: measured, a note
+    v = dr.variety([("Slide 1", "steps"), ("Slide 2", "steps"), ("Slide 3", "task"), ("Slide 4", "task")])
+    check("two neighbouring slides in one layout is a note (task launches excepted)", len(v) == 1 and "Slide 1 and Slide 2" in v[0], v)
+    v = dr.variety([("s%d" % k, x) for k, x in enumerate(["steps", "case", "steps", "number", "steps", "table", "steps"])])
+    check("one layout on more than a third of the teaching slides is a note", any("steps on 4 of 7" in x for x in v), v)
+
+    no_colour = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    check("no colour is written in deck.css - every one comes from tokens.css",
+          not re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", no_colour), re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", no_colour)[:5])
+    check("no gradient, no drop shadow in the deck", not re.search(r"gradient\(|box-shadow:\s*(?!none)", no_colour))
+
+    print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
+    return 1 if FAIL else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
