@@ -107,7 +107,7 @@ def main():
     check("run_audits prints the slide and the finding", st == "FAIL" and "2 moving drawing" in line
           and lines == ['slide 2 (s02): svg.kit "LNG line": filter on g.kit-eq (drop-shadow(...))'], (st, line, lines))
     check("run_audits puts a motion finding on its slide",
-          run_audits.slides_hit({n: {"exit": 0, "res": {}} for n, _, _ in run_audits.PROBES[:3]} |
+          run_audits.slides_hit({n: {"exit": 0, "res": {}} for n, _, _ in run_audits.PROBES if n != "motion"} |
                                 {"motion": {"exit": 1, "res": {"failingSlides": [{"slide": 2}]}}}) == {1})
 
     print("test_audit_motion: %d passed, %d failed" % (len(PASS), len(FAIL)))
