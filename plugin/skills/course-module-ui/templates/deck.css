@@ -8,7 +8,7 @@
 :root{
   --pad-x:clamp(28px,4.2vw,88px);
   --pad-t:clamp(20px,4.6vh,56px);
-  --pad-b:clamp(76px,9.5vh,100px);      /* clears #chrome, bottom right */
+  --pad-b:clamp(84px,10.5vh,112px);     /* clears #chrome, bottom right */
   --gap:clamp(20px,2.8vw,56px);
   --fs:clamp(22px,2.85vmin,34px);       /* body text: 22 px at the tablet (1280 x 800, 1024 x 768) */
   --fs-lead:clamp(24px,3.4vmin,42px);
@@ -107,15 +107,17 @@ body.dark-active #counter b{color:var(--navy)}
 .dark .lead{color:var(--white)}
 .pts{margin:0;padding:0;list-style:none;display:grid;gap:.55em}
 .pts>li{position:relative;padding-left:1.1em;max-width:34ch}
-.pts>li::before{content:"";position:absolute;left:0;top:.55em;width:.42em;height:.42em;background:var(--blue)}
+.pts>li::before{content:"";position:absolute;left:0;top:.55em;width:.42em;height:.42em;background:var(--steel)}
+.dark .pts>li::before{background:var(--blue)}
 .words b{font-weight:800;color:var(--navy)}
 .dark .words b{color:var(--white)}
 /* a numbered line: the number hangs in the margin (never a grid - a line's <b> and its words are one flow) */
 .steps,.legend{margin:0;padding:0;list-style:none;display:grid;gap:.6em;counter-reset:st}
 .steps>li,.legend>li{position:relative;padding-left:2.1em;max-width:34ch;counter-increment:st}
-.steps>li::before,.legend>li::before{position:absolute;left:0;top:.04em;font-weight:800;color:var(--blue);
+.steps>li::before,.legend>li::before{position:absolute;left:0;top:.04em;font-weight:800;color:var(--steel);
   content:counter(st,decimal-leading-zero);font-size:.92em;letter-spacing:.02em}
 .legend>li::before{content:counter(st)}
+.dark .steps>li::before,.dark .legend>li::before{color:var(--blue)}
 .steps .n{display:none}
 .note{font-size:.86em;color:var(--dim-l)}
 .dark .note{color:var(--on-navy)}
@@ -156,7 +158,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 1 photo-full: the photograph is the slide; title and a line on a solid block in a bottom corner */
 .L-photo-full{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
 .L-photo-full>.pic{grid-area:1/1}
-.L-photo-full .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;width:min(46vw,900px);margin:0 0 var(--pad-b);
+.L-photo-full .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;width:min(42vw,820px);margin:0 0 var(--pad-b);
   padding:clamp(20px,3.2vmin,44px) clamp(24px,3vw,56px) clamp(22px,3.4vmin,46px);background:var(--navy);color:var(--white)}
 .L-photo-full[data-side="right"] .cap{justify-self:end;margin-bottom:calc(var(--pad-b) + 8px)}
 .L-photo-full .cap h2{color:var(--white);margin-bottom:.3em}
@@ -173,7 +175,6 @@ body.dark-active #counter b{color:var(--navy)}
 .L-section[data-side="left"]{grid-template-areas:"pic ." "pic kick" "pic head" "pic body" "pic ."}
 .L-section[data-side="right"]{grid-template-areas:". pic" "kick pic" "head pic" "body pic" ". pic"}
 .L-section h2{font-size:clamp(40px,7.4vmin,96px);max-width:13ch;line-height:1}
-.L-section .num{grid-area:kick;font-size:clamp(14px,2vmin,24px)}
 .L-section .words{gap:.4em}
 .L-section[data-share="most"]{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
 .L-section[data-share="most"]>.pic{grid-area:1/1;margin:0}
@@ -186,10 +187,14 @@ body.dark-active #counter b{color:var(--navy)}
 
 /* ---------- 3 pins: numbered points on a photograph, their names beside it, one per Next */
 .L-pins{--pw:58vw}
-.L-pins .pic>img{object-fit:cover}
-.pin{position:absolute;left:0;top:0;width:clamp(38px,4.6vmin,56px);height:clamp(38px,4.6vmin,56px);margin:calc(-.5 * clamp(38px,4.6vmin,56px)) 0 0 calc(-.5 * clamp(38px,4.6vmin,56px));
+/* the photograph covers the column anchored to its right edge; pins are fractions of the photograph itself, so they stay
+   on their parts at every screen shape */
+.L-pins .pic{container-type:size}
+.pinbox{position:absolute;right:0;top:50%;width:max(100cqw,calc(100cqh * var(--ar,1.3333)));aspect-ratio:var(--ar,1.3333);transform:translateY(-50%)}
+.pinbox>img{display:block;width:100%;height:100%;object-fit:cover}
+.pin{--ps:clamp(44px,5vmin,60px);position:absolute;left:0;top:0;width:var(--ps);height:var(--ps);margin:calc(-.5 * var(--ps)) 0 0 calc(-.5 * var(--ps));
   display:grid;place-items:center;background:var(--navy);color:var(--white);border:3px solid var(--white);border-radius:50%;
-  font-weight:800;font-size:clamp(17px,2.3vmin,26px);line-height:1;z-index:2}
+  font-weight:800;font-size:clamp(22px,2.6vmin,30px);line-height:1;z-index:2}
 .pin.cur{background:var(--amber);color:var(--ink)}
 .slide[data-at] .pin:not(.cur):not(.lit){opacity:.4}
 .L-pins .legend{gap:.75em}
@@ -202,13 +207,13 @@ body.dark-active #counter b{color:var(--navy)}
 .L-figure-stage>.pic{background:var(--white);border:var(--hair)}
 .dark.L-figure-stage>.pic{border:0}              /* a drawing keeps its white sheet on the Navy ground */
 .L-figure-stage .words{padding-top:.7em}
-.L-figure-stage .legend{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap);font-size:.92em}
+.L-figure-stage .legend{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap)}
 .L-figure-stage .legend>li{max-width:none;padding-top:.45em;border-top:var(--rule)}
 .dark.L-figure-stage .legend>li{border-top-color:var(--blue)}
 .L-figure-stage .legend>li::before{top:.5em}
 
 /* ---------- 5 steps: a photograph or drawing beside its numbered steps */
-.L-steps .steps{gap:.85em}
+.L-steps .steps{gap:.85em;font-size:1.22em}
 .L-steps .steps>li{padding-bottom:.7em;border-bottom:var(--hair)}
 .dark.L-steps .steps>li{border-bottom-color:var(--line-d)}
 .L-steps .steps>li:last-child{border-bottom:0}
@@ -216,13 +221,13 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 6 compare: two or three pictures side by side, a name and a line under each */
 .L-compare{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
 .L-compare h2{max-width:none}
-.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:var(--gap);min-height:0;align-content:center}
+.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:clamp(16px,1.6vw,32px);min-height:0;align-content:center}
 .col{display:grid;grid-template-rows:auto auto auto;align-content:start;min-height:0;gap:.5em}
 /* each picture keeps a landscape box, never a tall slot; two pictures a little taller than three */
 .col .pic{grid-area:auto;background:var(--deep);aspect-ratio:3/2;max-height:56vh}
 .L-compare[data-items="2"] .col .pic{aspect-ratio:16/10}
 .col h3{margin:.25em 0 0;padding-top:.35em;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--navy);border-top:var(--rule)}
-.col p{margin:0;max-width:30ch}
+.col p{margin:0;max-width:30ch;font-size:1.1em}
 .dark .col h3{color:var(--white);border-top-color:var(--blue)}
 
 /* ---------- 7 number: one value to remember, very large, its picture beside it */
@@ -232,11 +237,12 @@ body.dark-active #counter b{color:var(--navy)}
 .dark .big{color:var(--white)}
 .L-number .lead{font-size:var(--fs-lead);max-width:20ch}
 .L-number[data-share="most"] .big{font-size:clamp(72px,9vw,180px)}
+.L-number.solo .big{font-size:clamp(120px,26vmin,300px)}      /* a number with no picture: the value is the visual */
 
 /* ---------- 8 table: a table beside its picture */
 .L-table{--pw:34vw}
 .L-table h2{max-width:20ch}
-.tbl{width:100%;border-collapse:collapse;line-height:1.25}
+.tbl{width:100%;border-collapse:collapse;line-height:1.25;font-size:1.15em}
 .tbl th,.tbl td{text-align:left;vertical-align:top;padding:.6em 1em .6em 0;border-bottom:var(--hair)}
 .tbl th{color:var(--steel);font-weight:800;border-bottom:var(--rule)}
 .tbl td:first-child{font-weight:700;color:var(--navy)}
@@ -246,7 +252,8 @@ body.dark-active #counter b{color:var(--navy)}
 .tbl .lt-sep{display:none}
 
 /* ---------- 9 case: a claim to vote on or a question to the room beside its picture; the answer on the last Next */
-.L-case .claim{margin:0;font-size:var(--fs-lead);line-height:1.22;font-weight:700;color:var(--navy);max-width:26ch}
+.L-case .words{gap:1em}
+.L-case .claim{margin:0;font-size:calc(var(--fs-lead) * 1.2);line-height:1.2;font-weight:700;color:var(--navy);max-width:26ch}
 .dark.L-case .claim{color:var(--white)}
 .L-case .ask{font-weight:700;color:var(--steel)}
 .dark.L-case .ask{color:var(--on-navy)}
@@ -266,7 +273,7 @@ body.dark-active #counter b{color:var(--navy)}
 .L-band h2{max-width:none}
 .L-band>.pic{margin:0 calc(-1 * var(--pad-x))}
 .L-band .words{padding-top:.9em}
-.L-band .steps{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap);font-size:.94em}
+.L-band .steps{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap)}
 .L-band .steps>li{max-width:none;padding:.9em 0 0;border-top:var(--rule)}
 .L-band .steps>li::before{position:static;display:block;margin-bottom:.15em}
 .dark.L-band .steps>li{border-top-color:var(--blue)}
@@ -274,10 +281,11 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 11 task: a task the trainees open on the tablet, or do in the room */
 .L-task{--pw:40vw;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"kick pic" "code pic" "head pic" "body pic"}
 .L-task[data-side="left"]{grid-template-areas:"pic kick" "pic code" "pic head" "pic body"}
-.L-task .code{grid-area:code;margin:0;font-size:clamp(64px,13vmin,170px);line-height:.9;font-weight:800;color:var(--blue);letter-spacing:-.03em}
+.L-task .code{grid-area:code;margin:0;font-size:clamp(64px,13vmin,170px);line-height:.9;font-weight:800;color:var(--steel);letter-spacing:-.03em}
+.dark.L-task .code{color:var(--blue)}
 .L-task .meta{margin:0;font-weight:700;color:var(--steel);letter-spacing:.02em}
 .dark.L-task .meta{color:var(--on-navy)}
-.L-task .meta span+span::before{content:" \00B7 ";color:var(--blue)}
+.L-task .meta span+span::before{content:"\00B7";margin:0 .55em}
 .L-task .pic.tablet{background:var(--grey);display:grid;place-items:center}
 .dark.L-task .pic.tablet{background:var(--deep-2)}
 .L-task .pic.tablet img{width:74%;height:auto;object-fit:contain}
@@ -286,13 +294,13 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 12 recap: what to take away, numbered, across the slide */
 .L-recap h2{max-width:none}
 .L-recap .steps{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:1.6em var(--gap);font-size:var(--rs,1.15em);line-height:1.25}
-.L-recap[data-items="3"]{--cols:3;--rs:1.5em}
-.L-recap[data-items="4"]{--cols:2;--rs:1.35em}
-.L-recap[data-items="5"],.L-recap[data-items="6"]{--cols:3;--rs:1.18em}
+.L-recap[data-items="3"]{--cols:3;--rs:2.05em}
+.L-recap[data-items="4"]{--cols:2;--rs:1.85em}
+.L-recap[data-items="5"],.L-recap[data-items="6"]{--cols:3;--rs:1.5em}
 .L-recap .steps>li{max-width:none;padding:.7em 0 0;border-top:var(--rule);font-weight:500}
 .L-recap .steps>li::before{position:static;display:block;margin-bottom:.25em;font-size:1.9em;line-height:1;letter-spacing:-.02em}
 .dark.L-recap .steps>li{border-top-color:var(--blue)}
-.L-recap .words{justify-content:center}
+.L-recap .words{justify-content:flex-start;padding-top:3vh}
 
 /* ------------------------------------------------------------------ dense: more words than the layout holds */
 .slide.dense{--fs:clamp(22px,2.45vmin,30px);--fs-lead:clamp(22px,2.8vmin,34px);--fs-h:clamp(28px,4.2vmin,52px)}

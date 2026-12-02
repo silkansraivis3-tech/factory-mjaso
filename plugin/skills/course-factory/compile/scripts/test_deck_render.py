@@ -128,8 +128,9 @@ def main():
           'data-v="f" class="ok"' in out and '<div class="answer reveal" data-k="1">' in out and 'data-script-field="claim"' in out, out)
     out, _, _ = dr.render(slide(layout="pins", fig=IMG, is_photo=True, aspect=1.5, spots={1: (100, 50), 2: (300, 60)}, px_w=1200,
                                 ask="Name each part.", lines=lines("Hose", "Valve")))
-    check("pins: one pin per spot in the photo's own pixels, the photo's width on the img, the names waiting",
-          out.count('class="pin"') == 2 and 'data-x="100" data-y="50"' in out and 'data-px-w="1200"' in out
+    check("pins: one pin per spot, in percent of the photo (its own pixels over the width they were given in), in a box of "
+          "the photo's shape, the names waiting",
+          out.count('class="pin"') == 2 and "left:8.33%;top:6.25%" in out and '<div class="pinbox" style="--ar:1.5000">' in out
           and 'class="reveal"' in out and 'data-items="2"' in out, out)
     out, _, _ = dr.render(slide(layout="compare", tiles=[TILE, TILE, TILE], lines=lines("One", "Two", "Three")))
     check("compare: one column a picture, its name, its line; data-items is the pictures",

@@ -23,7 +23,9 @@ def img(name, alt, pos=""):
 
 
 def svg(name):
-    return io.open(os.path.join(HERE, "img", name), encoding="utf-8").read()
+    body = io.open(os.path.join(HERE, "img", name), encoding="utf-8").read()
+    key = name.split(".")[0]
+    return '<div id="%s" class="fill">%s</div>' % (key, body) if ("#%s " % key) in body else body
 
 
 def lines(xs, cls="pts"):
@@ -50,36 +52,37 @@ def samples():
 
     S.append(("photo-full", "The photograph is the slide. The title and one line sit on a solid block in a bottom corner.",
               "a strong wide photograph (1.3 wide or more), at most ~25 words",
-              [("pf-a", "side left · dark", section("pf-a", "photo-full", '<div class="pic photo">%s</div><div class="cap">%s<div class="words"><p class="lead">Boil-off gas from the cargo has driven gas carriers for decades: the oldest IGF idea at sea.</p></div></div>'
-                                                    % (img("lng_moss_fjord.jpg", "A Moss-type LNG carrier in a Norwegian fjord"), head("Theory", "M01 · 3", "Ships that run on their own cargo")), side="left", dark=True)),
-               ("pf-b", "side right · light", section("pf-b", "photo-full", '<div class="pic photo">%s</div><div class="cap">%s<div class="words"><p class="lead">The ro-ro ferry LANDEGODE: LNG in her tanks, gas in her engines.</p></div></div>'
-                                                      % (img("landegode_lng_ferry.jpg", "The LNG-fuelled ferry LANDEGODE at sea"), head("Theory", "M01 · 1", "A ship subject to the IGF Code")), side="right"))]))
+              [("pf-a", "side right · dark", section("pf-a", "photo-full", '<div class="pic photo">%s</div><div class="cap">%s<div class="words"><p class="lead">Boil-off gas from the cargo has driven gas carriers for decades: the oldest IGF idea at sea.</p></div></div>'
+                                                    % (img("lng_moss_fjord.jpg", "A Moss-type LNG carrier in a Norwegian fjord"), head("Theory", "M01 · 3", "Ships that run on their own cargo")), side="right", dark=True)),
+               ("pf-b", "side left · light", section("pf-b", "photo-full", '<div class="pic photo">%s</div><div class="cap">%s<div class="words"><p class="lead">The ro-ro ferry LANDEGODE: LNG in her tanks, gas in her engines.</p></div></div>'
+                                                      % (img("landegode_lng_ferry.jpg", "The LNG-fuelled ferry LANDEGODE at sea"), head("Theory", "M01 · 1", "A ship subject to the IGF Code")), side="left"))]))
 
     S.append(("section", "Opens the module or a part of it: its photograph on half the slide, or as the whole ground.",
               "the first slide of a module or a part",
               [("se-a", "side left · half · dark", section("se-a", "section", '<div class="pic photo">%s</div><p class="slide-kind"><b>Module 2</b> · IGF Basic</p><h2>Bunkering LNG safely</h2><div class="words"><p class="lead">From the bunker vessel to the ship\'s tank: who does what, and what can go wrong.</p></div>'
-                                                         % img("bergensfjord_lng_truck_bunkering.jpg", "Truck-to-ship LNG bunkering of the ferry BERGENSFJORD"), side="left", share="half", dark=True)),
-               ("se-b", "side left · most (photo as ground) · dark", section("se-b", "section", '<div class="pic photo">%s</div><div class="cap"><p class="slide-kind"><b>Module 3</b> · IGF Basic</p><h2>The fuel on board</h2><div class="words"><p class="lead">Tanks, pipes and the spaces around them.</p></div></div>'
-                                                                       % img("viking_grace_deck_tanks_at_sea.jpg", "Two LNG fuel tanks on the deck of a ferry at sunset"), side="left", share="most", dark=True)),
+                                                         % img("bergensfjord_lng_truck_bunkering.jpg", "Truck-to-ship LNG bunkering of the ferry BERGENSFJORD", "35% 50%"), side="left", share="half", dark=True)),
+               ("se-b", "side right · most (photo as ground) · dark", section("se-b", "section", '<div class="pic photo">%s</div><div class="cap"><p class="slide-kind"><b>Module 3</b> · IGF Basic</p><h2>The fuel on board</h2><div class="words"><p class="lead">Tanks, pipes and the spaces around them.</p></div></div>'
+                                                                       % img("viking_grace_deck_tanks_at_sea.jpg", "Two LNG fuel tanks on the deck of a ferry at sunset"), side="right", share="most", dark=True)),
                ("se-c", "side right · half · light", section("se-c", "section", '<div class="pic photo">%s</div><p class="slide-kind"><b>Module 4</b> · IGF Basic</p><h2>When gas escapes</h2><div class="words"><p class="lead">Detection, shutdown and the first minutes after an alarm.</p></div>'
                                                            % img("gas_leak_drill_cutter.jpg", "A fire team in breathing apparatus during a gas leak drill"), side="right", share="half"))]))
 
-    pins3 = [("1", 18, 62), ("2", 47, 55), ("3", 74, 40)]
-    pins5 = pins3 + [("4", 30, 82), ("5", 60, 22)]
+    # percent of the photograph itself (the pin box follows the photo, not the slot)
+    pins3 = [("1", 69, 64), ("2", 57, 61), ("3", 84, 50)]
+    pins5 = pins3 + [("4", 55, 84), ("5", 93, 79)]
 
-    def pinned(ps):
-        return "".join('<span class="pin" style="left:%s%%;top:%s%%">%s</span>' % (x, y, n) for n, x, y in ps)
+    def pinned(ps, photo):
+        return '<div class="pinbox" style="--ar:1.3333">' + photo + "".join('<span class="pin" style="left:%s%%;top:%s%%">%s</span>' % (x, y, n) for n, x, y in ps) + "</div>"
     S.append(("pins", "Numbered points on a real photograph, their names beside it - one pin lights per Next.",
               "a photograph where the trainee must find the parts (\"spots\" in the build sheet), 2-5 pins",
-              [("pi-a", "side left · most · light · 3 items", section("pi-a", "pins", '<div class="pic photo">%s%s</div>%s<div class="words">%s</div>'
-                                                                       % (img("bergensfjord_lng_truck_bunkering.jpg", "Truck-to-ship LNG bunkering of the ferry BERGENSFJORD"), pinned(pins3),
+              [("pi-a", "side left · most · light · 3 items", section("pi-a", "pins", '<div class="pic photo">%s</div>%s<div class="words">%s</div>'
+                                                                       % (pinned(pins3, img("bergensfjord_lng_truck_bunkering.jpg", "Truck-to-ship LNG bunkering of the ferry BERGENSFJORD")),
                                                                           head("Theory", "M02 · 4", "Truck-to-ship bunkering"),
                                                                           lines(["<b>LNG road tanker</b> - the fuel arrives by road", "<b>Bunker hose</b> - truck to ship, earthed", "<b>Bunkering station</b> - the ship's connection"], "legend")),
                                                                        side="left", share="most", items=3)),
-               ("pi-b", "side right · half · dark · 5 items", section("pi-b", "pins", '<div class="pic photo">%s%s</div>%s<div class="words">%s</div>'
-                                                                       % (img("bergensfjord_lng_truck_bunkering.jpg", "Truck-to-ship LNG bunkering of the ferry BERGENSFJORD"), pinned(pins5),
+               ("pi-b", "side right · half · dark · 5 items", section("pi-b", "pins", '<div class="pic photo">%s</div>%s<div class="words">%s</div>'
+                                                                       % (pinned(pins5, img("bergensfjord_lng_truck_bunkering.jpg", "Truck-to-ship LNG bunkering of the ferry BERGENSFJORD")),
                                                                           head("Practice", "M02 · 5", "Name what you see"),
-                                                                          lines(["LNG road tanker", "Bunker hose", "Bunkering station", "Safety zone barrier", "The ship's hull and fendering"], "legend")),
+                                                                          lines(["LNG road tanker", "Bunker hose", "Bunkering station", "Safety zone barrier", "Fenders between ship and quay"], "legend")),
                                                                        side="right", share="half", dark=True, items=5))]))
 
     S.append(("figure-stage", "One drawing or 3D scene fills the slide; its numbered names in a row underneath.",
@@ -89,7 +92,7 @@ def samples():
                                                      lines(["<b>Heat leaks in</b> every hour", "<b>Boil-off gas</b> builds the pressure", "<b>Burn, re-liquefy</b> or let it build"], "legend")),
                                                   items=3, style="--n:3")),
                ("fs-b", "dark · 5 items", section("fs-b", "figure-stage", '%s<div class="pic sheet">%s</div><div class="words">%s</div>'
-                                                % (head("Theory", "M01 · 5", "The fuel's path through the ship"), svg("s04.svg"),
+                                                % (head("Theory", "M01 · 5", "The fuel's path through the ship"), svg("s07.svg"),
                                                    lines(["Bunkering station", "Fuel tank", "Tank connection space", "Fuel preparation room", "Double-walled pipe"], "legend")),
                                                 dark=True, items=5, style="--n:5"))]))
 
@@ -101,7 +104,7 @@ def samples():
                                                                          lines(["Raise the alarm", "Stop hot work: no sparks", "Shut down the gas supply", "Muster at your station"], "steps")),
                                                                       side="right", share="half", items=4)),
                ("st-b", "side left · most · light · 3 items", section("st-b", "steps", '<div class="pic sheet">%s</div>%s<div class="words">%s</div>'
-                                                                     % (svg("s07.svg"), head("Theory", "M01 · 7", "Reading the ship's plan"),
+                                                                     % (svg("s04.svg"), head("Theory", "M01 · 7", "Reading the ship's plan"),
                                                                         lines(["Find the fuel tank", "Follow the pipe to the engine room", "Find the vent mast"], "steps")),
                                                                      side="left", share="most", items=3)),
                ("st-c", "side right · third · dark · 5 items", section("st-c", "steps", '<div class="pic photo">%s</div>%s<div class="words">%s</div>'
@@ -141,7 +144,7 @@ def samples():
     S.append(("case", "A claim to vote on, or a question with choices, beside its picture; the answer on the last Next.",
               "the room decides before it is told: true or false, or 2-4 choices",
               [("ca-a", "side left · half · light · claim", section("ca-a", "case", '<div class="pic photo">%s</div>%s<div class="words"><p class="claim">"A methanol-fuelled ship cannot meet the IGF Code: its detailed rules are for natural gas."</p><div class="vote"><button type="button">True</button><button type="button" class="picked">False</button></div><div class="answer"><p><b>False</b> - a ship on another fuel shows by an alternative design that it meets the same goals.</p></div></div>'
-                                                                 % (img("landegode_lng_ferry.jpg", "An LNG-fuelled ferry at sea"), head("True or false?", "M01 · 3", "How the Code is built")),
+                                                                 % (img("landegode_lng_ferry.jpg", "An LNG-fuelled ferry at sea", "64% 50%"), head("True or false?", "M01 · 3", "How the Code is built")),
                                                                  side="left", share="half", items=2)),
                ("ca-b", "side right · half · dark · 3 choices", section("ca-b", "case", '<div class="pic photo">%s</div>%s<div class="words"><p class="claim">The gas alarm sounds in the fuel preparation room. What do you do first?</p><div class="opts"><button type="button" class="opt">Open the door to see</button><button type="button" class="opt picked">Stay out, raise the alarm, report</button><button type="button" class="opt">Reset the alarm and watch it</button></div></div>'
                                                                      % (img("gas_leak_drill_cutter.jpg", "A fire team in breathing apparatus during a gas leak drill"), head("What would you do?", "M04 · 2", "Alarm in the fuel preparation room")),

@@ -271,10 +271,16 @@ def render(c):
         else:
             body = head(c) + [pic(c), '<div class="words">'] + words_block(lines, field, step, lead=False) + ["</div>"]
     elif lay == "pins":
+        # the pins in percent of the photograph itself, in a box of the photo's own shape (.pinbox), so they stay on their
+        # parts at every screen size; the spots are in the photo's own pixels (px_w: the width they were given in)
         spots = c.get("spots") or {}
-        pins = "".join('<span class="pin" data-k="%d" data-x="%g" data-y="%g">%d</span>' % (k, x, y, n)
+        ar = c.get("aspect") or 1.5
+        pw = float(c.get("px_w") or 1600)
+        ph = pw / ar
+        pins = "".join('<span class="pin" data-k="%d" style="left:%.2f%%;top:%.2f%%">%d</span>' % (k, 100 * x / pw, 100 * y / ph, n)
                        for n, (k, (x, y)) in enumerate(sorted(spots.items()), 1))
-        fig = c["fig"].replace("<img ", '<img data-px-w="%d" ' % c["px_w"], 1) if c.get("px_w") else c["fig"]
+        fig = '<div class="pinbox" style="--ar:%.4f">%s' % (ar, c["fig"])
+        pins += "</div>"
         hide = "reveal" if c.get("ask") else ""
         leg = ['<li%s data-script-field="%s" data-i="%d"%s>%s</li>' % (' class="%s"' % hide if hide else "", field, i,
                ' data-k="%d"' % (j + 1) if (j + 1) in spots or step else "", mark(x)) for j, (i, x) in enumerate(lines)]

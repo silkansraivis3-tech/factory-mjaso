@@ -34,7 +34,7 @@ The task, simulator and figure files in the list (`gb_task.css`, `gb_answer.css`
 |---|---|---|
 | `.L-photo-full` | the photograph is the slide; title and a line on a solid block (`.cap`) in a bottom corner | a photograph 1.3 wide or more |
 | `.L-section` | opens the module or a part: its photograph on half the slide, or (share most) as the ground with the title on a `.cap` | a photograph |
-| `.L-pins` | numbered pins (`.pin`) on a photograph, their names beside it (`.legend`), one per Next | a photograph and "spots" |
+| `.L-pins` | numbered pins (`.pin`, in percent of the photo) on a photograph held in a box of its own shape (`.pinbox`), their names beside it (`.legend`), one per Next | a photograph and "spots" |
 | `.L-figure-stage` | one drawing or 3D scene fills the slide, its numbered `.legend` in a row under it | a drawing or 3D scene |
 | `.L-steps` | a photograph or drawing beside its numbered `.steps` (or `.pts`) | a picture |
 | `.L-compare` | two or three pictures side by side (`.cols`, each a `.col` with its `h3` and a line) | "tiles" |
