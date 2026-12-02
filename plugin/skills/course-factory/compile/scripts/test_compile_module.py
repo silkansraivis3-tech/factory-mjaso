@@ -1535,7 +1535,7 @@ def layouts_part(tmp):
     # 2.63.2 (item 11): the factory's own guidance never tells a scriptwriter to promise a verdict on a module check
     cf = os.path.dirname(os.path.dirname(HERE))
     said = []
-    for rel in ("knowledge/page-labels.json", "knowledge/theory-rules.json", "references/laws-in-full.md", "SKILL.md",
+    for rel in ("knowledge/page-labels.json", "knowledge/theory-rules.json", "SKILL.md",
                 "compile/GUIDE.md", "script/GUIDE.md"):
         for n, ln in enumerate(io.open(os.path.join(cf, rel), encoding="utf-8"), 1):
             if re.search(r"module.?check|s_module_check|tab_scores|moduļ|модул", ln, re.I) and \

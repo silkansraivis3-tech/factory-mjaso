@@ -79,7 +79,7 @@ or the sentence "nothing had to be moved".
 
 ## 3 · Practical ratio
 
-- Target 80 %. **Achieved <n> %**, measured on allocated minutes.
+- Target two-thirds (67 %). **Achieved <n> %**, measured on allocated minutes.
 - If below target: the programme's own table allocates <n> of <n> hours to practical, so the
   theory hours are delivered as **active learning**. Name the mechanism — the tablet task inside
   each theory block — and any theory block that does **not** have one, because that is a defect.

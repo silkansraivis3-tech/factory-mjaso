@@ -27,7 +27,7 @@ produces either a false pass or a false failure:
            an activity is still a theory minute. It is simply the difference
            between a theory hour that teaches and one that is talked at.
 
-The 80 % target belongs to Track B. Track A is whatever the programme says.
+The two-thirds target belongs to Track B. Track A is whatever the programme says.
 
 Markup contract
 ---------------

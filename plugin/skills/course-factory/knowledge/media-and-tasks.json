@@ -1,281 +1,899 @@
 {
-  "_authority": "What a slide may show besides its words, and how a trainee may answer a task - with WHO makes each one: the factory itself, the factory through the nano-banana plugin, or someone outside it (L37, L38). Read by scripts/content_script.py (Stage 3: every slide names its visual; every task names its mechanic; the variety floors are checked) and scripts/make_architecture_page.py (Stage 2: the visual plan per module and who makes it). The representations themselves - what teaches which learning need - stay with course-visuals (decide/knowledge/representations.json, learning-needs.json); each kind below names the representation it is built as.",
-
-  "made_by": {
-    "factory": {"en": "the factory makes it itself", "lv": "fabrika to izveido pati", "ru": "фабрика делает сама",
-                "how": "authored SVG, HTML/CSS/JS, canvas, and three.js scenes built from geometry - all bundled into the course pack, offline (L6)"},
-    "nano_banana": {"en": "the factory makes it with the image / video generator (nano-banana)", "lv": "fabrika to izveido ar attēlu / video ģeneratoru (nano-banana)", "ru": "фабрика делает генератором изображений / видео (nano-banana)",
-                    "how": "Gemini images and Veo video through the nano-banana plugin, with the owner's key. Context and atmosphere only - never equipment a trainee must recognise (L33, Q3) - and labelled 'AI-generated illustration'."},
-    "sources": {"en": "taken from the knowledge base, the old course or the source files", "lv": "ņemts no zināšanu bāzes, vecā kursa vai avota failiem", "ru": "берётся из базы знаний, старого курса или исходных файлов",
-                "how": "every picture in the knowledge base and the old course is usable as it is (owner, 2026-10-01) - found, checked, credited where known by course-visuals; what is missing is searched on the internet and downloaded into the course folder, the list confirmed once per module (L33)"},
-    "novikontas": {"en": "needs Novikontas: a photo, a short film or a 3D scan of the real equipment", "lv": "vajag Novikontas: fotogrāfiju, īsu video vai reālā aprīkojuma 3D skenējumu", "ru": "нужна Novikontas: фото, короткое видео или 3D-скан реального оборудования",
-                   "how": "the school has the equipment the IMO model course lists (L28). A phone is enough: photographs; a short video; or a 3D scan with a free photogrammetry app (Polycam, KIRI Engine, RealityScan) exported as a .glb file. The factory lists exactly what to capture, from which side, and puts the file into the slide."},
-    "outside": {"en": "needs outside help: a licensed model or a 3D artist", "lv": "vajag ārēju palīdzību: licencētu modeli vai 3D mākslinieku", "ru": "нужна помощь извне: лицензированная модель или 3D-художник",
-                "how": "a manufacturer's CAD or 3D file; a licensed model (Sketchfab, TurboSquid, CGTrader - check the licence allows training use); or a 3D artist in Blender. AI image-to-3D services (Meshy, Tripo, Rodin) can turn a picture into a .glb through their API with a key of their own - for context objects only, never equipment a trainee must recognise."}
+ "made_by": {
+  "factory": {
+   "en": "the factory makes it itself",
+   "lv": "fabrika to izveido pati",
+   "ru": "фабрика делает сама",
+   "how": "authored SVG, HTML/CSS/JS, canvas, and three.js scenes built from geometry - all bundled into the course pack, offline (L6)"
   },
-
-  "visual_kinds": {
-    "photo":               {"family": "still",       "made_by": "sources",     "recognition": true,  "representation": "real_photograph",
-                            "en": "Photograph", "lv": "Fotogrāfija", "ru": "Фотография"},
-    "annotated_photo":     {"family": "interactive", "made_by": "sources",     "recognition": true,  "representation": "annotated_photograph",
-                            "en": "Photograph with tap-to-reveal labels", "lv": "Fotogrāfija ar pieskārienā atveramām norādēm", "ru": "Фото с метками по касанию"},
-    "photo_to_take":       {"family": "still",       "made_by": "novikontas",  "recognition": true,  "representation": "real_photograph",
-                            "en": "Photograph to take at Novikontas", "lv": "Fotogrāfija, ko uzņemt Novikontas", "ru": "Фото, которое надо сделать в Novikontas"},
-    "technical_drawing":   {"family": "still",       "made_by": "sources",     "recognition": true,  "representation": "source_technical_drawing",
-                            "en": "Technical drawing (from the sources)", "lv": "Tehniskais rasējums (no avotiem)", "ru": "Технический чертёж (из источников)"},
-    "schematic":           {"family": "still",       "made_by": "factory",     "recognition": true,  "representation": "simplified_schematic",
-                            "en": "Schematic drawing", "lv": "Shēma", "ru": "Схема"},
-    "cutaway":             {"family": "still",       "made_by": "factory",     "recognition": true,  "representation": "cutaway_section",
-                            "en": "Cutaway / cross-section", "lv": "Griezums", "ru": "Разрез"},
-    "chart":               {"family": "still",       "made_by": "factory",     "recognition": false, "representation": "sourced_chart",
-                            "en": "Chart or curve from source values", "lv": "Diagramma vai līkne no avota vērtībām", "ru": "График по данным источника"},
-    "comparison":          {"family": "still",       "made_by": "factory",     "recognition": true,  "representation": "comparison",
-                            "en": "Side-by-side comparison", "lv": "Salīdzinājums blakus", "ru": "Сравнение рядом"},
-    "step_animation":      {"family": "moving",      "made_by": "factory",     "recognition": false, "representation": "cause_effect_sequence",
-                            "en": "Step-by-step animation (instructor advances it)", "lv": "Soli pa solim animācija (instruktors to virza)", "ru": "Пошаговая анимация (ведёт инструктор)"},
-    "flow_animation":      {"family": "moving",      "made_by": "factory",     "recognition": false, "representation": "flow_visualisation",
-                            "en": "Flow animation - what moves, and where", "lv": "Plūsmas animācija - kas kustas un kurp", "ru": "Анимация потока - что движется и куда"},
-    "process_animation":   {"family": "moving",      "made_by": "factory",     "recognition": false, "representation": "html_process_visualisation",
-                            "en": "Process animation with states (e.g. pressure rising, a valve closing)", "lv": "Procesa animācija ar stāvokļiem (piem., spiediens aug, vārsts aizveras)", "ru": "Анимация процесса по состояниям (напр. рост давления, закрытие клапана)"},
-    "interactive_diagram": {"family": "interactive", "made_by": "factory",     "recognition": false, "representation": "interactive_exploration",
-                            "en": "Interactive diagram - tap a part to see it explained", "lv": "Interaktīva shēma - pieskaries daļai, lai redzētu skaidrojumu", "ru": "Интерактивная схема - касание детали открывает пояснение"},
-    "model_3d":            {"family": "3d",          "made_by": "factory",     "recognition": false, "representation": "interactive_exploration",
-                            "en": "3D model built by the factory - turn, zoom, cut open (tanks, hull sections, piping)", "lv": "Fabrikas veidots 3D modelis - griez, tuvini, atver griezumā (tanki, korpusa sekcijas, cauruļvadi)", "ru": "3D-модель фабрики - вращать, приближать, разрезать (танки, секции корпуса, трубопроводы)",
-                            "limit": "built in three.js from geometry the factory can state exactly - cylinders, spheres, prisms, pipes, layers, hull sections. Not the exact look of a named piece of equipment: that is model_3d_scan."},
-    "model_3d_scan":       {"family": "3d",          "made_by": "novikontas",  "recognition": true,  "representation": "interactive_exploration",
-                            "en": "3D scan of the real equipment at Novikontas", "lv": "Reālā aprīkojuma 3D skenējums Novikontas", "ru": "3D-скан реального оборудования в Novikontas"},
-    "model_3d_licensed":   {"family": "3d",          "made_by": "outside",     "recognition": true,  "representation": "interactive_exploration",
-                            "en": "Licensed or manufacturer 3D model", "lv": "Licencēts vai ražotāja 3D modelis", "ru": "Лицензионная или заводская 3D-модель"},
-    "video_real":          {"family": "video",       "made_by": "novikontas",  "recognition": true,  "representation": "real_photograph",
-                            "en": "Short real video (filmed at Novikontas, or licensed)", "lv": "Īss reāls video (filmēts Novikontas vai licencēts)", "ru": "Короткое реальное видео (снято в Novikontas или по лицензии)"},
-    "video_generated":     {"family": "video",       "made_by": "nano_banana", "recognition": false, "representation": "generated_illustration",
-                            "en": "AI-generated video clip - context only, labelled", "lv": "MI ģenerēts video - tikai kontekstam, ar norādi", "ru": "Видео, созданное ИИ - только для контекста, с пометкой"},
-    "ai_illustration":     {"family": "still",       "made_by": "nano_banana", "recognition": false, "representation": "generated_illustration",
-                            "en": "AI-generated illustration - context only, labelled", "lv": "MI ģenerēta ilustrācija - tikai kontekstam, ar norādi", "ru": "Иллюстрация ИИ - только для контекста, с пометкой"}
+  "nano_banana": {
+   "en": "the factory makes it with the image / video generator (nano-banana)",
+   "lv": "fabrika to izveido ar attēlu / video ģeneratoru (nano-banana)",
+   "ru": "фабрика делает генератором изображений / видео (nano-banana)",
+   "how": "Gemini images and Veo video through the nano-banana plugin, with the owner's key. Context and atmosphere only - never equipment a trainee must recognise (L33, Q3) - and labelled 'AI-generated illustration'."
   },
-
-  "layouts": {
-    "split":       {"en": "text left, picture right", "lv": "teksts pa kreisi, attēls pa labi", "ru": "текст слева, изображение справа"},
-    "visual_wide": {"en": "picture across the slide, text beside or below it", "lv": "attēls pāri slaidam, teksts blakus vai zem tā", "ru": "изображение во весь слайд, текст рядом или под ним"},
-    "visual_full": {"en": "picture fills the slide, text on a band", "lv": "attēls aizpilda slaidu, teksts joslā", "ru": "изображение на весь слайд, текст на полосе"}
+  "sources": {
+   "en": "taken from the knowledge base, the old course or the source files",
+   "lv": "ņemts no zināšanu bāzes, vecā kursa vai avota failiem",
+   "ru": "берётся из базы знаний, старого курса или исходных файлов",
+   "how": "every picture in the knowledge base and the old course is usable as it is (owner, 2026-10-01) - found, checked, credited where known by course-visuals; what is missing is searched on the internet and downloaded into the course folder, the list confirmed once per module (L33)"
   },
-
-  "mechanics": {
-    "_law": "Typing is avoided: every mechanic below is answered by tapping, dragging or setting a control. The 'answer' format is the one line-per-item text the operator edits in the Word file; '*' marks what is right.",
-    "single_choice":      {"family": "choose",  "hands_on": false, "en": "Choose one answer", "lv": "Izvēlies vienu atbildi", "ru": "Выбери один ответ",
-                           "answer": "options A, B, C (D); 'correct' is one letter"},
-    "multi_select":       {"family": "choose",  "hands_on": false, "en": "Choose all that are right", "lv": "Izvēlies visas pareizās", "ru": "Выбери все верные",
-                           "answer": "options A, B, C, D (E); 'correct' lists the letters, e.g. A, C"},
-    "choose_and_justify": {"family": "decide",  "hands_on": false, "en": "Choose the action, then the reason", "lv": "Izvēlies rīcību, tad iemeslu", "ru": "Выбери действие, затем причину",
-                           "answer": "options are the actions, 'correct' one letter; the answer box lists the reasons, one per line, the right one marked *"},
-    "order":              {"family": "arrange", "hands_on": false, "en": "Put the steps in order (drag)", "lv": "Sakārto soļus pareizā secībā (velc)", "ru": "Расставь шаги по порядку (перетаскивание)",
-                           "answer": "one step per line, in the right order - the tablet shuffles them"},
-    "match":              {"family": "arrange", "hands_on": false, "en": "Match the pairs (drag)", "lv": "Savieno pārus (velc)", "ru": "Соедини пары (перетаскивание)",
-                           "answer": "one pair per line: left = right"},
-    "categorise":         {"family": "arrange", "hands_on": false, "en": "Sort into groups (drag)", "lv": "Sašķiro grupās (velc)", "ru": "Распредели по группам (перетаскивание)",
-                           "answer": "one group per line: Group: item; item; item"},
-    "cloze":              {"family": "choose",  "hands_on": false, "en": "Complete the sentence (choose the missing words)", "lv": "Pabeidz teikumu (izvēlies trūkstošos vārdus)", "ru": "Дополни предложение (выбери пропущенные слова)",
-                           "answer": "the sentence, each gap as [right* | wrong | wrong]"},
-    "hotspot":            {"family": "locate",  "hands_on": true,  "en": "Tap the right place on the picture", "lv": "Pieskaries pareizajai vietai attēlā", "ru": "Коснись нужного места на изображении",
-                           "answer": "one tappable area per line, the right one(s) marked *; the picture is named in 'visual'"},
-    "label_diagram":      {"family": "locate",  "hands_on": true,  "en": "Drag the labels onto the drawing", "lv": "Uzvelc nosaukumus uz rasējuma", "ru": "Перетащи подписи на чертёж",
-                           "answer": "one label per line, each the name of a part the drawing shows"},
-    "spot_the_hazard":    {"family": "locate",  "hands_on": true,  "en": "Find the hazards in the scene", "lv": "Atrodi bīstamības ainā", "ru": "Найди опасности на сцене",
-                           "answer": "one area of the scene per line, the real hazards marked *"},
-    "read_instrument":    {"family": "operate", "hands_on": true,  "en": "Read the instrument", "lv": "Nolasi mēraparātu", "ru": "Сними показание прибора",
-                           "answer": "what the display shows, then the options - the reading and what it means; 'correct' one letter"},
-    "set_value":          {"family": "operate", "hands_on": true,  "en": "Set the value (slider or dial)", "lv": "Iestati vērtību (slīdnis vai skala)", "ru": "Установи значение (ползунок или шкала)",
-                           "answer": "one line: value unit ± tolerance, range low-high - e.g. -42 °C ± 2, range -60 to 20"},
-    "panel_operate":      {"family": "operate", "hands_on": true,  "en": "Operate the panel or line up the valves", "lv": "Darbini paneli vai sagatavo vārstu līniju", "ru": "Управляй панелью или выставь клапаны",
-                           "answer": "one control per line: control = the state it must end in; the panel or drawing is named in 'visual'"},
-    "scenario":           {"family": "decide",  "hands_on": true,  "en": "Scenario - decide, see what happens, decide again", "lv": "Scenārijs - izlem, redzi sekas, izlem atkal", "ru": "Сценарий - реши, увидь последствия, реши снова",
-                           "answer": "one step per line: the situation => right action* | wrong | wrong"},
-    "find_the_fault":     {"family": "investigate", "hands_on": true,  "en": "Find the fault - check the parts, then name it", "lv": "Atrodi kļūmi - pārbaudi daļas, tad nosauc to", "ru": "Найди неисправность - проверь узлы, затем назови её",
-                           "answer": "first the symptoms, one per line starting '!'; then one line per part the trainee can check: part: what you see when you check it - the faulty part marked *"},
-    "spot_the_error":     {"family": "investigate", "hands_on": true,  "en": "Spot the errors in the filled-in document", "lv": "Atrodi kļūdas aizpildītajā dokumentā", "ru": "Найди ошибки в заполненном документе",
-                           "answer": "the document line by line, as it is filled in; every wrong line marked * and followed by => why it is wrong"},
-    "build_the_plan":     {"family": "build",       "hands_on": false, "en": "Build the plan from the cards - not every card belongs", "lv": "Saliec plānu no kartītēm - ne visas kartītes der", "ru": "Собери план из карточек - не все карточки подходят",
-                           "answer": "one card per line: the cards that belong marked *, in the order the plan needs them; the cards that do not belong unmarked"},
-    "timeline":           {"family": "arrange",     "hands_on": false, "en": "Rebuild the incident - order the events, then tap where it should have stopped", "lv": "Atjauno incidentu - sakārto notikumus, tad pieskaries, kur tas bija jāaptur", "ru": "Восстанови инцидент - расставь события и коснись момента, где его надо было остановить",
-                           "answer": "one event per line, in the order they happened (the tablet shuffles them); the moment it should have been stopped marked *"},
-    "compare":            {"family": "decide",      "hands_on": true,  "en": "Compare the options side by side, then choose", "lv": "Salīdzini variantus blakus, tad izvēlies", "ru": "Сравни варианты рядом, затем выбери",
-                           "answer": "options A, B (C) are the choices, 'correct' one letter; the answer box is the table, one line per figure: what is compared: value A | value B"},
-    "fill_matrix":        {"family": "build",       "hands_on": false, "en": "Fill the table yourself (tap a value, then the cells)",
-                           "values": "the values to choose from, separated by commas - e.g. R, A, C, I, - (at least two)",
-                           "answer": "the first line is the header: row title | column | column; then one row per line: row name | right value | right value - every row the same number of cells as the header has columns, every value one of 'values'. Up to 6 rows by 5 columns fit the tablet. Bloom 3 (Apply): the trainee builds the grid, e.g. a RACI matrix"},
-    "_part": "'part': 'check' is a Part A type, 'challenge' a Part B type (run by gb_interact.js; formats in scripts/interact_formats.py).",
-    "true_false":         {"family": "choose",      "hands_on": false, "part": "check", "en": "True or false - flick the card", "lv": "Patiesi vai nepatiesi - pavelc kartīti", "ru": "Верно или неверно - смахни карточку",
-                           "answer": "one statement per line: statement => why; the true ones marked *; at least four, both kinds"},
-    "critique":           {"family": "investigate", "hands_on": false, "part": "challenge", "en": "Check a colleague - keep or correct each claim", "lv": "Pārbaudi kolēģi - atstāj vai izlabo katru apgalvojumu", "ru": "Проверь коллегу - оставь или исправь каждое утверждение",
-                           "answer": "one claim per line: a wrong claim => right correction* | wrong correction; a right claim => * | decoy correction"},
-    "calculate":          {"family": "operate",     "hands_on": true,  "part": "challenge", "en": "Work it out - read, look up, calculate", "lv": "Aprēķini - nolasi, sameklē, aprēķini", "ru": "Рассчитай - сними показание, найди данные, посчитай",
-                           "answer": "first line: value unit ± tolerance; lines starting ! are what a device shows; lines starting # the data sheet (cells split by |, the first # line the header)"},
-    "predict":            {"family": "decide",      "hands_on": true,  "part": "challenge", "en": "Predict, then see the real data", "lv": "Prognozē, tad redzi īstos datus", "ru": "Спрогнозируй, затем увидь реальные данные",
-                           "answer": "first line: value ± tolerance @ x; then x: name | unit | low | high, y: name | unit | low | high, given: x | y | label (one or more), curve: x y; x y; ..."},
-    "explore":            {"family": "investigate", "hands_on": true,  "part": "challenge", "en": "Explore a live model and find it", "lv": "Izpēti dzīvu modeli un atrodi", "ru": "Исследуй живую модель и найди",
-                           "answer": "one challenge per line: find: what to find => condition (x and numbers, a choice's name, hide <readout>); the model itself is the build sheet's"},
-    "investigate":        {"family": "investigate", "hands_on": true,  "part": "challenge", "en": "Investigate - open the sources, pin the evidence, conclude", "lv": "Izmeklē - atver avotus, piesprauž pierādījumus, secini", "ru": "Расследуй - открой источники, закрепи доводы, сделай вывод",
-                           "answer": "options A, B, C (D) are the conclusions, 'correct' one letter; the answer box lists the sources, one per line: TAG | title: what it says (rows ;; cells |), the ones that explain it marked *"},
-    "line_up":            {"family": "operate",     "hands_on": true,  "part": "challenge", "en": "Line it up on the 3D deck - set the valves, start the pump", "lv": "Sagatavo līniju 3D klājā - iestati vārstus, iedarbini sūkni", "ru": "Собери схему на 3D палубе - выставь клапаны, пусти насос",
-                           "answer": "goal: source => destination; keep out: name; name; one valve per line as the trainee finds it: TAG: valve name = open | shut; the deck is the build sheet's 3D scene"},
-    "inspect_round":      {"family": "locate",      "hands_on": true,  "part": "challenge", "en": "Inspection round - look around, judge each thing", "lv": "Apgaita - paskaties apkārt, novērtē katru lietu", "ru": "Обход - осмотрись, оцени каждую вещь",
-                           "answer": "one thing per line: thing: what you see when you look at it; the problems marked *; the space is the build sheet's 3D room or 360° photograph"},
-    "take_apart":         {"family": "locate",      "hands_on": true,  "part": "challenge", "en": "Take it apart in 3D - find the parts, operate it", "lv": "Izjauc 3D - atrodi daļas, darbini", "ru": "Разбери в 3D - найди детали, управляй",
-                           "answer": "part: name: what it is (never what it is for); find: question => part name; set: instruction => position; the model is the build sheet's"},
-    "test_atmosphere":    {"family": "operate",     "hands_on": true,  "part": "challenge", "en": "Test before entry - sample every level, read the meter", "lv": "Pārbaudi pirms ieiešanas - ņem paraugus visos līmeņos", "ru": "Проверь перед входом - отбери пробы на всех уровнях",
-                           "answer": "space: name | depth m; levels: depth; depth; depth (± band); one reading per line: name unit | value @ depth; ... | below N or above N (its alarm)"},
-    "deck_round":         {"family": "locate",      "hands_on": true,  "part": "challenge", "en": "Deck round - walk the places, find what is wrong, put it right", "lv": "Klāja apgaita - apej vietas, atrodi kļūdas, izlabo", "ru": "Обход палубы - пройди места, найди неполадки, исправь",
-                           "answer": "context: where and when; intro: title | what the trainee is told; then per place: place: name, and under it per fault: fault: name | label, see: what is there, hint: where to look, do: the right action *, do: a wrong one, why: the reason",
-                           "build_sheet": "places: {place: photo}, zones: {fault: [[x %, y %, r %], ...]} - the tap zones on that place's photo"},
-    "dress_for_job":      {"family": "locate",      "hands_on": true,  "part": "challenge", "en": "Dress for the job, then check your buddy", "lv": "Saģērbies darbam, tad pārbaudi kolēģi", "ru": "Оденься для работы, затем проверь напарника",
-                           "answer": "context: where and when; intro: title | what the trainee is told; per group: group: what is judged together | why, and under it per item: item: name | short name | where it is worn (* = needed), story: what happens when it is wrong; needs: item => item it goes onto | what is said; one at a time: item; item | what is said; ready: title | text; check: what is asked | what the colleague says; spot: what is seen | why (faults *); ask: the closing question; reason: one per line (right *); explain: title | text",
-                           "build_sheet": "photo, buddy: the two photos; slots: {where worn: {at: [[x %, y %]], label: [x %, y %, l|r]}}; spots: {what is seen: [[x %, y %]]}; stories, ready, explain: pictures on the sheets"},
-    "lay_out":            {"family": "locate",      "hands_on": true,  "part": "challenge", "en": "Lay out the equipment - every piece where it works, mind the wind", "lv": "Izvieto aprīkojumu - katru tur, kur tas strādā, ņem vērā vēju", "ru": "Расставь оборудование - каждое туда, где оно сработает, учитывай ветер",
-                           "answer": "context:; intro: title | text; reading: name | value; place: name; wind: from | where it carries a leak; item: name | short name | letters; leak: place | what happens; per rule: rule: what is judged | short name; ... | place | 15 m (or 3 to 15 m) | side (upwind, downwind, a named side, or two: forward / aft), why:, story: ({wind}); unsafe: what is judged | why, story: - the pieces no rule names; ready: title | text",
-                           "build_sheet": "photo (from above); scale: metres per 1 % of its width; deck: [x0, y0, x1, y1] %; places: {place: [x %, y %]}; winds: {wind: [x, y]}; sides: {side: [x, y]}; stories: {rule: picture}, ready"}
+  "novikontas": {
+   "en": "needs Novikontas: a photo, a short film or a 3D scan of the real equipment",
+   "lv": "vajag Novikontas: fotogrāfiju, īsu video vai reālā aprīkojuma 3D skenējumu",
+   "ru": "нужна Novikontas: фото, короткое видео или 3D-скан реального оборудования",
+   "how": "the school has the equipment the IMO model course lists (L28). A phone is enough: photographs; a short video; or a 3D scan with a free photogrammetry app (Polycam, KIRI Engine, RealityScan) exported as a .glb file. The factory lists exactly what to capture, from which side, and puts the file into the slide."
   },
-
-  "trainee_tablet_experience": {
-    "first_try_screen_seconds": 20,
-    "gestures_allowed": ["tap", "drag - always also tap-then-tap"],
-    "gestures_never_the_only_way": ["double-tap", "long-press", "swipe to move on", "pinch"],
-    "answer_control_min_px": 56,
-    "question_text_min_px": 18,
-    "answer_text_min_px": 16,
-    "feedback_within_ms": 100,
-    "first_time_gesture_hint": "a short animated hand, once per kind of task",
-    "result_screen": "the trainee's own score as an animated ring - rewarding, professional, never childish",
-    "never": ["an error message to the trainee", "a timer on a self-check or module check", "a loading spinner", "anything fetched from the network"],
-    "proved_by": ["step 6: every task type at tablet size in a browser", "QA: a 'never used a tablet' walkthrough in a colleague's browser", "the owner's real-tablet touch test at the end (L39)"]
-  },
-  "generation_brief": {
-    "eur_per_image": 0.10,
-    "video": "a clip costs much more than a picture - say so, and make and approve its still first",
-    "flow": [
-      "find the places first: every slide whose picture the generator makes (picture_briefs.py list), and any other place where a realistic picture would truly help - show the list, let the person strike any",
-      "one place at a time, ask the questions below in plain words, each with a suggestion drawn from the slide, so the person only corrects",
-      "write the prompt from the answers (nano-banana realistic-visuals 2) and show it with the size and the file; ask 'Generate this one picture (about EUR 0.10)?'",
-      "generate only after a clear yes, once, with the person's words in approved_by_user - the tool refuses without them; never reuse a yes",
-      "show the result: use it, or what should change? a change is a new paid picture and needs a new yes - prefer an edit of the good picture ('change only X')",
-      "record it (picture_briefs.py done) and say the count and cost in one line"
-    ],
-    "questions": [
-      {"id": "subject", "en": "What is the main thing in the picture - exactly which ship, equipment or place, its type, size and condition?", "lv": "Kas ir galvenais attēlā - tieši kurš kuģis, aprīkojums vai vieta, tā tips, izmērs un stāvoklis?", "ru": "Что главное на картинке - какое именно судно, оборудование или место, его тип, размер и состояние?"},
-      {"id": "visible", "en": "Which parts must be clearly visible?", "lv": "Kurām daļām jābūt skaidri redzamām?", "ru": "Какие части должны быть хорошо видны?"},
-      {"id": "view", "en": "From where do we look - from above, from the side, close up, from the deck, from inside?", "lv": "No kurienes skatāmies - no augšas, no sāniem, tuvplānā, no klāja, no iekšpuses?", "ru": "Откуда смотрим - сверху, сбоку, крупным планом, с палубы, изнутри?"},
-      {"id": "setting", "en": "Where and when - at sea, in port, in a workshop; day or night; the weather?", "lv": "Kur un kad - jūrā, ostā, darbnīcā; diena vai nakts; laikapstākļi?", "ru": "Где и когда - в море, в порту, в мастерской; день или ночь; погода?"},
-      {"id": "style", "en": "A real photograph look, or a 3D render look?", "lv": "Kā īsta fotogrāfija vai kā 3D attēls?", "ru": "Как настоящая фотография или как 3D-рендер?"},
-      {"id": "exclude", "en": "What must not be in it - people, text, the wrong kind of equipment, anything that would be untrue?", "lv": "Kam attēlā nedrīkst būt - cilvēki, teksts, nepareizs aprīkojums, kaut kas, kas neatbilst patiesībai?", "ru": "Чего не должно быть - людей, текста, не того оборудования, чего-то неправдивого?"},
-      {"id": "space", "en": "Where does the slide's text go - which part of the picture stays empty?", "lv": "Kur atradīsies slaida teksts - kura attēla daļa paliek tukša?", "ru": "Где будет текст слайда - какая часть картинки остаётся пустой?"},
-      {"id": "reference", "en": "Do you have a photo that shows what you mean? It helps the model more than anything.", "lv": "Vai jums ir foto, kas parāda, ko domājat? Tas modelim palīdz visvairāk.", "ru": "Есть ли фото, которое показывает, что вы имеете в виду? Это помогает модели больше всего."}
-    ],
-    "kept_in": "working_claude/picture_briefs/M01.json - the answers, the agreed prompt, every picture made and the person's words; scripts/picture_briefs.py",
-    "gemini_browser": {
-      "why": "the Gemini app on the person's own Google AI Pro account costs nothing per picture, so the eight questions per picture are not needed to save money: picture_briefs.py queue drafts every prompt from the approved script, the person reads the whole list once and corrects any line, then nano-banana gemini-browser makes them one after the other",
-      "styles": {
-        "photo": "A realistic documentary photograph of",
-        "render3d": "A photorealistic 3D render of",
-        "cutaway3d": "A clean photorealistic 3D cutaway render, the outer shell cut open to show the inside, of",
-        "illustration": "A clean flat technical illustration in navy blue (#0B2265) and white with soft pale-blue fills, even line weight, of"
-      },
-      "default_style": "photo",
-      "space_by_composition": {
-        "photo": "Keep the lower-left third of the frame calm and uncluttered - the slide's title and words sit there.",
-        "beside_drawing": "The whole subject in frame with a margin all round, plain light background.",
-        "default": "Keep the subject whole and centred with a margin all round - nothing cut off at the edges."
-      },
-      "aspect_by_composition": {"photo": "16:9", "stage": "16:9", "beside_drawing": "4:3", "default": "4:3"},
-      "beside_drawing": {
-        "why": "a drawing slide keeps its drawing - its labels, layout and boundaries are what the trainee learns and is checked on, and a generator invents plausible pipes and garbles words - and gets the real thing as a generated picture under it (the build sheet's inset, under: figure), the drawing and the picture side by side",
-        "kinds": ["schematic", "cutaway", "comparison", "interactive_diagram", "step_animation"],
-        "style": "render3d",
-        "style_by_kind": {"cutaway": "cutaway3d"},
-        "lead": "Show it as it really looks on a ship, the companion to a simplified drawing of the same thing.",
-        "opt_out": "a slide whose picture would add nothing gets \"no_picture\": true in the build sheet"
-      },
-      "always": "No text, no letters, no numbers, no labels, no arrows, no logos, no flags, no watermark.",
-      "end": "Aspect ratio {aspect}, landscape, high detail."
-    }
-  },
-  "three_d": {
-    "_authority": "3D has no share and no cap (L46, L67): it is drawn only where its why is spatial (v_why), every model at full quality; a heavy scene is a tablet-performance note (perf3d), not a share.",
-    "families": ["3d"],
-    "count_from": 3,
-    "fits": [
-      "equipment and structures whose shape, inside or arrangement in space is what is taught - cargo tanks and containment systems, hull sections and spaces, pumps, compressors, valves, manifolds, piping runs, the reliquefaction plant, an enclosed space and its access",
-      "something the trainee must later recognise or operate on board, seen from every side",
-      "a cut-open view, where the inside is the lesson"
-    ],
-    "does_not_fit": [
-      "charts, curves, tables and matrices - a risk matrix, a vapour-pressure curve",
-      "symbols, signs, documents and binders - the SMS, a checklist, a permit",
-      "ideas and models of thinking - Swiss cheese, the steps of a risk assessment, the order of a procedure",
-      "a flat process that a flow or step animation shows better",
-      "decoration - 3D added only because it can be"
-    ],
-    "flat_words": ["chart", "graph", "curve", "table", "matrix", "list", "symbol", "pictogram", "document", "binder", "checklist", "permit", "timeline", "flowchart", "cheese", "steps of"],
-    "fit_words": ["tank", "tanks", "hull", "hold", "space", "spaces", "room", "cofferdam", "airlock", "containment", "membrane",
-                  "insulation", "pump", "compressor", "valve", "valves", "manifold", "pipe", "piping", "pipework", "double-walled",
-                  "duct", "vent mast", "engine", "vaporizer", "vaporiser", "heater", "exchanger", "station", "coupling", "hose",
-                  "inside", "cutaway", "cut-open", "layout", "arrangement", "where on board", "location", "placement"],
-    "pic_min_words": 2,
-    "procedure_words": ["step", "steps", "step by step", "procedure", "procedures", "sequence", "in turn", "one after another", "one by one",
-                        "lights first", "report", "reporting", "permit", "checklist", "model", "layers of protection", "barrier model",
-                        "respond", "response", "drill"],
-    "not_fit_kinds": ["flow_animation", "process_animation"],
-    "skip_active_lists": ["worked-example"],
-    "propose_max": 2,
-    "propose_first_kinds": ["cutaway", "technical_drawing", "schematic", "interactive_diagram", "comparison", "none"],
-    "not_fit_phrases": ["room temperature", "in the room", "space for", "make space", "free space", "inside the module", "location of the"],
-    "quality": "Each 3D model that stays gets the care of a main picture: true proportions, real materials (steel, insulation, paint), clear labels, a cut-open view where the inside is taught, and a starting view that already shows the point. Fewer, better.",
-    "interaction": "Every 3D scene can be explored by touch, the same in every module: drag turns it, pinch or wheel zooms; a TAP on a part (a tap, not a drag) highlights that part alone - it glows blue, the camera frames it and its name shows - and a second tap on it, or a tap beside the parts, puts the view back. The parts a trainee can tap are the ones the labels name. Buttons (Labels, a group such as 'Stop a leak', a scenario) and taps share one mode. Raycast only on a tap, never per frame. Reference: IGF M03 m03_station3d.js (highlight, the tap logic on pointerup). A scene that only turns is not finished.",
-    "performance": {
-      "_principle": "Never a lesser look to make it faster. The speed comes from how the scenes run - one renderer, built and freed with their slide, nothing drawn or recomputed while nothing changes - not from fewer details, blurrier pictures or plainer light.",
-      "target_fps": 30,
-      "first_frame_ms": 1000,
-      "max_scenes_alive": 2,
-      "pixel_ratio": "Math.min(devicePixelRatio, 2) - sharp on the tablet's screen; 1 looks blurry there, an uncapped ratio of 3 costs more than the eye can see",
-      "rules": [
-        "One WebGL renderer for the whole deck, shared by every 3D slide - never one per figure or per kit.",
-        "A scene is built when its slide comes up (or the slide before it), not when the deck opens; it is freed (geometry, materials, textures disposed) once the deck is two slides past it - at most two scenes alive.",
-        "Draw only while the slide is on screen and something moves or is being touched; when nothing changes, no frame is drawn. An automatic turn stops at the first touch.",
-        "Shadows keep their full, soft look - and are worked out once while the model is still (renderer.shadowMap.autoUpdate = false; shadowMap.needsUpdate = true only when something in the scene moves). Same picture, a fraction of the work.",
-        "The environment light (PMREM) is made once for the whole deck and shared, not once per scene.",
-        "Pixel ratio Math.min(devicePixelRatio, 2); antialias on; preserveDrawingBuffer off (it changes nothing on screen).",
-        "Detail stays where the eye sees it; repeated parts (bolts, rungs, pipe supports) are one instanced mesh - the same look, drawn in one go.",
-        "Textures and .glb models compressed without visible loss (KTX2 / meshopt via gltf-transform), their decoders bundled in the module's assets; any file at most 15 MB (the classroom's limit).",
-        "Labels over the model move only when the view changes, not on every frame.",
-        "A still picture of the model (a poster) shows at once; the 3D takes over when it is ready - and the poster stays if the tablet has no WebGL.",
-        "prefers-reduced-motion: nothing moves by itself."
-      ],
-      "measured": "In Chrome DevTools with the CPU slowed 4x (a stand-in for the classroom tablet): each 3D slide shows its first frame in under a second and turns at 30 frames a second or more - at full quality. The owner confirms on the real tablet at the end (L39).",
-      "checked_by": "check_course_package.py notes, from the module's own scripts: more than one renderer, shadows recomputed on every frame, preserveDrawingBuffer on, a pixel ratio of 1 (blurry) or uncapped"
-    }
-  },
-  "floors": {
-    "every_slide_has_a_visual": true,
-    "_every_slide": "No quota: as many pictures as the theory and the experience call for. A slide with none gets a suggestion, never a block. A picture that is named must say what it shows (must fix), and an unknown kind is a mistake to correct. 3D has no share and no cap (L46): only where its why is spatial - see three_d.",
-    "moving_or_3d_per_module_from_min": 40,
-    "ai_scene_words": ["crew", "people", "person", "team", "operator", "seafarer", "ship at", "at sea", "in port", "port", "harbour",
-                       "quay", "terminal", "deck", "bridge", "bunkering", "operation", "scene", "situation", "incident", "accident",
-                       "emergency", "fire", "explosion", "leak", "release", "cloud", "spill", "drill", "evacuation", "weather", "night"],
-    "ai_propose_max": 2,
-    "real_photo_kinds": ["photo", "annotated_photo", "photo_to_take", "video_real", "model_3d_scan"],
-    "real_photo_words": ["real photo", "real photograph", "photograph", "photo of"],
-    "real_photo_min_share": 0.5,
-    "photo_things": ["tank", "space", "room", "hold", "mast", "station", "valve", "pipe", "pipework", "line", "hose", "coupling",
-                     "manifold", "pump", "compressor", "vaporizer", "vaporiser", "heater", "exchanger", "engine", "boiler", "detector",
-                     "sensor", "gauge", "panel", "button", "duct", "vent", "outlet", "trunk", "vessel", "truck", "tanker", "container",
-                     "cylinder", "bulkhead", "door", "airlock", "fan", "suit", "glove", "monitor", "nozzle", "arm", "cofferdam", "tray",
-                     "curtain", "flange", "bonnet", "unit", "ladder", "hatch", "deckhouse", "funnel", "membrane", "insulation"],
-    "photo_strip_max": 4,
-    "min_visual_kinds_from_slides": 6,
-    "min_visual_kinds": 3,
-    "self_check_min_mechanics": 2,
-    "module_check_min_mechanics": 3,
-    "single_choice_max_share": 0.4,
-    "hands_on_min_per_module": 1,
-    "max_same_in_a_row": 2,
-    "_tasks": "The final assessment follows the programme's own format - none of these task floors applies to it."
+  "outside": {
+   "en": "needs outside help: a licensed model or a 3D artist",
+   "lv": "vajag ārēju palīdzību: licencētu modeli vai 3D mākslinieku",
+   "ru": "нужна помощь извне: лицензированная модель или 3D-художник",
+   "how": "a manufacturer's CAD or 3D file; a licensed model (Sketchfab, TurboSquid, CGTrader - check the licence allows training use); or a 3D artist in Blender. AI image-to-3D services (Meshy, Tripo, Rodin) can turn a picture into a .glb through their API with a key of their own - for context objects only, never equipment a trainee must recognise."
   }
+ },
+ "visual_kinds": {
+  "photo": {
+   "family": "still",
+   "made_by": "sources",
+   "recognition": true,
+   "representation": "real_photograph",
+   "en": "Photograph",
+   "lv": "Fotogrāfija",
+   "ru": "Фотография"
+  },
+  "annotated_photo": {
+   "family": "interactive",
+   "made_by": "sources",
+   "recognition": true,
+   "representation": "annotated_photograph",
+   "en": "Photograph with tap-to-reveal labels",
+   "lv": "Fotogrāfija ar pieskārienā atveramām norādēm",
+   "ru": "Фото с метками по касанию"
+  },
+  "photo_to_take": {
+   "family": "still",
+   "made_by": "novikontas",
+   "recognition": true,
+   "representation": "real_photograph",
+   "en": "Photograph to take at Novikontas",
+   "lv": "Fotogrāfija, ko uzņemt Novikontas",
+   "ru": "Фото, которое надо сделать в Novikontas"
+  },
+  "technical_drawing": {
+   "family": "still",
+   "made_by": "sources",
+   "recognition": true,
+   "representation": "source_technical_drawing",
+   "en": "Technical drawing (from the sources)",
+   "lv": "Tehniskais rasējums (no avotiem)",
+   "ru": "Технический чертёж (из источников)"
+  },
+  "schematic": {
+   "family": "still",
+   "made_by": "factory",
+   "recognition": true,
+   "representation": "simplified_schematic",
+   "en": "Schematic drawing",
+   "lv": "Shēma",
+   "ru": "Схема"
+  },
+  "cutaway": {
+   "family": "still",
+   "made_by": "factory",
+   "recognition": true,
+   "representation": "cutaway_section",
+   "en": "Cutaway / cross-section",
+   "lv": "Griezums",
+   "ru": "Разрез"
+  },
+  "chart": {
+   "family": "still",
+   "made_by": "factory",
+   "recognition": false,
+   "representation": "sourced_chart",
+   "en": "Chart or curve from source values",
+   "lv": "Diagramma vai līkne no avota vērtībām",
+   "ru": "График по данным источника"
+  },
+  "comparison": {
+   "family": "still",
+   "made_by": "factory",
+   "recognition": true,
+   "representation": "comparison",
+   "en": "Side-by-side comparison",
+   "lv": "Salīdzinājums blakus",
+   "ru": "Сравнение рядом"
+  },
+  "step_animation": {
+   "family": "moving",
+   "made_by": "factory",
+   "recognition": false,
+   "representation": "cause_effect_sequence",
+   "en": "Step-by-step animation (instructor advances it)",
+   "lv": "Soli pa solim animācija (instruktors to virza)",
+   "ru": "Пошаговая анимация (ведёт инструктор)"
+  },
+  "flow_animation": {
+   "family": "moving",
+   "made_by": "factory",
+   "recognition": false,
+   "representation": "flow_visualisation",
+   "en": "Flow animation - what moves, and where",
+   "lv": "Plūsmas animācija - kas kustas un kurp",
+   "ru": "Анимация потока - что движется и куда"
+  },
+  "process_animation": {
+   "family": "moving",
+   "made_by": "factory",
+   "recognition": false,
+   "representation": "html_process_visualisation",
+   "en": "Process animation with states (e.g. pressure rising, a valve closing)",
+   "lv": "Procesa animācija ar stāvokļiem (piem., spiediens aug, vārsts aizveras)",
+   "ru": "Анимация процесса по состояниям (напр. рост давления, закрытие клапана)"
+  },
+  "interactive_diagram": {
+   "family": "interactive",
+   "made_by": "factory",
+   "recognition": false,
+   "representation": "interactive_exploration",
+   "en": "Interactive diagram - tap a part to see it explained",
+   "lv": "Interaktīva shēma - pieskaries daļai, lai redzētu skaidrojumu",
+   "ru": "Интерактивная схема - касание детали открывает пояснение"
+  },
+  "model_3d": {
+   "family": "3d",
+   "made_by": "factory",
+   "recognition": false,
+   "representation": "interactive_exploration",
+   "en": "3D model built by the factory - turn, zoom, cut open (tanks, hull sections, piping)",
+   "lv": "Fabrikas veidots 3D modelis - griez, tuvini, atver griezumā (tanki, korpusa sekcijas, cauruļvadi)",
+   "ru": "3D-модель фабрики - вращать, приближать, разрезать (танки, секции корпуса, трубопроводы)",
+   "limit": "built in three.js from geometry the factory can state exactly - cylinders, spheres, prisms, pipes, layers, hull sections. Not the exact look of a named piece of equipment: that is model_3d_scan."
+  },
+  "model_3d_scan": {
+   "family": "3d",
+   "made_by": "novikontas",
+   "recognition": true,
+   "representation": "interactive_exploration",
+   "en": "3D scan of the real equipment at Novikontas",
+   "lv": "Reālā aprīkojuma 3D skenējums Novikontas",
+   "ru": "3D-скан реального оборудования в Novikontas"
+  },
+  "model_3d_licensed": {
+   "family": "3d",
+   "made_by": "outside",
+   "recognition": true,
+   "representation": "interactive_exploration",
+   "en": "Licensed or manufacturer 3D model",
+   "lv": "Licencēts vai ražotāja 3D modelis",
+   "ru": "Лицензионная или заводская 3D-модель"
+  },
+  "video_real": {
+   "family": "video",
+   "made_by": "novikontas",
+   "recognition": true,
+   "representation": "real_photograph",
+   "en": "Short real video (filmed at Novikontas, or licensed)",
+   "lv": "Īss reāls video (filmēts Novikontas vai licencēts)",
+   "ru": "Короткое реальное видео (снято в Novikontas или по лицензии)"
+  },
+  "video_generated": {
+   "family": "video",
+   "made_by": "nano_banana",
+   "recognition": false,
+   "representation": "generated_illustration",
+   "en": "AI-generated video clip - context only, labelled",
+   "lv": "MI ģenerēts video - tikai kontekstam, ar norādi",
+   "ru": "Видео, созданное ИИ - только для контекста, с пометкой"
+  },
+  "ai_illustration": {
+   "family": "still",
+   "made_by": "nano_banana",
+   "recognition": false,
+   "representation": "generated_illustration",
+   "en": "AI-generated illustration - context only, labelled",
+   "lv": "MI ģenerēta ilustrācija - tikai kontekstam, ar norādi",
+   "ru": "Иллюстрация ИИ - только для контекста, с пометкой"
+  }
+ },
+ "layouts": {
+  "split": {
+   "en": "text left, picture right",
+   "lv": "teksts pa kreisi, attēls pa labi",
+   "ru": "текст слева, изображение справа"
+  },
+  "visual_wide": {
+   "en": "picture across the slide, text beside or below it",
+   "lv": "attēls pāri slaidam, teksts blakus vai zem tā",
+   "ru": "изображение во весь слайд, текст рядом или под ним"
+  },
+  "visual_full": {
+   "en": "picture fills the slide, text on a band",
+   "lv": "attēls aizpilda slaidu, teksts joslā",
+   "ru": "изображение на весь слайд, текст на полосе"
+  }
+ },
+ "mechanics": {
+  "single_choice": {
+   "family": "choose",
+   "hands_on": false,
+   "en": "Choose one answer",
+   "lv": "Izvēlies vienu atbildi",
+   "ru": "Выбери один ответ",
+   "answer": "options A, B, C (D); 'correct' is one letter"
+  },
+  "multi_select": {
+   "family": "choose",
+   "hands_on": false,
+   "en": "Choose all that are right",
+   "lv": "Izvēlies visas pareizās",
+   "ru": "Выбери все верные",
+   "answer": "options A, B, C, D (E); 'correct' lists the letters, e.g. A, C"
+  },
+  "choose_and_justify": {
+   "family": "decide",
+   "hands_on": false,
+   "en": "Choose the action, then the reason",
+   "lv": "Izvēlies rīcību, tad iemeslu",
+   "ru": "Выбери действие, затем причину",
+   "answer": "options are the actions, 'correct' one letter; the answer box lists the reasons, one per line, the right one marked *"
+  },
+  "order": {
+   "family": "arrange",
+   "hands_on": false,
+   "en": "Put the steps in order (drag)",
+   "lv": "Sakārto soļus pareizā secībā (velc)",
+   "ru": "Расставь шаги по порядку (перетаскивание)",
+   "answer": "one step per line, in the right order - the tablet shuffles them"
+  },
+  "match": {
+   "family": "arrange",
+   "hands_on": false,
+   "en": "Match the pairs (drag)",
+   "lv": "Savieno pārus (velc)",
+   "ru": "Соедини пары (перетаскивание)",
+   "answer": "one pair per line: left = right"
+  },
+  "categorise": {
+   "family": "arrange",
+   "hands_on": false,
+   "en": "Sort into groups (drag)",
+   "lv": "Sašķiro grupās (velc)",
+   "ru": "Распредели по группам (перетаскивание)",
+   "answer": "one group per line: Group: item; item; item"
+  },
+  "cloze": {
+   "family": "choose",
+   "hands_on": false,
+   "en": "Complete the sentence (choose the missing words)",
+   "lv": "Pabeidz teikumu (izvēlies trūkstošos vārdus)",
+   "ru": "Дополни предложение (выбери пропущенные слова)",
+   "answer": "the sentence, each gap as [right* | wrong | wrong]"
+  },
+  "hotspot": {
+   "family": "locate",
+   "hands_on": true,
+   "en": "Tap the right place on the picture",
+   "lv": "Pieskaries pareizajai vietai attēlā",
+   "ru": "Коснись нужного места на изображении",
+   "answer": "one tappable area per line, the right one(s) marked *; the picture is named in 'visual'"
+  },
+  "label_diagram": {
+   "family": "locate",
+   "hands_on": true,
+   "en": "Drag the labels onto the drawing",
+   "lv": "Uzvelc nosaukumus uz rasējuma",
+   "ru": "Перетащи подписи на чертёж",
+   "answer": "one label per line, each the name of a part the drawing shows"
+  },
+  "spot_the_hazard": {
+   "family": "locate",
+   "hands_on": true,
+   "en": "Find the hazards in the scene",
+   "lv": "Atrodi bīstamības ainā",
+   "ru": "Найди опасности на сцене",
+   "answer": "one area of the scene per line, the real hazards marked *"
+  },
+  "read_instrument": {
+   "family": "operate",
+   "hands_on": true,
+   "en": "Read the instrument",
+   "lv": "Nolasi mēraparātu",
+   "ru": "Сними показание прибора",
+   "answer": "what the display shows, then the options - the reading and what it means; 'correct' one letter"
+  },
+  "set_value": {
+   "family": "operate",
+   "hands_on": true,
+   "en": "Set the value (slider or dial)",
+   "lv": "Iestati vērtību (slīdnis vai skala)",
+   "ru": "Установи значение (ползунок или шкала)",
+   "answer": "one line: value unit ± tolerance, range low-high - e.g. -42 °C ± 2, range -60 to 20"
+  },
+  "panel_operate": {
+   "family": "operate",
+   "hands_on": true,
+   "en": "Operate the panel or line up the valves",
+   "lv": "Darbini paneli vai sagatavo vārstu līniju",
+   "ru": "Управляй панелью или выставь клапаны",
+   "answer": "one control per line: control = the state it must end in; the panel or drawing is named in 'visual'"
+  },
+  "scenario": {
+   "family": "decide",
+   "hands_on": true,
+   "en": "Scenario - decide, see what happens, decide again",
+   "lv": "Scenārijs - izlem, redzi sekas, izlem atkal",
+   "ru": "Сценарий - реши, увидь последствия, реши снова",
+   "answer": "one step per line: the situation => right action* | wrong | wrong"
+  },
+  "find_the_fault": {
+   "family": "investigate",
+   "hands_on": true,
+   "en": "Find the fault - check the parts, then name it",
+   "lv": "Atrodi kļūmi - pārbaudi daļas, tad nosauc to",
+   "ru": "Найди неисправность - проверь узлы, затем назови её",
+   "answer": "first the symptoms, one per line starting '!'; then one line per part the trainee can check: part: what you see when you check it - the faulty part marked *"
+  },
+  "spot_the_error": {
+   "family": "investigate",
+   "hands_on": true,
+   "en": "Spot the errors in the filled-in document",
+   "lv": "Atrodi kļūdas aizpildītajā dokumentā",
+   "ru": "Найди ошибки в заполненном документе",
+   "answer": "the document line by line, as it is filled in; every wrong line marked * and followed by => why it is wrong"
+  },
+  "build_the_plan": {
+   "family": "build",
+   "hands_on": false,
+   "en": "Build the plan from the cards - not every card belongs",
+   "lv": "Saliec plānu no kartītēm - ne visas kartītes der",
+   "ru": "Собери план из карточек - не все карточки подходят",
+   "answer": "one card per line: the cards that belong marked *, in the order the plan needs them; the cards that do not belong unmarked"
+  },
+  "timeline": {
+   "family": "arrange",
+   "hands_on": false,
+   "en": "Rebuild the incident - order the events, then tap where it should have stopped",
+   "lv": "Atjauno incidentu - sakārto notikumus, tad pieskaries, kur tas bija jāaptur",
+   "ru": "Восстанови инцидент - расставь события и коснись момента, где его надо было остановить",
+   "answer": "one event per line, in the order they happened (the tablet shuffles them); the moment it should have been stopped marked *"
+  },
+  "compare": {
+   "family": "decide",
+   "hands_on": true,
+   "en": "Compare the options side by side, then choose",
+   "lv": "Salīdzini variantus blakus, tad izvēlies",
+   "ru": "Сравни варианты рядом, затем выбери",
+   "answer": "options A, B (C) are the choices, 'correct' one letter; the answer box is the table, one line per figure: what is compared: value A | value B"
+  },
+  "fill_matrix": {
+   "family": "build",
+   "hands_on": false,
+   "en": "Fill the table yourself (tap a value, then the cells)",
+   "values": "the values to choose from, separated by commas - e.g. R, A, C, I, - (at least two)",
+   "answer": "the first line is the header: row title | column | column; then one row per line: row name | right value | right value - every row the same number of cells as the header has columns, every value one of 'values'. Up to 6 rows by 5 columns fit the tablet. Bloom 3 (Apply): the trainee builds the grid, e.g. a RACI matrix"
+  },
+  "true_false": {
+   "family": "choose",
+   "hands_on": false,
+   "part": "check",
+   "en": "True or false - flick the card",
+   "lv": "Patiesi vai nepatiesi - pavelc kartīti",
+   "ru": "Верно или неверно - смахни карточку",
+   "answer": "one statement per line: statement => why; the true ones marked *; at least four, both kinds"
+  },
+  "critique": {
+   "family": "investigate",
+   "hands_on": false,
+   "part": "challenge",
+   "en": "Check a colleague - keep or correct each claim",
+   "lv": "Pārbaudi kolēģi - atstāj vai izlabo katru apgalvojumu",
+   "ru": "Проверь коллегу - оставь или исправь каждое утверждение",
+   "answer": "one claim per line: a wrong claim => right correction* | wrong correction; a right claim => * | decoy correction"
+  },
+  "calculate": {
+   "family": "operate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Work it out - read, look up, calculate",
+   "lv": "Aprēķini - nolasi, sameklē, aprēķini",
+   "ru": "Рассчитай - сними показание, найди данные, посчитай",
+   "answer": "first line: value unit ± tolerance; lines starting ! are what a device shows; lines starting # the data sheet (cells split by |, the first # line the header)"
+  },
+  "predict": {
+   "family": "decide",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Predict, then see the real data",
+   "lv": "Prognozē, tad redzi īstos datus",
+   "ru": "Спрогнозируй, затем увидь реальные данные",
+   "answer": "first line: value ± tolerance @ x; then x: name | unit | low | high, y: name | unit | low | high, given: x | y | label (one or more), curve: x y; x y; ..."
+  },
+  "explore": {
+   "family": "investigate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Explore a live model and find it",
+   "lv": "Izpēti dzīvu modeli un atrodi",
+   "ru": "Исследуй живую модель и найди",
+   "answer": "one challenge per line: find: what to find => condition (x and numbers, a choice's name, hide <readout>); the model itself is the build sheet's"
+  },
+  "investigate": {
+   "family": "investigate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Investigate - open the sources, pin the evidence, conclude",
+   "lv": "Izmeklē - atver avotus, piesprauž pierādījumus, secini",
+   "ru": "Расследуй - открой источники, закрепи доводы, сделай вывод",
+   "answer": "options A, B, C (D) are the conclusions, 'correct' one letter; the answer box lists the sources, one per line: TAG | title: what it says (rows ;; cells |), the ones that explain it marked *"
+  },
+  "line_up": {
+   "family": "operate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Line it up on the 3D deck - set the valves, start the pump",
+   "lv": "Sagatavo līniju 3D klājā - iestati vārstus, iedarbini sūkni",
+   "ru": "Собери схему на 3D палубе - выставь клапаны, пусти насос",
+   "answer": "goal: source => destination; keep out: name; name; one valve per line as the trainee finds it: TAG: valve name = open | shut; the deck is the build sheet's 3D scene"
+  },
+  "inspect_round": {
+   "family": "locate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Inspection round - look around, judge each thing",
+   "lv": "Apgaita - paskaties apkārt, novērtē katru lietu",
+   "ru": "Обход - осмотрись, оцени каждую вещь",
+   "answer": "one thing per line: thing: what you see when you look at it; the problems marked *; the space is the build sheet's 3D room or 360° photograph"
+  },
+  "take_apart": {
+   "family": "locate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Take it apart in 3D - find the parts, operate it",
+   "lv": "Izjauc 3D - atrodi daļas, darbini",
+   "ru": "Разбери в 3D - найди детали, управляй",
+   "answer": "part: name: what it is (never what it is for); find: question => part name; set: instruction => position; the model is the build sheet's"
+  },
+  "test_atmosphere": {
+   "family": "operate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Test before entry - sample every level, read the meter",
+   "lv": "Pārbaudi pirms ieiešanas - ņem paraugus visos līmeņos",
+   "ru": "Проверь перед входом - отбери пробы на всех уровнях",
+   "answer": "space: name | depth m; levels: depth; depth; depth (± band); one reading per line: name unit | value @ depth; ... | below N or above N (its alarm)"
+  },
+  "deck_round": {
+   "family": "locate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Deck round - walk the places, find what is wrong, put it right",
+   "lv": "Klāja apgaita - apej vietas, atrodi kļūdas, izlabo",
+   "ru": "Обход палубы - пройди места, найди неполадки, исправь",
+   "answer": "context: where and when; intro: title | what the trainee is told; then per place: place: name, and under it per fault: fault: name | label, see: what is there, hint: where to look, do: the right action *, do: a wrong one, why: the reason",
+   "build_sheet": "places: {place: photo}, zones: {fault: [[x %, y %, r %], ...]} - the tap zones on that place's photo"
+  },
+  "dress_for_job": {
+   "family": "locate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Dress for the job, then check your buddy",
+   "lv": "Saģērbies darbam, tad pārbaudi kolēģi",
+   "ru": "Оденься для работы, затем проверь напарника",
+   "answer": "context: where and when; intro: title | what the trainee is told; per group: group: what is judged together | why, and under it per item: item: name | short name | where it is worn (* = needed), story: what happens when it is wrong; needs: item => item it goes onto | what is said; one at a time: item; item | what is said; ready: title | text; check: what is asked | what the colleague says; spot: what is seen | why (faults *); ask: the closing question; reason: one per line (right *); explain: title | text",
+   "build_sheet": "photo, buddy: the two photos; slots: {where worn: {at: [[x %, y %]], label: [x %, y %, l|r]}}; spots: {what is seen: [[x %, y %]]}; stories, ready, explain: pictures on the sheets"
+  },
+  "lay_out": {
+   "family": "locate",
+   "hands_on": true,
+   "part": "challenge",
+   "en": "Lay out the equipment - every piece where it works, mind the wind",
+   "lv": "Izvieto aprīkojumu - katru tur, kur tas strādā, ņem vērā vēju",
+   "ru": "Расставь оборудование - каждое туда, где оно сработает, учитывай ветер",
+   "answer": "context:; intro: title | text; reading: name | value; place: name; wind: from | where it carries a leak; item: name | short name | letters; leak: place | what happens; per rule: rule: what is judged | short name; ... | place | 15 m (or 3 to 15 m) | side (upwind, downwind, a named side, or two: forward / aft), why:, story: ({wind}); unsafe: what is judged | why, story: - the pieces no rule names; ready: title | text",
+   "build_sheet": "photo (from above); scale: metres per 1 % of its width; deck: [x0, y0, x1, y1] %; places: {place: [x %, y %]}; winds: {wind: [x, y]}; sides: {side: [x, y]}; stories: {rule: picture}, ready"
+  }
+ },
+ "trainee_tablet_experience": {
+  "first_try_screen_seconds": 20,
+  "gestures_allowed": [
+   "tap",
+   "drag - always also tap-then-tap"
+  ],
+  "gestures_never_the_only_way": [
+   "double-tap",
+   "long-press",
+   "swipe to move on",
+   "pinch"
+  ],
+  "answer_control_min_px": 56,
+  "question_text_min_px": 18,
+  "answer_text_min_px": 16,
+  "feedback_within_ms": 100,
+  "first_time_gesture_hint": "a short animated hand, once per kind of task",
+  "result_screen": "the trainee's own score as an animated ring - rewarding, professional, never childish",
+  "never": [
+   "an error message to the trainee",
+   "a timer on a self-check or module check",
+   "a loading spinner",
+   "anything fetched from the network"
+  ],
+  "proved_by": [
+   "step 6: every task type at tablet size in a browser",
+   "QA: a 'never used a tablet' walkthrough in a colleague's browser",
+   "the owner's real-tablet touch test at the end (L39)"
+  ]
+ },
+ "generation_brief": {
+  "eur_per_image": 0.1,
+  "video": "a clip costs much more than a picture - say so, and make and approve its still first",
+  "flow": [
+   "find the places first: every slide whose picture the generator makes (picture_briefs.py list), and any other place where a realistic picture would truly help - show the list, let the person strike any",
+   "one place at a time, ask the questions below in plain words, each with a suggestion drawn from the slide, so the person only corrects",
+   "write the prompt from the answers (nano-banana realistic-visuals 2) and show it with the size and the file; ask 'Generate this one picture (about EUR 0.10)?'",
+   "generate only after a clear yes, once, with the person's words in approved_by_user - the tool refuses without them; never reuse a yes",
+   "show the result: use it, or what should change? a change is a new paid picture and needs a new yes - prefer an edit of the good picture ('change only X')",
+   "record it (picture_briefs.py done) and say the count and cost in one line"
+  ],
+  "questions": [
+   {
+    "id": "subject",
+    "en": "What is the main thing in the picture - exactly which ship, equipment or place, its type, size and condition?",
+    "lv": "Kas ir galvenais attēlā - tieši kurš kuģis, aprīkojums vai vieta, tā tips, izmērs un stāvoklis?",
+    "ru": "Что главное на картинке - какое именно судно, оборудование или место, его тип, размер и состояние?"
+   },
+   {
+    "id": "visible",
+    "en": "Which parts must be clearly visible?",
+    "lv": "Kurām daļām jābūt skaidri redzamām?",
+    "ru": "Какие части должны быть хорошо видны?"
+   },
+   {
+    "id": "view",
+    "en": "From where do we look - from above, from the side, close up, from the deck, from inside?",
+    "lv": "No kurienes skatāmies - no augšas, no sāniem, tuvplānā, no klāja, no iekšpuses?",
+    "ru": "Откуда смотрим - сверху, сбоку, крупным планом, с палубы, изнутри?"
+   },
+   {
+    "id": "setting",
+    "en": "Where and when - at sea, in port, in a workshop; day or night; the weather?",
+    "lv": "Kur un kad - jūrā, ostā, darbnīcā; diena vai nakts; laikapstākļi?",
+    "ru": "Где и когда - в море, в порту, в мастерской; день или ночь; погода?"
+   },
+   {
+    "id": "style",
+    "en": "A real photograph look, or a 3D render look?",
+    "lv": "Kā īsta fotogrāfija vai kā 3D attēls?",
+    "ru": "Как настоящая фотография или как 3D-рендер?"
+   },
+   {
+    "id": "exclude",
+    "en": "What must not be in it - people, text, the wrong kind of equipment, anything that would be untrue?",
+    "lv": "Kam attēlā nedrīkst būt - cilvēki, teksts, nepareizs aprīkojums, kaut kas, kas neatbilst patiesībai?",
+    "ru": "Чего не должно быть - людей, текста, не того оборудования, чего-то неправдивого?"
+   },
+   {
+    "id": "space",
+    "en": "Where does the slide's text go - which part of the picture stays empty?",
+    "lv": "Kur atradīsies slaida teksts - kura attēla daļa paliek tukša?",
+    "ru": "Где будет текст слайда - какая часть картинки остаётся пустой?"
+   },
+   {
+    "id": "reference",
+    "en": "Do you have a photo that shows what you mean? It helps the model more than anything.",
+    "lv": "Vai jums ir foto, kas parāda, ko domājat? Tas modelim palīdz visvairāk.",
+    "ru": "Есть ли фото, которое показывает, что вы имеете в виду? Это помогает модели больше всего."
+   }
+  ],
+  "kept_in": "working_claude/picture_briefs/M01.json - the answers, the agreed prompt, every picture made and the person's words; scripts/picture_briefs.py",
+  "gemini_browser": {
+   "why": "the Gemini app on the person's own Google AI Pro account costs nothing per picture, so the eight questions per picture are not needed to save money: picture_briefs.py queue drafts every prompt from the approved script, the person reads the whole list once and corrects any line, then nano-banana gemini-browser makes them one after the other",
+   "styles": {
+    "photo": "A realistic documentary photograph of",
+    "render3d": "A photorealistic 3D render of",
+    "cutaway3d": "A clean photorealistic 3D cutaway render, the outer shell cut open to show the inside, of",
+    "illustration": "A clean flat technical illustration in navy blue (#0B2265) and white with soft pale-blue fills, even line weight, of"
+   },
+   "default_style": "photo",
+   "space_by_composition": {
+    "photo": "Keep the lower-left third of the frame calm and uncluttered - the slide's title and words sit there.",
+    "beside_drawing": "The whole subject in frame with a margin all round, plain light background.",
+    "default": "Keep the subject whole and centred with a margin all round - nothing cut off at the edges."
+   },
+   "aspect_by_composition": {
+    "photo": "16:9",
+    "stage": "16:9",
+    "beside_drawing": "4:3",
+    "default": "4:3"
+   },
+   "beside_drawing": {
+    "why": "a drawing slide keeps its drawing - its labels, layout and boundaries are what the trainee learns and is checked on, and a generator invents plausible pipes and garbles words - and gets the real thing as a generated picture under it (the build sheet's inset, under: figure), the drawing and the picture side by side",
+    "kinds": [
+     "schematic",
+     "cutaway",
+     "comparison",
+     "interactive_diagram",
+     "step_animation"
+    ],
+    "style": "render3d",
+    "style_by_kind": {
+     "cutaway": "cutaway3d"
+    },
+    "lead": "Show it as it really looks on a ship, the companion to a simplified drawing of the same thing.",
+    "opt_out": "a slide whose picture would add nothing gets \"no_picture\": true in the build sheet"
+   },
+   "always": "No text, no letters, no numbers, no labels, no arrows, no logos, no flags, no watermark.",
+   "end": "Aspect ratio {aspect}, landscape, high detail."
+  }
+ },
+ "three_d": {
+  "families": [
+   "3d"
+  ],
+  "count_from": 3,
+  "fits": [
+   "equipment and structures whose shape, inside or arrangement in space is what is taught - cargo tanks and containment systems, hull sections and spaces, pumps, compressors, valves, manifolds, piping runs, the reliquefaction plant, an enclosed space and its access",
+   "something the trainee must later recognise or operate on board, seen from every side",
+   "a cut-open view, where the inside is the lesson"
+  ],
+  "does_not_fit": [
+   "charts, curves, tables and matrices - a risk matrix, a vapour-pressure curve",
+   "symbols, signs, documents and binders - the SMS, a checklist, a permit",
+   "ideas and models of thinking - Swiss cheese, the steps of a risk assessment, the order of a procedure",
+   "a flat process that a flow or step animation shows better",
+   "decoration - 3D added only because it can be"
+  ],
+  "flat_words": [
+   "chart",
+   "graph",
+   "curve",
+   "table",
+   "matrix",
+   "list",
+   "symbol",
+   "pictogram",
+   "document",
+   "binder",
+   "checklist",
+   "permit",
+   "timeline",
+   "flowchart",
+   "cheese",
+   "steps of"
+  ],
+  "fit_words": [
+   "tank",
+   "tanks",
+   "hull",
+   "hold",
+   "space",
+   "spaces",
+   "room",
+   "cofferdam",
+   "airlock",
+   "containment",
+   "membrane",
+   "insulation",
+   "pump",
+   "compressor",
+   "valve",
+   "valves",
+   "manifold",
+   "pipe",
+   "piping",
+   "pipework",
+   "double-walled",
+   "duct",
+   "vent mast",
+   "engine",
+   "vaporizer",
+   "vaporiser",
+   "heater",
+   "exchanger",
+   "station",
+   "coupling",
+   "hose",
+   "inside",
+   "cutaway",
+   "cut-open",
+   "layout",
+   "arrangement",
+   "where on board",
+   "location",
+   "placement"
+  ],
+  "pic_min_words": 2,
+  "procedure_words": [
+   "step",
+   "steps",
+   "step by step",
+   "procedure",
+   "procedures",
+   "sequence",
+   "in turn",
+   "one after another",
+   "one by one",
+   "lights first",
+   "report",
+   "reporting",
+   "permit",
+   "checklist",
+   "model",
+   "layers of protection",
+   "barrier model",
+   "respond",
+   "response",
+   "drill"
+  ],
+  "not_fit_kinds": [
+   "flow_animation",
+   "process_animation"
+  ],
+  "skip_active_lists": [
+   "worked-example"
+  ],
+  "propose_max": 2,
+  "propose_first_kinds": [
+   "cutaway",
+   "technical_drawing",
+   "schematic",
+   "interactive_diagram",
+   "comparison",
+   "none"
+  ],
+  "not_fit_phrases": [
+   "room temperature",
+   "in the room",
+   "space for",
+   "make space",
+   "free space",
+   "inside the module",
+   "location of the"
+  ],
+  "quality": "Each 3D model that stays gets the care of a main picture: true proportions, real materials (steel, insulation, paint), clear labels, a cut-open view where the inside is taught, and a starting view that already shows the point. Fewer, better.",
+  "interaction": "Every 3D scene can be explored by touch, the same in every module: drag turns it, pinch or wheel zooms; a TAP on a part (a tap, not a drag) highlights that part alone - it glows blue, the camera frames it and its name shows - and a second tap on it, or a tap beside the parts, puts the view back. The parts a trainee can tap are the ones the labels name. Buttons (Labels, a group such as 'Stop a leak', a scenario) and taps share one mode. Raycast only on a tap, never per frame. Reference: IGF M03 m03_station3d.js (highlight, the tap logic on pointerup). A scene that only turns is not finished.",
+  "performance": {
+   "target_fps": 30,
+   "first_frame_ms": 1000,
+   "max_scenes_alive": 2,
+   "pixel_ratio": "Math.min(devicePixelRatio, 2) - sharp on the tablet's screen; 1 looks blurry there, an uncapped ratio of 3 costs more than the eye can see",
+   "rules": [
+    "One WebGL renderer for the whole deck, shared by every 3D slide - never one per figure or per kit.",
+    "A scene is built when its slide comes up (or the slide before it), not when the deck opens; it is freed (geometry, materials, textures disposed) once the deck is two slides past it - at most two scenes alive.",
+    "Draw only while the slide is on screen and something moves or is being touched; when nothing changes, no frame is drawn. An automatic turn stops at the first touch.",
+    "Shadows keep their full, soft look - and are worked out once while the model is still (renderer.shadowMap.autoUpdate = false; shadowMap.needsUpdate = true only when something in the scene moves). Same picture, a fraction of the work.",
+    "The environment light (PMREM) is made once for the whole deck and shared, not once per scene.",
+    "Pixel ratio Math.min(devicePixelRatio, 2); antialias on; preserveDrawingBuffer off (it changes nothing on screen).",
+    "Detail stays where the eye sees it; repeated parts (bolts, rungs, pipe supports) are one instanced mesh - the same look, drawn in one go.",
+    "Textures and .glb models compressed without visible loss (KTX2 / meshopt via gltf-transform), their decoders bundled in the module's assets; any file at most 15 MB (the classroom's limit).",
+    "Labels over the model move only when the view changes, not on every frame.",
+    "A still picture of the model (a poster) shows at once; the 3D takes over when it is ready - and the poster stays if the tablet has no WebGL.",
+    "prefers-reduced-motion: nothing moves by itself."
+   ],
+   "measured": "In Chrome DevTools with the CPU slowed 4x (a stand-in for the classroom tablet): each 3D slide shows its first frame in under a second and turns at 30 frames a second or more - at full quality. The owner confirms on the real tablet at the end (L39).",
+   "checked_by": "check_course_package.py notes, from the module's own scripts: more than one renderer, shadows recomputed on every frame, preserveDrawingBuffer on, a pixel ratio of 1 (blurry) or uncapped"
+  }
+ },
+ "floors": {
+  "every_slide_has_a_visual": true,
+  "moving_or_3d_per_module_from_min": 40,
+  "ai_scene_words": [
+   "crew",
+   "people",
+   "person",
+   "team",
+   "operator",
+   "seafarer",
+   "ship at",
+   "at sea",
+   "in port",
+   "port",
+   "harbour",
+   "quay",
+   "terminal",
+   "deck",
+   "bridge",
+   "bunkering",
+   "operation",
+   "scene",
+   "situation",
+   "incident",
+   "accident",
+   "emergency",
+   "fire",
+   "explosion",
+   "leak",
+   "release",
+   "cloud",
+   "spill",
+   "drill",
+   "evacuation",
+   "weather",
+   "night"
+  ],
+  "ai_propose_max": 2,
+  "real_photo_kinds": [
+   "photo",
+   "annotated_photo",
+   "photo_to_take",
+   "video_real",
+   "model_3d_scan"
+  ],
+  "real_photo_words": [
+   "real photo",
+   "real photograph",
+   "photograph",
+   "photo of"
+  ],
+  "real_photo_min_share": 0.5,
+  "equipment_words": ["valve", "pipework", "hose", "coupling", "manifold", "pump", "compressor", "vaporizer", "vaporiser",
+   "heater", "exchanger", "boiler", "detector", "sensor", "gauge", "meter", "instrument", "panel", "button", "cylinder",
+   "extinguisher", "breathing apparatus", "suit", "fan", "duct"],
+  "photo_things": [
+   "tank",
+   "space",
+   "room",
+   "hold",
+   "mast",
+   "station",
+   "valve",
+   "pipe",
+   "pipework",
+   "line",
+   "hose",
+   "coupling",
+   "manifold",
+   "pump",
+   "compressor",
+   "vaporizer",
+   "vaporiser",
+   "heater",
+   "exchanger",
+   "engine",
+   "boiler",
+   "detector",
+   "sensor",
+   "gauge",
+   "panel",
+   "button",
+   "duct",
+   "vent",
+   "outlet",
+   "trunk",
+   "vessel",
+   "truck",
+   "tanker",
+   "container",
+   "cylinder",
+   "bulkhead",
+   "door",
+   "airlock",
+   "fan",
+   "suit",
+   "glove",
+   "monitor",
+   "nozzle",
+   "arm",
+   "cofferdam",
+   "tray",
+   "curtain",
+   "flange",
+   "bonnet",
+   "unit",
+   "ladder",
+   "hatch",
+   "deckhouse",
+   "funnel",
+   "membrane",
+   "insulation"
+  ],
+  "photo_strip_max": 4,
+  "min_visual_kinds_from_slides": 6,
+  "min_visual_kinds": 3,
+  "self_check_min_mechanics": 2,
+  "module_check_min_mechanics": 3,
+  "single_choice_max_share": 0.4,
+  "hands_on_min_per_module": 1,
+  "max_same_in_a_row": 2
+ }
 }

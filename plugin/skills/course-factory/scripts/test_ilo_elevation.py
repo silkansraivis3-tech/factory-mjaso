@@ -358,10 +358,11 @@ def main():
         script = {"module": 1, "course_language": "English", "operator_language": "en", "sources": ["the programme"], "screens": [
             {"id": "s01", "kind": "slide", "title": "Entry", "text": "Words.", "notes": "- Explain.", "minutes": 5, "sub_ilo": "1.1"},
             {"id": "m01", "kind": "module-check", "mechanic": "single_choice", "question": "Enter?", "options": ["No", "Yes"], "correct": "A", "feedback": "x", "sub_ilo": "1.1"}]}
-        must = {x["rule"] for x in cs.ilo_findings(c, script) if x["level"] == cs.FAIL}
-        check("Stage 3: an outcome raised to Evaluate and checked only by a recall question is a must-fix (rule B5)", "b_sub_unchecked" in must, must)
+        found = {x["rule"]: x["level"] for x in cs.ilo_findings(c, script)}
+        check("Stage 3: an outcome raised to Evaluate and checked only by a recall question is found - a note, as all Bloom "
+              "reach (rule B5)", found.get("b_sub_unchecked") == cs.NOTE, found)
         old_must = {x["rule"] for x in cs.ilo_findings(old, script) if x["level"] == cs.FAIL}
-        check("... a suggestion, as before, for a course started before", "b_sub_unchecked" not in old_must, old_must)
+        check("... never a must-fix, for a course started before either", "b_sub_unchecked" not in old_must, old_must)
         fp = ccp.framework_problems(c)
         check("the package: an enforced course without its instructor-led register is told to draft one", len(fp) == 1 and "instructor_led.py draft" in fp[0], fp)
         check("... nothing is asked of a course started before", ccp.framework_problems(old) == [])

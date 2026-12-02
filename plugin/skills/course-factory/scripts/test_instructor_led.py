@@ -156,8 +156,7 @@ def main():
         check("the framework's seven Bloom rules are named, B1-B7, each with where the factory carries it",
               [k for k in BR if not k.startswith("_")] == ["B%d" % i for i in range(1, 8)]
               and all(BR["B%d" % i].get("rule") and BR["B%d" % i].get("where") for i in range(1, 8)))
-        check("... 'set no quota': no floor counts outcomes, and the question share is said to count questions",
-              "QUESTIONS" in il.bloom_map.B["floors"]["_apply_plus"] and "no target share" in BR["B7"]["rule"])
+        check("... 'set no quota': no target share of outcomes", "no target share" in BR["B7"]["rule"])
         al = json.load(io.open(os.path.join(il.SKILL, "knowledge", "active-learning.json"), encoding="utf-8"))
         check("no active-learning pattern lets the class answer aloud (R4)",
               not any("aloud" in (p.get("does") or "") for p in al["patterns"].values()), [p["does"] for p in al["patterns"].values()])
@@ -493,8 +492,8 @@ def main():
         check("the module written in those formats is not one direction, and every task type has its kind of activity",
               not found, found)
         one = dict(script, screens=[dict(x, format="write-plan") if x["kind"] == "activity" else x for x in screens])
-        check("... the same module with every activity a project block is a must-fix - before anything is built",
-              {x["rule"] for x in cs.activity_findings(f, one) if x["level"] == cs.FAIL} >= {"a_one_direction", "a_type_unserved"},
+        check("... the same module with every activity a project block is found - a note, before anything is built",
+              {x["rule"] for x in cs.activity_findings(f, one) if x["level"] == cs.NOTE} >= {"a_one_direction", "a_type_unserved"},
               cs.activity_findings(f, one))
         code, out = run("draft", f)
         d = il.load(f)

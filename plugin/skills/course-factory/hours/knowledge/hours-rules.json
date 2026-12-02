@@ -39,7 +39,7 @@
     },
     "track_b_modality": {
       "what": "Of the minutes in front of the room, how many have the trainee doing, deciding, producing or saying something rather than receiving.",
-      "target": 0.8,
+      "target": 0.67,
       "measured_on": "data-active minutes on every block-opening screen",
       "affects_track_a": false,
       "note": "A theory-allocated minute delivered as an activity is still a theory minute. Track B is the difference between a theory hour that teaches and one that is talked at - not a way to reclassify hours.",

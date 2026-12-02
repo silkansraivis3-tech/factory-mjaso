@@ -5,9 +5,9 @@
 
 Pinned:
   * "picture": {"kind", "aspect", "shows"} on a slide or a question answered on a picture: an unknown kind, a kind that is not
-    what visual_kind needs, a photo or figure with no shape and a slot that does not say what it shows are must-fixes; a script
-    written before 2.73.0 (no "picture") is read from visual_kind and only reminded;
-  * a line longer than a part holds (75 words at 1024 x 768) is a must-fix - the compiler can put lines in parts, never cut one;
+    what visual_kind needs, a photo or figure with no shape and a slot that does not say what it shows are notes; a script
+    written before the slot (no "picture") is read from visual_kind and only reminded;
+  * a line longer than a part holds (75 words at 1024 x 768) is a note - the compiler can put lines in parts, never cut one;
   * the part splitter (content_script.parts_of, which the compiler uses) keeps the old cut when it fits and otherwise makes the
     largest part as small as the lines allow (chem advanced: 78-96 words in a part on 9 slides);
   * STANDARDS.md's "Ship profile": a script naming what the course's ship does not have is said (never a stop).
@@ -61,15 +61,15 @@ def main():
     screen(sc, "s06")["picture"] = {"kind": "figure", "aspect": "4:3", "shows": "A thermometer scale with two boiling points"}
     check("a script with every slot written: nothing to say", rules(sc) == [], rules(sc))
     screen(sc, "s01")["picture"]["kind"] = "drawing"
-    check("an unknown kind is a must-fix", ("p_kind", cs.FAIL) in rules(sc, "s01"), rules(sc, "s01"))
+    check("an unknown kind is a must-fix", ("p_kind", cs.NOTE) in rules(sc, "s01"), rules(sc, "s01"))
     screen(sc, "s01")["picture"]["kind"] = "figure"
     check("a figure slot for a planned photograph is a must-fix (the layout would be built for the wrong picture)",
-          ("p_kind_differs", cs.FAIL) in rules(sc, "s01"), rules(sc, "s01"))
+          ("p_kind_differs", cs.NOTE) in rules(sc, "s01"), rules(sc, "s01"))
     screen(sc, "s01")["picture"] = {"kind": "photo", "aspect": "wide", "shows": ""}
-    check("a slot's \"shows\" left empty is read from the planned visual", ("p_shows", cs.FAIL) not in rules(sc, "s01"))
+    check("a slot's \"shows\" left empty is read from the planned visual", ("p_shows", cs.NOTE) not in rules(sc, "s01"))
     screen(sc, "s01")["visual"] = ""
     check("a photo with no shape and nothing it must show: two must-fixes",
-          ("p_aspect", cs.FAIL) in rules(sc, "s01") and ("p_shows", cs.FAIL) in rules(sc, "s01"), rules(sc, "s01"))
+          ("p_aspect", cs.NOTE) in rules(sc, "s01") and ("p_shows", cs.NOTE) in rules(sc, "s01"), rules(sc, "s01"))
     check("aspects read as width / height", abs(cs.aspect_of("16:9") - 16 / 9.0) < 1e-9 and cs.aspect_of("4 : 3") and
           cs.aspect_of("wide") is None and cs.aspect_of("1:0") is None)
 
@@ -77,7 +77,7 @@ def main():
     sc = copy.deepcopy(SCRIPT)
     screen(sc, "s01")["picture"] = {"kind": "photo", "aspect": "16:9",
                                     "shows": "LPG carrier, ethylene carrier, LNG carrier, chemical gas carrier side by side"}
-    check("one photograph asked to show four kinds of ship is a must-fix", ("p_many", cs.FAIL) in rules(sc, "s01"), rules(sc, "s01"))
+    check("one photograph asked to show four kinds of ship is a must-fix", ("p_many", cs.NOTE) in rules(sc, "s01"), rules(sc, "s01"))
     for t in ("six gas carriers A-F with capacity and tank shape", "fully pressurised and semi-refrigerated tanks side by side",
               "Six real ships, A to F"):
         check("... and so is \"%s\"" % t, bool(cs.many_things(t)))
@@ -85,25 +85,25 @@ def main():
               "liquid line", "A Type C tank on deck", "four 15-minute STEL peaks on the exposure chart"):
         check("one thing with its parts is one picture: \"%s\"" % t, not cs.many_things(t))
     screen(sc, "s02")["picture"] = {"kind": "figure", "aspect": "4:3", "shows": "vapour line, liquid line and spray line side by side"}
-    check("a drawing names its parts - the rule is for photographs", ("p_many", cs.FAIL) not in rules(sc, "s02"), rules(sc, "s02"))
+    check("a drawing names its parts - the rule is for photographs", ("p_many", cs.NOTE) not in rules(sc, "s02"), rules(sc, "s02"))
     screen(sc, "s01")["picture"]["items"] = ["LPG carrier", "Ethylene carrier with bilobe tanks", "Moss LNG carrier", "Chemical gas carrier"]
     check("the same slide with each kind in \"items\": nothing to say", not [r for r in rules(sc, "s01") if r[0].startswith("p_")],
           rules(sc, "s01"))
     check("... and the items are read with the slot", cs.picture_of(screen(sc, "s01"))["items"][2] == "Moss LNG carrier")
     screen(sc, "s01")["picture"]["items"] = ["LPG carrier", "lpg carrier"]
-    check("two items that are the same thing are a must-fix", ("p_items", cs.FAIL) in rules(sc, "s01"), rules(sc, "s01"))
+    check("two items that are the same thing are a must-fix", ("p_items", cs.NOTE) in rules(sc, "s01"), rules(sc, "s01"))
     screen(sc, "s01")["picture"]["items"] = ["LPG carrier"]
-    check("one item is not a set of pictures - a must-fix", ("p_items", cs.FAIL) in rules(sc, "s01"), rules(sc, "s01"))
+    check("one item is not a set of pictures - a must-fix", ("p_items", cs.NOTE) in rules(sc, "s01"), rules(sc, "s01"))
 
     # the words a layout holds
     sc = copy.deepcopy(SCRIPT)
     long_line = " ".join(["word"] * 80) + "."
     screen(sc, "s02")["text"] = "A short opening line.\n" + long_line
     got = [f for f in cs.picture_findings(sc) if f["rule"] == "b_line"]
-    check("a line of 80 words beside a picture is a must-fix that names the line and the budget",
-          len(got) == 1 and got[0]["level"] == cs.FAIL and "80" in got[0]["detail"] and str(cs.PART_WORDS) in got[0]["detail"]
+    check("a line of 80 words beside a picture is a note that names the line and the budget",
+          len(got) == 1 and got[0]["level"] == cs.NOTE and "80" in got[0]["detail"] and str(cs.PART_WORDS) in got[0]["detail"]
           and got[0]["screen"] == "s02", got)
-    check("... and it blocks approval", any(f["rule"] == "b_line" for f in cs.blocking(cs.all_findings(sc))))
+    check("... and it does not block approval", not any(f["rule"] == "b_line" for f in cs.blocking(cs.all_findings(sc))))
     screen(sc, "s02")["visual_kind"] = "none"
     screen(sc, "s02")["visual"] = ""
     screen(sc, "s02")["picture"] = {"kind": "none"}

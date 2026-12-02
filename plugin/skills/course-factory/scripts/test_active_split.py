@@ -36,7 +36,8 @@ import test_architecture_page as tap  # noqa: E402
 import test_content_script as tcs  # noqa: E402
 
 PASS, FAIL = [], []
-LV, EN = cs.LABELS["lv"], cs.LABELS["en"]
+EN = cs.LABELS["en"]
+LV = dict(EN, **cs.LABELS.get("lv", {}))         # the operator's words, English where a label has no translation
 
 
 def check(name, ok, detail=""):
@@ -52,7 +53,7 @@ def main():
     R = cs.RULES
     print("-- the rules")
     check("theory comes in about 5-minute cycles before a self-check", R["before_self_check"]["min_minutes"] == 5, R["before_self_check"])
-    check("the aim is 80 % active", R["split"]["target_active_share"] == 0.8)
+    check("the aim is two-thirds active", R["split"]["target_active_share"] == 0.67)
     check("every active technique has a name in en / lv / ru",
           all(cs.LABELS[L].get("tech_" + k) for L in ("en", "lv", "ru") for k in cs.ACTIVE), cs.ACTIVE)
 
@@ -110,7 +111,7 @@ def main():
     m1 = an["modules"][0]
     check("module 1: plain = theory less self-checks and module check; active = the rest",
           (m1["plain"], m1["active"]) == (66, 14), (m1["plain"], m1["active"]))
-    check("... below the aim - a suggestion", ("a_arch_low", {"m": 1, "pp": "82", "tp": "20"}) in an["split"], an["split"])
+    check("... below the aim - a suggestion", ("a_arch_low", {"m": 1, "pp": "82", "tp": "33"}) in an["split"], an["split"])
     a2 = copy.deepcopy(arch)
     a2["modules"][0]["active_learning"] = [{"where": "tank types", "instead_of": "15 min of slides", "technique": "explore", "minutes": 40}]
     m1 = ap.analyse(prog, a2)["modules"][0]
@@ -126,7 +127,7 @@ def main():
         c = tap.write_course(os.path.join(tmp, "c"), prog, arch)
         p = subprocess.run([sys.executable, os.path.join(HERE, "make_architecture_page.py"), "--course", c, "--check"],
                            capture_output=True, text=True, encoding="utf-8")
-        check("--check lists the split as a suggestion and still passes a correct course", p.returncode == 0 and "(20/80, suggestion)" in p.stdout, p.stdout)
+        check("--check lists the split as a suggestion and still passes a correct course", p.returncode == 0 and "(active share, suggestion)" in p.stdout, p.stdout)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

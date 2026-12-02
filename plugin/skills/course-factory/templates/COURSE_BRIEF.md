@@ -55,7 +55,7 @@ opinion decides an argument.
 ---
 
 <!--
-  What the skill does with this, in order (knowledge/build-order.json is the authority):
+  What the skill does with this, in order (SKILL.md, the six stages):
     intake (one batch of pop-up questions) -> programme -> hours -> ILO map -> module split
     -> GATE (you approve) -> screen inventory -> task pages -> screens -> handout -> assessment
     -> module plans -> terminals -> verify

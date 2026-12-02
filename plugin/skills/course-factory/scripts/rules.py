@@ -2,18 +2,20 @@
 """rules - the one rule registry (knowledge/rules.json), read by every judge: the script check (content_script.py), the
 built-deck check (course-module-ux check_slide_mix.py) and the gold-standard scorecard (gold_standard.py).
 
-    import rules
-    rules.level("t_shape_cap")                    -> "FAIL" | "NOTE" (the rule's severity as the checks print it)
-    rules.level("t_level_below", "self-check")    -> a rule whose severity depends on where it is found
-    rules.level("t_shape_cap", kept="...")        -> "EXPERT" when the rule's exception is the expert's and a reason is given
-    rules.limit("t_shape_cap", "max_share")       -> 0.5, read from the one file that holds the number
-    rules.says("t_shape_cap")                     -> the rule in one plain sentence
-    rules.escape_text(script, "t_shape_cap")      -> the writer's old reason field, now an item for the expert's list
+Only the eight gates of docs/FACTORY_LAWS.md are must-fix. A rule that is one of a gate's checks carries "gate": N;
+every other rule is a note (shown, never a stop) or scorecard-only (scored on the built course).
 
-A number lives in one file only. The registry names where (`"limits": {"max_share": "layout-templates.json:shapes.max_share"}`)
-when other tools read it too (the skeleton, the compiler); a number only the judges read lives in the registry itself.
-The words the writer sees live in knowledge/page-labels.json under the rule's id, in the operator's language.
-Standard library only.
+    import rules
+    rules.level("t_not_taught")                -> "FAIL"  (a gate's check)
+    rules.level("t_shape_cap")                 -> "NOTE"
+    rules.level("g_active_share")              -> None    (scorecard-only)
+    rules.gate("t_not_taught")                 -> 4; 0 for a rule that is no gate's, or a code the registry does not hold
+    rules.limit("t_shape_cap", "max_share")    -> 0.5, read from the one file that holds the number
+    rules.says("t_shape_cap")                  -> the rule in one plain sentence
+
+A number lives in one file only: the registry names where (`"limits": {"max_share": "layout-templates.json:shapes.max_share"}`)
+when other tools read it too; a number only the judges read lives in the registry itself. The words the writer sees live in
+knowledge/page-labels.json under the rule's id. Standard library only.
 """
 from __future__ import annotations
 
@@ -25,7 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
 SKILLS = os.path.dirname(SKILL)
 REGISTRY = json.load(io.open(os.path.join(SKILL, "knowledge", "rules.json"), encoding="utf-8"))
-RULES = {k: v for k, v in REGISTRY["rules"].items() if not k.startswith("_")}
+RULES = REGISTRY["rules"]
+GATES = REGISTRY["gates"]
 FILES = {
     "theory-rules.json": os.path.join(SKILL, "knowledge", "theory-rules.json"),
     "media-and-tasks.json": os.path.join(SKILL, "knowledge", "media-and-tasks.json"),
@@ -33,7 +36,7 @@ FILES = {
     "layout-templates.json": os.path.join(SKILLS, "course-module-ui", "knowledge", "layout-templates.json"),
 }
 LEVEL = {"must-fix": "FAIL", "note": "NOTE", "scorecard-only": None}
-EXPERT = "EXPERT"            # an exception the course expert signs off on the review page, never the writer alone
+EXPERT = "EXPERT"            # kept for callers that still name it; no rule produces it
 _cache = {}
 
 
@@ -43,20 +46,19 @@ def rule(rid):
     return RULES[rid]
 
 
+def gate(rid):
+    """the gate (1-8) a code is a check of, or 0"""
+    return int((RULES.get(rid) or {}).get("gate") or 0)
+
+
 def severity(rid, where=None):
-    """"must-fix", "note" or "scorecard-only"; `where` picks a severity that depends on the place (the screen's kind)"""
-    r = rule(rid)
-    by = r.get("severity_by") or {}
-    return by.get(where) or r["severity"]
+    """"must-fix", "note" or "scorecard-only" (`where`, the screen's kind, is accepted and no longer changes it)"""
+    return rule(rid)["severity"]
 
 
 def level(rid, where=None, kept=""):
-    """the level the checks print: FAIL (must-fix), NOTE, or EXPERT - a must-fix whose exception is the expert's, with the
-    writer's reason given (`kept`): it waits on the expert's sign-off list instead of stopping the writer"""
-    lv = LEVEL[severity(rid, where)]
-    if str(kept or "").strip() and rule(rid).get("exception") == "expert":
-        return EXPERT
-    return lv
+    """the level the checks print: FAIL (a gate's check), NOTE, or None (scorecard-only)"""
+    return LEVEL[severity(rid, where)]
 
 
 def _file(name):
@@ -82,9 +84,9 @@ def says(rid):
 
 
 def escape_text(script, rid):
-    """the writer's reason in the old escape field of this rule (shape_why, visuals_why ...), or "". It no longer clears the
-    rule: it goes on the expert's list with the finding"""
-    f = rule(rid).get("escape")
+    """an old script's reason field for a rule (shape_why, visuals_why, active_why ...): read so the script still loads"""
+    f = {"t_shape_cap": "shape_why", "t_shape_neighbours": "shape_why", "t_visual_mix": "visuals_why",
+         "t_visual_neighbours": "visuals_why", "t_active_share": "active_why"}.get(rid)
     return str((script or {}).get(f) or "").strip() if f else ""
 
 

@@ -12,7 +12,7 @@ a relative path that works in both the user-skills layout and the plugin layout:
 | `gb_run.css` / `gb_run.js` | `skills/course-module-ux/assets/` | |
 | `task_complete.*`, `kbd_escape.*` | `skills/course-task-ux/assets/` | |
 | every validator and probe | each skill's `scripts/` | |
-| `platform.json`, `build-order.json`, `delivery-contract.json`, `hours-rules.json` | their owning skills' `knowledge/` | |
+| `platform.json`, `delivery-contract.json`, `hours-rules.json` | their owning skills' `knowledge/` | |
 
 Nothing was relocated during migration. An asset moves here only when a **second** skill genuinely
 needs it, and moving one is a deliberate change with its own commit — not a tidy-up.

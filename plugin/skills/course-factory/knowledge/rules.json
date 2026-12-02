@@ -1,248 +1,862 @@
 {
-  "_authority": "The one list of the rules a course is judged by. Every judge reads a rule's statement, severity, exception and numbers from here (scripts/rules.py): the script check (content_script.py), the built-deck check (course-module-ux check_slide_mix.py) and the gold-standard scorecard (gold_standard.py, a view of these rules' results - knowledge/gold-standard.json lists which rules make each item). One function computes each measure (`measure`); the script check and the deck check call the same one. The words the writer sees are page-labels.json under the rule's id (`words` lists the extra pieces). A number other tools also read stays in its file and `limits` points at it; a number only the judges read is written here.",
-  "version": 1,
-  "_fields": {
-    "says": "the rule in one plain sentence",
-    "measure": "the one function that computes it (file:function)",
-    "severity": "must-fix (stops approval and the build's pass), note (shown, stops nothing) or scorecard-only (scored on the built course, no finding)",
-    "severity_by": "a severity that depends on the screen's kind",
-    "basis": "evidence (a study or meta-analysis), standard (STCW / IMO / WCAG), law (docs/FACTORY_LAWS.md) or convention (expert practice: the number is a choice)",
-    "ref": "where the basis is written: a law (L36) or a section of docs/research/GOLD_STANDARD_RESEARCH.md (research: <heading>)",
-    "exception": "none (fixed, or the operator approves despite it, recorded - L26), measured (cleared only by a measured fact the check reads itself) or expert (the writer's reason goes on the expert's sign-off list on the review page; the approval signs it)",
-    "escape": "the script field a writer once used to clear the rule; it is still read, and its words now go on the expert's list",
-    "judges": "script (content_script.py check), deck (check_slide_mix.py: the built deck and the built task pages), scorecard (gold_standard.py)",
-    "family": "variety: the rules that keep a module from looking and feeling the same - slide shapes and kinds of visual, the ways of answering, simulator tasks - and the guard that variety is never bought by taking a picture away",
-    "limits": "the rule's numbers: a value, or \"file.json:path\" where another tool reads the same number"
+ "gates": {
+  "1": "Programme topics 1:1 and the accredited hours add up.",
+  "2": "Main ILOs verbatim; a Sub-ILO changes only when the expert accepts it.",
+  "3": "Every claim is traced to a passage of the course's knowledge base; no knowledge base, no script.",
+  "4": "Every Sub-ILO is taught and assessed; a tested answer is taught before its task (a slide, its notes or a worked example).",
+  "5": "Nothing spills, scrolls or overlaps; text at least 22 px on the tablet; contrast 4.5:1.",
+  "6": "Every task is gradeable and has its answer key; nothing instructor-only reaches a trainee.",
+  "7": "No AI image of equipment a trainee must recognise.",
+  "8": "The LND package check passes."
+ },
+ "rules": {
+  "t_long_slide": {
+   "says": "A slide shows a picture and a few words (aim at about 35); the full explanation is in the instructor's notes.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "max": "theory-rules.json:slide.target_words"
+   }
   },
-  "exceptions": {
-    "none": "Fix it. The operator may approve the script as it is (content_script.py approve --despite-findings); the decision is recorded with the approval (L26).",
-    "measured": "Cleared only by something the check measures itself (no template fits the words; the words fit the slide), never by a reason the writer types.",
-    "expert": "A reason the writer gives does not clear it: the finding goes on the list \"For the course expert to sign off\" at the top of the review page, with the reason. The approval signs that list (\"expert_signoff\" in the script)."
+  "t_overfull": {
+   "says": "The words beside a slide's picture fit the tablet (1024 x 768) at the body type.",
+   "measure": "fill_estimate.py:estimate",
+   "severity": "must-fix",
+   "gate": 5,
+   "judges": [
+    "script"
+   ]
   },
-  "rules": {
-    "t_density": {"says": "A module's plain theory carries enough words for its minutes, so the instructor does not run out of material before the hours end.",
-      "measure": "content_script.py:theory_check", "severity": "must-fix", "basis": "law", "ref": ["L1", "L36"], "exception": "none",
-      "judges": ["script"], "limits": {"floor": "theory-rules.json:module.min_words_per_theory_minute"}},
-    "t_long_slide": {"says": "A slide shows no more words than a trainee reads while listening; the full explanation is in the notes.",
-      "measure": "content_script.py:theory_check", "severity": "note", "basis": "evidence", "ref": ["research: Slide design (redundancy)", "L36"],
-      "exception": "none", "judges": ["script"], "limits": {"max": "theory-rules.json:slide.target_words"}, "words": ["t_long_points"]},
-    "t_overfull": {"says": "The words beside a slide's picture fit the tablet (1024 x 768) at the body type.",
-      "measure": "fill_estimate.py:estimate", "severity": "must-fix", "basis": "law", "ref": ["L71 (seen whole)", "L53"], "exception": "measured",
-      "judges": ["script"], "words": ["t_overfull_steps", "t_part_situation", "t_part_choices", "t_part_steps"]},
-    "t_thin_notes": {"says": "Every slide's instructor notes say the full explanation, the question to the room and what to point at.",
-      "measure": "content_script.py:theory_check", "severity": "note", "basis": "convention", "ref": ["L36"], "exception": "none",
-      "judges": ["script"], "limits": {"min": "theory-rules.json:notes.min_words"}},
-    "t_long_notes": {"says": "Instructor notes are a prompt for the instructor's panel, not a text to read out.",
-      "measure": "content_script.py:theory_check", "severity": "note", "basis": "convention", "ref": ["L36"], "exception": "none",
-      "judges": ["script"], "limits": {"max": "theory-rules.json:notes.max_words"}},
-    "t_merge_neighbours": {"says": "Two plain slides in a row on one Sub-ILO whose words fit one slide are one slide.",
-      "measure": "content_script.py:theory_check", "severity": "note", "basis": "convention", "ref": ["L53"], "exception": "none",
-      "judges": ["script"], "limits": {"max": "theory-rules.json:slide.merge_words"}},
-    "t_room_not_taught": {"says": "The room's question on a slide is answered by what this slide and the slides before it show.",
-      "measure": "content_script.py:taught_share", "severity": "must-fix", "basis": "law", "ref": ["L71"], "exception": "none",
-      "judges": ["script"], "limits": {"min_share": "theory-rules.json:answers_taught_first.min_share"}},
-    "t_long_answer": {"says": "The answer a slide opens is two or three sentences; more is theory for a slide before it.",
-      "measure": "content_script.py:theory_check", "severity": "must-fix", "basis": "convention", "ref": ["L36"], "exception": "none",
-      "judges": ["script"], "limits": {"max": "theory-rules.json:answer.max_words"}},
-    "t_before_sc": {"says": "A self-check comes after enough new theory for the trainee to answer it.",
-      "measure": "content_script.py:theory_check", "severity": "must-fix", "basis": "law", "ref": ["L36"], "exception": "none",
-      "judges": ["script"], "limits": {"min_minutes": "theory-rules.json:before_self_check.min_minutes", "min_words": "theory-rules.json:before_self_check.min_words"}},
-    "t_sc_small": {"says": "A self-check has enough questions for its score to mean something.",
-      "measure": "content_script.py:theory_check", "severity": "must-fix", "basis": "convention", "ref": ["L27", "L38"], "exception": "none",
-      "judges": ["script"], "limits": {"min": "theory-rules.json:self_check.min_questions"}},
-    "t_sc_big": {"says": "A self-check is short enough not to slow the lesson.",
-      "measure": "content_script.py:theory_check", "severity": "note", "basis": "convention", "ref": ["L27"], "exception": "none",
-      "judges": ["script"], "limits": {"max": "theory-rules.json:self_check.max_questions"}},
-    "t_sc_mix": {"family": "variety", "says": "A self-check has at most two basic questions (choose, arrange); the rest are rich tasks.",
-      "measure": "content_script.py:rich_task", "severity": "must-fix", "basis": "convention", "ref": ["L38"], "exception": "none",
-      "judges": ["script", "scorecard"], "limits": {"basic_max": "theory-rules.json:self_check.basic_max", "rich_min": "theory-rules.json:self_check.rich_min"}},
-    "t_no_challenge": {"says": "A self-check of three or more questions has a Part B question at Apply or higher that the trainee works out alone.",
-      "measure": "bloom_map.py:task_level", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (level)", "L48"], "exception": "none",
-      "judges": ["script"]},
-    "t_ab_order": {"says": "In a self-check the easier Part A comes before the harder Part B.",
-      "measure": "bloom_map.py:task_level", "severity": "note", "basis": "convention", "ref": ["L48"], "exception": "none", "judges": ["script"]},
-    "t_not_spaced": {"says": "From the second self-check on, Part A brings back a Sub-ILO from an earlier block of the module.",
-      "measure": "content_script.py:theory_check", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (spaced retrieval)"], "exception": "none",
-      "judges": ["script"]},
-    "t_mc_small": {"says": "The module check has enough questions.",
-      "measure": "content_script.py:theory_check", "severity": "must-fix", "basis": "convention", "ref": ["L27"], "exception": "none",
-      "judges": ["script"], "limits": {"min": "theory-rules.json:module_check.min_questions"}},
-    "t_task_on_slide": {"says": "A task is never shown on the classroom slide; the slide only says the task starts.",
-      "measure": "content_script.py:theory_check", "severity": "must-fix", "basis": "law", "ref": ["L35"], "exception": "none", "judges": ["script"]},
-    "t_not_taught": {"says": "Every question's answer is on the slides before it.",
-      "measure": "content_script.py:taught_share", "severity": "must-fix", "basis": "law", "ref": ["L71", "L36"], "exception": "none",
-      "judges": ["script"], "limits": {"min_share": "theory-rules.json:answers_taught_first.min_share"}},
-    "t_term_not_shown": {"says": "An answer's key term is on the screen, not only in the instructor's notes.",
-      "measure": "content_script.py:taught_share", "severity": "must-fix", "basis": "law", "ref": ["L71"], "exception": "none", "judges": ["script"]},
-    "t_no_worked_example": {"says": "A question that has the trainee work something out comes after a slide that works one with the room.",
-      "measure": "content_script.py:worked_example", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (worked examples)"], "exception": "none",
-      "judges": ["script"]},
-    "t_family_run": {"family": "variety", "says": "No two neighbouring questions of a set answer the same way (one task family).",
-      "measure": "content_script.py:family_of", "severity": "must-fix", "severity_by": {"final": "note"}, "basis": "convention",
-      "ref": ["L38", "owner 2026-12-01: tasks are all the same - a must-fix; the final keeps the programme's own format (L1, L27)"], "exception": "none",
-      "judges": ["script", "deck", "scorecard"], "words": ["t_family_order", "t_family_none"]},
-    "t_family_share": {"family": "variety", "says": "No one task family takes more than its share of a set.",
-      "measure": "content_script.py:family_of", "severity": "note", "basis": "convention", "ref": ["L38"], "exception": "none",
-      "judges": ["script", "deck", "scorecard"], "limits": {"max_share": "theory-rules.json:task_variety.max_family_share", "from": "theory-rules.json:task_variety.from_questions"}},
-    "t_few_families": {"family": "variety", "says": "A set of four or more questions uses at least three task families.",
-      "measure": "content_script.py:family_of", "severity": "must-fix", "severity_by": {"final": "note"}, "basis": "convention",
-      "ref": ["L38", "owner 2026-12-01: tasks are all the same - a must-fix; the final keeps the programme's own format (L1, L27)"], "exception": "none",
-      "judges": ["script", "deck", "scorecard"], "limits": {"min": "theory-rules.json:task_variety.min_families", "from": "theory-rules.json:task_variety.from_questions"}},
-    "t_no_challenge_task": {"says": "A module that asks Apply or higher has one challenge task.",
-      "measure": "content_script.py:challenge_check", "severity": "note", "basis": "convention", "ref": ["L48"], "exception": "none", "judges": ["script"]},
-    "t_no_team": {"says": "A long module plans a team task.",
-      "measure": "content_script.py:team_check", "severity": "note", "basis": "convention", "ref": ["L68"], "exception": "none",
-      "judges": ["script"], "limits": {"from_minutes": "theory-rules.json:team_task.from_module_minutes"}},
-    "t_no_look_back": {"says": "From Module 2 on, every self-check and the module check ask at least one question on an earlier module.",
-      "measure": "content_script.py:look_back_check", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (spaced retrieval, d about 0.5)"],
-      "exception": "none", "judges": ["script", "scorecard"], "limits": {"from_module": "theory-rules.json:look_back.from_module"}},
-    "t_look_back_not_earlier": {"says": "A look-back question names a module before this one.",
-      "measure": "content_script.py:look_back_check", "severity": "must-fix", "basis": "convention", "ref": ["L71"], "exception": "none", "judges": ["script"]},
-    "t_final_uncovered": {"says": "A written final assessment asks at least one question on every teaching module.",
-      "measure": "content_script.py:final_cover_findings", "severity": "must-fix", "basis": "convention", "ref": ["L27"], "exception": "none", "judges": ["script"]},
-    "t_above": {"says": "No option is \"all / none of the above\".",
-      "measure": "content_script.py:choice_check", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (item writing)"], "exception": "none",
-      "judges": ["script", "scorecard"], "limits": {"above": "theory-rules.json:choices.above"}},
-    "t_option_count": {"says": "A choice question has three or four options (up to six for choose-all).",
-      "measure": "content_script.py:choice_check", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (three options are as good as four or five)"],
-      "exception": "none", "judges": ["script", "scorecard"],
-      "limits": {"min": "theory-rules.json:choices.min_options", "max": "theory-rules.json:choices.max_options", "multi_max": "theory-rules.json:choices.multi_max_options"}},
-    "t_long_key": {"says": "The right option does not stand out by its length.",
-      "measure": "content_script.py:choice_check", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (item writing)"], "exception": "none",
-      "judges": ["script"], "limits": {"ratio": "theory-rules.json:choices.long_ratio", "extra": "theory-rules.json:choices.long_extra_words"}},
-    "t_no_brief": {"says": "A placement task (order, match, sort, a table) says why a wrong placement is wrong.",
-      "measure": "content_script.py:wrong_findings", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (elaborated feedback)"],
-      "exception": "none", "judges": ["script", "scorecard"]},
-    "t_no_wrong_feedback": {"says": "Every wrong choice of a practice question says why it is wrong.",
-      "measure": "content_script.py:wrong_findings", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (elaborated feedback, about 0.49 against 0.05)"],
-      "exception": "none", "judges": ["script", "scorecard"]},
-    "t_wrong_gives_away": {"says": "A wrong choice's feedback never names the right answer.",
-      "measure": "content_script.py:wrong_findings", "severity": "must-fix", "basis": "evidence", "ref": ["research: Assessment (elaborated feedback)"], "exception": "none",
-      "judges": ["script"]},
-    "t_no_wrong_why": {"says": "Every wrong option stands for a real mistake, named in its \"why\" or the module's debrief tags.",
-      "measure": "content_script.py:wrong_findings", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (item writing)"], "exception": "none",
-      "judges": ["script"]},
-    "t_level_below": {"says": "A question reaches the Bloom level of its Sub-ILO as it is written.",
-      "measure": "bloom_map.py:reach", "severity": "note", "severity_by": {"module-check": "must-fix"}, "basis": "evidence",
-      "ref": ["research: Assessment (practice at the outcome's level transfers)", "L48"], "exception": "expert", "escape": "bloom_why",
-      "judges": ["script"], "words": ["t_level_stated"]},
-    "t_calc_unit": {"says": "A calculation says its unit and how to round.",
-      "measure": "content_script.py:clarity_check", "severity": "must-fix", "basis": "convention", "ref": ["L25"], "exception": "none", "judges": ["script"]},
-    "t_two_asks": {"says": "A question asks one thing.",
-      "measure": "content_script.py:clarity_check", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (item writing)"], "exception": "none", "judges": ["script"]},
-    "t_not_stressed": {"says": "A negative question stresses its NOT.",
-      "measure": "content_script.py:clarity_check", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (item writing)"], "exception": "none", "judges": ["script"]},
-    "t_fits_template": {"family": "variety", "says": "A plain slide whose words already have the shape of a template is built in that template.",
-      "measure": "content_script.py:template_fits", "severity": "note", "basis": "law", "ref": ["L61"], "exception": "none", "judges": ["script"]},
-    "t_shape_cap": {"family": "variety", "says": "No one slide shape is on more than half of a module's teaching slides.",
-      "measure": "slide_mix.py:mix", "severity": "must-fix", "basis": "convention", "ref": ["research: Slide design", "L62"], "exception": "expert", "escape": "shape_why",
-      "judges": ["script", "deck", "scorecard"], "limits": {"max_share": "layout-templates.json:shapes.max_share", "min_slides": "layout-templates.json:shapes.min_slides"},
-      "words": ["t_shape_fit", "t_shape_fits", "t_shape_other", "t_and_more"]},
-    "t_shape_neighbours": {"family": "variety", "says": "Two neighbouring teaching slides never have the same shape.",
-      "measure": "slide_mix.py:mix", "severity": "must-fix", "basis": "convention", "ref": ["research: Slide design", "L62"], "exception": "expert", "escape": "shape_why",
-      "judges": ["script", "deck", "scorecard"]},
-    "t_visual_mix": {"family": "variety", "says": "A module of eight or more teaching slides shows at least four kinds of visual.",
-      "measure": "slide_mix.py:mix", "severity": "must-fix", "basis": "convention", "ref": ["L52", "L62"], "exception": "expert", "escape": "visuals_why",
-      "judges": ["script", "deck", "scorecard"], "limits": {"min": "layout-templates.json:shapes.kinds.kinds_min", "from": "layout-templates.json:shapes.kinds.kinds_from"}},
-    "t_visual_neighbours": {"family": "variety", "says": "Two neighbouring slides never show the same kind of visual in the same shape or the same figure form.",
-      "measure": "slide_mix.py:mix", "severity": "must-fix", "basis": "convention", "ref": ["L62"], "exception": "expert", "escape": "visuals_why",
-      "judges": ["script", "deck", "scorecard"]},
-    "t_text_only_share": {"family": "variety", "says": "At least four in five of a module's teaching slides have a picture, figure or chart that carries their claim.",
-      "measure": "slide_mix.py:mix", "severity": "must-fix", "basis": "evidence", "ref": ["research: Slide design (multimedia principle, d about 1.35)"], "exception": "none",
-      "judges": ["script", "deck", "scorecard"], "limits": {"max_share": "layout-templates.json:shapes.text_only_max_share", "min_slides": "layout-templates.json:shapes.min_slides"}},
-    "t_text_only_pair": {"family": "variety", "says": "Never two teaching slides in a row with no picture.",
-      "measure": "slide_mix.py:mix", "severity": "must-fix", "basis": "evidence", "ref": ["research: Slide design (multimedia principle)"], "exception": "none",
-      "judges": ["script", "deck", "scorecard"]},
-    "t_refers_to_picture": {"says": "A slide whose words point at a picture (\"look at the photograph\") has one.",
-      "measure": "slide_mix.py:refers_to_picture", "severity": "must-fix", "basis": "law", "ref": ["L10"], "exception": "none",
-      "judges": ["script", "deck", "scorecard"]},
-    "t_picture_removed": {"family": "variety", "says": "A change never takes a teaching slide's picture away; variety is never bought by removing one.",
-      "measure": "content_script.py:pictures_lost", "severity": "must-fix", "basis": "evidence", "ref": ["research: Slide design (multimedia principle)"],
-      "exception": "expert", "escape": "picture_removed_why", "judges": ["script"]},
-    "t_opening": {"says": "The module's first slide is built as its opening slide.",
-      "measure": "content_script.py:mix_findings", "severity": "note", "basis": "convention", "ref": ["L61"], "exception": "none", "judges": ["script"]},
-    "t_drill": {"says": "A short drill from the recap's questions comes before the module check.",
-      "measure": "content_script.py:mix_findings", "severity": "note", "basis": "evidence", "ref": ["research: Assessment (retrieval practice)"], "exception": "none", "judges": ["script"]},
-    "v_photo_topic": {"says": "Every photograph's record says what it shows, and that shares a word with its slide.",
-      "measure": "slide_mix.py:photo_topic", "severity": "must-fix", "basis": "law", "ref": ["L56", "L71"], "exception": "none",
-      "judges": ["deck"], "words": ["v_photo_no_shows"]},
-    "v_no_kind": {"says": "Every slide's kind of picture is one the factory knows.",
-      "measure": "content_script.py:media_check", "severity": "must-fix", "basis": "law", "ref": ["L37"], "exception": "none", "judges": ["script"]},
-    "v_no_what": {"says": "A planned picture says what it shows, and why.",
-      "measure": "content_script.py:media_check", "severity": "must-fix", "basis": "law", "ref": ["L37"], "exception": "none", "judges": ["script"]},
-    "v_generated": {"says": "A generated picture is for context only, never equipment a trainee must recognise.",
-      "measure": "content_script.py:media_check", "severity": "note", "basis": "law", "ref": ["L33"], "exception": "none", "judges": ["script"]},
-    "v_few_photos": {"says": "At least half of a module's teaching slides show a real photograph.",
-      "measure": "content_script.py:media_check", "severity": "note", "basis": "law", "ref": ["L52"], "exception": "none",
-      "judges": ["script"], "limits": {"min_share": "media-and-tasks.json:floors.real_photo_min_share"}},
-    "t_task_photo": {"says": "In a module whose slides show real photographs, a self-check or module check whose questions name things a camera can show asks at least one of them on a real photograph.",
-      "measure": "content_script.py:photo_task_findings", "severity": "must-fix", "basis": "evidence", "ref": ["research: Slide design (S7: a photograph for recognising or locating)", "L52"], "exception": "none",
-      "judges": ["script", "scorecard"]},
-    "v_room_bare": {"says": "In a module whose slides show real photographs, a room activity about things a camera can show shows them on its screen.",
-      "measure": "content_script.py:photo_task_findings", "severity": "must-fix", "basis": "law", "ref": ["L52"], "exception": "none",
-      "judges": ["script", "scorecard"]},
-    "t_active_share": {"says": "Trainees are doing something for at least two-thirds of the module's minutes, as the script plans them.",
-      "measure": "content_script.py:active_findings", "severity": "must-fix", "basis": "evidence", "ref": ["research: Active learning (the one measured threshold)", "L49"], "exception": "expert", "escape": "active_why",
-      "judges": ["script", "scorecard"]},
-    "v_3d_flat": {"says": "No 3D model of a flat idea.",
-      "measure": "content_script.py:media_check", "severity": "must-fix", "basis": "law", "ref": ["L46", "L67"], "exception": "none", "judges": ["script"]},
-    "v_3d_flat_figure": {"says": "A slide the script plans as a 3D scene is built as one, or the 2D figure is kept on purpose.",
-      "measure": "content_script.py:flat_3d", "severity": "note", "basis": "law", "ref": ["L60"], "exception": "none", "judges": ["script"]},
-    "v_3d_propose": {"says": "A slide whose lesson has a shape, an inside or a layout in space is proposed a 3D model.",
-      "measure": "content_script.py:propose_3d", "severity": "note", "basis": "law", "ref": ["L46"], "exception": "none", "judges": ["script"]},
-    "v_ai_propose": {"says": "A slide that sets a scene no real photograph shows is proposed a realistic picture.",
-      "measure": "content_script.py:propose_ai", "severity": "note", "basis": "law", "ref": ["L47"], "exception": "none", "judges": ["script"]},
-    "v_why": {"says": "Every kit figure, 3D model and custom figure has a teaching reason, and its steps serve it.",
-      "measure": "figure_why.py:problems", "severity": "must-fix", "basis": "law", "ref": ["L13", "L55", "research: Slide design (pictures carry the claim)"], "exception": "none",
-      "judges": ["script"]},
-    "v_paged_slide": {"says": "A slide's words are never paged with number tabs beside its picture.",
-      "measure": "content_script.py:paged_words", "severity": "must-fix", "basis": "convention", "ref": ["L53"], "exception": "measured", "judges": ["script"]},
-    "m_mix": {"says": "A self-check uses at least two ways of answering, the module check at least three.",
-      "measure": "content_script.py:task_mix", "severity": "must-fix", "basis": "law", "ref": ["L38"], "exception": "none",
-      "family": "variety", "judges": ["script", "deck", "scorecard"],
-      "limits": {"self_check": "media-and-tasks.json:floors.self_check_min_mechanics", "module_check": "media-and-tasks.json:floors.module_check_min_mechanics"}},
-    "m_too_much_choice": {"says": "Tap-to-choose is at most 40 % of a module's questions.",
-      "measure": "content_script.py:task_mix", "severity": "must-fix", "basis": "law", "ref": ["L38"], "exception": "none",
-      "family": "variety", "judges": ["script", "deck", "scorecard"], "limits": {"max_share": "media-and-tasks.json:floors.single_choice_max_share"}},
-    "m_no_hands_on": {"says": "A module has at least one hands-on question.",
-      "measure": "content_script.py:task_mix", "severity": "must-fix", "basis": "law", "ref": ["L38", "L42"], "exception": "none",
-      "family": "variety", "judges": ["script", "deck", "scorecard"]},
-    "m_same_in_a_row": {"says": "Never more than two questions in a row answered the same way, across the module's self-checks and module check.",
-      "measure": "content_script.py:task_mix", "severity": "must-fix", "basis": "convention", "ref": ["L38", "owner 2026-12-01: tasks are all the same"],
-      "exception": "none", "family": "variety", "judges": ["script", "deck", "scorecard"],
-      "limits": {"max": "media-and-tasks.json:floors.max_same_in_a_row"}},
-    "m_module_mechanics": {"says": "A module of eight or more questions uses at least four ways of answering across its self-checks and module check.",
-      "measure": "content_script.py:task_mix", "severity": "must-fix", "basis": "convention", "ref": ["L38", "owner 2026-12-01: tasks are all the same"],
-      "exception": "none", "family": "variety", "judges": ["script", "deck", "scorecard"], "limits": {"min": 4, "from_questions": 8}},
-    "t_no_sim_task": {"says": "In a course with a simulator, a module with practical activities runs at least one of them on the simulator.",
-      "measure": "content_script.py:sim_findings", "severity": "note", "basis": "law", "ref": ["L66"], "exception": "none",
-      "family": "variety", "judges": ["script", "scorecard"]},
-    "a_no_debrief": {"says": "Every practical activity ends with a debrief: 2-4 questions inside its own minutes.",
-      "measure": "content_script.py:debrief_check", "severity": "must-fix", "basis": "evidence", "ref": ["research: Active learning (debriefing, d about 0.67)", "STCW A-I/12"],
-      "exception": "none", "judges": ["script", "scorecard"]},
-    "g_empty_slides": {"says": "No teaching slide is more than about 40 % empty.",
-      "measure": "gold_standard.py:empty_slides", "severity": "scorecard-only", "basis": "convention", "ref": ["L53"], "exception": "none",
-      "judges": ["scorecard"], "limits": {"max": 0}},
-    "g_figure_form_share": {"family": "variety", "says": "No one 2D figure form is on more than about a third of a module's figures.",
-      "measure": "slide_mix.py:form_share", "severity": "scorecard-only", "basis": "convention", "ref": ["L67"], "exception": "none",
-      "judges": ["scorecard"], "limits": {"max_share": 0.34, "min_figures": 4}},
-    "g_active_share": {"says": "Trainees are doing something for at least two-thirds of class time.",
-      "measure": "gold_standard.py:class_items", "severity": "scorecard-only", "basis": "evidence", "ref": ["research: Active learning (the one measured threshold)", "L5"],
-      "exception": "none", "judges": ["scorecard"], "limits": {"min": 0.667}}
+  "t_thin_notes": {
+   "says": "Every slide's instructor notes say the full explanation (Say:), the question to the room (Ask:) and what to point at (Show:).",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min": "theory-rules.json:notes.min_words"
+   }
   },
-  "merged": {
-    "t_long_points": {"into": "t_long_slide", "why": "the same measure (the words on screen over target_words) - only the advice differs; kept as its wording"},
-    "t_overfull_steps": {"into": "t_overfull", "why": "a worked example's steps beside a picture is one case of \"the words beside the picture do not fit\"; both now measured by fill_estimate"},
-    "t_level_stated": {"into": "t_level_below", "why": "a stated level is the writer's exception to t_level_below; it now goes on the expert's sign-off list as that rule"},
-    "v_few_kinds": {"into": "t_visual_mix", "why": "the same rule judged twice with other numbers (3 kinds from 6 slides, a note; 4 from 8, a must-fix; the scorecard 4 from 8 with its own kind table)"},
-    "v_none": {"into": "t_text_only_share", "why": "a note on every slide with no picture beside the must-fix that names the same slides (t_text_only_share, t_text_only_pair)"}
+  "t_merge_neighbours": {
+   "says": "Two plain slides in a row on one Sub-ILO whose words fit one slide are one slide.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "max": "theory-rules.json:slide.merge_words"
+   }
   },
-  "deleted": {
-    "t_template_mix": "duplicates t_shape_cap: \"ordinary lines beside a picture\" is the words-beside-picture shape class, which the shape cap counts (2.148.0); its escape \"plain_why\" goes with it",
-    "v_no_motion": "counts theory minutes, not whether anything changes; the research supports motion only where the change itself is learned (g about 0 otherwise), which v_why and L67 already ask slide by slide",
-    "v_3d_none_built": "never emitted since 2.116.0 (3D only where its why is spatial); the review page still looked for it"
+  "t_room_not_taught": {
+   "says": "The room's question on a slide is answered by what this slide and the slides before it show.",
+   "measure": "content_script.py:taught_share",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min_share": "theory-rules.json:answers_taught_first.min_share"
+   }
   },
-  "fragments": ["t_and_more", "t_family_none", "t_family_order", "t_part_choices", "t_part_situation", "t_part_steps", "t_shape_fit", "t_shape_fits", "t_shape_other",
-                "v_no_kind_short", "v_no_what_short", "t_long_points", "t_overfull_steps", "t_level_stated", "v_photo_no_shows"],
-  "_fragments": "message pieces and second wordings of a rule above, not rules of their own"
+  "t_long_answer": {
+   "says": "The answer a slide opens is two or three sentences; more is theory for a slide before it.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "max": "theory-rules.json:answer.max_words"
+   }
+  },
+  "t_before_sc": {
+   "says": "A self-check comes after enough new theory for the trainee to answer it.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min_minutes": "theory-rules.json:before_self_check.min_minutes",
+    "min_words": "theory-rules.json:before_self_check.min_words"
+   }
+  },
+  "t_sc_small": {
+   "says": "A self-check has enough questions for its score to mean something.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min": "theory-rules.json:self_check.min_questions"
+   }
+  },
+  "t_sc_big": {
+   "says": "A self-check is short enough not to slow the lesson.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "max": "theory-rules.json:self_check.max_questions"
+   }
+  },
+  "t_sc_mix": {
+   "says": "A self-check has at most two basic questions (choose, arrange); the rest are rich tasks.",
+   "measure": "content_script.py:rich_task",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "basic_max": "theory-rules.json:self_check.basic_max",
+    "rich_min": "theory-rules.json:self_check.rich_min"
+   }
+  },
+  "t_no_challenge": {
+   "says": "A self-check of three or more questions has a Part B question at Apply or higher that the trainee works out alone.",
+   "measure": "bloom_map.py:task_level",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_ab_order": {
+   "says": "In a self-check the easier Part A comes before the harder Part B.",
+   "measure": "bloom_map.py:task_level",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_not_spaced": {
+   "says": "From the second self-check on, Part A brings back a Sub-ILO from an earlier block of the module.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_mc_small": {
+   "says": "The module check has enough questions.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min": "theory-rules.json:module_check.min_questions"
+   }
+  },
+  "t_task_on_slide": {
+   "says": "A task is never shown on the classroom slide; the slide only says the task starts.",
+   "measure": "content_script.py:theory_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_not_taught": {
+   "says": "Every question's answer is taught before it: on a slide, in a slide's instructor notes or in a worked example.",
+   "measure": "content_script.py:taught_share",
+   "severity": "must-fix",
+   "gate": 4,
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min_share": "theory-rules.json:answers_taught_first.min_share"
+   }
+  },
+  "t_no_worked_example": {
+   "says": "A question that has the trainee work something out comes after a slide that works one with the room.",
+   "measure": "content_script.py:worked_example",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_family_run": {
+   "says": "No two neighbouring questions of a set answer the same way (one task family).",
+   "measure": "content_script.py:family_of",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety"
+  },
+  "t_family_share": {
+   "says": "No one task family takes more than its share of a set.",
+   "measure": "content_script.py:family_of",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "max_share": "theory-rules.json:task_variety.max_family_share",
+    "from": "theory-rules.json:task_variety.from_questions"
+   }
+  },
+  "t_few_families": {
+   "says": "A set of four or more questions uses at least three task families.",
+   "measure": "content_script.py:family_of",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "min": "theory-rules.json:task_variety.min_families",
+    "from": "theory-rules.json:task_variety.from_questions"
+   }
+  },
+  "t_no_challenge_task": {
+   "says": "A module that asks Apply or higher has one challenge task.",
+   "measure": "content_script.py:challenge_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_no_team": {
+   "says": "A long module plans a team task.",
+   "measure": "content_script.py:team_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "from_minutes": "theory-rules.json:team_task.from_module_minutes"
+   }
+  },
+  "t_no_look_back": {
+   "says": "From Module 2 on, every self-check and the module check ask at least one question on an earlier module.",
+   "measure": "content_script.py:look_back_check",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ],
+   "limits": {
+    "from_module": "theory-rules.json:look_back.from_module"
+   }
+  },
+  "t_look_back_not_earlier": {
+   "says": "A look-back question names a module before this one.",
+   "measure": "content_script.py:look_back_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_final_uncovered": {
+   "says": "A written final assessment asks at least one question on every teaching module.",
+   "measure": "content_script.py:final_cover_findings",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_above": {
+   "says": "No option is \"all / none of the above\".",
+   "measure": "content_script.py:choice_check",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ],
+   "limits": {
+    "above": "theory-rules.json:choices.above"
+   }
+  },
+  "t_option_count": {
+   "says": "A choice question has three or four options (up to six for choose-all).",
+   "measure": "content_script.py:choice_check",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ],
+   "limits": {
+    "min": "theory-rules.json:choices.min_options",
+    "max": "theory-rules.json:choices.max_options",
+    "multi_max": "theory-rules.json:choices.multi_max_options"
+   }
+  },
+  "t_long_key": {
+   "says": "The right option does not stand out by its length.",
+   "measure": "content_script.py:choice_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "ratio": "theory-rules.json:choices.long_ratio",
+    "extra": "theory-rules.json:choices.long_extra_words"
+   }
+  },
+  "t_no_brief": {
+   "says": "A placement task (order, match, sort, a table) says why a wrong placement is wrong.",
+   "measure": "content_script.py:wrong_findings",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ]
+  },
+  "t_no_wrong_feedback": {
+   "says": "Every wrong choice of a practice question says why it is wrong.",
+   "measure": "content_script.py:wrong_findings",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ]
+  },
+  "t_wrong_gives_away": {
+   "says": "A wrong choice's feedback never names the right answer.",
+   "measure": "content_script.py:wrong_findings",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_no_wrong_why": {
+   "says": "Every wrong option stands for a real mistake, named in its \"why\" or the module's debrief tags.",
+   "measure": "content_script.py:wrong_findings",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_level_below": {
+   "says": "A question reaches the Bloom level of its Sub-ILO as it is written.",
+   "measure": "bloom_map.py:reach",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_calc_unit": {
+   "says": "A calculation says its unit and how to round.",
+   "measure": "content_script.py:clarity_check",
+   "severity": "must-fix",
+   "gate": 6,
+   "judges": [
+    "script"
+   ]
+  },
+  "t_two_asks": {
+   "says": "A question asks one thing.",
+   "measure": "content_script.py:clarity_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_not_stressed": {
+   "says": "A negative question stresses its NOT.",
+   "measure": "content_script.py:clarity_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_fits_template": {
+   "says": "A plain slide whose words already have the shape of a template is built in that template.",
+   "measure": "content_script.py:template_fits",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "family": "variety"
+  },
+  "t_shape_cap": {
+   "says": "No one slide shape is on more than half of a module's teaching slides.",
+   "measure": "slide_mix.py:mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "max_share": "layout-templates.json:shapes.max_share",
+    "min_slides": "layout-templates.json:shapes.min_slides"
+   }
+  },
+  "t_shape_neighbours": {
+   "says": "Two neighbouring teaching slides never have the same shape.",
+   "measure": "slide_mix.py:mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety"
+  },
+  "t_visual_mix": {
+   "says": "A module of eight or more teaching slides shows at least four kinds of visual.",
+   "measure": "slide_mix.py:mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "min": "layout-templates.json:shapes.kinds.kinds_min",
+    "from": "layout-templates.json:shapes.kinds.kinds_from"
+   }
+  },
+  "t_visual_neighbours": {
+   "says": "Two neighbouring slides never show the same kind of visual in the same shape or the same figure form.",
+   "measure": "slide_mix.py:mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety"
+  },
+  "t_text_only_share": {
+   "says": "At least four in five of a module's teaching slides have a picture, figure or chart that carries their claim.",
+   "measure": "slide_mix.py:mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "max_share": "layout-templates.json:shapes.text_only_max_share",
+    "min_slides": "layout-templates.json:shapes.min_slides"
+   }
+  },
+  "t_text_only_pair": {
+   "says": "Never two teaching slides in a row with no picture.",
+   "measure": "slide_mix.py:mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety"
+  },
+  "t_refers_to_picture": {
+   "says": "A slide whose words point at a picture (\"look at the photograph\") has one.",
+   "measure": "slide_mix.py:refers_to_picture",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ]
+  },
+  "t_picture_removed": {
+   "says": "A change never takes a teaching slide's picture away; variety is never bought by removing one.",
+   "measure": "content_script.py:pictures_lost",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "family": "variety"
+  },
+  "t_opening": {
+   "says": "The module's first slide is built as its opening slide.",
+   "measure": "content_script.py:mix_findings",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "t_drill": {
+   "says": "A short drill from the recap's questions comes before the module check.",
+   "measure": "content_script.py:mix_findings",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_photo_topic": {
+   "says": "Every photograph's record says what it shows, and that shares a word with its slide.",
+   "measure": "slide_mix.py:photo_topic",
+   "severity": "note",
+   "judges": [
+    "deck"
+   ]
+  },
+  "v_no_kind": {
+   "says": "Every slide's kind of picture is one the factory knows.",
+   "measure": "content_script.py:media_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_no_what": {
+   "says": "A planned picture says what it shows, and why.",
+   "measure": "content_script.py:media_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_generated": {
+   "says": "A generated picture is for context only, never equipment a trainee must recognise.",
+   "measure": "content_script.py:media_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_few_photos": {
+   "says": "At least half of a module's teaching slides show a real photograph.",
+   "measure": "content_script.py:media_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ],
+   "limits": {
+    "min_share": "media-and-tasks.json:floors.real_photo_min_share"
+   }
+  },
+  "t_task_photo": {
+   "says": "In a module whose slides show real photographs, a self-check or module check whose questions name things a camera can show asks at least one of them on a real photograph.",
+   "measure": "content_script.py:photo_task_findings",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ]
+  },
+  "v_room_bare": {
+   "says": "In a module whose slides show real photographs, a room activity about things a camera can show shows them on its screen.",
+   "measure": "content_script.py:photo_task_findings",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ]
+  },
+  "t_active_share": {
+   "says": "Trainees are doing something for at least two-thirds of the module's minutes, as the script plans them.",
+   "measure": "content_script.py:active_findings",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ]
+  },
+  "v_3d_flat": {
+   "says": "No 3D model of a flat idea.",
+   "measure": "content_script.py:media_check",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_3d_flat_figure": {
+   "says": "A slide the script plans as a 3D scene is built as one, or the 2D figure is kept on purpose.",
+   "measure": "content_script.py:flat_3d",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_3d_propose": {
+   "says": "A slide whose lesson has a shape, an inside or a layout in space is proposed a 3D model.",
+   "measure": "content_script.py:propose_3d",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_ai_propose": {
+   "says": "A slide that sets a scene no real photograph shows is proposed a realistic picture.",
+   "measure": "content_script.py:propose_ai",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_why": {
+   "says": "Every kit figure, 3D model and custom figure has a teaching reason, and its steps serve it.",
+   "measure": "figure_why.py:problems",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "v_paged_slide": {
+   "says": "A slide's words are never paged with number tabs beside its picture.",
+   "measure": "content_script.py:paged_words",
+   "severity": "note",
+   "judges": [
+    "script"
+   ]
+  },
+  "m_mix": {
+   "says": "A self-check uses at least two ways of answering, the module check at least three.",
+   "measure": "content_script.py:task_mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "self_check": "media-and-tasks.json:floors.self_check_min_mechanics",
+    "module_check": "media-and-tasks.json:floors.module_check_min_mechanics"
+   }
+  },
+  "m_too_much_choice": {
+   "says": "Tap-to-choose is at most 40 % of a module's questions.",
+   "measure": "content_script.py:task_mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "max_share": "media-and-tasks.json:floors.single_choice_max_share"
+   }
+  },
+  "m_no_hands_on": {
+   "says": "A module has at least one hands-on question.",
+   "measure": "content_script.py:task_mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety"
+  },
+  "m_same_in_a_row": {
+   "says": "Never more than two questions in a row answered the same way, across the module's self-checks and module check.",
+   "measure": "content_script.py:task_mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "max": "media-and-tasks.json:floors.max_same_in_a_row"
+   }
+  },
+  "m_module_mechanics": {
+   "says": "A module of eight or more questions uses at least four ways of answering across its self-checks and module check.",
+   "measure": "content_script.py:task_mix",
+   "severity": "note",
+   "judges": [
+    "script",
+    "deck",
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "min": 4,
+    "from_questions": 8
+   }
+  },
+  "t_no_sim_task": {
+   "says": "In a course with a simulator, a module with practical activities runs at least one of them on the simulator.",
+   "measure": "content_script.py:sim_findings",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ],
+   "family": "variety"
+  },
+  "a_no_debrief": {
+   "says": "Every practical activity ends with a debrief: 2-4 questions inside its own minutes.",
+   "measure": "content_script.py:debrief_check",
+   "severity": "note",
+   "judges": [
+    "script",
+    "scorecard"
+   ]
+  },
+  "g_empty_slides": {
+   "says": "No teaching slide is more than about 40 % empty.",
+   "measure": "gold_standard.py:empty_slides",
+   "severity": "scorecard-only",
+   "judges": [
+    "scorecard"
+   ],
+   "limits": {
+    "max": 0
+   }
+  },
+  "g_figure_form_share": {
+   "says": "No one 2D figure form is on more than about a third of a module's figures.",
+   "measure": "slide_mix.py:form_share",
+   "severity": "scorecard-only",
+   "judges": [
+    "scorecard"
+   ],
+   "family": "variety",
+   "limits": {
+    "max_share": 0.34,
+    "min_figures": 4
+   }
+  },
+  "g_active_share": {
+   "says": "Trainees are doing something for at least two-thirds of class time.",
+   "measure": "gold_standard.py:class_items",
+   "severity": "scorecard-only",
+   "judges": [
+    "scorecard"
+   ],
+   "limits": {
+    "min": "theory-rules.json:split.target_active_share"
+   }
+  },
+  "f_untraced": {
+   "says": "A number with its unit on a slide is found in the course's sources.",
+   "measure": "content_script.py:fact_findings",
+   "severity": "must-fix",
+   "gate": 3,
+   "judges": [
+    "script"
+   ]
+  },
+  "c_unchecked": {
+   "says": "The fact-checker has judged every claim of the script.",
+   "measure": "content_script.py:proof_findings",
+   "severity": "must-fix",
+   "gate": 3,
+   "judges": [
+    "script"
+   ]
+  },
+  "c_unproven": {
+   "says": "Every claim of the script is proved in the knowledge base.",
+   "measure": "content_script.py:proof_findings",
+   "severity": "must-fix",
+   "gate": 3,
+   "judges": [
+    "script"
+   ]
+  },
+  "i_no_sources": {
+   "says": "The script names its sources.",
+   "measure": "content_script.py:ilo_findings",
+   "severity": "must-fix",
+   "gate": 3,
+   "judges": [
+    "script"
+   ]
+  },
+  "i_unknown_sub": {
+   "says": "A screen's Sub-ILO is one the module owns in the ILO map.",
+   "measure": "content_script.py:ilo_findings",
+   "severity": "must-fix",
+   "gate": 2,
+   "judges": [
+    "script"
+   ]
+  },
+  "i_not_taught": {
+   "says": "Every Sub-ILO of the module is taught on a slide or an activity.",
+   "measure": "content_script.py:ilo_findings",
+   "severity": "must-fix",
+   "gate": 4,
+   "judges": [
+    "script"
+   ]
+  },
+  "i_not_checked": {
+   "says": "Every Sub-ILO of the module is checked by a question.",
+   "measure": "content_script.py:ilo_findings",
+   "severity": "must-fix",
+   "gate": 4,
+   "judges": [
+    "script"
+   ]
+  },
+  "i_q_no_sub": {
+   "says": "Every question names the Sub-ILO it checks.",
+   "measure": "content_script.py:ilo_findings",
+   "severity": "must-fix",
+   "gate": 4,
+   "judges": [
+    "script"
+   ]
+  },
+  "r_cold": {
+   "says": "A trainee who read only the slides before a question can answer it.",
+   "measure": "content_script.py:readiness_findings",
+   "severity": "must-fix",
+   "gate": 4,
+   "judges": [
+    "script"
+   ]
+  },
+  "v_generated_equipment": {
+   "says": "A generated picture never shows equipment a trainee must recognise.",
+   "measure": "content_script.py:media_check",
+   "severity": "must-fix",
+   "gate": 7,
+   "judges": [
+    "script"
+   ]
+  },
+  "abbrev": {
+   "says": "No internal abbreviation on what a trainee reads.",
+   "measure": "check_slide_text.py:scan_text",
+   "severity": "must-fix",
+   "gate": 6,
+   "judges": [
+    "script"
+   ]
+  },
+  "version": {
+   "says": "No revision number or approval statement on what a trainee reads.",
+   "measure": "check_slide_text.py:scan_text",
+   "severity": "must-fix",
+   "gate": 6,
+   "judges": [
+    "script"
+   ]
+  },
+  "markers": {
+   "says": "No factory marker (PLACEHOLDER, VERIFY, TODO ...) on what a trainee reads.",
+   "measure": "check_slide_text.py:scan_text",
+   "severity": "must-fix",
+   "gate": 6,
+   "judges": [
+    "script"
+   ]
+  }
+ }
 }

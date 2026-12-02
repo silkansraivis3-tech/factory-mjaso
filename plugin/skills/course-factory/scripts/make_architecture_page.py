@@ -119,7 +119,7 @@ class Page:
         self.lang = lang if lang in LABELS else "en"
 
     def t(self, key, **kw):
-        s = LABELS[self.lang].get(key) or LABELS["en"].get(key) or key
+        s = LABELS.get(self.lang, {}).get(key) or LABELS["en"].get(key) or key
         return s.format(**kw) if kw else s
 
 
@@ -815,7 +815,7 @@ def main(argv=None):
         for k, kw in a["suggestions"]:
             print("  (suggestion) " + P.t(k, **kw))
         for k, kw in a["split"]:
-            print("  (20/80, suggestion) " + P.t(k, **kw))
+            print("  (active share, suggestion) " + P.t(k, **kw))
         for k, kw in a["bloom"]["findings"]:
             print("  (Bloom, suggestion) " + P.t(k, **kw))
         for k, kw in a["problems"]:
