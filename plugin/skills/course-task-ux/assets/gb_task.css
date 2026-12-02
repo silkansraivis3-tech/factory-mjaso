@@ -780,9 +780,7 @@ body:has(.scr.on[data-frame="1"]:not(.locked)) .dock{visibility:hidden}
 .debrief li{padding:4px 0;font-size:18px;line-height:1.45;color:var(--ink)}
 
 /* ==================================================================================================== 3. GB_MECH MECHANICS */
-:root{--gi-night-0:#050B16;--gi-night-3:#0B1426;--gi-night-6:#16223A;--gi-navy-2:#1B3358;--gi-navy-4:#1F4A70;--gi-navy-5:#24365A;
-  --gi-lcd-bg:#0B1A10;--gi-lcd:#9EFFB8;--gi-lcd-glow:rgba(158,255,184,.5);--gi-teal:#34E0C4;--gi-gold:#F4B526;
-  --gi-scrim-0:rgba(3,9,19,.45)}
+:root{--gi-scrim-0:rgba(3,9,19,.45)}
 .lab{position:relative;margin:6px 0 4px}
 .gi-fb{margin:10px 0 0;padding:10px 14px;border-radius:var(--r-m);background:var(--grey);font-size:17px;line-height:1.45;color:var(--ink);min-height:46px}
 .gi-fb.ok{background:var(--good-wash-l);border:1px solid var(--good)}
@@ -869,25 +867,27 @@ body:has(.scr.on[data-frame="1"]:not(.locked)) .dock{visibility:hidden}
 .gi-calc{display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-auto-flow:dense;gap:14px 24px;align-items:start}
 .gi-calc>*{grid-column:1}
 .gi-calc>.cl-calc{grid-column:2;grid-row:1 / span 6}
-.cl-dev{display:inline-block;padding:16px;border-radius:10px;background:var(--gi-gold)}
-.cl-read{margin:0;padding:12px 16px;border-radius:12px;background:var(--gi-lcd-bg);color:var(--gi-lcd);font:600 26px var(--mono);text-shadow:0 0 12px var(--gi-lcd-glow)}
+.cl-dev{display:block;padding:0;border-radius:var(--r-m);background:none}
+.cl-read{margin:0;padding:14px 18px;border-radius:var(--r-m);background:var(--white);border:2px solid var(--navy);color:var(--navy);font:700 22px/1.35 var(--font)}
 .cl-read+.cl-read{margin-top:6px}
+.cl-sheethead{margin:0;font:800 22px/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
 .cl-sheetbtn{justify-self:start;min-height:56px;padding:0 20px;border-radius:var(--r-m);border:2px solid var(--blue);background:var(--blue-wash-l);font:inherit;font-weight:700;color:var(--navy)}
-.cl-sheet{border-collapse:collapse;background:var(--white);border-radius:var(--r-m);overflow:hidden;font-size:17px;font-variant-numeric:tabular-nums}
-.cl-sheet th,.cl-sheet td{padding:8px 12px;border-bottom:1px solid var(--line-l);text-align:left}
-.cl-sheet th{font-size:14px;color:var(--steel)}
-.cl-calc{padding:14px;border-radius:24px;background:var(--gi-night-3);display:flex;flex-direction:column;gap:10px}
+.cl-sheet{width:100%;border-collapse:collapse;background:var(--white);border:2px solid var(--navy);border-radius:var(--r-m);overflow:hidden;font-size:22px;font-variant-numeric:tabular-nums}
+.cl-sheet th,.cl-sheet td{padding:14px 18px;border-bottom:1px solid var(--line-l);text-align:left;color:var(--navy)}
+.cl-sheet th{font-size:22px;font-weight:800;background:var(--navy);color:var(--white)}
+.cl-sheet tr:last-child td{border-bottom:0}
+.cl-calc{padding:14px;border-radius:var(--r-m);background:var(--blue-wash-l);border:2px solid var(--navy);display:flex;flex-direction:column;gap:10px}
 .cl-calc.ok{box-shadow:0 0 0 4px var(--good)}
 .cl-calc.no{box-shadow:0 0 0 4px var(--warn)}
-.cl-disp{min-height:88px;padding:10px 16px;border-radius:14px;background:var(--gi-night-0);display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-family:var(--mono)}
-.cl-ex{font-size:26px;color:var(--txt-d);word-break:break-all}
-.cl-rs{min-height:24px;font-size:19px;color:var(--gi-teal)}
+.cl-disp{min-height:88px;padding:10px 16px;border-radius:var(--r-m);background:var(--white);border:2px solid var(--navy);display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-family:var(--mono)}
+.cl-ex{font-size:28px;color:var(--navy);word-break:break-all}
+.cl-rs{min-height:24px;font-size:22px;color:var(--navy)}
 .cl-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.cl-k{min-height:58px;border:0;border-radius:12px;background:var(--gi-night-6);color:var(--txt-d);font:600 23px var(--mono)}
-.cl-k:active{background:var(--gi-navy-5)}
-.cl-k.op{background:var(--gi-navy-2);color:var(--blue)}
-.cl-k.c{color:var(--warn-d)}
-.cl-k.eq{grid-column:span 3;background:var(--gi-navy-4);color:var(--gi-teal)}
+.cl-k{min-height:58px;border:2px solid var(--navy);border-radius:var(--r-m);background:var(--white);color:var(--navy);font:700 24px var(--mono)}
+.cl-k:active{background:var(--blue-wash-l)}
+.cl-k.op{background:var(--navy);color:var(--white)}
+.cl-k.c{color:var(--warn)}
+.cl-k.eq{grid-column:span 3;background:var(--navy);color:var(--white)}
 @media (max-width:900px){
   .gi-swipe{grid-template-columns:1fr 1fr;grid-template-areas:"deck deck" "f t" "fb fb" "nav nav"}
   .sw-side{height:80px}
@@ -1179,3 +1179,171 @@ body.sim,body.sim-sheet{font-family:var(--font,"Raleway","Segoe UI",Arial,sans-s
   .sim-sheet h2{break-after:avoid}
   .sg-t tr{break-inside:avoid}
 }
+
+/* ==================================================================================================== 7. READING SIZE AND LAYOUT
+   Read from an arm's length on a tablet: every hint, label, counter, instruction and option is 22 px or more, the
+   question 24 px. These come last so they hold over the sizes above. */
+body:not(.sim):not(.sim-sheet) .q{font-size:24px}
+body:not(.sim):not(.sim-sheet) .q .stem{font-size:24px}
+body:not(.sim):not(.sim-sheet) .q .num{font-size:26px}
+.state .part,.state .got{font-size:22px}
+.opts-say,.opts-say.do,.hint,.ff-tap{font-size:22px;line-height:1.3}
+.phead,.part.step.past .phead{font-size:22px}
+.part.good .phead::after,.part.bad .phead::after,.part.step.past .phead::after{font-size:22px}
+.sit,.part.step.past .sit{font-size:22px;line-height:1.35}
+.opt,.part.past .opt,.part.step.past .opt,.doc .opt,.gi-sh-o{font-size:22px}
+.part.step.past .opt::before{font-size:22px}
+.opt.right::after,.opt.ok::after,.opt.missed::after{font-size:22px}
+.chip{font-size:22px}
+.lbox .chip{font-size:16px}
+.why .vd{font-size:24px}
+.why p,.why .wfb,.why .wfb li,.why .brief,.why .later,.why .vd+p{font-size:22px}
+.gi-fb,.gi-fb .gi-later,.gi-fb .gi-hint{font-size:22px}
+.sw-count,.cr-count{font-size:22px}
+.cr-text,.cr-fx,.grp-note,.gi-sh-s,.doc-head span,.cmp th.what{font-size:22px}
+.gi-sh-h{font-size:22px}
+.doc-head b,.grp .gname,.mx tbody th,.mx thead th{font-size:22px}
+.tray[data-empty]:not(:has(.chip))::before{font-size:22px;line-height:1.25}
+.mxv{font-size:24px}
+.mxc.right::after,.mxc.fixed::after{font-size:22px;top:4px}
+.mx thead th{height:64px;line-height:1.25}
+.csq li{font-size:22px}
+.cmpfig figcaption,.ga figcaption,figure figcaption,.gbz-credit,.credit{font-size:22px}
+@media (max-width:1100px){
+  .mx thead th,.mx tbody th{font-size:22px}
+}
+
+/* tap the photograph: the stage takes the screen's whole width so the photograph stands in the middle; the verdict
+   keeps the right-hand column */
+@media (min-width:900px){
+  .scr[data-pic="side"]>.opts-say{grid-row:2;text-align:center;font-size:22px}
+  .scr[data-pic="side"]>.stage{grid-column:1/-1;grid-row:3}
+  .scr[data-pic="side"]>.why{grid-column:2;grid-row:3;z-index:2}
+}
+
+/* work it out: the data sheet fills the left half, the keypad the right */
+.gi-calc{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px}
+.gi-calc{grid-template-rows:auto auto 1fr;align-items:stretch}
+.gi-calc>.cl-calc{grid-row:1 / span 3}
+.gi-calc>.cl-sheet{height:100%}
+.cl-sheet td,.cl-sheet th{vertical-align:middle}
+.cl-sheet th{height:56px;position:static}
+
+/* true or false: centred card text, a side panel for each answer, the counter under the card */
+.sw-card{text-align:center;align-items:center}
+.sw-card .sw-st{text-align:center}
+.sw-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-width:2px;letter-spacing:.04em}
+.sw-side.f:not(.hot):not(:active){background:var(--white);color:var(--navy)}
+.sw-side.t:not(.hot):not(:active){background:var(--navy);color:var(--white)}
+.sw-side.f::before{content:"\2190";font-size:48px;line-height:1}
+.sw-side.t::after{content:"\2192";font-size:48px;line-height:1}
+.sw-side.t{flex-direction:column-reverse}
+.sw-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px}
+.sw-count{grid-column:2;text-align:center}
+.sw-next{grid-column:3;justify-self:end;font-size:22px}
+
+/* fill the table: the legend of the values, two columns under the palette */
+.mx tbody th{vertical-align:middle}
+.mxc{height:68px;min-height:68px}
+.mxleg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px;max-width:1080px;margin:0 auto 16px;padding:0 4px}
+.mxleg>div{display:flex;align-items:baseline;gap:12px;min-width:0}
+.mxleg dt{flex:0 0 auto;min-width:1.6em;font:800 22px/1.3 var(--font);text-align:center;color:var(--white);background:var(--navy)}
+.mxleg dd{margin:0;font:600 22px/1.3 var(--font);color:var(--navy)}
+.th-n .mxleg dt{background:var(--tk-blue);color:var(--tk-navy)}
+.th-n .mxleg dd{color:var(--tk-white)}
+
+/* compare: each column's head is a button that says Choose */
+.cmp thead .opt{flex-direction:column;gap:2px;min-height:84px;background:var(--navy);border-color:var(--navy);color:var(--white);font-size:24px}
+.cmp thead .opt::before{display:none}
+.cmp thead .opt::after{content:attr(data-go) "  \2193";font-size:22px;font-weight:600;color:var(--white)}
+.cmp thead .opt.sel{background:var(--blue);border-color:var(--navy);color:var(--navy)}
+.cmp thead .opt.sel::after{color:var(--navy)}
+.cmp thead .opt.right{background:var(--good-wash-l);border-color:var(--good);color:var(--navy)}
+.cmp thead .opt.wrong{background:var(--warn-wash-l);border-color:var(--warn);color:var(--navy)}
+.cmp thead .opt.right::after,.cmp thead .opt.wrong::after{margin:0;padding:0;font-size:22px}
+.cmp thead .opt.wrong::after{content:"\2715  Not right";color:var(--warn)}
+.cmp,.th-n .cmp{background:transparent}
+.cmp th.what{font-weight:700;color:var(--navy);position:static}
+.cmp thead th.what{background:transparent;border:0}
+.sw-side{height:300px}
+.cmp thead th.what{vertical-align:bottom;padding:0 6px 10px;letter-spacing:.02em;text-transform:uppercase;font-size:22px;font-weight:800}
+.th-n .cmp thead th.what{color:var(--tk-dim-n)}
+
+/* scenario: the consequence is on show under the options from the start; the steps not yet open wait folded */
+.csq{display:block;margin:12px 0 0}
+.csq li.wait{display:block;border:2px dashed var(--line-l);background:transparent;color:var(--dim-l);font-style:normal}
+.csq li.wait::before{content:none}
+.csq.on li.wait{display:none}
+.csq li.on{border:2px solid var(--navy)}
+.part.step.on .opt{min-height:72px}
+.part.step.on .csq li{min-height:72px;display:none;align-items:center;gap:.4em}
+.part.step.on .csq li.wait,.part.step.on .csq li.on{display:flex}
+.part.step.on .csq.on li.wait{display:none}
+.scr .part.step:not(.on):not(.past){display:block;max-width:1040px;margin:0 auto 6px;opacity:.65;padding:8px 0;border-top:2px solid var(--line-l)}
+.scr .part.step:not(.on):not(.past)>:not(.phead){display:none}
+.scr .part.step:not(.on):not(.past) .phead{margin:0}
+.scr .part.step:not(.on):not(.past) .phead::after{content:"coming next";margin-left:auto;font-weight:600;font-size:22px}
+.part.step.on .phead{margin:0 0 10px;padding:0 0 8px;border-bottom:3px solid var(--navy);font-size:26px;font-weight:800;letter-spacing:.02em}
+.th-n .part.step.on .phead{border-bottom-color:var(--tk-blue)}
+
+/* a team task's opening: big roles to tap, the chosen one marked "you", the talk-it-over list */
+.intro{max-width:1180px;margin:0 auto}
+.intro p,.intro .opts-say{font-size:22px}
+.sure p,.sure button{font-size:22px}
+.scr[data-mech="spot_the_error"]>.why:not(.on){display:none}
+.intro .phead{margin:18px 0 10px;font-size:26px;font-weight:800}
+.roles{max-width:1180px;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.roles li{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:210px;padding:22px 26px;border:2px solid var(--line-l);
+  font-size:22px;line-height:1.35;cursor:pointer}
+.roles li b{font-size:24px;letter-spacing:.02em}
+.roles li:active{background:var(--blue-wash-l)}
+.roles li.mine{border:4px solid var(--navy);padding:20px 24px;background:var(--blue-wash-l)}
+.roles li.mine b::after{content:"   \2190  you";font-size:22px;font-weight:800;color:var(--navy)}
+.debrief-ahead{max-width:1180px;margin:0 auto;padding:0 0 0 2em;display:grid;gap:16px;font-size:22px;line-height:1.4;color:var(--navy)}
+.debrief-ahead li{padding-left:6px;font-size:22px}
+.debrief-ahead li::marker{font-weight:800;color:var(--navy)}
+.th-n .debrief-ahead,.th-n .debrief-ahead li::marker{color:var(--tk-white)}
+
+/* build the plan: the cards that do not belong wait in their own dashed zone, apart from the numbered places */
+.phead.unused{margin:22px 0 6px;font-size:22px;font-weight:700;color:var(--steel)}
+.th-n .phead.unused{color:var(--tk-dim-n)}
+.tray.unused{border:3px dashed var(--steel);background:transparent;min-height:96px}
+.tray.unused .chip{border-style:dashed}
+.th-n .tray.unused{border-color:var(--tk-dim-n);background:transparent}
+@media (min-width:900px){
+  .scr[data-many="1"].on>.rows{grid-row:3 / span 2}
+  .scr[data-many="1"].on>.phead.unused{grid-column:2;grid-row:3;margin:0 0 6px;align-self:end}
+  .scr[data-many="1"].on>.tray.unused{grid-row:4}
+  .scr[data-many="1"].on:has(>.tray.spent)>.phead.unused{display:none}
+}
+
+/* spot the error: the photograph beside the document, never over it */
+@media (min-width:900px){
+  .scr[data-mech="spot_the_error"].on{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);column-gap:24px;align-items:start}
+  .scr[data-mech="spot_the_error"]>.q{grid-column:1/-1;grid-row:1}
+  .scr[data-mech="spot_the_error"]>.opts-say{grid-column:1/-1;grid-row:2;max-width:none;margin:0 0 8px}
+  .scr[data-mech="spot_the_error"]>.why.above{grid-row:3}
+  .scr[data-mech="spot_the_error"]>.why:not(.above){grid-column:1/-1;grid-row:5}
+  .scr[data-mech="spot_the_error"]>.instrument{grid-column:1;grid-row:4;margin:0;max-width:none}
+  .scr[data-mech="spot_the_error"]>.instrument .ga{--gaw:100%}
+  .scr[data-mech="spot_the_error"]>.doc{grid-column:2;grid-row:4;margin:0;max-width:none}
+}
+
+/* the Check button waits greyed: its label stays readable (navy on light grey, 4.5 : 1 and more) */
+.dock .sub{font-size:22px}
+.dock .sub[disabled],.sub[disabled]{opacity:1;color:var(--tk-navy)}
+body:has(.scr.on.th-n) .dock .sub[disabled]{color:var(--tk-white)}
+
+/* the simulator's run screen: the clock and the action rows, read from arm's length */
+body.sim{font-size:22px}
+.sim h2{font-size:24px}
+.sim h3{font-size:22px}
+.scr[data-mech="scenario"]>.why:not(.on){display:none}
+.sim-kick,.sim-id,.sim-path,.sim-who,.sim-state,.sim-how,.sim-count,.sim-note,.sim-over,.sim-roles,.sim-facts,.sim-limits{font-size:22px}
+.sim-btn,.sim-go,.sim-opt{font-size:22px;min-height:56px}
+.sim-clock{gap:10px 24px;padding:14px 0 16px}
+.sim-time{font-size:56px;line-height:1.1}
+.sim-of{font-size:22px}
+.sim-step{grid-template-columns:56px 1fr auto;gap:8px 20px;padding:16px 12px}
+.sim-sn{font-size:26px}
+.sim-do{font-size:22px;line-height:1.4}
