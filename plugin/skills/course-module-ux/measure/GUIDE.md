@@ -208,7 +208,8 @@ beside the deck's; a page is one fingerprint, so a changed page makes only its o
 never walked or never reviewed is `incomplete`. Two rounds at most; what still
 fails the operator - never an agent - accepts on record (`walk_review.py accept --by --why`) or has fixed
 (`reopen`). The final assessment is `--module final`. The build prints `NOT DONE` until it is
-signed and fresh (`course-factory` `compile/GUIDE.md` 2i); the whole-course workflow's walk judge runs it.
+signed and fresh (`course-factory` `compile/GUIDE.md` 2i); the visual reviewer (agent `visual-reviewer`) looks at the
+module's contact sheet (`walk_review.py sheet`) and signs it (`walk_review.py sign-visual`).
 Every screen must be actionable without opening anything; the module check is second-to-last and the
 hand-off screen is last.
 
