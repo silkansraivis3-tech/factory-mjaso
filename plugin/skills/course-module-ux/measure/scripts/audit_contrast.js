@@ -117,7 +117,7 @@ var AuditContrast = (function (w, d) {
     }
     for (i = done ? stack.length : at > 0 && isSvg(el) ? at : 0; i < stack.length; i++) {
       n = stack[i];
-      if ((n === el && isSvg(el)) || (n !== el && el.contains(n)) || n === d.documentElement || (own && own(n))) { continue; }   /* a word's own box paints its ground */
+      if ((n === el && isSvg(el)) || (n !== el && el.contains(n)) || n === d.documentElement || (own && own(n)) || (at >= 0 && i < at && n.contains(el))) { continue; }   /* a word's own box paints its ground; a box holding it is listed first but paints below it */
       if (/^(img|video|canvas|picture|iframe)$/i.test(n.tagName)) { return { pic: true }; }
       st = w.getComputedStyle(n);
       if (isSvg(n)) {
