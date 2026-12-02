@@ -260,6 +260,47 @@ def test_plan():
     check("a starter is refused until it is written", n2d_check.check(dict(st, _todo=None)) != [])
 
 
+# three specs at the sizes a deck's figure panel gives: whole-year ticks, 18 px labels, a stage name clear of its ring
+REGRESSION = """async () => { const out = [];
+  const mk = (spec, w, h) => { const host = document.createElement('div'); host.style.cssText = 'position:relative;width:' + w + 'px;height:' + h + 'px'; document.body.appendChild(host); return [N2D.mount(host, spec), host]; };
+  const box = e => e.getBoundingClientRect();
+  const amounts = { form: 'amounts', say: 'Years fall.', x: { name: 'Year' }, y: { name: 'Resistance', unit: 'MOhm' }, limit: { value: 5, name: 'Limit 5' },
+    series: [{ name: 'Fan', pts: [[2023, 90], [2024, 75], [2025, 55], [2026, 25]] }], steps: [{ upto: 2023 }, { upto: 2026, span: [2025, 2026], tag: 'Low' }] };
+  for (const [w, h] of [[640, 340], [900, 640]]) {
+    const [f, host] = mk(amounts, w, h);
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true);
+      const T = [...host.querySelectorAll('text')].filter(t => t.textContent.trim());
+      T.forEach(t => { if (+t.getAttribute('font-size') < 18 && !t.closest('.tz')) out.push('amounts ' + w + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      const years = T.map(t => t.textContent.trim()).filter(s => /^20\\d\\d(\\.\\d+)?$/.test(s));
+      years.forEach(s => { if (s.indexOf('.') >= 0) out.push('amounts ' + w + ': tick ' + s + ' is not a whole year'); });
+      const lim = T.find(t => t.textContent === 'Limit 5'), lb = lim && box(lim);
+      host.querySelectorAll('svg > g[clip-path] path').forEach(p => { for (let d = 0; d < p.getTotalLength(); d += 3) { const q = p.getPointAtLength(d), m = p.getScreenCTM();
+        const x = q.x * m.a + m.e, y = q.y * m.d + m.f; if (lb && x > lb.left && x < lb.right && y > lb.top && y < lb.bottom) { out.push('amounts ' + w + ': the limit name is over the line'); break; } } });
+      const circle = host.querySelector('svg > circle'), cb = circle && box(circle);
+      T.forEach(t => { const b = box(t); if (cb && /^\\d+$/.test(t.textContent.trim()) && !/^20/.test(t.textContent) && b.right > cb.left - 4 && b.left < cb.right && b.bottom > cb.top && b.top < cb.bottom) out.push('amounts ' + w + ': "' + t.textContent + '" touches the point'); });
+    }
+    host.remove();
+  }
+  const stepsSpec = { form: 'steps', say: 'Five steps.', steps: [1, 2, 3, 4, 5].map(i => ({ is: 'valve', do: 'Open valve ' + i })) };
+  for (const [w, h] of [[900, 640], [520, 440], [420, 400]]) {
+    const [f, host] = mk(stepsSpec, w, h); f.go(0, true);
+    [...host.querySelectorAll('text')].forEach(t => { if (/^Step /.test(t.textContent) && +t.getAttribute('font-size') < 18) out.push('steps ' + w + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+    host.remove();
+  }
+  const cycle = { form: 'cycle', say: 'A loop.', stages: ['Plan', 'Evidence', 'Review', 'Act'].map((n, i) => ({ id: 's' + i, name: n, is: 'valve' })), steps: [{ at: 's0' }, { at: 's1' }] };
+  for (const [w, h] of [[900, 640], [620, 420]]) {
+    const [f, host] = mk(cycle, w, h); f.go(0, true);
+    const rings = [...host.querySelectorAll('circle.tc')].map(c => box(c));
+    const ink = [...host.querySelectorAll('text')].filter(t => ['Plan', 'Evidence', 'Review', 'Act'].indexOf(t.textContent.trim()) >= 0);
+    ink.forEach(t => { const b = box(t), hh = (b.bottom - b.top) * 0.18;
+      rings.forEach(r => { const r0 = (r.right - r.left) / 2 + 2, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        const nx = Math.max(b.left, Math.min(cx, b.right)), ny = Math.max(b.top + hh, Math.min(cy, b.bottom - hh));
+        if (Math.hypot(nx - cx, ny - cy) < r0 + 2) out.push('cycle ' + w + ': "' + t.textContent + '" touches a ring'); }); });
+    host.remove();
+  }
+  return out; }"""
+
 AUDIT = """async () => { const out = []; const F = window.__demos.figs();
   for (let i = 0; i < F.length; i++) { const f = F[i];
     for (let n = 0; n < f.count; n++) { f.go(n, true); await new Promise(r => setTimeout(r, 40));
@@ -361,6 +402,9 @@ def test_browser():
         forms = set(pg.evaluate("N2D.forms"))
         shown = {d["spec"]["form"] for d in demos()}
         check("every form has a demo card", forms <= shown, forms - shown)
+        found = pg.evaluate(REGRESSION)
+        check("years on an amounts axis step in whole years, every figure label is 18 px or more, the ring of a cycle stage "
+              "is clear of its name", not found, found[:6])
         lingering = pg.evaluate(HIGHLIGHT_OFF)
         check("a highlight a step turns off is gone at once (no ring shrinking, no lit line sliding back)", not lingering,
               lingering[:6])
