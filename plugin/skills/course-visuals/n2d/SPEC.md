@@ -5,7 +5,9 @@ what happens at each step. It never has positions, sizes, rates, delays or state
 whatever box it gets (the projector, the tablet, full screen), with type sized for the back of the room, and the deck's
 Next walks its steps. Open `demos.html` to see every form and scene step by step. `scripts/test_n2d.py` walks them all.
 
-Courses already built keep today's 2D kit (`../kit2d/`); their `.kit2d.json` figures build as before.
+The old 2D kit is gone: a course that still names a `.kit2d.json` figure converts it once with
+`scripts/kit2d_to_n2d.py` (the build refuses it and names the command), then finishes what the starter's `"_todo"` lists.
+Plant and equipment schematics placed part by part (tanks, valves, pumps, pipes) stay in the figure kit (`../kit/`).
 
 ## Who decides what
 

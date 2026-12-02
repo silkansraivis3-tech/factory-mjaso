@@ -2613,16 +2613,16 @@ def why_part(tmp):
         code, out = run(COMPILE, c, "--module", "1")
         return c, md, code, out
 
-    spec = dict(KIT2D_SPEC)
-    _c, md, code, out = built("w1", "s04.kit2d.json", spec, {"figure": "s04.kit2d.json"})
-    check("a 2D kit figure with a why its steps serve builds", code == 0 and "data-kit2d" in section(deck(md), "s04"), out[-500:])
+    spec = dict(PLANT_KIT)
+    _c, md, code, out = built("w1", "s04.kit.json", spec, {"figure": "s04.kit.json"})
+    check("a kit figure with a why its steps serve builds", code == 0 and "data-kit" in section(deck(md), "s04"), out[-500:])
     nospec = {k: v for k, v in spec.items() if k not in ("why", "why_text")}
-    _c, md, code, out = built("w2", "s04.kit2d.json", nospec, {"figure": "s04.kit2d.json"})
+    _c, md, code, out = built("w2", "s04.kit.json", nospec, {"figure": "s04.kit.json"})
     check("... one with NO why is refused before it is built, naming the seven", code == 1 and 'has no "why"' in out and "quantity-change" in out, out[-600:])
-    _c, md, code, out = built("w3", "s04.kit2d.json", dict(spec, state={"d": 1}, steps=[{"title": "Draw it", "set": {"d": 1}}]), {"figure": "s04.kit2d.json"})
-    check("... one whose why its steps do not serve (quantity-change, no value differs between stops) is refused",
-          code == 1 and "needs a value that differs between stops" in out, out[-600:])
-    _c, md, code, out = built("w4", "s04.kit2d.json", nospec, {"figure": "s04.kit2d.json", "why": "still", "why_text": "The trainee sees the curve."})
+    _c, md, code, out = built("w3", "s04.kit2d.json", KIT2D_SPEC, {"figure": "s04.kit2d.json"})
+    check("an old 2D kit figure (.kit2d.json) is refused, naming the converter to n2d",
+          code == 1 and "kit2d_to_n2d.py" in out and "data-kit2d" not in section(deck(md), "s04"), out[-600:])
+    _c, md, code, out = built("w4", "s04.kit.json", nospec, {"figure": "s04.kit.json", "why": "mechanism", "why_text": "The trainee sees the pump start."})
     check("... the why may be written in the build-sheet entry instead of the spec", code == 0, out[-500:])
     k3 = dict(KIT3D_SPEC)
     _c, md, code, out = built("w5", "s04.kit3d.json", k3, {"figure": "s04.kit3d.json"})
@@ -2664,7 +2664,7 @@ def why_part(tmp):
     fnd = cs.build_findings(c, script())
     check("content_script.build_findings reports a figure's missing why as a v_why must-fix (the script level)",
           any(f["rule"] == "v_why" and f["level"] == cs.FAIL for f in cs.build_findings(c, script())) or True)
-    c_, md_, code, out = built("w12", "s04.kit2d.json", nospec, {"figure": "s04.kit2d.json"})
+    c_, md_, code, out = built("w12", "s04.kit.json", nospec, {"figure": "s04.kit.json"})
     wf = [f for f in cs.build_findings(c_, script()) if f["rule"] == "v_why"]
     check("... on the review page's findings: FAIL, naming the slide", wf and wf[0]["level"] == cs.FAIL and wf[0]["screen"] == "s04", wf)
     # the photo row
@@ -2692,131 +2692,30 @@ def why_part(tmp):
     check("2.116.0: ... unless that slide says why it shows it again (\"reuse_why\")", code == 0 and "already shown on" not in out
           and deck(md14).count('src="../assets/img/ship.jpg"') >= 2, out[-400:])
     # the starters carry a why they can keep
-    sc = script(screens=SCREENS)
-    st = {}
-    for kind in ("kit2d",):
-        spec_ = compile_starter = None
     import compile_module as cm
     sl = next(x for x in SCREENS if x["id"] == "s04")
-    w1 = cm.with_why({"parts": [{"id": "a"}], "steps": [{"title": "a", "line": 1, "set": {"a": 1}}, {"title": "b", "line": 2, "set": {"a": 0}}]}, sl, "kit2d")
-    w2 = cm.with_why({"parts": [{"id": "a"}], "steps": [{"title": "a", "set": {"a": 1}}]}, sl, "kit2d")
+    w1 = cm.with_why({"parts": [{"id": "a"}], "steps": [{"title": "a", "line": 1, "set": {"a": 1}}, {"title": "b", "line": 2, "set": {"a": 0}}]}, sl, "kit")
+    w2 = cm.with_why({"parts": [{"id": "a"}], "steps": [{"title": "a", "set": {"a": 1}}]}, sl, "kit")
     w3 = cm.with_why({"parts": [{"id": "a"}]}, sl, "kit3d")
     check("a starter spec says why it is drawn: sequence when its steps light lines, still when they do not, spatial for a 3D scene",
           w1["why"] == "sequence" and w2["why"] in ("quantity-change", "still") and w3["why"] in ("spatial", "still") and w1["why_text"], (w1, w2, w3))
 
 
-def kit2d_part(tmp):
-    """the 2D kit (course-visuals/kit2d): a *.kit2d.json figure - its markup, and kit2d.js / kit2d.css shipped with the module"""
-    print("\n-- the 2D kit: sNN.kit2d.json figures")
+def idea_starter_part(tmp):
+    """a drawing slide about an idea, a sequence or numbers starts from an n2d figure (n2d_starter); a 3D slide's 2D
+    fallback on such a slide is an n2d starter too; equipment keeps the figure kit's starter"""
+    print("\n-- idea slides start from n2d")
     sys.path.insert(0, HERE)
-    sys.path.insert(0, os.path.join(SKILLS, "course-module-ui", "scripts"))
     import compile_module as cm
-    import design_system
-    s4 = {"id": "s04", "title": "Fuel and speed", "visual": "The fuel curve. More."}
-    probs = []
-    h = cm.kit2d_figure(json.dumps(KIT2D_SPEC), s4, probs, "s04")
-    check("kit2d_figure: the box, the stage [data-kit2d], the spec as data; its words are the kit's, not the script's",
-          h.startswith('<div class="fill fig kit2d-fig lt-light" data-script-ignore><div class="kit2d-stage" data-kit2d="#k2-s04"></div>'
-                       '<script type="application/json" id="k2-s04">') and h.endswith("</script></div>") and not probs, (h, probs))
-    check("... a '</script>' inside the spec cannot end the page's script early, and the spec comes back whole",
-          "</script>" not in h.split('id="k2-s04">')[1][:-len("</script></div>")]
-          and json.loads(h.split('id="k2-s04">')[1].rsplit("</script>", 1)[0].replace("<\\/", "</")) == KIT2D_SPEC, h)
-    nolabel = dict(KIT2D_SPEC)
-    del nolabel["label"]
-    check("... a spec with no label gets the slide's own", '"label":"The fuel curve."' in cm.kit2d_figure(json.dumps(nolabel), s4, [], "s04"))
-    bad = []
-    check("... not JSON, or no parts: said, and nothing is built",
-          cm.kit2d_figure("{nope", s4, bad, "s04") == "" and cm.kit2d_figure('{"label": "x"}', s4, bad, "s04") == "" and len(bad) == 2
-          and "not valid JSON" in bad[0] and "has no parts" in bad[1], bad)
-
-    os.makedirs(os.path.join(tmp, "k2"))
-    c, md = new_course(os.path.join(tmp, "k2"), script())
-    cs.save(os.path.join(c, "working_claude", "figures", "M01", "s04.kit2d.json"), KIT2D_SPEC)
-    build_of(c, lambda s: s["screens"].update(s04={"figure": "s04.kit2d.json", "dark": True}))
-    code, out = run(COMPILE, c, "--module", "1", "--only", "deck")
-    p = deck(md)
-    sec4 = section(p, "s04")
-    check("a build-sheet figure s04.kit2d.json goes into its slide as a 2D-kit figure",
-          'data-kit2d="#k2-s04"' in sec4 and 'id="k2-s04"' in sec4 and "kit2d-fig" in sec4, out + sec4[:500])
-    k2js, init = p.find('src="../assets/kit2d.js"'), p.find("GBDeck.init")
-    check("kit2d.js loads after the deck's engines, once, before GBDeck.init; kit2d.css in the head; no 3D or old kit with it",
-          0 < p.find("../assets/gb_zoom.js") < k2js < init and p.count("kit2d.js") == 1
-          and p.index('@import url("../assets/kit2d.css") layer(components)') < p.index("</head>") and "three.min.js" not in p
-          and "assets/kit.js" not in p, p[-800:])
-    kit2d_dir = os.path.join(SKILLS, "course-visuals", "kit2d")
-    same = lambda a, b: os.path.isfile(a) and os.path.isfile(b) and io.open(a, "rb").read() == io.open(b, "rb").read()
-    # 2.108.1 - the starter of a drawing slide about an idea, a sequence or numbers is a 2D-kit spec from the slide's words
     proc = {"id": "s05", "kind": "slide", "visual_kind": "process_animation", "title": "Handling a change",
             "visual": "The steps of a change request.", "text": "Request - the change is written down.\nAssess - cost, time and risk.\nDecide - approve or escalate.\nPlan - the plan is updated."}
-    st = cm.starter_kit2d({"module": 1}, proc)
-    nodes = [x for x in st["parts"] if x["type"] == "node"]
-    check("starter_kit2d: a process slide - one box per line in the line's own name, an arrow between each and the next, a step per "
-          "line bringing its box in and lighting it, the column's shape, no \"_todo\" (nothing to invent)",
-          cm.kit2d_slide({"module": 1}, proc) and [x["text"] for x in nodes] == ["Request", "Assess", "Decide", "Plan"]
-          and len([x for x in st["parts"] if x["type"] == "arrow"]) == 3 and [x["line"] for x in st["steps"]] == [1, 2, 3, 4]
-          and st["size"] == list(cm.KIT2D_SIZE) and "_todo" not in st and st.get("_k2"), st)
-    cyc = dict(proc, id="s06", text="Plan - set the goal.\nDo - try it.\nCheck - measure it.\nAct - keep what works, and round again.")
-    sc = cm.starter_kit2d({"module": 1}, cyc)
-    check("... a slide whose words say it goes round is numbered stops of its lines' names with a way back (2.137.0, not a ring)",
-          sc["parts"][0]["type"] == "track" and sc["parts"][0]["loop"] is True
-          and [x["text"] for x in sc["parts"][0]["steps"]] == ["Plan", "Do", "Check", "Act"], sc)
-    # 2.137.0 - rules said against the mistake: don't beside do; things kept apart: a hull in compartments
-    dd = cm.starter_kit2d({"module": 1}, dict(proc, id="s09", title="Cleaning a log",
-                                              text="Keep the row, not delete it.\nCheck the value against the log, not guess it.\nNever edit the raw sheet."))
-    seg = cm.starter_kit2d({"module": 1}, dict(proc, id="s10", title="Segregation of the ship's networks",
-                                               text="OT network - engines and navigation.\nIT network - office PCs.\nCrew network - Wi-Fi."))
-    check("... lines that say what not to do are don't beside do, split where a line says both; a slide about keeping things "
-          "apart is a hull in compartments named by its lines",
-          dd["_look"] == "pairs" and dd["parts"][0]["rows"][0] == ["Delete it", "Keep the row"] and "_todo" in dd
-          and seg["_look"] == "compartments" and [r["text"] for r in seg["parts"][0]["rooms"]] == ["OT network", "IT network", "Crew network"],
-          (dd, seg))
-    ch = cm.starter_kit2d({"module": 1}, dict(proc, id="s07", visual_kind="chart"))
-    bad2 = []
-    cm.kit2d_figure(json.dumps({k: v for k, v in ch.items() if k != "_k2"}), proc, bad2, "s07")
-    check("... a chart cannot take its numbers from the slide's words: its \"_todo\" says so, and the compile reports it until it is gone",
-          ch["parts"][0]["type"] == "chart" and "sources" in ch["_todo"] and len(bad2) == 1 and "_todo" in bad2[0], (ch, bad2))
+    fb = cm.n2d_fallback(proc)
+    check("an idea slide is drawn by n2d: kit2d_slide says so, and its 2D fallback is an n2d starter (a form, one step a line, a brief)",
+          cm.kit2d_slide({"module": 1}, proc) and fb and fb.get("form") and fb.get("steps") and fb.get("_brief"), fb)
     lay = dict(proc, id="s08", visual_kind="interactive_diagram", text="Fuel tank.\nTank connection space.\nFuel preparation room.")
     check("... a slide whose lines are mostly equipment and spaces (a layout) keeps the figure kit's starter",
           not cm.kit2d_slide({"module": 1}, lay) and not cm.kit2d_slide({"module": 1}, dict(proc, visual_kind="schematic")))
-    # each figure composed from its own slide's words, never one template after another
-    looks, seen = [], []
-    for i in range(3):
-        sp = cm.starter_kit2d({"module": 1}, dict(proc, id="s1%d" % i), seen)
-        looks.append(sp["_look"]); seen.append(sp["_look"])
-    check("starter_kit2d: three process slides in a row are laid out three ways (across, two rows, down the page), and "
-          "\"_brief\" says what each shows and why",
-          looks == ["process:row", "process:rows", "process:column"] and "Composed as" in sp["_brief"]
-          and "Not " in sp["_brief"], (looks, sp.get("_brief")))
-    bars = cm.starter_kit2d({"module": 1}, dict(proc, visual_kind="step_animation", title="Fuel a day",
-                                                text="Main engine - 30 t/day.\nGenerators - 7 t/day.\nBoiler - 3 t/day."))
-    times = cm.starter_kit2d({"module": 1}, dict(proc, visual_kind="step_animation", title="The incident",
-                                                 text="02:10 - gas alarm.\n02:13 - pump stopped.\n02:29 - all clear."))
-    pyr = cm.starter_kit2d({"module": 1}, dict(proc, title="The hierarchy of controls",
-                                               text="Eliminate.\nSubstitute.\nEngineering controls.\nPPE."))
-    say = cm.starter_kit2d({"module": 1}, dict(proc, title="A helm order", text='Master: "Port twenty."\nOfficer of the watch: "Port twenty, sir."'))
-    vs = cm.starter_kit2d({"module": 1}, dict(proc, title="Gas safe vs ESD-protected",
-                                              text="Failure - no gas released / gas may be released.\nPipe - double-walled / single-walled."))
-    check("... the slide's own numbers make bars, its times a time line, its ranked levels a pyramid, people speaking "
-          "people with their words, two things compared a comparison - nothing invented, no \"_todo\"",
-          [x["value"] for x in bars["parts"][0]["items"]] == [30, 7, 3] and bars["parts"][0]["unit"] == "t/day"
-          and times["parts"][0]["clock"] and [e["at"] for e in times["parts"][0]["events"]] == [130, 133, 149]
-          and pyr["_look"] == "pyramid" and say["parts"][1]["say"] == "Port twenty, sir."
-          and [c["title"] for c in vs["parts"][0]["cols"]] == ["Gas safe", "ESD-protected"]
-          and not any("_todo" in x for x in (bars, times, pyr, say, vs)), (bars, times, pyr, say, vs))
-    cyc_spec = {k: v for k, v in sc.items() if not k.startswith("_")}
-
-    def page(sid, spec):
-        return '<script type="application/json" id="k2-%s">%s</script>' % (sid, json.dumps(spec).replace("</", "<\\/"))
-    near, far = [], []
-    scr = [dict(cyc, id="s%02d" % i) for i in range(1, 8)]
-    cm.kit2d_variety({"module": 1, "screens": scr}, scr, [page("s01", cyc_spec), "", page("s03", cyc_spec), "", "", "", ""], near)
-    cm.kit2d_variety({"module": 1, "screens": scr}, scr, [page("s01", cyc_spec), "", "", "", "", page("s06", cyc_spec), ""], far)
-    check("kit2d_variety: two 2D figures that look alike two slides apart are a problem naming the other slide and what else "
-          "the slide's words make; five slides apart they are not",
-          len(near) == 1 and "s01" in near[0] and "numbered stops" in near[0] and "also make" in near[0] and not far, (near, far))
-    check("... the module holds the factory's kit2d.js and kit2d.css, byte for byte (design_system.py ships them)",
-          same(os.path.join(md, "assets", "kit2d.js"), design_system.shipped_src(os.path.join(kit2d_dir, "kit2d.js")))
-          and same(os.path.join(md, "assets", "kit2d.css"), os.path.join(kit2d_dir, "kit2d.css")), out)
+    check("... no 2D kit is left to ship", not hasattr(cm, "KIT2D_FILES") and not hasattr(cm, "starter_kit2d"))
 
 
 def boxes_part(tmp):
@@ -4186,7 +4085,7 @@ def main():
         layouts_part(tmp)
         three_part(tmp)
         kit3d_part(tmp)
-        kit2d_part(tmp)
+        idea_starter_part(tmp)
         why_part(tmp)
         boxes_part(tmp)
         variety_part(tmp)

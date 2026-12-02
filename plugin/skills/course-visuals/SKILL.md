@@ -210,12 +210,25 @@ original manual → recognised technical body → other credible source. **Not**
 scraped image sites or blogs. Record source, origin, rights, relevance, intended use, whether
 modification is permitted, whether attribution is required. **Legally usable assets are downloaded
 and packaged locally** — the tablet has no network and the app 403s every external host.
-**4 CREATE** — **from the kits first (L55).** Anything with topology, labels, state, flow or
-sequence is drawn from a kit spec first; when no kit part shows it, a custom figure is allowed (below). Which kit:
-the figure kit (`kit/`, `NAME.kit.json` in `working_claude/figures/MNN/`, `kit/SPEC.md`) for a ship system, piping, a tank or an
-HMI / instrument screen the trainee reads; 2D kit for a graph, a concept or an object in motion that is not ship
-equipment; 3D kit where the why is `spatial`; custom when none shows it. A part the kit lacks is made into the kit
-when it will be reused (below). **A 3D model is a 3D-kit spec**,
+**4 CREATE** — **from the engines first (L55).** Anything with topology, labels, state, flow or
+sequence is drawn from a spec first; when nothing shows it, a custom figure is allowed (below). Two engines draw
+ideas and space, and the figure kit draws plant:
+
+| Engine | Draws | Spec |
+|---|---|---|
+| **n2d** (`n2d/`) | every 2D idea: a path things travel, zones and walls, a procedure, options, measured amounts, layers, a timeline, a cycle, a tree, a matrix, a gantt, a chart, a real screenshot with callouts, the pump-line and fuel-gas scenes | `sNN.n2d.json`, words and data only |
+| **kit3d** (`kit3d/`) | what is spatial: where a thing is, what is inside it, what a wall stops in 3D - the studio look with cutaways, flow along the pipes and numbered stops | `sNN.kit3d.json`, parts in metres |
+| **figure kit** (`kit/`) | a ship's plant placed part by part - tanks, valves, pumps, pipes that carry flow, gauges and HMI screens the trainee reads | `sNN.kit.json` |
+
+The figure kit stays beside n2d because 650 built IGF figures and the compile's library patterns are drawn with it,
+and n2d has no placed plant schematic; a new plant figure that fits an n2d scene uses the scene.
+
+**What every figure shows.** A figure teaches a change, not a list of names: the gas moving through the line, the
+valve open then shut, the alarm when the value crosses its limit, what stops when a part fails. Labels sit on the
+part they name; machines are drawn as the machine (a kit part), never a named rectangle; sizes keep their real
+proportions (a tank is bigger than its valve); colour means one thing everywhere - Amber is "now", the brand's green
+is good, its red is hazard - and comes from the brand tokens, never a hex in a spec. A part the kit lacks is made
+into the kit when it will be reused (below). **A 3D model is a 3D-kit spec**,
 `sNN.kit3d.json` (`kit3d/SPEC.md`, `kit3d/PARTS.md`; made from the nine hand-made IGF scenes): parts in metres,
 labels on the parts, steps the deck's Next walks - full screen, clickable labels, the build-ahead and the poster
 come with it; never a hand-written three.js file per slide. **A 2D figure is an n2d spec**, `sNN.n2d.json`
@@ -223,10 +236,11 @@ come with it; never a hand-written three.js file per slide. **A 2D figure is an 
 boxes), how they connect, and what each step does - and code lays it out in its box. Code picks the form from the
 slide's words (`n2d/scripts/figure_plan.py`): a path, zones, steps, options, amounts, layers, timeline, cycle,
 tree, matrix, gantt, chart, screen (a real screenshot with numbered callouts) or a scene (pump line, crossing), or
-else a photo, the task screen or no figure. A spec over its form's capacity is refused, never shrunk. Courses already built keep
-their `.kit2d.json` figures (`kit2d/SPEC.md`). **Kit first, custom allowed:** when no kit part shows the idea well, a custom figure - a self-contained offline `.html` / `.svg`
-(`"custom_figure"` in the build sheet; steps Next drives; the same checks) - is allowed, and a good one is offered to the kit
-afterwards (`kit2d/SPEC.md`, "Custom figures"). **Every figure - kit, 3D or custom - carries `"why"` + `"why_text"`** (an n2d figure's form and its `"say"` are its reason): the reason it is
+else a photo, the task screen or no figure. A spec over its form's capacity is refused, never shrunk. An old
+`.kit2d.json` figure is converted once (`n2d/scripts/kit2d_to_n2d.py`). **Kit first, custom allowed:** when no form,
+scene or part shows the idea well, a custom figure - a self-contained offline `.html` / `.svg`
+(`"custom_figure"` in the build sheet; steps Next drives; the same checks) - is allowed, and a good one is made into
+an n2d form or scene afterwards (`n2d/SPEC.md`, "When no form fits"). **Every figure - kit, 3D or custom - carries `"why"` + `"why_text"`** (an n2d figure's form and its `"say"` are its reason): the reason it is
 drawn (mechanism, sequence, comparison, quantity-change, spatial, real-thing-recognition, still) and what the trainee sees change; 3D
 only where the reason is `spatial` ("draw the drawings 2d kit and 3d with a reason, dont just put it in just because"). Canvas only where SVG genuinely fails;
 a generated illustration only when a realistic scene is the right medium. **Never generated imagery
