@@ -8,3 +8,7 @@ __pycache__/
 # Claude Code's per-machine state: session worktrees and the local preview
 # launch.json. Every colleague's copy differs; none of it belongs in the plugin.
 .claude/
+
+# The pages the audit tests write beside their fixtures while they run
+plugin/skills/course-module-ux/measure/fixtures/_*
+plugin/skills/course-module-ux/measure/scripts/fixtures/_*
