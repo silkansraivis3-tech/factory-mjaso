@@ -85,6 +85,9 @@ def main():
                 s["picture"] = {"kind": "photo", "aspect": "16:9", "shows": "A gas-fuelled ship bunkering LNG alongside"}
         sc.update(status="approved", approved_hash=cs.content_hash(sc))
         c, md = tcm.new_course(tmp, sc, build=False)
+        # the module's own photo says nothing of what s01 shows, so --init-build does not prefill it (2.72.3): the slot is empty
+        cs.save(os.path.join(md, "assets", "img", "_photo_meta.json"),
+                {"ship.jpg": {k: v for k, v in tcm.PHOTO_META["ship.jpg"].items() if k != "shows"}})
         gate_fixture.open_gate(c)
         code, out = tcm.run(tcm.COMPILE, c, "--module", "1", "--init-build")
         sheet = cs.load(os.path.join(c, "working_claude", "script", "M01.build.json"))

@@ -689,37 +689,6 @@ def hint_ignored(page):
                         else "<%s data-script-ignore%s>" % (m.group(1), m.group(2)), page)
 
 
-def tiles_figure(mdir, s, b, probs, where):
-    """2.67.0 - "tiles": several photographs on one slide, each opening full screen with its own record (gb_zoom, L51 / L56):
-    ["assets/img/a.jpg", {"photo": "assets/img/b.jpg", "caption": "The shipper's SDS"}]; "tiles_as": "strips" stacks them
-    as numbered cuts of one document, in the order of the slide's lines. Built by the compiler - gas M07's builder
-    hand-wrote five fragments of tiles and strips (about 8 of its 11 minutes)"""
-    strips = b.get("tiles_as") == "strips"
-    out, credits = [], []
-    for k, t in enumerate(b.get("tiles") or [], 1):
-        t = {"photo": t} if isinstance(t, str) else dict(t or {})
-        rel = str(t.get("photo") or "").replace("\\", "/")
-        if not rel or not (os.path.isfile(os.path.join(mdir, rel))
-                           or (rel.startswith("assets/img/") and os.path.isfile(img_file(mdir, rel[len("assets/img/"):])))):
-            probs.append("%s: its tile %s is not in the module folder" % (where, rel or "(no \"photo\")"))
-            continue
-        meta = photo_meta(mdir, rel)
-        cap = str(t.get("caption") or "").strip()
-        alt = cap or first_sentence(meta.get("description")) or os.path.basename(rel)
-        credit = t.get("credit") or credit_line(meta)
-        if meta.get("attribution_required") and not credit:
-            probs.append("%s: the photograph %s needs a credit line, and its _photo_meta.json record gives none" % (where, rel))
-        credits.append(credit)
-        out.append('<figure class="lt-tile" data-zoom="button">%s<img src="../%s" alt="%s"%s>%s</figure>'
-                   % ('<b class="lt-n">%d</b>' % k if strips else "", a(rel), a(alt), photo_panel(meta, credit, rel, probs, where, mdir),
-                      "<figcaption>%s</figcaption>" % html.escape(cap) if cap else ""))
-    if not out:
-        return "", "", False
-    page = ('<div class="fill fig lt-light lt-tiles-fig" data-script-ignore><div class="%s" style="--n:%d">%s</div></div>'
-            % ("lt-strips" if strips else "lt-tiles", len(out), "".join(out)))
-    return page, b.get("credit") or fragment_credit(page, credits), False
-
-
 def why_check(kind, text, s, b, probs, where):
     """2.116.0 - every figure has a teaching reason (figure_why.py): refused before it is built when it has none, or its steps
     do not serve the one it says, or a 3D / spatial reason is claimed for a flat idea"""
@@ -759,7 +728,7 @@ def figure_html(mdir, figdir, s, b, probs, where):
     if not rel and b.get("custom_figure"):
         return custom_figure_html(mdir, figdir, s, b, str(b["custom_figure"]).replace("\\", "/"), probs, where), "", False
     if not rel and b.get("tiles"):
-        return tiles_figure(mdir, s, b, probs, where)
+        return "", "", False                        # the compare layout draws them (tiles_list)
     if not rel:
         if (s.get("visual_kind") or "none") != "none" and not str(b.get("no_figure") or "").strip():
             probs.append("%s has no picture file in the build sheet - it is planned as %s: %s%s"
@@ -2207,12 +2176,14 @@ def inset_html(mdir, ins, probs, where):
 
 
 def tiles_list(mdir, b, probs, where):
-    """"tiles": several photographs side by side, each {"img": <img ...>, "caption": ...}"""
+    """"tiles": several photographs side by side, each {"img": <img ...>, "caption": ...} - ["assets/img/a.jpg",
+    {"photo": "assets/img/b.jpg", "caption": "The shipper's SDS"}], each opening full screen with its own record (L51 / L56)"""
     out = []
     for t in b.get("tiles") or []:
         t = {"photo": t} if isinstance(t, str) else dict(t or {})
         rel = str(t.get("photo") or "").replace("\\", "/")
-        if not rel or not os.path.isfile(os.path.join(mdir, rel)):
+        if not rel or not (os.path.isfile(os.path.join(mdir, rel))
+                           or (rel.startswith("assets/img/") and os.path.isfile(img_file(mdir, rel[len("assets/img/"):])))):
             probs.append("%s: its tile %s is not in the module folder" % (where, rel or "(no \"photo\")"))
             continue
         meta = photo_meta(mdir, rel)

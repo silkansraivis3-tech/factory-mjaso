@@ -96,18 +96,18 @@ def main():
         got = dc.check([plain], root=tmp)[0]
         check("2.70.0 a page with nothing drawn on it (a plan, an answer key) is clean with no browser started",
               got == [] and dc.LAST.get("pages") == (0, 1) and time.time() - t0 < 5, (got, dc.LAST, time.time() - t0))
-        # the figure-stage slide whose tappable lines end the words: the last line's -5 px margin stuck out of the words
-        # and the slide body scrolled by 5 px (IGF Basic M01 s11, 1128 x 305 panel)
+        # the figure-stage slide whose tappable lines end the words does not scroll; a box made to scroll is found, by the
+        # whole check and by the build's --slides check alike (IGF Basic M01 s11)
         ui = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "course-module-ui", "templates")
         kit = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "course-visuals", "kit", "kit.css")
         sheets = "".join('<link rel="stylesheet" href="%s">' % Path(os.path.join(ui, f)).as_uri()
-                         for f in ("gb_tokens.css", "gb_shell.css", "gb_compose.css", "gb_layouts.css"))
+                         for f in ("tokens.css", "deck.css"))
         sheets += '<style>@import url("%s") layer(components);</style>' % Path(kit).as_uri()
         lines = "".join('<p class="lead kit-tap" tabindex="0" role="button">Line %d of the words, one line.</p>' % k for k in range(4))
-        stage = ('<section class="slide active" id="s11" data-script="s11" data-template="figure-stage.v1" data-variant="figure">'
-                 '<h2>Title</h2><div class="slide-body stage"><div class="fill fig"><svg viewBox="0 0 100 20">'
-                 '<rect x="1" y="1" width="98" height="18" fill="#eef" stroke="#0A2463"/></svg></div>'
-                 '<div class="copy">%s</div></div></section>' % lines)
+        stage = ('<main id="stage"><section class="slide L-figure-stage active" id="s11" data-script="s11" data-layout="figure-stage">'
+                 '<h2>Title</h2><div class="pic sheet" data-script-ignore><div class="fill fig"><svg viewBox="0 0 100 20">'
+                 '<rect x="1" y="1" width="98" height="18" fill="#eef" stroke="#0A2463"/></svg></div></div>'
+                 '<div class="words">%s</div></section></main>' % lines)
         shutil.rmtree(os.path.join(tmp, "presentation"), ignore_errors=True)
         os.makedirs(os.path.join(tmp, "presentation"))
         io.open(deck, "w", encoding="utf-8").write(
@@ -115,7 +115,7 @@ def main():
         got = dc.check([deck], root=tmp)[0]
         check("a figure-stage slide with tappable lines under its figure does not scroll", not any("scrolls" in p for p in got), got)
         import build_module as bm
-        html = io.open(deck, encoding="utf-8").read().replace("</head>", "<style>.slide .copy > .kit-tap:last-child{margin-bottom:-5px}</style></head>")
+        html = io.open(deck, encoding="utf-8").read().replace("</head>", "<style>.slide .words{overflow:auto;max-height:100px}</style></head>")
         io.open(deck, "w", encoding="utf-8").write(html)
         whole = dc.check([deck], root=tmp)[0]
         got = bm.drawing_findings(html, tmp, [0])

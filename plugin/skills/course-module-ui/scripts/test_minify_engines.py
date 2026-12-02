@@ -43,12 +43,18 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     stale = [os.path.relpath(s, me.SKILLS) for s in me.ENGINES if not me.fresh(s)]
-    check("the factory's minified kit.js and kit3d.js are current (else: python course-module-ui\\scripts\\minify_engines.py)",
-          not stale, stale)
+    if stale and not me.esbuild():
+        print("  skip  the factory's minified kit.js and kit3d.js are current - %s changed since its copy and esbuild is not on "
+              "this computer to make it again (python course-module-ui\\scripts\\minify_engines.py where it is)" % ", ".join(stale))
+    else:
+        check("the factory's minified kit.js and kit3d.js are current (else: python course-module-ui\\scripts\\minify_engines.py)",
+              not stale, stale)
     spec = design_system.load_list()
-    ships = {i["name"]: i["src"] for i in spec["files"]}
-    check("design_system ships the minified copies", ships["kit.js"].replace("\\", "/").endswith("kit/min/kit.js")
-          and ships["kit3d.js"].replace("\\", "/").endswith("kit3d/min/kit3d.js"), ships)
+    ships = {i["name"]: i["src"].replace("\\", "/") for i in spec["files"]}
+    want = {n: ("%s/min/%s" if me.fresh(s) else "%s/%s") % (n[:-3], n)
+            for n, s in (("kit.js", me.ENGINES[0]), ("kit3d.js", me.ENGINES[1]))}
+    check("design_system ships each minified copy that is current, else the source (never a stale copy)",
+          all(ships[n].endswith(w) for n, w in want.items()), (want, {n: ships[n] for n in want}))
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0
 
