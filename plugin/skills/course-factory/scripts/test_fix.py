@@ -40,6 +40,8 @@ import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
+# its own browser slots and no queue behind other builds (18 s alone; beside the whole suite its rebuilds waited 293 s)
+os.environ.update(CF_BROWSER_SLOT_DIR=tempfile.mkdtemp(prefix="test_fix_slots_"), CF_COLD_WAIT="0")
 TOOL = os.path.join(HERE, "fix.py")
 MATCH = os.path.join(HERE, "check_script_match.py")
 TEMPLATE_LOG = os.path.join(os.path.dirname(HERE), "templates", "FEEDBACK_LOG.md")

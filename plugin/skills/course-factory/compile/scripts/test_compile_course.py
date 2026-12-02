@@ -29,6 +29,8 @@ import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
+# its own browser slots and no queue behind other builds (39 s alone; beside the whole suite it waited 235 s)
+os.environ.update(CF_BROWSER_SLOT_DIR=tempfile.mkdtemp(prefix="compile_course_slots_"), CF_COLD_WAIT="0")
 sys.path.insert(0, HERE)
 import test_compile_module as t  # noqa: E402  - the same fixture course, the same runner
 from test_compile_module import cs, run  # noqa: E402
