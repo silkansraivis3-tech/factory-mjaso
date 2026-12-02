@@ -95,7 +95,52 @@ def screens(pages, out):
             io.open(dest, "w", encoding="utf-8").write(one)
             made.append(("%s_%s" % (qid, mech), dest))
     io.open(os.path.join(sdir, "index.txt"), "w", encoding="utf-8").write("\n".join("%s\t%s" % m for m in made) + "\n")
+    preview(made, out)
     return made
+
+
+# each task layout of the preview: (screen name's start, the layout, how the trainee answers, its settings)
+LAYOUTS = [
+    ("q04_", "Tap the photograph", "Tap the picture", "a real photo with its record; tap areas from the build sheet; one or several to find"),
+    ("q05_", "Spot the error in the document", "Tap the picture or document", "the paper's own title band; how many lines are wrong is said"),
+    ("q06_", "Scenario with consequences", "Decide and see what follows", "steps one at a time; after each Check, what the chosen action caused"),
+    ("q09_", "Build the plan (a team task)", "Build", "numbered slots, cards that belong and decoys; the team hands in one answer"),
+    ("team_roles", "Team task: roles", "Team", "the roles and each one's job; the member's own role marked by the classroom"),
+    ("sim_task", "Simulator task", "Operate", "briefing, actions with a clock, a report of fields; the instructor's grading sheet beside"),
+    ("q07_", "Fill the table", "Build", "a palette of values, an empty grid; up to 6 rows by 5 columns"),
+    ("q03_", "Work it out", "Type or set a value", "the device's reading, the data sheet, the page's own keypad; unit and rounding said"),
+    ("q02_", "Put in order", "Drag", "numbered places and a tray; how many cards is said; drag or tap-then-tap"),
+    ("q08_", "True or false cards", "Tap an option", "one card at a time, flick or tap a side; a recap after the last"),
+    ("q10_", "Compare side by side", "Decide", "the options as columns, a row per figure; choose at the top of a column"),
+    ("q01_", "Choose one, and how sure", "Tap an option", "options with a reason for each wrong one; how sure, asked with the answer"),
+]
+
+
+def preview(made, out):
+    """<out>/preview.html: every task layout, live, at the tablet's 1280 x 800 shown at half size - the page the owners
+    approve before a layout is built into courses"""
+    cards = []
+    for start, name, way, settings in LAYOUTS:
+        hit = next((p for n, p in made if n.startswith(start)), None)
+        if not hit:
+            continue
+        rel = os.path.relpath(hit, out).replace("\\", "/")
+        cards.append('<figure><div class="fr"><iframe src="%s" title="%s" loading="lazy"></iframe></div><figcaption><b>%s</b>'
+                     '<span>%s</span><em>%s</em><a href="%s">open at full size</a></figcaption></figure>'
+                     % (rel, name, name, way, settings, rel))
+    page = ("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Task layouts</title><style>"
+            "body{margin:0;padding:24px;font:16px/1.45 Raleway,'Segoe UI',Arial,sans-serif;background:#F7F8FA;color:#0A2463}"
+            "h1{margin:0 0 4px;font-size:26px}p.lead{margin:0 0 20px;color:#415C8F;max-width:900px}"
+            "main{display:grid;grid-template-columns:repeat(auto-fill,minmax(660px,1fr));gap:28px 24px}"
+            "figure{margin:0}.fr{width:640px;height:400px;overflow:hidden;border:1px solid #DCE3EB;background:#fff}"
+            "iframe{width:1280px;height:800px;border:0;transform:scale(.5);transform-origin:0 0}"
+            "figcaption{display:grid;gap:2px;margin-top:8px;max-width:640px}figcaption b{font-size:18px}"
+            "figcaption span{font-weight:700;color:#415C8F;font-size:14px;letter-spacing:.06em;text-transform:uppercase}"
+            "figcaption em{font-style:normal}figcaption a{color:#0A2463;font-size:14px}</style></head><body>"
+            "<h1>Task layouts</h1><p class=\"lead\">One real-looking task of each layout, as the tablet shows it (1280 x 800, at half "
+            "size here; every one can be tapped). Sample words, never course text. Built by course-task-ux/scripts/render_tasks.py "
+            "from templates/every_kind.json.</p><main>%s</main></body></html>" % "".join(cards))
+    io.open(os.path.join(out, "preview.html"), "w", encoding="utf-8").write(page)
 
 
 def shots(made, out, size=(1280, 800)):
