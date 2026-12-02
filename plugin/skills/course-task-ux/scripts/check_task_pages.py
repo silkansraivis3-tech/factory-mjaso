@@ -76,8 +76,8 @@ SINGLE_LINE_INPUT = re.compile(
     r"<input\b(?![^>]*\btype\s*=\s*[\"']?(?:hidden|checkbox|radio|button|submit|"
     r"reset|file|range|image|color)\b)[^>]*>", re.I)
 
-KBD_CSS = re.compile(r"(?:kbd_escape|gb_kbd)\.css", re.I)
-KBD_JS = re.compile(r"(?:kbd_escape|gb_kbd)\.js", re.I)
+KBD_CSS = re.compile(r"(?:gb_task|kbd_escape|gb_kbd)\.css", re.I)     # the task engine carries the keyboard's way out
+KBD_JS = re.compile(r"(?:gb_task|kbd_escape|gb_kbd)\.js", re.I)
 
 
 # --------------------------------------------------------------------------- io
@@ -550,7 +550,7 @@ def check_kbd(html_files, _ctx):
         if not KBD_CSS.search(html) or not KBD_JS.search(html):
             findings.append((page, 1,
                              "%d text field(s) but the keyboard-escape engine is not "
-                             "loaded — link kbd_escape.css and kbd_escape.js "
+                             "loaded — link gb_task.css and gb_task.js "
                              "(SKILL.md §5)" % (len(inputs) + len(areas))))
         for m in SINGLE_LINE_INPUT.finditer(html):
             hint = re.search(r"""\benterkeyhint\s*=\s*["']?([\w-]+)""", m.group(0), re.I)
@@ -575,7 +575,7 @@ STATE_HOOKS = {
     "kit.js": ("kit-dark",              # kit.js: the light/dark theme mark on the figure's <svg>
                "kit-coupling-parted",   # the coupling figure: parted / joined, read by its own step text
                "kit-spill-boil"),       # the spill figure: boiling / not, read by its own step text
-    "gb_zoom.js": ("gbz-answer",),      # the zoom engine: marks the answered panel for its own bookkeeping
+    "gb_deck.js": ("gbz-answer",),      # the picture viewer: marks the answered panel for its own bookkeeping
 }
 STATE_HOOK_COMMENT = re.compile(r"state-hook\s*:\s*([^*\n]+)", re.I)
 

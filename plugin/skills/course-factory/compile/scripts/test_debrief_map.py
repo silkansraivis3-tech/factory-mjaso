@@ -3,10 +3,10 @@
 
     python test_debrief_map.py
 
-The example self-check of test_interact_types (every task type) is compiled into a throwaway course, and debrief_map.py
-is run on it. Pinned:
+The task fixture of course-task-ux (templates/every_kind.json: every way of answering) is compiled into a throwaway
+course, and debrief_map.py is run on it. Pinned:
   * draft lists only the wrong choices: an option, each true-or-false statement on its wrong side only, a claim's
-    wrong corrections and "keep" for a wrong claim, an investigation's wrong sources;
+    wrong corrections and "keep" for a wrong claim;
   * check refuses a tag on a right choice, an unknown misconception, one no choice uses, a choice that does not exist;
   * approve, then build: the map holds keys, misconception ids and safety, and no right answer;
   * tags changed after the approval: the map is removed, never left saying something nobody approved;
@@ -25,9 +25,13 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import debrief_map as dm  # noqa: E402
-import test_interact_types as ti  # noqa: E402
+import test_compile_module as tcm  # noqa: E402
+import content_script as cs  # noqa: E402
+sys.path.insert(0, os.path.join(tcm.SKILLS, "course-task-ux", "scripts"))
+import render_tasks as rt  # noqa: E402
 
-tcm, cs = ti.tcm, ti.cs
+PAGE = "tasks/sc1_every_way_of_answering.html"
+RIGHT, WRONG = "A spectacle blind turned to its closed side", "The drip tray"      # q01's right option and a wrong one
 PASS, FAIL = [], []
 
 
@@ -48,21 +52,23 @@ def quiet(fn, *a, **k):
 def main():
     tmp = tempfile.mkdtemp(prefix="debrief_map_")
     try:
-        c, md, code, out = ti.course(os.path.join(tmp, "a"))
-        check("the example set compiles", code == 0, out[-600:])
+        (_, probs, _), _ = quiet(rt.build, os.path.join(tmp, "a"))
+        c = os.path.join(tmp, "a", "course")
+        md = os.path.join(c, "modules", "module01")
+        check("the fixture compiles", probs == [], probs)
         P = dm.paths(c, 1)
         fin = dm.paths(c, "final")
         check("the final's paths are its FINAL script, not a number (a build of the final crashed on int('final'))",
               fin["script"].endswith("FINAL.json") and fin["tags"].endswith("FINAL.debrief.json"), fin)
-        page = io.open(os.path.join(md, "tasks", "sc2_cargo_hazards.html"), encoding="utf-8").read()
+        page = io.open(os.path.join(md, *PAGE.split("/")), encoding="utf-8").read()
         ch = dm.choices(page)
 
         print("\n-- draft: the wrong choices only")
         quiet(dm.cmd_draft, c, 1)
         d = json.load(io.open(P["tags"], encoding="utf-8"))
         qs = d["questions"]
-        w21 = qs["q21"]["_wrong"]
-        check("an option: the wrong one is listed, the right one is not", "-0.5 °C" in w21 and "-42 °C" not in w21, w21)
+        w21 = qs["q01"]["_wrong"]
+        check("an option: the wrong one is listed, the right one is not", WRONG in w21 and RIGHT not in w21, w21)
         sw = [q for q, rows in ch.items() if any(r["label"].endswith(" => true") for r in rows)]
         ok = bool(sw)
         for q in sw:
@@ -74,27 +80,24 @@ def main():
         claims = {r["label"].rsplit(" => ", 1)[0] for q in cr for r in ch[q]}
         check("check a colleague: 'keep' is wrong for a wrong claim, never for the right one",
               cr and 0 < len(kept) < len(claims), [kept, len(claims)])
-        ev = [q for q, rows in ch.items() if any(r["label"] == "Engine room log" for r in rows)]
-        check("investigate: the sources are among the choices, the wrong ones listed",
-              ev and any(not r["wrong"] for r in ch[ev[0]]) and qs[ev[0]]["_wrong"], ev and qs[ev[0]]["_wrong"])
         check("every listed choice is wrong by its key", all(r["wrong"] for q, rows in ch.items() for r in rows if r["label"] in qs[q]["_wrong"]))
 
         print("\n-- check")
-        d["misconceptions"] = {"thermometer-lies": "A gauge reading is the boiling point"}
-        d["questions"]["q21"]["choices"] = {"-0.5 °C": "thermometer-lies"}
-        d["questions"]["q21"]["safety"] = True
+        d["misconceptions"] = {"tray-isolates": "Catching a leak is the same as stopping it"}
+        d["questions"]["q01"]["choices"] = {WRONG: "tray-isolates"}
+        d["questions"]["q01"]["safety"] = True
         dm.save(P["tags"], d)
         r, _ = quiet(dm.cmd_check, c, 1)
         check("sound tags pass (an untagged wrong choice is allowed)", r == 0)
         bad = json.loads(json.dumps(d))
-        bad["questions"]["q21"]["choices"]["-42 °C"] = "thermometer-lies"
+        bad["questions"]["q01"]["choices"][RIGHT] = "tray-isolates"
         dm.save(P["tags"], bad)
         probs, _ = dm.problems(c, 1)
         check("a tag on a right choice is refused", any("is a right answer" in p for p in probs), probs)
         bad = json.loads(json.dumps(d))
-        bad["questions"]["q21"]["choices"]["-0.5 °C"] = "nobody-said-this"
+        bad["questions"]["q01"]["choices"][WRONG] = "nobody-said-this"
         bad["misconceptions"]["unused-one"] = "Something nobody picks"
-        bad["questions"]["q21"]["choices"]["-7 °C"] = "thermometer-lies"
+        bad["questions"]["q01"]["choices"]["A rubber gasket"] = "tray-isolates"
         dm.save(P["tags"], bad)
         probs, _ = dm.problems(c, 1)
         check("an unknown misconception, an unused one and a choice that does not exist are refused",
@@ -109,16 +112,16 @@ def main():
         quiet(dm.cmd_approve, c, 1, "Tester")
         r, _ = quiet(dm.build, c, 1)
         m = json.load(io.open(P["map"], encoding="utf-8")) if os.path.isfile(P["map"]) else {}
-        q21 = ((m.get("pages") or {}).get("tasks/sc2_cargo_hazards.html") or {}).get("q", {}).get("q21") or {}
+        q21 = ((m.get("pages") or {}).get(PAGE) or {}).get("q", {}).get("q01") or {}
         check("approved: the map gives the wrong choice's key its misconception, and the safety flag",
-              q21.get("k") == {cs.gb_key("q21", "-0.5 °C", 0): "thermometer-lies"} and q21.get("safety") is True, q21)
+              q21.get("k") == {cs.gb_key("q01", WRONG, 0): "tray-isolates"} and q21.get("safety") is True, q21)
         raw = io.open(P["map"], encoding="utf-8").read() if os.path.isfile(P["map"]) else ""
-        check("the map holds keys and ids, never a choice's words or the right answer", "-42" not in raw and "-0.5" not in raw, raw[:300])
+        check("the map holds keys and ids, never a choice's words or the right answer", "spectacle" not in raw and "drip tray" not in raw, raw[:300])
         check("it is in the module's instructor folder", os.path.dirname(P["map"]).endswith(os.path.join("module01", "instructor")))
 
         print("\n-- changed after the approval")
         d2 = json.load(io.open(P["tags"], encoding="utf-8"))
-        d2["misconceptions"]["thermometer-lies"] = "Something else now"
+        d2["misconceptions"]["tray-isolates"] = "Something else now"
         dm.save(P["tags"], d2)
         r, outp = quiet(dm.cmd_status, c, 1)
         check("status says the tags changed since the approval", "changed since the approval" in outp, outp)
@@ -128,7 +131,7 @@ def main():
         print("\n-- the compile builds it")
         dm.save(P["tags"], d)
         quiet(dm.cmd_approve, c, 1, "Tester")
-        code, out = tcm.run(tcm.COMPILE, c, "--module", "1", "--only", "tasks")
+        code, out = tcm.run(tcm.COMPILE, c, "--module", "1", "--only", "tasks", "--force")    # the fixture's pages: render_tasks.py's
         check("compile --only tasks writes the map from the approved tags", code == 0 and os.path.isfile(P["map"]), out[-500:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

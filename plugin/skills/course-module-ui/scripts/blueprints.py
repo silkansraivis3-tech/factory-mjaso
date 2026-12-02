@@ -70,13 +70,9 @@ def problems():
     for tid in LAYOUTS["templates"]:
         if tid not in secs.values():
             probs.append("the template %s has no slide in the reference deck design/slide-templates" % tid)
-    live = io.open(os.path.join(REPO, "design", "task-templates", "live", "index.html"), encoding="utf-8").read()
     for b in tasks:
-        kind, ref = b["ref"].split("#")
-        if kind == "engines" and not os.path.isfile(os.path.join(REPO, "design", "task-templates", "engines", "demo", "tasks", ref + ".html")):
-            probs.append("%s: its reference engines/demo/tasks/%s.html is not there" % (b["id"], ref))
-        if kind == "live" and not re.search(r"\b%s\b" % ref, live):
-            probs.append("%s: the live reference has no screen %s" % (b["id"], ref))
+        if b.get("ref", "").split("#")[0] not in ("live", ""):
+            probs.append("%s: its reference %s is not a task screen" % (b["id"], b["ref"]))
     return probs
 
 

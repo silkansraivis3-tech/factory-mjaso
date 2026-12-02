@@ -417,7 +417,7 @@ def main():
             check("a screenshot per size", all(os.path.isfile(v.get("shot") or "") for v in r["sizes"].values()),
                   [v.get("shot") for v in r["sizes"].values()])
         r2, _ = studio.run(good, panel="task", sizes=((1280, 800),), out=os.path.join(tmp, "shots2"))
-        check("on a task page the figure is the deck's dark screen too (2.46.0 gb_answer.css) - the kit sees it", r2 and
+        check("on a task page the figure is the deck's dark screen too (gb_task.css) - the kit sees it", r2 and
               (r2["sizes"]["1280x800"].get("report") or {}).get("theme") == "dark")
         light = os.path.join(tmp, "light.kit.json")
         io.open(light, "w", encoding="utf-8").write(json.dumps(dict(GOOD, theme="light")))

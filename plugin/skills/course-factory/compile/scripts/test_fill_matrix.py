@@ -31,7 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import drawing_check  # noqa: E402
 import test_compile_module as tcm  # noqa: E402
-import test_task_engine as tte  # noqa: E402
+sys.path.insert(0, os.path.join(tcm.SKILLS, "course-task-ux", "scripts"))
+import task_driver as tte  # noqa: E402
 
 cs = tcm.cs
 PASS, FAIL = [], []

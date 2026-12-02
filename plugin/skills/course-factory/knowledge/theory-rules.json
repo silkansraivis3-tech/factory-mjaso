@@ -40,7 +40,8 @@
   ],
   "rich_mechanics": [
    "scenario",
-   "predict"
+   "compare",
+   "find_the_fault"
   ],
   "rich_visual_families": [
    "3d",
@@ -101,15 +102,7 @@
   "equipment_mechanics": [
    "read_instrument",
    "set_value",
-   "panel_operate",
-   "line_up",
-   "inspect_round",
-   "take_apart",
-   "test_atmosphere",
-   "deck_round",
-   "dress_for_job",
-   "lay_out",
-   "explore"
+   "panel_operate"
   ]
  },
  "skeleton": {

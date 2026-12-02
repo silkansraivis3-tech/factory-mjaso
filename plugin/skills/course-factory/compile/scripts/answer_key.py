@@ -135,7 +135,7 @@ def right_answer(q, b, w):
     """the right answer of one question as lines of HTML, in the words of the approved script"""
     m, ls = cs.mech(q), cs.lines_of(q.get("answer"))
     if m in ip.TYPES:                                   # 2.74.0 - the interactive types
-        return (lettered(q) if m == "investigate" else []) + ip.key_lines(q, b, w)
+        return ip.key_lines(q, b, w)
     if m in ("single_choice", "multi_select", "read_instrument"):
         return lettered(q)
     if m == "compare":                                  # its columns stay in the script's order
@@ -166,7 +166,8 @@ def right_answer(q, b, w):
         out = []
         for n, ln in enumerate(ls, 1):
             sit, _, acts = ln.partition("=>")
-            right = [cs.unstar(p) for p in acts.split("|") if cs.starred(p)]
+            pairs = [p.partition("->") for p in acts.split("|") if p.strip()]       # "action* -> what happens"
+            right = [cs.unstar(x) + (" (%s)" % t.strip() if t.strip() else "") for x, _, t in pairs if cs.starred(x)]
             out.append(w["step"].format(n=n, x="%s → <b>%s</b>" % (e(sit.strip()), e(" / ".join(right)))))
         return out
     if m == "set_value":

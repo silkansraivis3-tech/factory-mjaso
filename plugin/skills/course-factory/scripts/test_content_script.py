@@ -821,7 +821,7 @@ def main():
         check("... of five, two basic, two rich and a choice with no consequence must be fixed - three rich", "t_sc_mix" in rules_of(five), rules_of(five))
         screen(five, "q06")["mechanic"] = "critique"
         check("... a critique is rich (investigate): a subject with no equipment has rich tasks", "t_sc_mix" not in rules_of(five), rules_of(five))
-        for m in ("spot_the_error", "build_the_plan", "fill_matrix", "find_the_fault", "scenario", "predict"):
+        for m in ("spot_the_error", "build_the_plan", "fill_matrix", "find_the_fault", "scenario", "compare"):
             screen(five, "q06")["mechanic"] = m
             check("... %s is a rich task" % m, "t_sc_mix" not in rules_of(five), rules_of(five))
         screen(five, "q06").update(mechanic="single_choice", visual_kind="model_3d")
@@ -882,7 +882,7 @@ def main():
               fam(ch, "t_no_challenge_task"))
         screen(ch, "q03").update(mechanic="scenario")
         check("one asking Apply or higher with no challenge task gets a note naming some",
-              fam(ch, "t_no_challenge_task") == [("", cs.NOTE)] and "Investigate" in fix_or_detail(ch, "t_no_challenge_task"),
+              fam(ch, "t_no_challenge_task") == [("", cs.NOTE)] and "Check a colleague" in fix_or_detail(ch, "t_no_challenge_task"),
               fam(ch, "t_no_challenge_task"))
         screen(ch, "m01").update(mechanic="critique")
         check("... and none once a question is one (a critique)", fam(ch, "t_no_challenge_task") == [], fam(ch, "t_no_challenge_task"))

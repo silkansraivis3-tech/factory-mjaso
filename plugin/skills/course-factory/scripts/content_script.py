@@ -603,7 +603,7 @@ def read_answer(s):
             if "=>" not in x:
                 probs.append("%s: each scenario step is written as: situation => right action* | wrong | wrong" % sid)
                 continue
-            acts = [a.strip() for a in x.split("=>", 1)[1].split("|")]
+            acts = [a.split("->", 1)[0].strip() for a in x.split("=>", 1)[1].split("|")]    # "action* -> what happens"
             good = [unstar(a) for a in acts if starred(a)]
             if len(acts) < 2 or len(good) != 1:
                 probs.append("%s: every scenario step needs two or more actions, exactly one marked *" % sid)
@@ -732,8 +732,11 @@ def answer_items(s):
             sit, _, acts = x.partition("=>")
             items.append(sit.strip())
             for a in acts.split("|"):
-                if a.strip():
-                    items.append(unstar(a))
+                act, _, then = a.partition("->")
+                if act.strip():
+                    items.append(unstar(act))
+                if then.strip():
+                    items.append(then.strip())
                     if starred(a):
                         right.append(unstar(a))
     return items, right

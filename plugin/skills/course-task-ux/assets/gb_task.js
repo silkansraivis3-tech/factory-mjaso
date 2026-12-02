@@ -1,8 +1,18 @@
-/* gb_answer.js - the one shared engine of every compiled trainee task page (self-check, module check, final).
-   Promoted from the IGF pilot's m01_tasks.js (2.34.0), so every module answers the same way (L38, L42).
-   Plain ES5, no network. Copied into each module's assets/ by design_system.py, never edited there.
+/* gb_task.js - the one task engine of every trainee task page: the sets (self-check, module check, final), the
+   simulator run page, and every mechanic they use. Plain ES5, no network, one file with gb_task.css.
+   Copied into each module's assets/ by design_system.py, never edited there.
 
-   A compiled page (course-factory/compile/scripts/compile_module.py) is only its questions as markup:
+   Four parts, each its own scope:
+     1. GB_MECH  the registry of the interactive mechanics (true or false, check a colleague, work it out). A question's
+                 <div class="lab" data-lab="NAME"> asks GB_MECH[NAME](el, api) for its group (see part 1's header).
+     2. the keyboard's way out, on any page with a typed field.
+     3. the simulator run page (body[data-sim]): briefing, actions, report.
+     4. the set runner: one question per screen, Check, the result, the report to the classroom. Its control kinds
+        (choose, place, matrix, dial, mech) are a registry too: CONTROLS, which every part is built from.
+   The mechanics and how a trainee answers each are listed in course-factory/knowledge/media-and-tasks.json ("mechanics",
+   "answer_kinds").
+
+   A compiled page (course-factory/compile/scripts/task_pages.py) is only its questions as markup:
      <body data-code="SC1" data-title="..." data-pass="0">      data-pass: the pass mark in %, 0 = a self-check
      <section class="scr" data-script="q01" data-mech="hotspot" [data-multi="1"]> ... </section>
    One question per screen; choose, tap the picture, drag-and-drop with a tap-then-tap alternative, a dial.
@@ -37,9 +47,621 @@
    the trainee sees, is numbered and scored over theirs. The choice is kept on the tablet for the course, shown in the
    top bar (#grpLbl) and can be changed there until the first Check. The report carries group, groupName, and the
    group's name in its title. */
+
+/* ==================================================================================================== 1. GB_MECH
+   The interactive mechanics. GB_MECH[NAME](el, api) returns the part's group, and the set runner talks to it like any
+   other group:
+     answered()  touched()  right()  show(ok, later)  said() -> {a, c}  lock()  word()  (the dock's words for its Check)
+     keys() -> [key]  (optional) one key per choice the trainee made, so the class record can count who picked what
+   api: id (the screen), key(id, text, value) (the page's gbKey), say(k), later (the debrief rule: a wrong answer is
+   never followed by the right one), blind (a graded final), lang, changed() (tell the engine), check() (press Check).
+   The answers are not in the page: a mechanic grades by working out the key of what the trainee did. Every drag has a
+   tap, 56 px targets, nothing only a mouse can do. A new mechanic is one more GB_MECH entry here, its markup in
+   interact_pages.py, its format in interact_formats.py and its line in media-and-tasks.json. */
 (function () {
   'use strict';
   var D = document, W = window;
+  var T = {
+    t: 'True', f: 'False', flick: 'Flick the card, or tap a side', cardOf: 'Card {n} of {of}', nextCard: 'Next card',
+    right: 'Right.', notRight: 'Not right.', later: 'We will check this one together in the debrief.',
+    keep: 'It is right as written – keep it', review: 'Review this sentence', reviewed: '{n} of {of} reviewed',
+    sheet: 'Data sheet', sheetClose: 'Close the data sheet', handIn: 'Hand in {v}', handInEmpty: 'Hand in my answer', decimal: '.'
+  };
+  var LANG = {
+    lv: {
+      t: 'Patiesi', f: 'Nepatiesi', flick: 'Pavelc kartīti vai pieskaries malai', cardOf: '{n}. kartīte no {of}', nextCard: 'Nākamā kartīte',
+      right: 'Pareizi.', notRight: 'Nav pareizi.', later: 'Šo kopā pārrunāsim atskaitē.',
+      keep: 'Teikums ir pareizs – atstāj to', review: 'Pārskati šo teikumu', reviewed: 'Pārskatīti {n} no {of}',
+      sheet: 'Datu lapa', sheetClose: 'Aizvērt datu lapu', handIn: 'Iesniegt {v}', handInEmpty: 'Iesniegt atbildi', decimal: ','
+    },
+    ru: {
+      t: 'Верно', f: 'Неверно', flick: 'Смахни карточку или коснись стороны', cardOf: 'Карточка {n} из {of}', nextCard: 'Следующая',
+      right: 'Правильно.', notRight: 'Неверно.', later: 'Разберём это вместе на разборе.',
+      keep: 'Написано верно – оставить', review: 'Проверь это предложение', reviewed: 'Проверено {n} из {of}',
+      sheet: 'Справочный лист', sheetClose: 'Закрыть лист', handIn: 'Сдать {v}', handInEmpty: 'Сдать ответ', decimal: ','
+    }
+  };
+  (function () {
+    var k, l = LANG[(D.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase()] || {}, o = W.GB_INTERACT_TEXT || {};
+    for (k in l) { if (l.hasOwnProperty(k)) { T[k] = l[k]; } }
+    for (k in o) { if (o.hasOwnProperty(k)) { T[k] = o[k]; } }
+  }());
+  function say(k, v) { return String(T[k]).replace(/\{(\w+)\}/g, function (m, n) { return (v && v[n] !== undefined) ? v[n] : m; }); }
+
+  function $(s, r) { return (r || D).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || D).querySelectorAll(s)); }
+  function each(l, fn) { for (var i = 0; i < l.length; i++) { fn(l[i], i); } }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+  function txt(e) { return e ? norm(e.textContent) : ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function el(tag, cls, html, parent) {
+    var e = D.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (html != null) { e.innerHTML = html; }
+    if (parent) { parent.appendChild(e); }
+    return e;
+  }
+  function btn(cls, label, parent) { var b = el('button', cls, esc(label), parent); b.type = 'button'; return b; }
+  function cls(e, c, on) { if (e && e.classList) { if (on === undefined) { e.classList.add(c); } else { e.classList.toggle(c, !!on); } } }
+  function data(e, n) { return e ? e.getAttribute('data-' + n) || '' : ''; }
+  function keys(e, n) { return data(e, n || 'keys').toLowerCase().split(/\s+/).filter(function (x) { return x; }); }
+  function fmtNum(v, dec) {
+    var s = (Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec);
+    return T.decimal === ',' ? s.replace('.', ',') : s;
+  }
+  function vibe(ms) {
+    try {
+      var ua = W.navigator.userActivation;                /* a tablet buzzes only after a real touch - never before one */
+      if (W.navigator.vibrate && (!ua || ua.hasBeenActive)) { W.navigator.vibrate(ms); }
+    } catch (x) { /* none */ }
+  }
+  /* one line under a mechanic: what just happened, without the right answer when the debrief rule is on */
+  function feedback(box, ok, why, brief, later) {
+    if (!box) { return; }
+    box.className = 'gi-fb ' + (ok ? 'ok' : 'no');
+    box.innerHTML = '<b>' + esc(ok ? say('right') : say('notRight')) + '</b> ' + esc(ok ? (why || '') : (brief || '')) +
+      (!ok && later ? '<span class="gi-later">' + esc(say('later')) + '</span>' : '');
+  }
+  /* a sheet that slides up inside the mechanic: a question about one thing, the answers as big buttons */
+  function sheet(host) {
+    var veil = el('div', 'gi-veil', null, host), box = el('div', 'gi-sheet', null, host);
+    veil.addEventListener('click', function () { close(); }, false);
+    function close() { cls(veil, 'on', false); cls(box, 'on', false); }
+    return {
+      open: function (head, sub, choices, chosen, pickFn) {
+        box.innerHTML = '<p class="gi-sh-h">' + esc(head) + '</p>' + (sub ? '<p class="gi-sh-s">' + esc(sub) + '</p>' : '') + '<div class="gi-sh-g"></div>';
+        var g = $('.gi-sh-g', box), x = btn('gi-sh-x', '✕', box);
+        x.setAttribute('aria-label', 'Close');
+        x.addEventListener('click', close, false);
+        each(choices, function (c, i) {
+          var b = btn('gi-sh-o' + (chosen === i ? ' sel' : ''), c, g);
+          b.addEventListener('click', function () { close(); pickFn(i); }, false);
+        });
+        cls(veil, 'on', true); cls(box, 'on', true);
+      },
+      close: close
+    };
+  }
+  /* the calculator's arithmetic: numbers, + - * / ( ); never used for grading - grading is keys */
+  function expr(src) {
+    var toks = String(src).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').match(/\d*\.?\d+(?:e[-+]?\d+)?|[-+*\/()]/g) || [];
+    var i = 0;
+    function peek() { return toks[i]; }
+    function next() { return toks[i++]; }
+    function prim() {
+      var t = next();
+      if (t === '(') { var r = add(); next(); return r; }
+      if (t === '-') { return -prim(); }
+      if (t !== undefined && /^[\d.]/.test(t)) { return parseFloat(t); }
+      throw new Error('unknown ' + t);
+    }
+    function mul() { var a = prim(); while (peek() === '*' || peek() === '/') { var o = next(), b = prim(); a = o === '*' ? a * b : a / b; } return a; }
+    function add() { var a = mul(); while (peek() === '+' || peek() === '-') { var o = next(), b = mul(); a = o === '+' ? a + b : a - b; } return a; }
+    return function () { i = 0; try { var v = add(); return i === toks.length ? v : null; } catch (e) { return null; } };
+  }
+  /* drag with one finger; a press that does not move is a tap. Coordinates are the screen's. */
+  function finger(target, o) {
+    var st = null;
+    target.addEventListener('pointerdown', function (e) {
+      if (st || (e.button && e.button > 0)) { return; }
+      st = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+      try { target.setPointerCapture(e.pointerId); } catch (x) { /* old WebView */ }
+    }, false);
+    target.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) { return; }
+      st.moved = Math.max(st.moved, Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y));
+      if (o.move) { o.move(e.clientX - st.x, e.clientY - st.y, e); }
+    }, false);
+    function end(e, cancel) {
+      if (!st || e.pointerId !== st.id) { return; }
+      var s = st; st = null;
+      if (cancel) { if (o.cancel) { o.cancel(); } return; }
+      if (s.moved < 10 && o.tap) { o.tap(e); } else if (o.up) { o.up(e.clientX - s.x, e.clientY - s.y, e); }
+    }
+    target.addEventListener('pointerup', function (e) { end(e, false); }, false);
+    target.addEventListener('pointercancel', function (e) { end(e, true); }, false);
+    target.addEventListener('lostpointercapture', function (e) { if (st && e.pointerId === st.id) { end(e, true); } }, false);
+  }
+
+  var MECH = W.GB_MECH = W.GB_MECH || {};
+
+  /* ---------------------------------------------------------------- true_false: flick the card
+     <div class="lab gi-swipe" data-lab="swipe">
+       <div class="sw-card" data-key="gbKey(id, statement, 'true'|'false')">
+         <p class="sw-st" data-script-field="answer">statement</p> <p class="sw-why" data-script-field="answer">why</p></div> ...
+     One card at a time; each is answered with its own line of feedback; the last one presses Check by itself. */
+  MECH.swipe = function (root, api) {
+    var cards = $$('.sw-card', root), n = cards.length, i = 0, done = [], locked = false;
+    var deck = el('div', 'sw-deck'), sides = el('div', 'sw-sides'), fb = el('div', 'gi-fb'), nav = el('div', 'sw-nav');
+    root.insertBefore(deck, cards[0]);
+    each(cards, function (c) { deck.appendChild(c); });
+    var bF = btn('sw-side f', say('f'), sides), bT = btn('sw-side t', say('t'), sides);
+    root.appendChild(sides); root.appendChild(fb); root.appendChild(nav);
+    var count = el('span', 'sw-count', '', nav), nx = btn('sw-next', say('nextCard'), nav);
+    nx.style.visibility = 'hidden';
+    function show() {
+      each(cards, function (c, k) { cls(c, 'on', k === i); cls(c, 'back', k === i + 1); c.style.transform = ''; });
+      count.textContent = say('cardOf', { n: Math.min(i + 1, n), of: n });
+      fb.className = 'gi-fb'; fb.innerHTML = '<span class="gi-hint">' + esc(say('flick')) + '</span>';
+      nx.style.visibility = 'hidden';
+      cls(bF, 'off', false); cls(bT, 'off', false);
+    }
+    function decide(v) {
+      if (locked || i >= n || done[i]) { return; }
+      var c = cards[i], st = txt($('.sw-st', c)), ok = (c.getAttribute('data-key') || '').toLowerCase() === api.key(api.id, st, v ? 'true' : 'false');
+      done[i] = { v: v, ok: ok, st: st };
+      cls(c, 'fly-' + (v ? 't' : 'f')); vibe(ok ? 15 : 40);
+      cls(bF, 'off', true); cls(bT, 'off', true);
+      feedback(fb, ok, txt($('.sw-why', c)), '', api.later && !api.blind);
+      if (api.blind) { fb.className = 'gi-fb'; fb.innerHTML = ''; }
+      api.changed();
+      if (i === n - 1) { api.check(); return; }
+      nx.style.visibility = 'visible';
+    }
+    nx.addEventListener('click', function () { if (i < n - 1) { i++; show(); } }, false);
+    bF.addEventListener('click', function () { decide(false); }, false);
+    bT.addEventListener('click', function () { decide(true); }, false);
+    each(cards, function (c) {
+      finger(c, {
+        move: function (dx) { if (done[i] || locked || c !== cards[i]) { return; } c.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 24) + 'deg)'; cls(bT, 'hot', dx > 60); cls(bF, 'hot', dx < -60); },
+        up: function (dx) { cls(bT, 'hot', false); cls(bF, 'hot', false); if (c !== cards[i] || done[i]) { return; } if (Math.abs(dx) > 110) { decide(dx > 0); } else { c.style.transform = ''; } },
+        cancel: function () { c.style.transform = ''; cls(bT, 'hot', false); cls(bF, 'hot', false); }
+      });
+    });
+    show();
+    return {
+      answered: function () { return done.length === n && done.every(function (x) { return !!x; }); },
+      touched: function () { return done.length > 0; },
+      right: function () { return this.answered() && done.every(function (x) { return x.ok; }); },
+      /* after Check the recap lists every card with the side chosen and a tick or a cross; under the debrief rule the
+         side that was right is not told; a blind final shows no recap */
+      show: function () {
+        count.textContent = done.filter(function (x) { return x && x.ok; }).length + ' / ' + n;
+        if (api.blind || $('.sw-recap', root)) { return; }
+        fb.className = 'gi-fb'; fb.innerHTML = '';
+        var ul = el('ul', 'sw-recap', '', root);
+        each(done, function (x) {
+          if (!x) { return; }
+          var li = el('li', x.ok ? 'ok' : 'no', '', ul);
+          el('i', '', x.ok ? '✓' : '✕', li);
+          el('span', 'sw-rs', esc(x.st), li);
+          el('b', '', esc(say(x.v ? 't' : 'f')) + (x.ok || api.later ? '' : ' → ' + esc(say(x.v ? 'f' : 't'))), li);
+        });
+      },
+      lock: function () { locked = true; },
+      keys: function () { return done.filter(function (x) { return !!x; }).map(function (x) { return api.key(api.id, x.st, x.v ? 'true' : 'false'); }); },
+      said: function () {
+        var bad = done.filter(function (x) { return x && !x.ok; });
+        return { a: bad.map(function (x) { return x.st + ' → ' + (x.v ? say('t') : say('f')); }).join(' | '),
+          c: bad.map(function (x) { return x.st + ' → ' + (x.v ? say('f') : say('t')); }).join(' | ') };
+      }
+    };
+  };
+
+  /* ---------------------------------------------------------------- critique: keep or correct each claim
+     <div class="lab gi-crit" data-lab="critique"><div class="cr-claim">
+        <p class="cr-text" data-script-field="answer">claim</p>
+        <button class="cr-o" data-key="gbKey(id, claim + ' => ' + option, 1|0)" data-o="*">…</button> … (hidden; the sheet shows them)
+     "*" is "it is right as written - keep it". */
+  MECH.critique = function (root, api) {
+    var claims = $$('.cr-claim', root), pick = [], locked = false, sh = sheet(root), cnt = el('p', 'cr-count', '', root);
+    function optLabel(o) { return o.getAttribute('data-o') === '*' ? say('keep') : txt(o); }
+    function paint() {
+      each(claims, function (c, k) {
+        var p = pick[k], opts = $$('.cr-o', c), o = p == null ? null : opts[p], fx = $('.cr-fx', c) || el('p', 'cr-fx', '', c);
+        cls(c, 'kept', !!(o && o.getAttribute('data-o') === '*'));
+        cls(c, 'corrected', !!(o && o.getAttribute('data-o') !== '*'));     /* the trainee's own correction */
+        fx.textContent = o && o.getAttribute('data-o') !== '*' ? '→ ' + txt(o) : '';
+      });
+      cnt.textContent = say('reviewed', { n: pick.filter(function (x) { return x != null; }).length, of: claims.length });
+    }
+    each(claims, function (c, k) {
+      c.setAttribute('tabindex', '0'); c.setAttribute('role', 'button');
+      function open() {
+        if (locked) { return; }
+        var opts = $$('.cr-o', c);
+        sh.open(say('review'), '“' + txt($('.cr-text', c)) + '”', opts.map(optLabel), pick[k], function (i) { pick[k] = i; paint(); api.changed(); });
+      }
+      c.addEventListener('click', open, false);
+      c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }, false);
+    });
+    function good(k) {
+      var c = claims[k], o = $$('.cr-o', c)[pick[k]];
+      return !!o && (o.getAttribute('data-key') || '').toLowerCase() === api.key(api.id, txt($('.cr-text', c)) + ' => ' + o.getAttribute('data-o'), 1);
+    }
+    paint();
+    return {
+      answered: function () { return claims.every(function (c, k) { return pick[k] != null; }); },
+      touched: function () { return pick.some(function (x) { return x != null; }); },
+      right: function () { return claims.every(function (c, k) { return good(k); }); },
+      /* under the debrief rule a wrong answer marks only what was wrong; nothing is shown as right until the debrief */
+      show: function (ok, later) { each(claims, function (c, k) { if (!good(k)) { cls(c, 'no'); } else if (ok || !later) { cls(c, 'ok'); } }); },
+      lock: function () { locked = true; sh.close(); },
+      keys: function () {
+        var out = [];
+        each(claims, function (c, k) { var o = $$('.cr-o', c)[pick[k]]; if (o) { out.push((o.getAttribute('data-key') || '').toLowerCase()); } });
+        return out;
+      },
+      said: function () {
+        var a = [], r = [];
+        each(claims, function (c, k) {
+          if (good(k)) { return; }
+          var opts = $$('.cr-o', c), o = opts[pick[k]], t = txt($('.cr-text', c));
+          a.push(t + ' → ' + (o ? optLabel(o) : '–'));
+          each(opts, function (x) { if ((x.getAttribute('data-key') || '').toLowerCase() === api.key(api.id, t + ' => ' + x.getAttribute('data-o'), 1)) { r.push(t + ' → ' + optLabel(x)); } });
+        });
+        return { a: a.join(' | '), c: r.join(' | ') };
+      }
+    };
+  };
+
+  /* ---------------------------------------------------------------- calculate: read, look up, work it out
+     <div class="lab gi-calc" data-lab="calc" data-unit="% vol" data-dec="2" data-keys="gbKey(id, unit, value) …">
+       <div class="cl-dev"><p class="cl-read" data-script-field="answer">EX · PROPANE: 40 % LEL</p></div>
+       <table class="cl-sheet">…data-script-field="answer" cells…</table>
+     The answer is typed on the page's own keypad (no soft keyboard) and rounded as the task line says. */
+  MECH.calc = function (root, api) {
+    var unit = data(root, 'unit'), dec = parseInt(data(root, 'dec') || '2', 10), K = keys(root), ex = '', val = null, locked = false;
+    var tbl = $('.cl-sheet', root);                    /* the data sheet stays open beside the keypad */
+    if (tbl) { root.insertBefore(el('p', 'cl-sheethead', esc(say('sheet'))), tbl); }
+    var calc = el('div', 'cl-calc', null, root), disp = el('div', 'cl-disp', '<span class="cl-ex"></span><span class="cl-rs"></span>', calc);
+    var pad = el('div', 'cl-keys', null, calc);
+    each(['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '⌫', '+', 'C', '='], function (k) {
+      var b = btn('cl-k' + ('÷×−+'.indexOf(k) >= 0 ? ' op' : k === 'C' ? ' c' : k === '=' ? ' eq' : ''), k === '.' ? (T.decimal || '.') : k, pad);
+      b.addEventListener('click', function () {
+        if (locked) { return; }
+        if (k === 'C') { ex = ''; } else if (k === '⌫') { ex = ex.slice(0, -1); }
+        else if (k === '=') { var v = ev(); if (v != null) { ex = String(Math.round(v * 1e6) / 1e6); } }
+        else if (ex.length < 24) { ex += k; }
+        paint(); api.changed();
+      }, false);
+    });
+    function ev() { var v = ex ? expr(ex)() : null; return typeof v === 'number' && isFinite(v) ? v : null; }
+    function paint() {
+      $('.cl-ex', disp).textContent = (ex || '0').replace(/\./g, T.decimal || '.');
+      val = ev();
+      $('.cl-rs', disp).textContent = val != null && /[-+×÷−]/.test(ex.slice(1)) ? '= ' + fmtNum(val, Math.max(dec, 3)) : '';
+    }
+    paint();
+    return {
+      answered: function () { return val != null; },
+      touched: function () { return !!ex; },
+      right: function () { return val != null && K.indexOf(api.key(api.id, unit, (Math.round(val * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec))) >= 0; },
+      show: function (ok) { cls(calc, ok ? 'ok' : 'no'); },
+      lock: function () { locked = true; },
+      word: function () { return val != null ? say('handIn', { v: fmtNum(val, dec) + ' ' + unit }) : say('handInEmpty'); },
+      said: function () { return { a: val != null ? fmtNum(val, dec) + ' ' + unit : '–', c: '' }; }
+    };
+  };
+}());
+
+/* ==================================================================================================== 2. THE KEYBOARD
+   Three ways out of the soft keyboard on a page with a typed field (the simulator's report): the keyboard's action key
+   says Done, Enter in a single-line field closes it, and a Done pill shows while a field has focus. Tapping the page
+   outside a field closes it too. */
+(function () {
+  'use strict';
+  var D = document;
+  var FIELD = 'input[type=text],input[type=number],input[type=search],input:not([type]),textarea';
+  function isField(el) {
+    if (!el || !el.tagName) { return false; }
+    if (el.tagName === 'TEXTAREA') { return true; }
+    if (el.tagName !== 'INPUT') { return false; }
+    var ty = (el.getAttribute('type') || 'text').toLowerCase();
+    return ty === 'text' || ty === 'number' || ty === 'search';
+  }
+  var fields = D.querySelectorAll(FIELD);
+  if (!fields.length) { return; }
+  Array.prototype.forEach.call(fields, function (el) {
+    if (el.tagName !== 'TEXTAREA' && !el.getAttribute('enterkeyhint')) { el.setAttribute('enterkeyhint', 'done'); }
+  });
+  var pill = D.createElement('button'), hideTimer = null;
+  pill.type = 'button';
+  pill.id = 'kbd-done';
+  pill.setAttribute('aria-label', (window.GB_SIM_TEXT || {}).kbd_aria || 'Close the keyboard');
+  pill.textContent = (window.GB_SIM_TEXT || {}).kbd_done || 'Done ✓';
+  D.body.appendChild(pill);
+  function show() { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } pill.classList.add('on'); }
+  function hideSoon() {
+    /* moving between two fields fires focusout before the next focusin: settle first, so the pill does not flicker */
+    if (hideTimer) { clearTimeout(hideTimer); }
+    hideTimer = setTimeout(function () { hideTimer = null; if (!isField(D.activeElement)) { pill.classList.remove('on'); } }, 120);
+  }
+  D.addEventListener('focusin', function (e) { if (isField(e.target)) { show(); } });
+  D.addEventListener('focusout', function (e) { if (isField(e.target)) { hideSoon(); } });
+  pill.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (isField(D.activeElement)) { D.activeElement.blur(); }
+    pill.classList.remove('on');
+  });
+  pill.addEventListener('mousedown', function (e) { e.preventDefault(); });     /* it must not take the focus before it acts */
+  D.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.keyCode !== 13) { return; }
+    var a = e.target;
+    if (!isField(a) || a.tagName === 'TEXTAREA') { return; }
+    e.preventDefault();
+    a.blur();
+  });
+  D.addEventListener('pointerdown', function (e) {
+    var a = D.activeElement, t = e.target;
+    if (!isField(a)) { return; }
+    if (t === pill || (t.closest && t.closest('#kbd-done'))) { return; }
+    if (t.closest && t.closest('input,textarea,label')) { return; }
+    a.blur();
+  }, true);
+}());
+
+/* ==================================================================================================== 3. THE SIMULATOR RUN
+   A simulator task page (course-factory/compile/scripts/sim_tasks.py builds the markup), body[data-sim]. Four screens,
+   one on show: #simBrief the briefing (scenario, start state, goal, safety limits, roles), #simRun the checklist of
+   actions on the simulator, each marked Done or Could not do it, with the clock, #simRep the report (numbers with their
+   unit, one or several choices, times taken from the clock), #simDone handed in. The big button moves forward; Back steps
+   back until the report is handed in. The clock starts with its button or the first step marked; past data-run seconds
+   it says Over time. The classroom's timer at 0 hands the report in as it stands, with timeout: true.
+   Grading without a human reading prose: a choice's buttons carry data-key = gbKey(field id, its text, 1 | 0), a number
+   field data-keys = one key per accepted value, a time field data-within = seconds. The page shows no right or wrong -
+   the class checks the run at the debrief, on the instructor's grading sheet. The classroom gets it once:
+     {type: 'gb-task-done', kind: 'simulator', code, title, ok, total, head, items, answered, of, timeout,
+      sim: {sim, elapsed, steps: [{n, state: 'done'|'not'|'', t}], report: {field id: value}}}
+   Words come from window.GB_SIM_TEXT, written into the page by the compiler. */
+(function () {
+  'use strict';
+  var D = document, W = window;
+  if (!D.body.hasAttribute('data-sim') || !D.getElementById('simBrief')) { return; }
+  var T = W.GB_SIM_TEXT || {};
+  function say(k, v) {
+    return String(T[k] || k).replace(/\{(\w+)\}/g, function (m, n) { return (v && v[n] !== undefined) ? v[n] : m; });
+  }
+  function $(s, r) { return (r || D).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || D).querySelectorAll(s)); }
+  function norm(s) { return String(s).replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+  function has(el, c) { return (' ' + (el.getAttribute('class') || '') + ' ').indexOf(' ' + c + ' ') >= 0; }
+  function tog(el, c, on) {
+    var l = (el.getAttribute('class') || '').split(/\s+/).filter(function (x) { return x && x !== c; });
+    if (on) { l.push(c); }
+    el.setAttribute('class', l.join(' '));
+  }
+  function imul(a, b) {
+    var ah = (a >>> 16) & 0xffff, al = a & 0xffff, bh = (b >>> 16) & 0xffff, bl = b & 0xffff;
+    return ((al * bl) + (((ah * bl + al * bh) << 16) >>> 0) | 0);
+  }
+  function gbKey(id, text, value) {
+    var s = unescape(encodeURIComponent(id + '|' + norm(text) + '|' + value)), h = 0x811c9dc5, i;
+    for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = imul(h, 0x01000193) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  /* a typed number as the compiler writes it: "20,0" -> "20", "20.50" -> "20.5"; '' when it is not a number */
+  function num(v) {
+    var s = String(v || '').replace(/\s+/g, '').replace(',', '.');
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) { return ''; }
+    var x = Math.round(parseFloat(s) * 100) / 100, t = x.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    return t === '-0' ? '0' : t;
+  }
+  function clock(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return ('0' + Math.floor(sec / 60)).slice(-2) + ':' + ('0' + (sec % 60)).slice(-2);
+  }
+
+  var body = D.body, CODE = body.getAttribute('data-code') || '', TITLE = body.getAttribute('data-title') || '';
+  var RUN = parseInt(body.getAttribute('data-run') || '0', 10);
+  var ORDER = ['simBrief', 'simRun', 'simRep', 'simDone'], at = 0, sent = false;
+  var go = $('#simGo'), back = $('#simBack');
+
+  /* the clock */
+  var C = { t: 0, since: null, tick: null };
+  function elapsed() { return C.t + (C.since === null ? 0 : (new Date().getTime() - C.since) / 1000); }
+  function paint() {
+    var s = elapsed(), tv = $('#simTime'), ov = $('#simOver');
+    if (tv) { tv.textContent = clock(s); }
+    if (ov && RUN > 0) {
+      var over = s > RUN;
+      if (over) { ov.removeAttribute('hidden'); } else { ov.setAttribute('hidden', ''); }
+      tog($('#simClock'), 'is-over', over);
+    }
+  }
+  function btnWord(word, glyph) {
+    var b = $('#simStart');
+    if (b) { b.innerHTML = '<span aria-hidden="true">' + glyph + '</span> <span></span>'; b.lastChild.textContent = word; }
+  }
+  function startClock() {
+    if (C.since !== null) { return; }
+    C.since = new Date().getTime();
+    C.tick = setInterval(paint, 250);
+    btnWord(say('clock_pause'), '❚❚');
+    tog($('#simClock'), 'is-on', true);
+  }
+  function pauseClock() {
+    if (C.since === null) { return; }
+    C.t = elapsed(); C.since = null;
+    clearInterval(C.tick);
+    btnWord(say('clock_go_on'), '▶');
+    tog($('#simClock'), 'is-on', false);
+    paint();
+  }
+  if ($('#simStart')) {
+    $('#simStart').addEventListener('click', function () { if (C.since === null) { startClock(); } else { pauseClock(); } }, false);
+  }
+
+  /* the checklist */
+  var steps = $$('.sim-step');
+  function mark(li, state) {
+    if ((li.getAttribute('data-state') || '') === state) { state = ''; }      /* the same button again takes the mark back */
+    if (state) { startClock(); }
+    li.setAttribute('data-state', state);
+    li.setAttribute('data-t', state ? String(Math.floor(elapsed())) : '');
+    tog(li, 'is-done', state === 'done');
+    tog(li, 'is-not', state === 'not');
+    var g = $('.sim-state .g', li), t = $('.sim-state .t', li);
+    g.textContent = state === 'done' ? '✓' : state === 'not' ? '✕' : '○';
+    t.textContent = state === 'done' ? say('state_done', { t: clock(elapsed()) }) : state === 'not' ? say('state_not') : say('state_open');
+    $('.sim-yes', li).setAttribute('aria-pressed', state === 'done' ? 'true' : 'false');
+    $('.sim-no', li).setAttribute('aria-pressed', state === 'not' ? 'true' : 'false');
+    counts();
+  }
+  steps.forEach(function (li) {
+    $('.sim-yes', li).addEventListener('click', function () { mark(li, 'done'); }, false);
+    $('.sim-no', li).addEventListener('click', function () { mark(li, 'not'); }, false);
+  });
+
+  /* the report */
+  var fields = $$('.sim-f');
+  function value(f) {
+    var k = f.getAttribute('data-kind');
+    if (k === 'number') { return num($('input', f).value); }
+    if (k === 'time') { return f.getAttribute('data-sec') || ''; }
+    return $$('.sim-opt', f).filter(function (b) { return has(b, 'sel'); }).map(function (b) { return norm($('.t', b).textContent); });
+  }
+  function answered(f) { var v = value(f); return typeof v === 'string' ? v !== '' : v.length > 0; }
+  function grade(f) {
+    var k = f.getAttribute('data-kind'), id = f.getAttribute('data-f');
+    if (k === 'number') {
+      var ks = (f.getAttribute('data-keys') || '').split(',').filter(Boolean);
+      return ks.length ? ks.indexOf(gbKey(id, '', value(f))) >= 0 : null;
+    }
+    if (k === 'time') {
+      var w = parseInt(f.getAttribute('data-within') || '0', 10);
+      return w ? (value(f) !== '' && parseInt(value(f), 10) <= w) : null;
+    }
+    var ok = true, any = false;
+    $$('.sim-opt', f).forEach(function (b) {
+      var right = (b.getAttribute('data-key') || '') === gbKey(id, $('.t', b).textContent, 1);
+      any = any || right;
+      if (right !== has(b, 'sel')) { ok = false; }
+    });
+    return any ? ok : null;
+  }
+  fields.forEach(function (f) {
+    var k = f.getAttribute('data-kind');
+    if (k === 'number') {
+      $('input', f).addEventListener('input', function () { tog(f, 'is-set', answered(f)); counts(); }, false);
+    } else if (k === 'time') {
+      $('.sim-stamp', f).addEventListener('click', function () {
+        var s = Math.floor(elapsed());
+        f.setAttribute('data-sec', String(s));
+        $('.sim-tv', f).textContent = clock(s);
+        tog(f, 'is-set', true);
+        counts();
+      }, false);
+    } else {
+      var multi = k === 'multi';
+      $$('.sim-opt', f).forEach(function (b) {
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', function () {
+          var on = !has(b, 'sel');
+          if (!multi) { $$('.sim-opt', f).forEach(function (x) { tog(x, 'sel', false); x.setAttribute('aria-pressed', 'false'); $('.g', x).textContent = ''; }); }
+          tog(b, 'sel', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          $('.g', b).textContent = on ? '✓' : '';
+          tog(f, 'is-set', answered(f));
+          counts();
+        }, false);
+      });
+    }
+  });
+
+  /* moving through the page */
+  function counts() {
+    var marked = steps.filter(function (li) { return li.getAttribute('data-state'); }).length;
+    var done = fields.filter(answered).length;
+    if ($('#simSteps')) { $('#simSteps').textContent = say('steps_left', { n: marked, of: steps.length }); }
+    if ($('#simFields')) { $('#simFields').textContent = say('fields_left', { n: done, of: fields.length }); }
+    if (ORDER[at] === 'simRep') { go.disabled = done < fields.length; }
+  }
+  function show(i) {
+    at = i;
+    ORDER.forEach(function (id, j) { var s = D.getElementById(id); if (s) { tog(s, 'on', j === i); } });
+    $$('.sim-path li').forEach(function (li) {
+      var j = ORDER.indexOf(li.getAttribute('data-for'));
+      tog(li, 'on', j === i);
+      tog(li, 'past', j < i);
+      if (j === i) { li.setAttribute('aria-current', 'step'); } else { li.removeAttribute('aria-current'); }
+    });
+    var id = ORDER[i];
+    go.textContent = id === 'simBrief' ? say('go_run') : id === 'simRun' ? say('go_report') : say('hand_in');
+    go.disabled = false;
+    if (id === 'simDone') { go.parentNode.setAttribute('hidden', ''); }
+    if (i > 0 && id !== 'simDone') { back.removeAttribute('hidden'); } else { back.setAttribute('hidden', ''); }
+    counts();
+    try { W.scrollTo(0, 0); } catch (e) { /* no window to scroll */ }
+  }
+  go.addEventListener('click', function () {
+    if (ORDER[at] === 'simRep') { handIn(false); return; }
+    show(at + 1);
+  }, false);
+  back.addEventListener('click', function () { if (at > 0 && !sent) { show(at - 1); } }, false);
+  (function () {                                       /* the Android Back button clicks the hidden link: one screen back */
+    var b = $('.gbt-topback');
+    if (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (at > 0 && !sent) { show(at - 1); return; }
+        try { if (W.history.length > 1) { W.history.back(); } } catch (x) { /* nothing to go back to */ }
+      }, false);
+    }
+  }());
+
+  /* handing in */
+  function handIn(timeout) {
+    if (sent) { return; }
+    sent = true;
+    pauseClock();
+    var items = [], ok = 0, total = 0, rep = {};
+    fields.forEach(function (f) {
+      var g = grade(f), v = value(f), k = f.getAttribute('data-kind');
+      if (g !== null) { total++; if (g) { ok++; } }
+      var shown = k === 'time' ? (v === '' ? '' : clock(parseInt(v, 10))) : typeof v === 'string' ? v : v.join('; ');
+      rep[f.getAttribute('data-f')] = v;
+      items.push({ t: norm($('legend', f).textContent).replace(/^\d+ /, ''), ok: g, a: shown });
+    });
+    var st = steps.map(function (li) {
+      var t = li.getAttribute('data-t');
+      return { n: parseInt(li.getAttribute('data-n'), 10), state: li.getAttribute('data-state') || '', t: t ? parseInt(t, 10) : null };
+    });
+    var done = st.filter(function (x) { return x.state === 'done'; }).length;
+    var msg = { type: 'gb-task-done', kind: 'simulator', code: CODE, title: TITLE, ok: ok, total: total, head: TITLE, items: items,
+      answered: fields.filter(answered).length, of: fields.length, timeout: timeout === true,
+      sim: { sim: body.getAttribute('data-sim') || '', elapsed: Math.floor(elapsed()), steps: st, report: rep } };
+    if ($('#simDoneLine')) { $('#simDoneLine').textContent = say('done_line', { d: done, of: steps.length, t: clock(elapsed()) }); }
+    show(ORDER.indexOf('simDone'));
+    W.GB_SIM_LAST = msg;                               /* what was sent, for a check that opens the page on its own */
+    try { if (W.parent !== W) { W.parent.postMessage(msg, '*'); } else { W.postMessage(msg, '*'); } } catch (e) { /* no classroom */ }
+  }
+  W.addEventListener('message', function (e) {
+    var d = e && e.data;
+    if (!d || typeof d !== 'object' || d.type !== 'gb-timer') { return; }
+    var rem = typeof d.remaining === 'number' ? d.remaining : d.endsAt ? d.endsAt - new Date().getTime() : null;
+    if (rem !== null && rem <= 0) { handIn(true); }
+  }, false);
+
+  show(Math.max(0, ['#brief', '#run', '#report'].indexOf(W.location.hash)));   /* a preview may open on a later screen */
+  paint();
+}());
+
+/* ==================================================================================================== 4. THE SET RUNNER */
+(function () {
+  'use strict';
+  var D = document, W = window;
+  if (!D.getElementById('go') || !D.querySelector('.scr')) { return; }     /* not a set page (the simulator run is part 3) */
 
   /* ---------------------------------------------------------------- words */
   var T = {
@@ -120,6 +742,7 @@
   }
 
   /* ---------------------------------------------------------------- the classroom */
+  var MY_ROLE = '';                                   /* a team task: the member's role - tapped, or given by the classroom */
   var CR = (function () {
     var sent = false;
     return {
@@ -131,6 +754,7 @@
         var msg = { type: 'gb-task-done', code: r.code, title: r.title, ok: r.ok, total: r.total,
           head: r.head, items: r.items, answered: r.answered, of: r.of, timeout: r.timeout === true };
         if (r.detail) { msg.detail = r.detail; }     /* 2.67.0 - each item whole: asked, picked, right, why */
+        if (MY_ROLE) { msg.role = MY_ROLE; }         /* the role the member tapped on a team task's opening */
         if (r.group) { msg.group = r.group; msg.groupName = r.groupName; }     /* the trainee's group, on a page that has groups */
         if (TEAM.handsIn()) {                        /* one answer for the team: the classroom records it for every member */
           var t = { scope: 'team', team: TEAM.team.name, by: TEAM.team.me }, k;
@@ -166,7 +790,12 @@
       var bar = D.getElementById('teamBar'), t = o.team;
       if (!bar) { return; }
       D.getElementById('teamName').textContent = String(t.name || '');
-      D.getElementById('teamRole').textContent = t.role ? say('teamRole', { role: String(t.role) }) : '';
+      D.getElementById('teamRole').textContent = t.role ? say('teamRole', { role: String(t.role).split(':')[0] }) : '';
+      /* what the role does, from the page's role cards (task_pages.py team_jobs): the member's own one is marked */
+      each(D.querySelectorAll('.roles [data-role]'), function (r) {
+        var mine = norm(r.getAttribute('data-role')).toLowerCase() === norm(String(t.role || '').split(':')[0]).toLowerCase();
+        if (mine) { add(r, 'mine'); MY_ROLE = r.getAttribute('data-role'); var g = D.getElementById('go'); if (g) { g.disabled = false; } } else { del(r, 'mine'); }
+      });
       D.getElementById('teamNote').textContent = o.scope === 'team' ? say('teamOne') : '';
       if (/^#[0-9a-f]{3,8}$/i.test(t.colour || '')) { bar.style.borderLeftColor = t.colour; }
       bar.removeAttribute('hidden');
@@ -637,19 +1266,24 @@
     act(0);
   }
 
+  /* the control kinds a part is built from, in this order: each returns the groups it finds in the part's markup */
+  var CONTROLS = [
+    function choose(q, el) {                               /* options, gaps, tap areas, a document's lines, a panel's controls */
+      var cgs = $$('.cg', el);
+      if (cgs.length) { return cgs.map(function (b) { return mkChoose(q, b, b.getAttribute('data-multi') === '1', b.getAttribute('data-val') || '1'); }); }
+      return $('.opt, .hot', el) ? [mkChoose(q, el, q.multi || el.getAttribute('data-multi') === '1', '1')] : [];
+    },
+    function place(q, el) { return $('.chip', el) ? [mkPlace(q, el)] : []; },          /* cards into places */
+    function matrix(q, el) { return $('.mx', el) ? [mkMatrix(q, el)] : []; },           /* a table to fill */
+    function dial(q, el) { return $$('.dial', el).map(function (d) { return mkDial(q, d); }); },
+    function mech(q, el, p) {                              /* a GB_MECH mechanic (part 1) */
+      return $$('.lab[data-lab]', el).map(function (l) { return mkLab(q, l, p); }).filter(function (g) { return !!g; });
+    }
+  ];
   function mkPart(q, el, i) {
     var p = { q: q, el: el, i: i, kind: el.getAttribute('data-kind') || '', groups: [], done: false, ok: false };
     if (p.kind === 'stop') { return p; }                   /* its cards are the part's before it - made when it opens */
-    var cgs = $$('.cg', el);
-    if (cgs.length) {
-      each(cgs, function (b) { p.groups.push(mkChoose(q, b, b.getAttribute('data-multi') === '1', b.getAttribute('data-val') || '1')); });
-    } else if ($('.opt, .hot', el)) {
-      p.groups.push(mkChoose(q, el, q.multi || el.getAttribute('data-multi') === '1', '1'));
-    }
-    if ($('.chip', el)) { p.groups.push(mkPlace(q, el)); }
-    if ($('.mx', el)) { p.groups.push(mkMatrix(q, el)); }
-    each($$('.dial', el), function (d) { p.groups.push(mkDial(q, d)); });
-    each($$('.lab[data-lab]', el), function (l) { var g = mkLab(q, l, p); if (g) { p.groups.push(g); } });
+    each(CONTROLS, function (make) { p.groups = p.groups.concat(make(q, el, p)); });
     /* compare: a figure in a column chooses that column */
     each($$('.cmp [data-for]', el), function (c) {
       c.addEventListener('click', function () { var it = D.getElementById(c.getAttribute('data-for')); if (it) { it.click(); } }, false);
@@ -661,11 +1295,10 @@
     wireGaps(p);
     return p;
   }
-  /* 2.74.0 - an interactive task type of gb_interact.js (a 3D model, a line-up, a calculator, a swipe deck ...): the
-     part's group is that type's own object, and it answers the engine's questions - answered(), touched(), right(),
-     show(ok, later), said() {a, c}, lock(), word() (what the dock says for it). Its answers are keys, like every other. */
+  /* a GB_MECH mechanic: the part's group is the mechanic's own object, and it answers the engine's questions -
+     answered(), touched(), right(), show(ok, later), said() {a, c}, lock(), word(). Its answers are keys, like every other. */
   function mkLab(q, el, p) {
-    var make = W.GB_LAB && W.GB_LAB[el.getAttribute('data-lab')];
+    var make = W.GB_MECH && W.GB_MECH[el.getAttribute('data-lab')];
     if (!make) { return null; }
     var g = { type: 'lab', q: q, id: q.id, el: el, locked: false };
     g.impl = make(el, { id: q.id, key: gbKey, say: say, later: LATER, blind: BLIND,
@@ -828,6 +1461,17 @@
     each(p.groups, function (g) { revealGroup(g, gradeGroup(g)); });
     each($$('.tray', p.el), function (t) { if (!$('.chip', t)) { add(t, 'spent'); } });    /* 2.63.2: an emptied bank goes (CSS) */
     each($$('.ffc', p.el), function (c) { add(c, 'seen'); });       /* every part's reading, once it is answered */
+    /* a scenario step: what happens because of the action the trainee chose (.csq li[data-for]) - the consequence of
+       their own choice, never the right answer */
+    each($$('.csq', p.el), function (box) {
+      var on = 0;
+      each($$('li[data-for]', box), function (li) {
+        var hit = false;
+        each(p.groups, function (g) { each(g.picked || [], function (it) { if (norm(li.getAttribute('data-for')).toLowerCase() === txt(it).toLowerCase()) { hit = true; } }); });
+        if (hit) { add(li, 'on'); on++; } else { del(li, 'on'); }
+      });
+      if (on) { add(box, 'on'); }
+    });
     add(p.el, 'checked');
     syncFor(p.el);
     if (p.q.parts.length > 1) { add(p.el, ok ? 'good' : 'bad'); }
@@ -1146,7 +1790,7 @@
     shown[q.mech] = true;
     later(500, function () {
       if (qs[cur] !== q || q.touched || q.done || ended) { return; }
-      if (g.type === 'lab') { return; }                  /* an interactive type shows its own way in (gb_interact.js) */
+      if (g.type === 'lab') { return; }                  /* a GB_MECH mechanic shows its own way in (part 1) */
       if (g.type === 'choose') { demoTap(neutralSpot(q.sec)); return; }
       if (g.type === 'matrix') { if (g.vals[0]) { demoTap(centre(g.vals[0])); } return; }
       if (g.type === 'dial') {
@@ -1535,9 +2179,20 @@
     } else if (introScr) {
       screensOff();
       add(introScr, 'on');
-      setPart(say('moduleCheck'));
+      setPart(introScr.getAttribute('data-part') || say('moduleCheck'));     /* a team task's opening says its own words */
       setBar(0);
-      setBtn(say('startCheck'), 'go');
+      /* a team task: each member taps their own role before the start - the role goes into the report */
+      var roles = $$('.roles [data-role]', introScr);
+      setBtn(introScr.getAttribute('data-go') || say('startCheck'), roles.length && !MY_ROLE ? 'off' : 'go');
+      each(roles, function (r) {
+        r.addEventListener('click', function () {
+          if (started) { return; }
+          each(roles, function (x) { del(x, 'mine'); x.setAttribute('aria-pressed', 'false'); });
+          add(r, 'mine'); r.setAttribute('aria-pressed', 'true');
+          MY_ROLE = r.getAttribute('data-role');
+          go.disabled = false;
+        }, false);
+      });
     } else {
       started = true; showQ(0);
     }

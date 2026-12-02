@@ -3,7 +3,7 @@
 
 Used by compile_module.py: every task slide that opens a set of questions (SC1, SC2 ..., MC, FA) gets its one page -
 tasks\\sc1_<title>.html, assessment\\check.html, assessment\\final.html - with the factory's shared task engine
-(course-task-ux/assets/gb_answer.js + gb_answer.css, installed by design_system.py like gb_deck.js). A page is only its
+(course-task-ux/assets/gb_task.js + gb_task.css, installed by design_system.py like gb_deck.js). A page is only its
 questions as markup; how a trainee answers, grading, the result ring and the classroom messages are the engine's.
 
 THE BUILD SHEET, PER QUESTION (working_claude\\script\\M01.build.json "screens", keyed by the question's id)
@@ -40,7 +40,7 @@ THE BUILD SHEET, PER QUESTION (working_claude\\script\\M01.build.json "screens",
   ANSWERS THAT ARE PICTURES: "q02": {"figures": {"LNG": "assets/img/lng.jpg", "CNG": "assets/img/cng.jpg", "Coal": ...}}
   makes each answer of a choose one / choose all a tile to tap - its picture and its words; on a true-or-false question
   the claims' pictures go behind the cards. Every answer has one or the sheet is reported; the grading is unchanged.
-  THE LOOK: every question's screen is white (gb_task_look.css), one surface to a page; "q04": {"theme": "navy"} asks
+  THE LOOK: every question's screen is white (gb_task.css), one surface to a page; "q04": {"theme": "navy"} asks
   for the dark one where a photograph needs it. A screen with no picture, or with a flat
   drawing as its picture, is said at build: a task screen shows the thing it asks about (blueprints.json "tasks", L67).
   The page sets: "pass_mark": 70 at the top of the build sheet (checks; default 70), "try_tablet": true|false on the
@@ -73,11 +73,11 @@ import sys
 
 import compile_module as cm
 import content_script as cs
-import interact_pages as ip       # 2.74.0 - the interactive task types (gb_interact.js)
+import interact_pages as ip       # the GB_MECH mechanics of gb_task.js
 
-ENGINE = ("gb_answer.css", "gb_answer.js", "gb_interact.css", "gb_interact.js")
-PAGE_CSS = ("gb_tokens.css", "gb_page.css", "gb_task.css", "gb_answer.css", "gb_interact.css", "gb_task_look.css")
-# the two looks of a task screen (gb_task_look.css): white, the page's one surface, and Navy for a screen whose photograph
+ENGINE = ("gb_task.css", "gb_task.js")                 # the one task engine (course-task-ux/assets)
+PAGE_CSS = ("tokens.css", "gb_page.css", "gb_task.css")
+# the two looks of a task screen (gb_task.css): white, the page's one surface, and Navy for a screen whose photograph
 # needs the dark; a question's build sheet asks for it ("theme": "white" | "navy")
 THEMES = {"white": "th-w", "navy": "th-n"}
 BUILT = {"single_choice", "read_instrument", "multi_select", "hotspot", "spot_the_hazard",
@@ -91,13 +91,13 @@ ABOVE = {"match", "categorise", "order", "cloze", "choose_and_justify", "scenari
 BESIDE_ABOVE = ("categorise", "order", "match")      # of those, the ways of answering that lay their picture beside on landscape
 DEFAULT_PASS = 70
 # 2.46.0 (IGF M01-M03): a drawing to tap that is narrower than this (width / height) takes the screen's height with the
-# explanation beside it (gb_answer.css data-pic="side"); a list of MANY rows or more to order, build or match has its
+# explanation beside it (gb_task.css data-pic="side"); a list of MANY rows or more to order, build or match has its
 # numbered places beside the cards (data-many) - eight rows needed a scroll to reach the cards at 1280 x 800
 SIDE_AR, MANY = 1.8, 6
 # 2.138.0 - five steps to put in order already ran the bank under the Check bar at 1024 x 768 (IT course M04 check m07: the
 # tray of actions was cut, two visible, and nothing showed it scrolled): an order of ORDER_MANY steps has its bank beside
 ORDER_MANY = 5
-# 2.138.0 - a labelled drawing (with its label rows) narrower than this puts its cards in a column beside it (gb_answer.css
+# 2.138.0 - a labelled drawing (with its label rows) narrower than this puts its cards in a column beside it (gb_task.css
 # data-pic="lab"): stacked above the cards it was only (100vh - 400px) tall - small, with tiny labels and long leaders
 LAB_SIDE_AR = 1.9
 
@@ -107,9 +107,9 @@ def many(n, how="1", at=MANY):
 
 
 def ga_class(fig):
-    """the picture's frame; a figure-kit drawing is a dark screen there too (gb_answer.css .kitfig)"""
+    """the picture's frame; a figure-kit drawing is a dark screen there too (gb_task.css .kitfig)"""
     return "ga kitfig" if fig and fig.kind == "kit" else "ga"
-# the task screen's own words - the engine's are in gb_answer.js, overridden per language by GB_ANSWER_TEXT
+# the task screen's own words - the engine's are in gb_task.js, overridden per language by GB_ANSWER_TEXT
 WORDS = {"en": {
     "back": "Back", "try_title": "Try your tablet first", "try_tap": "Tap here",
     "try_1": "Tap the big blue circle.", "try_drag": "Drag me",
@@ -126,6 +126,11 @@ WORDS = {"en": {
     "symptoms": "What you notice", "fault_say": "Tap a part to check it. Then tap “This is the fault” on the part that is faulty.",
     "tap_to_check": "Tap to check", "is_fault": "This is the fault",
     "errors_say": "Tap every line that is wrong. Tap it again to take the mark off.",
+    "errors_n_say": "{n} lines of this document are wrong. Tap each of them. Tap a line again to take the mark off.",
+    "errors_1_say": "One line of this document is wrong. Tap it. Tap it again to take the mark off.",
+    "order_n_say": "Put the {n} cards in order: drag each card to its number, or tap a card, then tap its number.",
+    "team_roles": "Your team's roles", "team_debrief": "Talk it over as a team",
+    "team_debrief_note": "Before you hand in, agree on an answer to each question. Your instructor will ask your team.",
     # 2.138.0 - the line that says what to do on a drag task (IT course M02 q04 / check m02: nothing on screen said to drag)
     "order_say": "Drag each card to its number. Or tap a card, then tap its number.",
     "sort_say": "Drag each card into the box it belongs to. Or tap a card, then tap the box.",
@@ -135,6 +140,10 @@ WORDS = {"en": {
     "timeline_stop": "2. Now tap the event where it should have been stopped.",
     "panel_say": "Put every control in the position it must end in.",
     "matrix_say": "Tap a value, then tap the cells that take it. Tap a filled cell again to clear it.", "matrix_values": "Values",
+    "plan_unused": "Not used - the cards that do not belong stay here",
+    "compare_what": "What is compared", "choose": "Choose",
+    "then_wait": "What happens after your choice shows here.",
+    "team_tap": "Tap your own role.",
     # the line under the question that says what to do, for every way of answering (what_to_do)
     "one_say": "Tap the one answer that is right.",
     "choose_n": "Tap the {n} answers that are right.",
@@ -153,13 +162,6 @@ WORDS = {"en": {
     "calc_say": "Work it out from what is on the screen. Give your answer in {unit}, {round}.",
     "calc_say_plain": "Work it out from what is on the screen. Give your answer {round}.",
     "round_0": "as a whole number", "round_1": "to 1 decimal place", "round_n": "to {n} decimal places",
-    "predict_say": "Drag the point to where you think it will be. Then hand it in to see the real data.",
-    "explore_say": "Change the model until it meets each challenge. Then lock it in.",
-    "investigate_say": "Open the sources and pin the ones that explain it. Then tap your conclusion.",
-    "lineup_say": "Open and shut the valves so it flows where the goal says. Then start the pump.",
-    "inspect_say": "Look around and tap each thing. Keep it as fine, or report a problem.",
-    "apart_say": "Turn the model and tap its parts to answer each step.",
-    "atmos_say": "Zero the meter in fresh air, sample every level, and record each reading.",
     "sure_ask": "How sure are you?", "sure0": "Guessing", "sure1": "Fairly sure", "sure2": "Certain",
     "grp_ask": "Which group are you in?", "grp_note": "Tap your group. You get the questions for your group.",
     "grp_change": "Change"},
@@ -361,7 +363,7 @@ def pct_box(box, vb, pad=8.0, min_px=56.0, width_px=1240.0):
 
 
 BAND_PX, BOX_PX, WIDTH_PX = 64.0, 56.0, 1240.0     # a label row above and below the drawing; the box; the drawing's widest
-LAB_PX = 400.0                                       # the labelled drawing's height at 1280 x 800: 100vh - 400px (gb_answer.css .ga.lab)
+LAB_PX = 400.0                                       # the labelled drawing's height at 1280 x 800: 100vh - 400px (gb_task.css .ga.lab)
 
 
 def ppu(vb):
@@ -475,7 +477,7 @@ def photo_alt(meta):
 def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0):
     """a REAL photograph of real equipment as the picture of a task: the file is in the module (read_figure reported it
     when it is not), its record is assets\\img\\_photo_meta.json - a missing record is reported, never invented. Its
-    credit goes into the full-screen viewer (gb_zoom); what it shows (the record's "description") does not - on a task
+    credit goes into the full-screen viewer (gb_deck.js viewer); what it shows (the record's "description") does not - on a task
     it could give the answer away. (2.73.2) A generated picture is used like a photograph - the owner fixes it after."""
     meta = cm.photo_meta(mdir, rel)
     if not meta:
@@ -583,7 +585,7 @@ PLAIN_WORDS = ("title", "tag")
 
 def kit_box(p):
     """a kit part's rough box in the drawing's units - only where the engine places the tappable area before the drawn
-    part is measured (gb_answer.js placeParts replaces it with the part's own box)"""
+    part is measured (gb_task.js placeParts replaces it with the part's own box)"""
     x, y = p.get("x") or 0, p.get("y") or 0
     try:
         if p.get("w") and p.get("h"):
@@ -843,9 +845,10 @@ def q_head(n, q):
 
 SAY = {"single_choice": "one_say", "read_instrument": "instrument_say", "label_diagram": "label_say",
        "choose_and_justify": "justify_say", "scenario": "scenario_say", "set_value": "dial_say", "compare": "compare_say",
-       "true_false": "tf_say", "critique": "critique_say", "predict": "predict_say", "explore": "explore_say",
-       "investigate": "investigate_say", "line_up": "lineup_say", "inspect_round": "inspect_say", "take_apart": "apart_say",
-       "test_atmosphere": "atmos_say"}
+       "true_false": "tf_say", "critique": "critique_say"}
+# the ways of answering whose controls carry their own what-to-do line (opts-say) in question_html
+SAYS_ITSELF = {"order", "match", "categorise", "cloze", "find_the_fault", "spot_the_error", "build_the_plan", "fill_matrix",
+               "panel_operate", "timeline"}
 
 
 def what_to_do(q, w):
@@ -873,7 +876,7 @@ def q_why(q):
     # 2.74.0 - "brief": the one short reason a wrong answer is given (never the right answer); the why is for a right one
     brief = (q.get("brief") or "").strip()
     # elaborated feedback (theory-rules.json wrong_feedback): each wrong choice's own reason, shown under the answer after
-    # Check for the wrong choices the trainee made (gb_answer.js), found by the words the choice shows
+    # Check for the wrong choices the trainee made (gb_task.js), found by the words the choice shows
     each = [(w, cs.wrong_part(cs.wrong_entry(q, k, w), "feedback")) for k, w in cs.wrong_choices(q)] \
         if q.get("kind") in ("self-check", "module-check") else []
     each = [(w, f) for w, f in each if f]
@@ -987,7 +990,7 @@ def picture(q, b, mdir, figdir, figs, probs, where):
 
 def instrument_box(fig, uid):
     """the picture shown with a question that is not answered on it. 2.49.2 (IGF M07-M15, F20): a real photograph there
-    carries its credit as a line under it and the round corner button (gb_zoom's data-zoom="button") that opens it full
+    carries its credit as a line under it and the round corner button (gb_deck.js viewer's data-zoom="button") that opens it full
     screen - as on a slide; before, the credit was only inside the viewer and the picture showed no sign it could open"""
     zoom = ' data-zoom="button"' if fig.kind == "img" else ""
     # 2.63.0 (owner, 2026-10-21): no credit line on the page - the full-screen view shows it (data-credit on the <img>)
@@ -1113,9 +1116,9 @@ def kit_symbol(sid, n, states, start, control=""):
 
 # 2.46.0 - a label box is as wide as its words need. The 17 % box cut off "Tank connection space" once the tick
 # appeared, and IGF M01 and M03 placed their boxes by hand. A card can be dropped in any box, so every box of a drawing
-# is as wide as its longest label needs, in at most two lines of 16 px (gb_answer.css .lbox .chip).
+# is as wide as its longest label needs, in at most two lines of 16 px (gb_task.css .lbox .chip).
 NARROW, WIDE = set("ijlt.,:;'!|()[]f ·-"), set("mwMW@%")
-CORNER_PX = 60.0                                     # the ⤢ button: 48 px, 8 px from the drawing's top right (gb_zoom.css)
+CORNER_PX = 60.0                                     # the ⤢ button: 48 px, 8 px from the drawing's top right (gb_deck.js viewer.css)
 
 
 def text_px(s, size=16.0):
@@ -1176,7 +1179,7 @@ def rows_fit(places, vb):
     import label_layout
     wp = vb[2] * ppu(vb)                                   # the drawing's width in px at 1280 x 800
     w = min(max(max(label_px(p["t"]) for p in places), BOX_PX * 2) * 100.0 / wp, 96.0)
-    corner = CORNER_PX * 100.0 / wp                        # the top row keeps clear of the ⤢ button (gb_zoom, top right)
+    corner = CORNER_PX * 100.0 / wp                        # the top row keeps clear of the ⤢ button (gb_deck.js viewer, top right)
     return True if label_layout.label_boxes(places, vb, ppu(vb), w, BAND_PX, BOX_PX, corner) else w
 
 
@@ -1239,7 +1242,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         out += picture(q, b, mdir, figdir, figs, probs, where)
     if m in ("single_choice", "multi_select"):
         if m == "multi_select":
-            extra = ' data-multi="1"'          # gb_answer.js keeps every tapped option only on data-multi="1"
+            extra = ' data-multi="1"'          # gb_task.js keeps every tapped option only on data-multi="1"
         pic = picture(q, b, mdir, figdir, figs, probs, where)    # "what is this?" - a real photograph beside the choices
         if pic:
             out += pic
@@ -1256,7 +1259,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
             figs["_pic"] = True
             figs["_kit"] = figs.get("_kit") or fig.kind == "kit"
             out.append(instrument_box(fig, sid))
-            extra = ' data-pic="beside"'       # the picture beside the choices, never over four stacked ones (gb_answer.css)
+            extra = ' data-pic="beside"'       # the picture beside the choices, never over four stacked ones (gb_task.css)
         out += opt_buttons(sid, q)
     elif m in ("hotspot", "spot_the_hazard"):
         items, right = cs.answer_items(q)
@@ -1369,7 +1372,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
     elif m == "order":
         items, _ = cs.answer_items(q)
         extra = many(len(items), at=ORDER_MANY)
-        out.append('    <p class="opts-say do">%s</p>' % e(w.get("order_say") or en["order_say"]))
+        out.append('    <p class="opts-say do">%s</p>' % e((w.get("order_n_say") or en["order_n_say"]).format(n=len(items))))
         out.append('    <div class="rows order">')
         for i in range(1, len(items) + 1):
             out.append('      <div class="row"><div class="name">%d</div><div class="zone slot" data-cap="1" data-val="%d"></div></div>' % (i, i))
@@ -1407,16 +1410,21 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         out += ["        " + x for x in answer_buttons(sid, [(cs.unstar(x), 1 if cs.starred(x) else 0) for x in cs.lines_of(q.get("answer"))])]
         out.append("      </div></div>")
         out.append("    </div>")
-    elif m == "scenario":                               # one part per step: decide, see, decide again
+    elif m == "scenario":                               # one part per step: decide, see what happens, decide again
         steps = cs.lines_of(q.get("answer"))
         for n_, ln in enumerate(steps, 1):
             sit, _, acts = ln.partition("=>")
+            pairs = [p.partition("->") for p in acts.split("|") if p.strip()]       # "action* -> what happens"
+            then = [(cs.unstar(x), t.strip()) for x, _, t in pairs if t.strip()]
             out.append('    <div class="part step">')
             out.append('      <p class="phead">%s</p>' % e(w["step_n"].format(n=n_, of=len(steps))))
             out.append('      <p class="sit" data-script-field="answer">%s</p>' % e(sit.strip()))
             out.append('      <div class="cg opts">')
-            out += ["        " + x for x in answer_buttons(sid, picks(acts), "%s.s%d" % (sid, n_))]
+            out += ["        " + x for x in answer_buttons(sid, picks("|".join(x for x, _, _ in pairs)), "%s.s%d" % (sid, n_))]
             out.append("      </div>")
+            if then:                                    # the engine shows the one for the action chosen, after its Check
+                out.append('      <ul class="csq"><li class="wait">%s</li>%s</ul>' % (e(w.get("then_wait") or en["then_wait"]), "".join(
+                    '<li data-for="%s" data-script-field="answer">%s</li>' % (a(x), e(t)) for x, t in then)))
             out.append("    </div>")
     elif m == "set_value":
         out += picture(q, b, mdir, figdir, figs, probs, where)
@@ -1443,9 +1451,16 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
                        % (cs.gb_key(sid, part, bad), e(part), e(w["tap_to_check"]), e(seen), e(w["is_fault"])))
         out.append("    </div>")
     elif m == "spot_the_error":                         # the document as written; tap a line to flag it
-        out.append('    <p class="opts-say">%s</p>' % e(w["errors_say"]))
+        ls = cs.lines_of(q.get("answer"))
+        n_bad = sum(1 for ln in ls if cs.starred(ln.partition("=>")[0]))
+        out.append('    <p class="opts-say">%s</p>' % e((w.get("errors_n_say") or en["errors_n_say"]).format(n=n_bad)
+                                                         if n_bad > 1 else w.get("errors_1_say") or en["errors_1_say"]))
         out.append('    <div class="cg opts multi doc" data-multi="1">')
-        for ln in cs.lines_of(q.get("answer")):
+        doc = b.get("document") or {}                   # the build sheet names the real paper: its title and reference
+        if doc.get("title"):
+            out.append('      <div class="doc-head"><b>%s</b>%s</div>' % (
+                e(doc["title"]), '<span>%s</span>' % e(doc["ref"]) if doc.get("ref") else ""))
+        for ln in ls:
             line, _, why = ln.partition("=>")
             out.append('      <div class="dl">%s%s</div>' % (
                 answer_buttons(sid, [(cs.unstar(line), 1 if cs.starred(line) else 0)], order=False)[0],
@@ -1455,20 +1470,24 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         ls = cs.lines_of(q.get("answer"))
         good = [cs.unstar(x) for x in ls if cs.starred(x)]
         extra = ' data-need="slots"' + many(max(len(good), MANY if len(ls) >= 9 or len(good) + len(ls) >= 10 else 0))   # slots + cards too tall stacked: side by side (walk M03 q11/q13: 5 slots + 7 cards ran under Check)
-        if b.get("look") == "chain":                    # 2.74.0 - cause and effect: the slots joined by arrows (gb_answer.css)
+        if b.get("look") == "chain":                    # 2.74.0 - cause and effect: the slots joined by arrows (gb_task.css)
             extra += ' data-look="chain"'
         out.append('    <p class="opts-say">%s</p>' % e(w["plan_say"]))
         out += slots(len(good))
-        out.append('    <div class="tray">')
+        out.append('    <p class="phead unused">%s</p>' % e(w.get("plan_unused") or en["plan_unused"]))     # the decoys' own place
+        out.append('    <div class="tray unused">')
         out += chips(sid, [(cs.unstar(x), 1 if cs.starred(x) else 0) for x in ls], {t: i for i, t in enumerate(good, 1)})
         out.append("    </div>")
-    elif m == "fill_matrix":                            # 2.109.0 - the palette, then the table with every cell empty (gb_answer.js mkMatrix)
+    elif m == "fill_matrix":                            # 2.109.0 - the palette, then the table with every cell empty (gb_task.js mkMatrix)
         vals, head, rows = cs.matrix_of(q)
         en = WORDS["en"]                                # English only for now: another language falls back to it
         out.append('    <p class="opts-say">%s</p>' % e(w.get("matrix_say") or en["matrix_say"]))
         out.append('    <div class="mxpal" role="group" aria-label="%s">' % a(w.get("matrix_values") or en["matrix_values"]))
         out += ['      <button type="button" class="mxv" data-script-field="answer">%s</button>' % e(v) for v in vals]
         out.append("    </div>")
+        legend = b.get("legend") or {}                  # the build sheet's "legend": {"R": "Responsible - does it", ...}
+        if legend:
+            out.append('    <dl class="mxleg">%s</dl>' % "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (e(k), e(v)) for k, v in legend.items()))
         out.append('    <table class="mx" data-cols="%d" data-rows="%d">' % (len(head) - 1, len(rows)))
         out.append("      <thead><tr>%s</tr></thead>" % "".join('<th scope="col" data-script-field="answer">%s</th>' % e(h) for h in head))
         out.append("      <tbody>")
@@ -1505,9 +1524,10 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
             figs["_kit"] = figs.get("_kit") or fig.kind == "kit"
             return '<div class="cmpfig"><div class="ga"%s>%s</div></div>' % (fig.ar(), fig.html(False, "%s-%s" % (sid, L)))
         out.append('    <table class="cmp cg">')
-        out.append('      <thead><tr><th class="what"></th>%s</tr></thead>' % "".join(
-            '<th>%s<button type="button" class="opt" id="%s-%s" data-script-field="opt.%s" data-key="%s">%s</button></th>'
-            % (head_fig(L, o), a(sid), L, L, cs.gb_key(sid, o, 1 if L in right else 0), e(o)) for L, o in zip(cs.letters(len(opts)), opts)))
+        out.append('      <thead><tr><th class="what">%s</th>%s</tr></thead>' % (e(w.get("compare_what") or en["compare_what"]), "".join(
+            '<th>%s<button type="button" class="opt" id="%s-%s" data-go="%s" data-script-field="opt.%s" data-key="%s">%s</button></th>'
+            % (head_fig(L, o), a(sid), L, a(w.get("choose") or en["choose"]), L, cs.gb_key(sid, o, 1 if L in right else 0), e(o))
+            for L, o in zip(cs.letters(len(opts)), opts))))
         out.append("      <tbody>")
         for ln in cs.lines_of(q.get("answer")):
             what, _, vals = ln.partition(":")
@@ -1576,7 +1596,7 @@ def try_screen(w):
 
 
 def group_screen(groups, w):
-    """before a set whose questions differ per group: one big button per group (gb_answer.js keeps the choice)"""
+    """before a set whose questions differ per group: one big button per group (gb_task.js keeps the choice)"""
     return "\n".join([
         '  <!-- which group: the trainee sees the questions for everyone and those of their group -->',
         '  <section class="scr th-w" id="grpScr">',
@@ -1608,7 +1628,39 @@ def intro_screen(slide, title, n, pass_mark, w, per_group=None):
                       '    <div class="intro">'] + ["  " + x for x in body] + ["    </div>", "  </section>"])
 
 
-def result_screen(w, again=True):
+def team_jobs(team):
+    """[(role name, what the role does)] from the slide's "team" roles, each written "Name: what this role does" """
+    return [(r.partition(":")[0].strip(), r.partition(":")[2].strip()) for r in cs.team_roles(team)]
+
+
+def team_screen(slide, title, team, w):
+    """before a team task's first question: what the task is, and every role with what it does - the member's own one
+    is marked by the engine when the classroom says who has which role"""
+    lines = cs.lines_of(slide.get("text"))[1:]
+    roles = ['      <li data-role="%s" role="button" tabindex="0" aria-pressed="false"><b>%s</b>%s</li>' % (a(n), e(n), e(d))
+             for n, d in team_jobs(team)]
+    return "\n".join(['  <!-- a team task: what it is, and who does what -->',
+                      '  <section class="scr th-w" id="introScr" data-part="%s" data-go="%s">' % (a(w["team_roles"]), a(w["start_self"])),
+                      '    <h1 class="q"><span class="stem">%s</span></h1>' % e(title),
+                      '    <div class="intro">'] + ['    <p>%s</p>' % e(x) for x in lines] +
+                     ['    <p class="phead">%s</p>' % e(w["team_roles"]), '    <p class="opts-say">%s</p>' % e(w.get("team_tap") or WORDS["en"]["team_tap"]),
+                      '    <ul class="roles">'] + roles + ["    </ul>"] +
+                     (['    <p class="phead">%s</p>' % e(w["team_debrief"]), '    <ol class="debrief-ahead">'] +
+                      ['      <li data-script-field="debrief">%s</li>' % e(x) for x in team.get("debrief") or []] + ["    </ol>"]
+                      if team.get("debrief") else []) + ["    </div>", "  </section>"])
+
+
+def team_debrief(team, w):
+    """the team's debrief questions under the result: 2-4 questions the team agrees an answer to before the class debrief"""
+    qs = [str(x).strip() for x in (team.get("debrief") or []) if str(x).strip()]
+    if not qs:
+        return ""
+    return "\n".join(['      <div class="debrief">', '        <h2>%s</h2>' % e(w["team_debrief"]),
+                      '        <p>%s</p>' % e(w["team_debrief_note"]), "        <ol>"] +
+                     ['          <li data-script-field="debrief">%s</li>' % e(x) for x in qs] + ["        </ol>", "      </div>"])
+
+
+def result_screen(w, again=True, debrief=""):
     """the result screen; again=False (2.74.2, owner 2026-10-28: "you do it once and if you fail you will get the
     explanation in the debrief") - no Start again: a set under the debrief rule, or a blind final, is answered once"""
     return "\n".join([
@@ -1629,7 +1681,7 @@ def result_screen(w, again=True):
         "        </div>",
         "      </div>",
         '      <ol id="resList"></ol>',
-    ] + (['      <button type="button" class="sub" id="again">%s</button>' % e(w["again"])] if again else []) + [
+    ] + ([debrief] if debrief else []) + (['      <button type="button" class="sub" id="again">%s</button>' % e(w["again"])] if again else []) + [
         "    </div>",
         "  </section>"])
 
@@ -1725,15 +1777,21 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
     team = slide.get("team") or {}
     if team:                                            # classroom-system.json team_task: marked on the slide AND the page
         head += ['<meta name="task-mode" content="team">',
-                 '<meta name="task-roles" content="%s">' % a("|".join(cs.team_roles(team))),
+                 '<meta name="task-roles" content="%s">' % a("|".join(n for n, _ in team_jobs(team))),
                  '<meta name="task-scope" content="%s">' % a(team.get("scope") if team.get("scope") in cs.TEAM_SCOPES else "team")]
     three = figs.get("_3d")                             # 2.74.0 - a 3D task: the factory's three.js and the 3D kit, as a 3D slide
-    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in PAGE_CSS[:-1] + (("gb_zoom.css",) if pictures else ()) + (("kit.css",) if kit else ())
-             + (("kit3d.css",) if three else ()) + PAGE_CSS[-1:]]         # the look last: it outranks nothing's sizes, only colours
+    head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in PAGE_CSS[:-1] + (("kit.css",) if kit else ())
+             + (("kit3d.css",) if three else ()) + PAGE_CSS[-1:]]         # the task's own sheet last
     head.append("</head>")
     groups = cs.groups_of(script) if any(cs.group_of(q) for q in qs) else {}
     first = try_screen(w) if try_tablet else intro_screen(slide, short, len(qs), pass_mark, w,
                                                           counts_by_group(qs, groups) if groups else None) if is_check else ""
+    if team and cs.team_roles(team):                    # a team task opens on its roles (in place of trying the tablet)
+        first = team_screen(slide, short, team, w)
+    if team and not 2 <= len([x for x in team.get("debrief") or [] if str(x).strip()]) <= 4:
+        probs.append("%s: a team task ends with the team's debrief - \"team\": {\"debrief\": [2 to 4 questions]}" % code)
+    if team and any(not d for _, d in team_jobs(team)):
+        probs.append("%s: every team role says what it does - \"roles\": [\"Leader: keeps the time and hands in\", ...]" % code)
     if groups:                                          # asked before anything else, once per course on the tablet
         first = group_screen(groups, w) + ("\n\n" + first if first else "")
     # 2.60.0 - a final assessment variant (FA, FB) is blind: the engine records each answer and moves on, and shows only
@@ -1753,7 +1811,8 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
             '  <div class="bar"><i id="barFill"></i></div>', "</header>", "", '<main class="wrap">', ""]
     if first:
         body += [first, ""]
-    body += ["\n\n".join(sections), "", result_screen(w, again=not (blind or reveal)), "", "</main>", "",
+    body += ["\n\n".join(sections), "", result_screen(w, again=not (blind or reveal), debrief=team_debrief(team, w) if team else ""),
+             "", "</main>", "",
              '<div class="dock" id="dock"><button type="button" class="sub" id="go" disabled>%s</button></div>'
              % e(w["start_check"] if is_check else w["start_self"]), ""]
     if kit:
@@ -1762,13 +1821,13 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
             body.append('<script src="../%s"></script>' % cm.KIT_PARTS)
     if three:
         body += ['<script src="../%s"></script>' % cm.THREE_JS, '<script src="../assets/kit3d.js"></script>']
-    body += ['<script src="../assets/gb_interact.js"></script>', '<script src="../assets/gb_answer.js"></script>']
-    if pictures:
-        body.append('<script src="../assets/gb_zoom.js"></script>')
+    body.append('<script src="../assets/gb_task.js"></script>')
+    if pictures:                                        # the full-screen picture viewer (it brings its own look)
+        body.append('<script src="../assets/gb_deck.js"></script>')
     body += ["</body>", "</html>", ""]
     if code_l not in WORDS:                             # reported, never a silent fall-back
         probs.append("%s: the course is in %s - the task screen's own words (Check, Next, Your score ...) are not in the factory in "
-                     "that language, so they were written in English (task_pages.py WORDS, gb_answer.js)" % (code, lang))
+                     "that language, so they were written in English (task_pages.py WORDS, gb_task.js)" % (code, lang))
     return "\n".join(head + body)
 
 
