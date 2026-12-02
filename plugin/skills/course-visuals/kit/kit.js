@@ -5279,7 +5279,10 @@ KIT.define('flammability', function (fig, part, g, p) {
   fig.fit(function (k) {                         // the axis name stays under the scale's numbers as both grow
     [].forEach.call(xcap.querySelectorAll('text'), function (t) { t.setAttribute('y', (ht + Math.max(48, 16 + 23 * k)).toFixed(1)); });
   });
-  h.label(fig, g, { x: 0, y: -14, 'text-anchor': 'start', 'class': 'kit-cap' }, (old ? p.xlabel : p.ylabel) || '% fuel gas');
+  var ycap = h.label(fig, g, { x: 0, y: -14, 'text-anchor': 'start', 'class': 'kit-cap' }, (old ? p.xlabel : p.ylabel) || '% fuel gas');
+  fig.fit(function (k) {                         // above the axis's top corner, where a path's dot may stop, as it grows
+    [].forEach.call(ycap.querySelectorAll('text'), function (t) { t.setAttribute('y', (-Math.max(14, 6 + 12 * k)).toFixed(1)); });
+  });
   /* the flammable zone: a polygon of [oxygen %, fuel %] points - the LFL and UFL on the air line and the nose */
   if (zone.length > 2) {
     h.el('polygon', { points: list(zone).join(' '), 'class': 'kit-flammability-zone', 'data-no-contain': '', 'data-low-contrast': '' }, g);
