@@ -59,6 +59,13 @@ def main():
     check("deck.css draws every setting: side, share (third, half, most), the Navy ground",
           all(x in css for x in ('[data-side="left"]', '[data-share="third"]', '[data-share="half"]', '[data-share="most"]', ".slide.dark")))
 
+    # what a layout needs: the slide's own value counts even when it is text
+    check("a case with its claim as text, and a figure-stage with its drawing as HTML, have what they need",
+          dr.needs("case", {"claim": "A tag stops the breaker closing."}) == ""
+          and dr.needs("figure-stage", {"fig": "<div class=\"fig\"></div>"}) == ""
+          and dr.needs("case", {}) == "a claim, choices, or ask + reveal" and dr.needs("steps", {}) == "",
+          [dr.needs("case", {"claim": "x"}), dr.needs("figure-stage", {"fig": "<div>"}), dr.needs("case", {})])
+
     # the writer's choice is drawn exactly
     out, lay, notes = dr.render(slide(layout="steps", side="left", share="most", tone="dark", fig=IMG, is_photo=True, aspect=1.5,
                                       lines=few))

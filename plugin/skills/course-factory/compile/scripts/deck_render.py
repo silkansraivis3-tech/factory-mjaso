@@ -82,13 +82,17 @@ def first_number(lines):
 def needs(layout, c):
     """what a layout must have - "" when the slide has it, else what is missing"""
     pic = c.get("fig") or c.get("tiles")
-    want = {"photo-full": c.get("is_photo") or "a photograph", "section": True, "pins": (c.get("is_photo") and c.get("spots")) or "a photograph and \"spots\"",
-            "figure-stage": c.get("fig") or "a drawing or 3D scene", "steps": True, "compare": (len(c.get("tiles") or []) >= 2) or "\"tiles\" (2-3 photographs)",
-            "number": first_number(c.get("lines")) or "a number with its unit in its first line", "table": is_table(c.get("lines") or []) or "table lines (\"a | b\")",
-            "case": (c.get("claim") or c.get("options") or (c.get("ask") and c.get("reveal"))) or "a claim, choices, or ask + reveal",
-            "band": c.get("is_photo") or "a wide photograph", "task": c.get("task") or "a task slide", "recap": True}
-    w = want.get(layout, True)
-    return "" if w is True or (w and not isinstance(w, str)) else (w if isinstance(w, str) else "what it needs")
+    # (has it, what is missing) - "has it" is the slide's own value, which may itself be text (a claim, a figure's HTML)
+    want = {"photo-full": (c.get("is_photo"), "a photograph"),
+            "pins": (c.get("is_photo") and c.get("spots"), "a photograph and \"spots\""),
+            "figure-stage": (c.get("fig"), "a drawing or 3D scene"),
+            "compare": (len(c.get("tiles") or []) >= 2, "\"tiles\" (2-3 photographs)"),
+            "number": (first_number(c.get("lines")), "a number with its unit in its first line"),
+            "table": (is_table(c.get("lines") or []), "table lines (\"a | b\")"),
+            "case": (c.get("claim") or c.get("options") or (c.get("ask") and c.get("reveal")), "a claim, choices, or ask + reveal"),
+            "band": (c.get("is_photo"), "a wide photograph"), "task": (c.get("task"), "a task slide")}
+    has, missing = want.get(layout, (True, ""))
+    return "" if has else missing
 
 
 def check(c):
