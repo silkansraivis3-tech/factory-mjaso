@@ -84,6 +84,7 @@ for i in (1, 2, 3):
     sys.stdout.flush()
 kb = os.path.join(root, "KNOWLEDGE_BASE")
 os.makedirs(os.path.join(kb, "sources"), exist_ok=True)
+open(os.path.join(kb, "ARGS.txt"), "w").write(" ".join(sys.argv[2:]))
 rows = [{"status": s} for s in ("ok", "ocr_applied", "ok_with_gaps", "duplicate", "duplicate", "needs_ocr", "failed")]
 json.dump({"source_count": len(rows), "sources": rows}, open(os.path.join(kb, "SOURCE_MANIFEST.json"), "w"))
 print("[3/3] done")
@@ -598,6 +599,14 @@ def main():
         shutil.rmtree(kb_eng)
         code, out = run("build", eng, script=fac)
         check("auto falls back to the factory's builder when there is no exe", code == 0 and "the factory's own builder" in out, out)
+        args = lambda: io.open(os.path.join(kb_eng, "ARGS.txt"), encoding="utf-8").read()
+        check("... with no found sources it reads source_files alone", "--also" not in args(), args())
+        shutil.rmtree(kb_eng)
+        found = os.path.join(eng, "course", "found_sources")
+        w(os.path.join(found, "research.md"), "# Research\n\n## SAFE-1\n\nSource: x, accessed 2026-12-02.\n")
+        code, out = run("build", eng, "--course", os.path.join(eng, "course"), script=fac)
+        check("the sources the factory found itself (course\\found_sources, since source_files is read only) are read "
+              "into the same knowledge base", code == 0 and args() == "--also " + found and "found itself" in out, args())
         shutil.rmtree(kb_eng)
         code, out = run("build", eng, script=fac, engine="factory", builder=exe)
         check("NOVIKONTAS_KB_ENGINE sets the engine when --engine is not given", code == 0 and "the factory's own builder" in out, out)

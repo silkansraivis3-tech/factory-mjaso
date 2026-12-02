@@ -11,6 +11,10 @@ starts (`course_memory.py start`); nothing is cited that is not in it.
 | As a picture, found by its folder and name | `.jpg`, `.jpeg`, `.png`, `.webp` |
 | Not read - listed in `KNOWLEDGE_BASE\SKIPPED_FILES.md` with the reason | `.doc`, `.ppt`, `.xls` (save in the new format), `.csv` (save as `.xlsx`), archives (unpack), video, audio, anything else; a file identical to another (read once); a file that could not be opened |
 
+`source_files\` is the operator's and read only (L40). Public sources the factory researches itself go into
+`<master>\course\found_sources\`, each section with its provenance line (URL, licence, date); the knowledge base reads
+them beside `source_files\` (`kb_tool.py build --course`), named `found_sources/...`.
+
 Name files so an operator recognises them: the programme with "programme" (or "programma") in its name, the model course
 with "model course" and its number, the old course in a folder named "old course". Never put the factory's own files
 there (`course\` is beside it, never inside).

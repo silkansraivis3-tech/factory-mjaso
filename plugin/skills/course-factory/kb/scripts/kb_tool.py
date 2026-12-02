@@ -980,6 +980,19 @@ def read_report(kb):
     return whole, gaps, bad, copies
 
 
+FOUND_SOURCES = "found_sources"
+
+
+def found_sources(course):
+    """<course>\\found_sources when it holds a file: public sources the factory researched itself, each with its
+    provenance line. They live in the factory's own folder because source_files is the operator's and read only (L40);
+    the knowledge base reads them beside source_files, named found_sources/..."""
+    if not course:
+        return None
+    d = os.path.join(os.path.abspath(course), FOUND_SOURCES)
+    return d if os.path.isdir(d) and any(files for _, _, files in os.walk(d)) else None
+
+
 def cmd_build(folder, course, builder, timeout_min, engine=None):
     """Make (or refresh) the knowledge base of a course folder with a builder (see choose_engine) - no window, nothing asked.
     The builder writes KNOWLEDGE_BASE into the folder it reads; this tool writes only the decision, into the course."""
@@ -1021,9 +1034,15 @@ def cmd_build(folder, course, builder, timeout_min, engine=None):
           % ("Refreshing" if had else "Making", total, root, "the factory's own builder, " if own else "", program))
     sys.stdout.flush()
     started = time.time()
+    found = found_sources(course)
     if own:
-        cmd = [sys.executable, program, root]
+        cmd = [sys.executable, program, root] + (["--also", found] if found else [])
+        if found:
+            print("  Also reads the sources the factory found itself:\n    %s" % found)
     else:
+        if found:
+            print("  Note: the Course KB Builder reads only %s - the factory's found sources in\n    %s\n  need "
+                  "--engine factory." % (root, found))
         cmd = ([sys.executable, program] if program.lower().endswith(".py") else [program]) + ["--cli", root]
     lines = []                                                   # the factory's builder says what it is doing on stdout
 

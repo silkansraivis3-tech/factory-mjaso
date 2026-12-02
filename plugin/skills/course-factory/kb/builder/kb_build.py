@@ -213,6 +213,8 @@ def parse(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("root", help="the folder of source files")
     ap.add_argument("--out", help="where the knowledge base goes (default: <root>\\KNOWLEDGE_BASE)")
+    ap.add_argument("--also", action="append", default=[],
+                    help="another folder of source files read into the same knowledge base, its files named <folder>/...")
     ap.add_argument("--jobs", type=int, default=0, help="worker processes (default: cores - 1, at most 6)")
     ap.add_argument("--lang", choices=("auto", "eng", "lav", "rus"), default="auto",
                     help="language of scanned pages: auto chooses per page by its own words")
@@ -247,6 +249,16 @@ def main(argv=None):
     out = os.path.abspath(a.out) if a.out else os.path.join(root, "KNOWLEDGE_BASE")
     building = out + ".building"
     found, unsupported = discover.discover(root)
+    for extra in a.also:
+        extra = os.path.abspath(extra)
+        if not os.path.isdir(extra):
+            continue
+        more, other = discover.discover(extra)
+        tag = os.path.basename(extra.rstrip("\\/"))
+        for f in more:
+            f["rel"] = tag + "/" + f["rel"]
+        found += more
+        unsupported += [tag + "/" + r for r in other]
     found = [f for f in found if not (f["path"].lower() + os.sep).startswith(out.lower() + os.sep)]
     if not found:
         say("Stopped - there is nothing to make a knowledge base from in\n    %s\n  The builder reads PDF, Word (.docx), "
