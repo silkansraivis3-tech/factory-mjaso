@@ -274,7 +274,7 @@
       var hasDown = Object.keys(down).length > 0;
       if (hasDown) nR = Math.max(nR, 2);
       var pad = base * 0.9, lab = th.some(function (t) { return /\s/.test(t.name || ''); }) ? base * 3.05 : base * 2.5, tagRoom = base * 1.6;
-      function sizeFor(nc, nr) { var cw = (W - 2 * pad) / nc, ch = (H - 2 * pad - tagRoom) / nr; return { cw: cw, ch: ch, g: Math.min(cw * 0.64, ch - lab - base * 0.4, H * 0.36, 190) }; }
+      function sizeFor(nc, nr) { var cw = (W - 2 * pad) / nc, ch = (H - 2 * pad - tagRoom) / nr; return { cw: cw, ch: ch, g: Math.min(cw * 0.64, (ch - lab - base * 0.4) / (nr > 1 ? 1.3 : 1), H * 0.36, 190) }; }
       var crowded = function (cw) { var wd = cols.map(function (cc) { return Math.max.apply(null, cc.map(function (id) { var f = fit(byId[id].name || '', base, 18, cw * 0.9, 2, 800); return Math.max.apply(null, f.lines.map(function (q) { return tw(q, f.size, 800); })); })); }); return wd.some(function (w, i2) { return i2 && (w + wd[i2 - 1]) / 2 > cw - 4; }); };
       var one = sizeFor(nC, nR), use = one, snake = false, k = nC;
       if (nR === 1 && nC >= 5) { k = Math.ceil(nC / 2); var two = sizeFor(k, 2); if (two.g > one.g * 1.2 || (crowded(one.cw) && two.cw > one.cw)) { use = two; snake = true; } }
@@ -469,7 +469,7 @@
           ids.forEach(function (id) {
             var v = TV[id], on = !!st.shown[id], f = !!st.fail[id], ls = !!lost[id] && !f, inf = !!st.inf[id];
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
-            v.pic.style.opacity = f ? 0.55 : 1;     /* a failed thing greys out, still seen 3 : 1 */
+            v.pic.style.filter = f ? 'grayscale(1)' : 'none';     /* a failed thing greys out; its drawing keeps full strength, so it is still seen 3 : 1 */
             v.disc.setAttribute('fill', f ? C.ghost : inf ? C.warnWash : ls ? C.amberWash : pale(v.tone, 0.86));
             ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
@@ -1464,7 +1464,7 @@
             if (on) { v.g.style.opacity = 1; v.g.style.transform = 'translateY(0px)'; }
             else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(base * 1.5) + 'px)'; });
             v.band.setAttribute('fill', f ? C.ghost : lost ? C.amberWash : pale(v.tone, 0.86));
-            if (v.pic) v.pic.style.opacity = f ? 0.55 : 1;
+            if (v.pic) v.pic.style.filter = f ? 'grayscale(1)' : 'none';
             ring(v.ring, on && st.mark[q.id] ? 6 : 0);
             scaleShow(v.b.fail, on && f); scaleShow(v.b.alarm, on && lost);
             fade(v.stripe, false);
@@ -2310,6 +2310,13 @@
   }
 
   var figures = [];
+  function darkGround(host) {
+    for (var e = host; e && e.nodeType === 1; e = e.parentNode) {
+      var m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[, /]+([\d.]+))?/.exec(getComputedStyle(e).backgroundColor || '');
+      if (m && (m[4] === undefined || +m[4] > 0.5)) { var L = [m[1], m[2], m[3]].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2] < 0.2; }
+    }
+    return false;
+  }
   function mount(host, spec) {
     var f = formOf(spec);
     if (!f) throw new Error('no form "' + spec.form + (spec.scene ? ':' + spec.scene : '') + '"');
@@ -2325,6 +2332,7 @@
       host.innerHTML = '';
       var svg = E('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': spec.say || '' });
       host.appendChild(svg);
+      if (darkGround(host)) E('rect', { x: 0, y: 0, width: W, height: H, rx: Math.min(18, H * 0.04), fill: C.white, 'data-no-contain': '', 'aria-hidden': 'true' }, svg);   /* the colours are made for a light ground: on a dark slide the figure brings its own */
       view = f.build({ W: W, H: H, base: typeSize(W, H), svg: svg, relayout: function () { fig.relayout(); } }, spec);
       view.show(f.state(spec, fig.n), false);
     }

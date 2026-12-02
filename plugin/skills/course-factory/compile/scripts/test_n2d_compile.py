@@ -103,6 +103,22 @@ def main():
     check("a line no step lights fails (Next would stop on it with the figure standing still)",
           len(probs) == 1 and "lit by no step" in probs[0], probs)
 
+    claim = ('<p data-k="0">A claim.</p><div class="answer" data-k="1"><p data-i="1">Zero is 4 mA.</p><p data-i="2">A cut drops it.</p>'
+             '<p data-i="3">0 mA means failed.</p></div>')
+    probs = []
+    cm.n2d_built(built(dict(zone, steps=[{"line": 1}, {"line": 2}, {"line": 3}]), claim), SLIDE, probs, "M05 s07")
+    check("a template's own marks (a claim, then its answer) are not counted against steps when the slide has numbered lines",
+          not probs, probs)
+    one = {"form": "path", "say": "A CPU.", "things": [{"id": "cpu", "is": "controller", "name": "CPU"}, {"id": "io", "is": "controller", "name": "I/O card"}],
+           "links": ["cpu>io"], "steps": [{"line": 1, "mark": "cpu"}, {"line": 1, "fail": "io", "tag": {"io": "Not configured"}}]}
+    probs = []
+    cm.n2d_built(built(one, '<p data-i="1">The new CPU is in RUN.</p>'), SLIDE, probs, "M05 s25")
+    check("on a one-line slide the later steps may mark what the line does not name", not probs, probs)
+    probs = []
+    cm.n2d_built(built(dict(one, steps=[{"line": 1, "fail": "io", "tag": {"io": "Not configured"}}, {"line": 1, "mark": "cpu"}]),
+                       '<p data-i="1">The new CPU is in RUN.</p>'), SLIDE, probs, "M05 s25")
+    check("... but the first step is still held to its line", len(probs) == 1 and "shares no word" in probs[0], probs)
+
     for f in cm.N2D_FILES:
         check("ships %s" % f, os.path.isfile(os.path.join(cm.SKILLS, "course-visuals", "n2d", f)))
     print("\n%s" % ("ALL PASS" if not FAILS else "FAILED: %d - %s" % (len(FAILS), "; ".join(FAILS))))

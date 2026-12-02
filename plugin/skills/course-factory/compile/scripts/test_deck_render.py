@@ -212,6 +212,11 @@ def main():
           not re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", no_colour), re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", no_colour)[:5])
     check("no gradient, no drop shadow in the deck", not re.search(r"gradient\(|box-shadow:\s*(?!none)", no_colour))
 
+    out = "".join(dr.items([(1, "Zero is 4 mA."), (2, "A broken wire drops the loop."), (3, "0 mA means the circuit has failed.")], "text"))
+    check("a line that starts with a number that is not its own step number gets no step badge", out.count('class="n"') == 0, out)
+    out = "".join(dr.items([(1, "1 Isolate"), (2, "2 Lock"), (3, "3 Test")], "text"))
+    check("a numbered list keeps its step badges", out.count('class="n"') == 3, out)
+
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0
 

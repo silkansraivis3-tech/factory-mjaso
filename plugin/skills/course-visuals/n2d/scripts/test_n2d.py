@@ -299,6 +299,21 @@ REGRESSION = """async () => { const out = [];
         if (Math.hypot(nx - cx, ny - cy) < r0 + 2) out.push('cycle ' + w + ': "' + t.textContent + '" touches a ring'); }); });
     host.remove();
   }
+  { const dark = document.createElement('div'); dark.style.cssText = 'background:#0a2463;padding:0'; document.body.appendChild(dark);
+    const host = document.createElement('div'); host.style.cssText = 'position:relative;width:500px;height:300px'; dark.appendChild(host);
+    N2D.mount(host, cycle);
+    const first = host.querySelector('svg').firstChild;
+    if (!(first && first.tagName === 'rect' && first.getAttribute('fill').toLowerCase() === '#ffffff')) out.push('a figure on a dark ground brings no light panel');
+    const lit = document.createElement('div'); lit.style.cssText = 'background:#fff'; document.body.appendChild(lit);
+    const h2 = document.createElement('div'); h2.style.cssText = 'position:relative;width:500px;height:300px'; lit.appendChild(h2); N2D.mount(h2, cycle);
+    if (h2.querySelector('svg').firstChild.tagName === 'rect' && h2.querySelector('svg').firstChild.getAttribute('fill') === '#FFFFFF') out.push('a figure on a light ground got a panel it does not need');
+    dark.remove(); lit.remove(); }
+  { const fail = { form: 'path', say: 'A fault.', things: [{ id: 'a', is: 'controller', name: 'CPU' }, { id: 'b', is: 'controller', name: 'Card' }], links: ['a>b'], steps: [{ go: 'a>b' }, { fail: 'b' }] };
+    const [f, host] = mk(fail, 500, 300); f.go(1, true);
+    const gs = [...host.querySelectorAll('g.tc')];
+    if (!gs.some(g => g.style.filter === 'grayscale(1)')) out.push('a failed thing is not greyed');
+    if (gs.some(g => g.style.filter === 'grayscale(1)' && g.style.opacity !== '' && +g.style.opacity < 1)) out.push('a failed thing is faded instead of greyed at full strength');
+    host.remove(); }
   const lumOf = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
   { const [f, host] = mk(cycle, 620, 420); f.go(0, true);
     host.querySelectorAll('path.td').forEach(p => { const c = p.getAttribute('stroke'); if (/^#[0-9a-f]{6}$/i.test(c) && (lumOf('#66768F') + 0.05) / (lumOf(c) + 0.05) < 3) out.push('cycle: lit line ' + c + ' is under 3 : 1 on its track'); });

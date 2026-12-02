@@ -157,6 +157,8 @@ def items(lines, field, tag="li", k0=0, step=True, cls=""):
     out = []
     for j, (i, x) in enumerate(lines):
         m = STEP_NUM.match(x)
+        if m and int(m.group(1)) != i:                  # a number that is not this line's own step number ("0 mA means ...") is words, not a step badge
+            m = None
         words = ('<span class="n">%s</span> %s' % (e(m.group(1)), mark(x[m.end():]))) if m else mark(x)
         out.append('<%s%s data-script-field="%s" data-i="%d"%s>%s</%s>' % (
             tag, ' class="%s"' % cls if cls else "", field, i, ' data-k="%d"' % (k0 + j) if step else "", words, tag))
