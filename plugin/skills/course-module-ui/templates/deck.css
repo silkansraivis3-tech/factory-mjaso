@@ -209,6 +209,8 @@ body.dark-active #counter b{color:var(--navy)}
 .col .pts{gap:.3em}
 .col .pts>li{max-width:none}
 .L-compare .foot{grid-area:foot;padding-top:.6em}
+.L-compare .foot .pts{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em var(--gap)}
+.L-compare .foot .pts>li{max-width:none}
 
 /* ---------- 8 number: one figure to remember, very large, its picture beside it */
 .L-number{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);

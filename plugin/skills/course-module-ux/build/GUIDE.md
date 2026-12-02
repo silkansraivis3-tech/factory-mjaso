@@ -57,7 +57,7 @@ and each becomes screens now:
 
 A launch screen that is already at 100 % fill cannot also tell the instructor *"the next five
 screens are the description of P1, screens 4–8."* That line belongs in the generated instructor
-run script — `runscript/GUIDE.md`.
+run script (the instructor plan, `module_plan.py`).
 
 ---
 
@@ -76,44 +76,6 @@ the href.
 
 Do this after **every** editing pass, not once at the end. A link gets reintroduced by copying
 a screen that had one.
-
----
-
-## 4 · The step runner (for `START_HERE_EXTENDED.html` and older modules; the landing page opens the presentation straight away, L43)
-
-Use the bundled engine: `assets/gb_run.js` and `assets/gb_run.css` are copied into the module's own
-`assets/` by `course-module-ui/scripts/design_system.py install`. Do not rewrite the engine per module.
-
-```js
-GBRunStart({ key:"m5", steps:STEPS, button:"#gbStart" });
-
-var STEPS = [
-  { n:"1", mins:220, title:"Open the presentation and finish it",
-    open:{ label:"▶ Start the presentation", href:"presentation/index.html" },
-    they:"Eighteen screens. Every activity is announced on its own screen.",
-    done:"You reached the last screen and the check is finished." },
-  { n:"2", mins:20, title:"Record the results",
-    open:{ label:"Open the record", href:"assessment/record.html" },
-    they:"Nothing — the trainees are finished.",
-    done:"Every trainee has a result and you have copied the record out." }
-];
-```
-
-Rules that are load-bearing:
-
-- **Every step carries `mins:`.** A step without it renders with no duration badge while every
-  other module shows one. `screen-kinds.json` states this as required; the check is
-  `python measure/scripts/check_static.py mins path/to/START_HERE.html`.
-- **The deck announces, it never launches.** No screen writes a progress counter and no screen
-  points the projector at a trainee's page. See `convert/GUIDE.md` for what was removed and
-  why — if you are building new, simply never add it.
-- **A page that is not a step never gets an advancing button.** In this architecture almost
-  nothing is a page any more, so this mostly means: do not give the module page a
-  `next:`/`finish:true` declaration. A page that declares `next` advances the module's stored
-  step counter **merely by being opened.**
-- The entry screen must say when it is **resuming** — a big button that silently opens the
-  middle of a module gives the instructor no way to know why. `GBRunStart` renders the strip;
-  keep it.
 
 ---
 
@@ -151,43 +113,13 @@ python measure/scripts/check_static.py check-screen path/to/module.html
 
 ---
 
-## 6a · The recap closes every module, and every picture opens full screen (L51, 2.30.0)
+## 6a · The recap closes every module, and every picture opens full screen (L51)
 
-**The recap.** The slide straight before the module-check slide, in every teaching module, built from the approved
-script's `"recap": true` slide - one `li` per line of its text - and nothing else on it:
-
-```html
-<section class="slide dark recap" id="s24" data-script="s24" data-kind="Summary" data-title="What to take away"
-         data-visual="none" data-cue="...the slide's notes...">
-  <div class="slide-kind"><b>Summary</b> · M01</div>
-  <h2 data-script-field="title">What to take away</h2>
-  <div class="slide-body recap">
-    <ol class="rc-grid" data-n="4">
-      <li class="rc-item" data-script-field="text"><b class="rc-t">Kept liquid</b><span class="rc-sep"> - </span><span
-          class="rc-d">cold, under pressure, or both</span></li>
-      ...
-    </ol>
-    <p class="rc-next" data-script-ignore>Next: the module check</p>
-  </div>
-</section>
-```
-
-`data-n` is the number of points (3-6: three in a row, four as two by two, five or six in two rows). A line with no
-" - " is a title only. The numbers, the animation and the colours come from `gb_compose.css` section 15 - never
-restyled in a module, never a module's own variant. The "next" line is in COURSE_LANGUAGE.
-
-**The picture viewer.** Every page of the module that shows a picture loads it - the deck, every task page, the
-module check, the handout:
-
-```html
-<link rel="stylesheet" href="../assets/gb_zoom.css">      <!-- after gb_tokens.css -->
-<script src="../assets/gb_zoom.js"></script>              <!-- anywhere; it starts by itself -->
-```
-
-Nothing is wired per picture. Mark `data-no-zoom` on a figure only where a tap must do something else and the
-figure is not an answer surface (hotspots laid over a picture are found by themselves and get the ⤢ button). Do
-not build a module's own lightbox. `check_course_package.py` fails a page with pictures and no viewer, and a module
-whose module check has no recap before it - unless the person chose otherwise (L26, `design_choices.py`).
+The compiler builds the closing "what to take away" slide (the recap layout, `deck_render.py`) straight before the
+module-check slide, the same design in every module. Every page that shows a picture - the deck, every task page, the
+module check, the handout - loads `../assets/gb_deck.js`: on a page with no slides it runs only the picture viewer
+(which brings its own look) and the drawing fit. Nothing is wired per picture; mark `data-no-zoom` only where a tap must
+do something else. `check_course_package.py` fails a page with pictures and no viewer.
 
 ---
 

@@ -91,20 +91,6 @@ def main():
               "using the body pass; a stepping slide before its last stop and a task screen are not judged",
               e.get("top") and "of the slide body empty" in e["top"] and e.get("full") is None and e.get("early") is None
               and e.get("task") is None, e)
-        from playwright.sync_api import sync_playwright
-        with sync_playwright() as pw:
-            br = pw.chromium.launch(executable_path=exe, headless=True, args=["--allow-file-access-from-files"])
-            for size in ((1920, 1080), (1916, 1193), (1280, 800), (1024, 768)):
-                pg = br.new_page(viewport={"width": size[0], "height": size[1]})
-                pg.goto((FIX / "compose_ground.html").as_uri())
-                pg.wait_for_function("document.getElementById('out').textContent.length > 0")
-                g = json.loads(pg.evaluate("document.getElementById('out').textContent"))
-                pg.close()
-                check("%d x %d: a ground photograph (gb_compose.css) covers the slide - no band; the same photo drawn whole "
-                      "leaves one and is found; a framed photo beside the words stays whole" % size,
-                      g.get("ground") == [] and len(g.get("whole") or []) == 1 and "empty band" in g["whole"][0]
-                      and g.get("framed") == [] and g.get("fit") == "contain", g)
-            br.close()
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

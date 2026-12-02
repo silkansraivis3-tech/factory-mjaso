@@ -22,15 +22,19 @@ The layouts, each clearly different on the screen:
   text          words that stand alone (no visual - a note on the scorecard)
 """
 import html
+import io
+import json
+import os
 import re
 
-LAYOUTS = ("photo-full", "photo-side", "photo-band", "pins", "figure-stage", "figure-side", "compare", "number", "table",
-           "case", "section", "task", "recap", "text")
+KNOWLEDGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "course-module-ui", "knowledge",
+                         "layout-templates.json")
+_SPEC = json.load(io.open(KNOWLEDGE, encoding="utf-8"))["layouts"]
+LAYOUTS = tuple(_SPEC)
 
 # about how many words of screen text each layout holds at the tablet (1280 x 800, 22 px); past it the slide is set
 # dense (smaller type, never under 22 px) and a note says so
-BUDGET = {"photo-full": 28, "photo-side": 60, "photo-band": 36, "pins": 55, "figure-stage": 30, "figure-side": 60,
-          "compare": 45, "number": 25, "table": 70, "case": 60, "section": 35, "task": 60, "recap": 70, "text": 90}
+BUDGET = {k: v["words"] for k, v in _SPEC.items()}
 
 WIDE = 1.3          # a photograph at least this wide (w / h) fills the slide in photo-full
 PANORAMA = 2.0      # and this wide runs as a band

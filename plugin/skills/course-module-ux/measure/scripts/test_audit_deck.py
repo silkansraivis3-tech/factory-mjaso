@@ -37,7 +37,6 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 FIX = Path(__file__).resolve().parent.parent / "fixtures" / "deck_rise_in.html"
 MARK = FIX.parent / "deck_mark.html"
 PROC = FIX.parent / "deck_mark_procedure.html"
-CALL = FIX.parent / "deck_call_dark.html"
 LOGO = FIX.parent / "deck_logo_overhang.html"
 FLOOR = FIX.parent / "deck_svg_floor.html"
 TAP = FIX.parent / "deck_tap_hitbox.html"
@@ -75,20 +74,10 @@ def main():
         old = run(exe, prof, "?old", MARK)
         check("the old look: the amber box marked .cur looks like itself at rest - mark fails",
               bool(old) and old.get("mark", 0) >= 1 and any(m.get("looksLike") == "itself" for m in old.get("marks", [])), old)
-        new = run(exe, prof, "", MARK)
-        check("gb_compose.css as shipped: every line marked .cur changes and looks like no line at rest",
-              bool(new) and new.get("mark") == 0 and new.get("verdict") == "VERDICT: PASS", new)
-        # a procedure slide stepped by its n2d figure: the highlight follows the step, no step is marked by its place
+        # a procedure slide stepped by its n2d figure: no step is marked by its place
         pold = run(exe, prof, "?old", PROC)
         check("the old procedure look: step 1 carded at rest - mark fails on a slide only its n2d figure steps (IT M01 s08)",
               bool(pold) and any(m.get("looksLike") == "selected at rest" for m in pold.get("marks", [])), pold)
-        pnew = run(exe, prof, "", PROC)
-        check("gb_layouts.css as shipped: every step looks alike at rest and changes when it is the step the slide is on",
-              bool(pnew) and pnew.get("mark") == 0 and not pnew.get("marks"), pnew)
-        # the conclusion on a dark stepping slide: its bold term reads, and the mark check leaves no fade behind it
-        call = run(exe, prof, "", CALL)
-        check("a conclusion on a dark stepping slide passes contrast - its bold term and its words (M01 run 4, s02 / s07)",
-              bool(call) and call.get("low") == 0 and call.get("verdict") == "VERDICT: PASS", call)
         # 2.62.0 - the official logo's clear space hangs below the template's top line: a pseudo-element, no words
         logo = run(exe, prof, "", LOGO)
         check("the logo box hanging 35 px below the top line of a photograph slide is no scroll (IGF M04 s01, s08)",

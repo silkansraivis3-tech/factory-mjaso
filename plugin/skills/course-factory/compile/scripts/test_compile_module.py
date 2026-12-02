@@ -364,6 +364,36 @@ EVERY_WAY = [
 ]
 
 
+def png(w, h, rgb=(205, 214, 228)):
+    """a real .png of w x h pixels, one colour - a photograph stand-in the compiler can read the size of"""
+    import struct
+    import zlib
+    raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+def figures_course(tmp, build=None, screens=FIGURE_TASKS):
+    """a course whose tasks stand on real photographs (with their records) and a figure-kit drawing"""
+    c, md = new_course(tmp, script(screens=screens), build=False)
+    img = os.path.join(md, "assets", "img")
+    for name, size in (("pump.png", (600, 400)), ("gauge.png", (1200, 1200)), ("gen.png", (600, 400))):
+        io.open(os.path.join(img, name), "wb").write(png(*size))
+    io.open(os.path.join(img, "nometa.png"), "wb").write(png(600, 400))
+    cs.save(os.path.join(img, "_photo_meta.json"), dict(PHOTO_META, **{
+        "pump.png": {"source": "Own photograph, Novikontas", "licence": "own work", "attribution_required": False,
+                     "description": "The pump room: the relief valve is the small red one.", "shows": "pump room"},
+        "gauge.png": {"source": "Wikimedia Commons", "author": "Jane Doe (Wikimedia Commons user), own work", "licence": "CC BY-SA 4.0",
+                      "attribution_required": True, "description": "A pressure gauge reading 4 bar.", "title": "Pressure gauge"},
+        "gen.png": {"source": "GENERATED", "generated": True, "description": "A made-up pump room."}}))
+    figs = os.path.join(c, "working_claude", "figures", "M01")
+    io.open(os.path.join(figs, "plant.kit.json"), "w", encoding="utf-8").write(json.dumps(PLANT_KIT))
+    cs.save(os.path.join(c, "working_claude", "script", "M01.build.json"), build or FIGURE_BUILD)
+    return c, md
+
+
 def every_way_part(tmp):
     """the ten ways of answering added in 2.38.0 - built by the compiler, graded by the one shared engine"""
     print("\n-- every way of answering an approved script can hold")
