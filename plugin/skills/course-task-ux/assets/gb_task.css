@@ -1257,7 +1257,8 @@ body:not(.sim):not(.sim-sheet) .q .num{font-size:26px}
 .cmp thead .opt::before{display:none}
 .cmp thead .opt::after{content:attr(data-go) "  \2193";font-size:22px;font-weight:600;color:var(--white)}
 .cmp thead .opt.sel{background:var(--blue);border-color:var(--navy);color:var(--navy)}
-.cmp thead .opt.sel::after{color:var(--navy)}
+.cmp thead .opt.sel::after{content:"\25CF  Chosen";color:var(--navy)}
+.cmp thead .opt.right::after{content:"\2713  Right";color:var(--good-d)}
 .cmp thead .opt.right{background:var(--good-wash-l);border-color:var(--good);color:var(--navy)}
 .cmp thead .opt.wrong{background:var(--warn-wash-l);border-color:var(--warn);color:var(--navy)}
 .cmp thead .opt.right::after,.cmp thead .opt.wrong::after{margin:0;padding:0;font-size:22px}
