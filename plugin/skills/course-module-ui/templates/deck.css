@@ -354,6 +354,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 11 task: a task the trainees open on the tablet, or do in the room */
 .L-task{--pw:40vw;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"kick pic" "code pic" "head pic" "body pic"}
 .L-task[data-side="left"]{grid-template-areas:"pic kick" "pic code" "pic head" "pic body"}
+.L-task.solo,.L-task.solo[data-side="left"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"kick" "code" "head" "body"}   /* a room activity with no picture: its words take the width */
 .L-task .code{grid-area:code;margin:0 0 .08em;font-size:clamp(64px,13vmin,170px);line-height:1.2;font-weight:800;color:var(--steel);letter-spacing:-.03em}
 .dark.L-task .code{color:var(--blue)}
 .L-task .meta{margin:0;font-weight:700;color:var(--steel);letter-spacing:.02em}

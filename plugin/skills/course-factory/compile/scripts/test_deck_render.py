@@ -82,6 +82,12 @@ def main():
     check("the recap shows each line under its summary question",
           out.count('data-script-field="asks"') == 2 and out.index("What is a permit?") < out.index("Permit"), out)
 
+    task = {"code": "A1", "code_shown": False, "meta": ["20 min"], "before": [], "pic": "", "tablet": False}
+    out, _, _ = dr.render(slide(layout="task", kind="activity", lines=few, task=task))
+    pic_out, _, _ = dr.render(slide(layout="task", kind="activity", lines=few, task=dict(task, pic=IMG)))
+    check("a room activity with no picture takes the width (no empty picture column); with a picture it keeps it",
+          "solo" in tag(out).split('"')[1].split() and "solo" not in tag(pic_out).split('"')[1].split(), [tag(out), tag(pic_out)])
+
     # the writer's choice is drawn exactly
     out, lay, notes = dr.render(slide(layout="steps", side="left", share="most", tone="dark", fig=IMG, is_photo=True, aspect=1.5,
                                       lines=few))

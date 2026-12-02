@@ -351,6 +351,8 @@ def render(c):
         body.append('<h2 data-script-field="title">%s</h2>' % e(c.get("title")))
         if t.get("pic"):
             body.append('<div class="pic%s" data-script-ignore>%s</div>' % (" tablet" if t.get("tablet") else " photo", t["pic"]))
+        else:
+            cls.append("solo")
         body.append('<div class="words">')
         if meta:
             body.append('<p class="meta" data-script-ignore>%s</p>' % meta)
