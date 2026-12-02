@@ -382,6 +382,19 @@ class checks it together. Add `"confidence": true` to a Part A choice to ask how
 `label_diagram`, `spot_the_hazard`, `read_instrument`, `set_value` and `panel_operate` also name their picture
 (`visual_kind`, `visual`).
 
+**Real photographs in the tasks too (L52, `t_task_photo` and `v_room_bare`, must-fix).** In a module whose slides show
+real photographs, every self-check and module check whose questions name things a camera can show asks at least one of
+them on a real photograph: tap the valve on the photo, drag the labels onto the photographed station, read the gauge in
+the picture, find the hazards on deck - `"visual_kind": "photo"` (or `"photo_to_take"` when Novikontas must take it, which
+puts it on the photos-to-take list) and `"visual"` saying what it shows. The same for a room activity about such things:
+its screen shows them (the four ships as photographs, the tank log as a chart), never words alone. The task pages and
+the picture-needs list already carry a photograph on a question; a drawing stays for what a camera cannot show.
+
+**Trainees are doing something for at least two-thirds of the module's minutes (`t_active_share`, must-fix).** The plain
+slides take what is left: give them fewer minutes and turn them into activity (predict then reveal, a worked example then
+the trainee's own attempt, a scenario). A reason in the script's `"active_why"` puts it on the course expert's list; it
+does not clear it.
+
 **Every wrong choice says why it is wrong (`theory-rules.json` `wrong_feedback`, a must-fix in self-checks and module
 checks).** Feedback that explains helps far more than right/wrong alone. Each wrong option, wrong scenario action, wrong
 tap area or wrong card gets its own entry in `"wrong"`, keyed by the option's letter or by the choice's words:

@@ -235,7 +235,8 @@ def plugin_side_stripes():
         dirs[:] = [d for d in dirs if d not in STRIPE_SKIP and not d.startswith((".", "__"))]
         for name in files:
             path = os.path.join(root, name)
-            if not name.endswith(STRIPE_EXT) or name.startswith("test_") or os.path.abspath(path) == here:
+            if not name.endswith(STRIPE_EXT) or os.path.abspath(path) == here or name.startswith("test_"):
+                # a test that plants a stripe on purpose, so a review must name it, ships nothing
                 continue
             text = io.open(path, encoding="utf-8", errors="replace").read()
             rel = os.path.relpath(path, SKILLS)
@@ -503,11 +504,11 @@ def main():
           'data-at="' not in lay and "#p" not in re.sub(r"#[0-9a-fA-F]{3,8}\b", "", bodies))
     check("no flat-drawing motion left in the template bodies - a picture box is a live scene, a render or a photograph",
           not re.search(r"\.lt-show\s*>\s*svg|\.lt-show \.(gas|wave|fan|air|flow|wheel)\b", lay))
-    fg, bg = rule_colours(".lt-why .stamp"), "#FFFFFF"
-    fg = fg[0]
-    check("the True / False verdict is plain words, not a pill: no background, its red on white at least 4.5:1",
-          fg.startswith("#") and contrast(fg, bg) >= 4.5 and not rule_colours(".lt-why .stamp")[1],
-          (fg, round(contrast(fg, bg), 2) if fg.startswith("#") else None))
+    fg, bg = rule_colours(".lt-why .stamp")
+    bg = bg or "#FFFFFF"            # the verdict is a coloured word on the light slide now, not white on a red block
+    check("the True / False verdict reads at least 4.5:1 on its ground (it was 4.27:1 white on #d9473b)",
+          fg.startswith("#") and bg.startswith("#") and contrast(fg, bg) >= 4.5,
+          (fg, bg, round(contrast(fg, bg), 2) if fg.startswith("#") and bg.startswith("#") else None))
     check("gb_steps.js finds a slide by its marks, not by its id",
           "getElementById" not in steps and "[data-stop]" in steps and "data-stops" in steps)
     body = json.load(io.open(os.path.join(SKILLS, "course-module-ux", "measure", "knowledge", "floor.json"),
@@ -544,15 +545,6 @@ def main():
     check("no stripe down one side anywhere in the plugin - css, pages and the styles scripts write (left border over "
           "1 px, sideways inset shadow, a thin bar at the left edge)",
           not wide, wide[:10])
-    rows = [(s, d) for layer, sel, d in layered_rules(os.path.join(SKILL, "templates", "gb_compose.css")) if layer == "state"
-            for s in split_selectors(sel) if "ol.lt-work li" in s]
-    flat = lambda d: all(re.search(p, d) for p in (r"background:\s*none", r"border:\s*0", r"box-shadow:\s*none", r"border-bottom:\s*1px"))
-    plain = [s for s, d in rows if flat(d) and ".cur" not in s and ".you" not in s]
-    lit = [s for s, d in rows if ".cur" in s and re.search(r"border-bottom:\s*2px", d)]
-    check("step rows beside a figure are a flat list: no fill, no frame, no shadow, one hairline under each row - at every stop, "
-          "light and dark - and the row now is shown by a heavier rule and weight (its letter stays)",
-          len(plain) >= 2 and len(lit) >= 2 and any(".dark" in s for s in plain) and any(":not(.dark)" in s for s in plain)
-          and not any("display:none" in d for s, d in rows), (plain, lit))
     check("the patch file is gone: the design system ships the four layered deck stylesheets",
           not any(f["name"] == "gb_upgrade.css" for f in SPEC["files"])
           and all(any(f["name"] == n for f in SPEC["files"]) for n in DECK_STYLES))

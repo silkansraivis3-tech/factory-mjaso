@@ -40,12 +40,13 @@ for slide). The research behind every item, with sources and effect sizes, is `d
 | Choice questions | `t_option_count`, `t_above` (and `t_long_key`, `t_no_wrong_why` on the review page) | 3 or 4 options; never "all / none of the above" | evidence (Rodriguez; Haladyna; A7) |
 | Feedback | `t_no_wrong_feedback`, `t_no_brief` | Every wrong option says why it is wrong; a placement task its brief | evidence (elaborated feedback about 0.49 against 0.05; A8) |
 | Worked example first | `t_no_worked_example` (review page) | A question that has the trainee work something out comes after a slide that works one with the room | evidence (g 0.48; A10) |
+| Photos in tasks | `t_task_photo`, `v_room_bare` | In a module whose slides show real photographs: every set whose questions name things a camera can show asks one of them on a real photograph, and a room activity about such things shows them on its screen | law (L52) + evidence-inference (S7) |
 
 ## Class
 
 | Item | Rules | Target | Basis |
 |---|---|---|---|
-| Active time | `g_active_share` (scorecard only) | Trainees are doing something for at least two-thirds of class time (the factory aims at 80 %) | evidence (L1 of the research) |
+| Active time | `g_active_share` (the built deck), `t_active_share` (the script, must-fix; `active_why` goes on the expert's list) | Trainees are doing something for at least two-thirds of class time (the factory aims at 80 %) | evidence (L1 of the research) |
 | Debrief | `a_no_debrief` | Every practical activity ends with a debrief of 2-4 questions inside its own minutes | evidence + standard (debriefing d about 0.67; STCW A-I/12; L5) |
 | Simulator tasks | `t_no_sim_task` | In a course with a simulator, a module with practical activities runs one on the simulator | law (L66) |
 
@@ -95,7 +96,7 @@ Named, not invented: each needs its own rule and measure before it can be scored
 | Research | What is not checked | Basis |
 |---|---|---|
 | S3 | Labels on or beside the part they name, no distant legend | evidence (spatial contiguity d 0.82) |
-| S7 | A photograph for recognising or locating, a schematic for a process | evidence-inference (shape vs process) |
+| S7 | A photograph for recognising or locating, a schematic for a process (a set's photograph is checked, `t_task_photo`; each slide's choice is not) | evidence-inference (shape vs process) |
 | S11 | Key terms and parts shown before the process for novices (pre-training) | evidence (d 0.78) |
 | S5, S12 | Headline a full-sentence claim of at most two lines; no decorative transitions or sound | convention |
 | A6 | An earlier block's item re-asked in a new surface form (the look back is checked, its form is not) | evidence (Cepeda; Rohrer) |

@@ -2286,7 +2286,54 @@ def media_check(script):
         for sid, words, rule in propose_ai(teach, kinds, declined.get("ai") or {}):
             add(sid, "visual_kind", RULED, rule, words=", ".join(words))
 
-    return found + task_verdicts(script, task_mix(plan_of(script)[1], final)) + recap_findings(script) + picture_findings(script)
+    return (found + task_verdicts(script, task_mix(plan_of(script)[1], final)) + recap_findings(script) + picture_findings(script)
+            + photo_task_findings(script))
+
+
+def photo_task_findings(script):
+    """t_task_photo, v_room_bare - a tablet set whose questions name things a camera can show asks at least one of them on
+    a real photograph (tap the place, label the photo, read the instrument, spot the hazard), and a room activity about
+    such things shows them on its screen. Only in a module whose slides show real photographs: its subject is one a camera
+    shows, and those photographs are there to reuse (an office course's words "button" or "panel" are a screen's). The
+    task pages and the picture-needs list already take a photograph on a question; the writer plans it: "visual_kind":
+    "photo", or "photo_to_take" when Novikontas must take it."""
+    F = MEDIA["floors"]
+
+    def things(text):
+        return [w for w in F["photo_things"] if re.search(r"(?i)\b%ss?\b" % re.escape(w), text or "")]
+
+    def real(s):
+        return any(parse_kind(k) in F["real_photo_kinds"] for k in re.split(r"\s*\+\s*", str(s.get("visual_kind") or "")))
+
+    found = []
+    if not any(real(s) for s in script.get("screens", []) if s.get("kind") == "slide"):
+        return found
+    for st in plan_of(script)[1]:
+        qs = st["questions"]
+        if st["kind"] not in ("self-check", "module-check") or not qs:
+            continue
+        named = things(" ".join("%s %s" % (q.get("question") or "", q.get("answer") or "") for q in qs))
+        if named and not any(real(q) for q in qs):
+            found.append(finding(script, st["opened_by"] or qs[0]["id"], "visual_kind", RULED, "t_task_photo",
+                                 set=set_name(script, st), things=", ".join(named[:4])))
+    for s in script.get("screens", []):
+        if s.get("kind") != "activity" or parse_kind(s.get("visual_kind", "")) not in ("", "none"):
+            continue
+        named = things("%s %s" % (s.get("title") or "", s.get("text") or ""))
+        if named:
+            found.append(finding(script, s["id"], "visual_kind", RULED, "v_room_bare", things=", ".join(named[:4])))
+    return found
+
+
+def active_findings(script):
+    """t_active_share - trainees do something for at least two-thirds of the module's minutes (the gold standard's one
+    measured threshold, g_active_share); the writer's "active_why" goes on the expert's list, it does not clear it"""
+    sp = split_of(script)
+    lo = rules.limit("g_active_share", "min")
+    if not sp["total"] or str(script.get("module")).lower() == "final" or sp["share"] >= lo - 1e-9:
+        return []
+    return [expert_finding(script, None, "minutes", "t_active_share", rules.escape_text(script, "t_active_share"),
+                           ap="%.0f" % (100 * sp["share"]), lo="%.0f" % (100 * lo))]
 
 
 # ------------------------------------------------------------------ what the trainee does: the module's task mix
@@ -3111,7 +3158,8 @@ def all_findings(script, course=None):
     th, _ = theory_findings(script)
     return th + media_findings(script) + text_findings(script) + ilo_findings(course, script) + ship_findings(course, script) \
         + old_course_findings(course, script) + fact_findings(course, script) + proof_findings(course, script) \
-        + activity_findings(course, script) + readiness_findings(course, script) + assessment_findings(course, script)
+        + activity_findings(course, script) + readiness_findings(course, script) + assessment_findings(course, script) \
+        + active_findings(script)
 
 
 # ------------------------------------------------------------------ varied practical-activity formats (2.128.0, L68)
@@ -4494,7 +4542,8 @@ def print_findings(course, script, probs):
                         ("The questions check (re-asked, level, choices, feedback)", assessment_findings(course, script)),
                         ("The pictures-and-tasks check", media_findings(script)),
                         ("The text check", text_findings(script)), ("The ILO map and sources check", ilo_findings(course, script)),
-                        ("The ship profile check (STANDARDS.md)", ship_findings(course, script))):
+                        ("The ship profile check (STANDARDS.md)", ship_findings(course, script)),
+                        ("The class-time check (active share)", active_findings(script))):
         found = [f for f in found if not (wait and f.get("rule") in WAIT_FOR_WORDS)]
         if found:
             print("\n%s found %d thing(s) - they are at the top of the review page and the Word file:" % (head, len(found)))
