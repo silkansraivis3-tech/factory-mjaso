@@ -798,7 +798,8 @@
       function py(y) { return bottom - (y - Y.lo) / (Y.hi - Y.lo) * (bottom - top); }
       var gGrid = E('g', null, svg);
       fills(gGrid, pad, pad, W - 2 * pad, H - 2 * pad);
-      Y.ticks.forEach(function (v) { E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 1.0, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
+      var lsz = Math.max(18, base * 0.8), lw = s.limit ? tw(s.limit.name, lsz, 800) : 0, ly0 = s.limit ? py(s.limit.value) : 0, ltop = ly0 - base * 0.7 - lsz, lbot = ly0 - base * 0.3;
+      Y.ticks.forEach(function (v) { if (!s.limit || py(v) < ltop - 4 || py(v) > lbot + 4) E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 1.0, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
       var xt = nice(X.lo, X.hi, 6, wx).ticks.filter(function (v) { return v >= X.lo && v <= X.hi; }), xEnd = -1e9;
       xt = xt.filter(function (v) { var w = tw(String(v), tick, 700), x0 = px(v) - w / 2; if (x0 < xEnd + tick * 0.6) return false; xEnd = px(v) + w / 2; return true; });
       xt.forEach(function (v) { text(gGrid, px(v), bottom + tick * 1.35, String(v), tick, { fill: C.sub, wt: 700 }); });
@@ -806,7 +807,6 @@
       if (s.x && s.x.name) text(gGrid, (left + right) / 2, H - pad, s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : ''), Math.max(18, base * 0.82), { fill: C.sub, wt: 700 });
       if (s.limit) {
         E('path', { d: 'M' + left + ' ' + py(s.limit.value).toFixed(1) + ' H' + right, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, gGrid);
-        var lsz = Math.max(18, base * 0.8), lw = tw(s.limit.name, lsz, 800), ly0 = py(s.limit.value), ltop = ly0 - base * 0.7 - lsz, lbot = ly0 - base * 0.3;
         var onLine = function (x0, x1) {
           return S.some(function (q) {
             for (var i = 1; i < q.pts.length; i++) for (var k = 0; k <= 40; k++) {
