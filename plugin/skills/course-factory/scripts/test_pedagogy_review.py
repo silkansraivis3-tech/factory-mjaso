@@ -95,8 +95,19 @@ def main():
              "instead_of": "the tank-type slides stay"},
             {"id": "A1.2", "subtopic": "1.1.b", "technique": "predict-then-reveal", "status": "struck", "minutes": 5,
              "does": "Predict the pressure in the tropics."}]
+        c0 = tap.write_course(os.path.join(tmp, "course_new"), tap.PROGRAMME, copy.deepcopy(arch))
+        pr.draft(c0)
+        r0 = json.load(io.open(pr.files(c0)["review"], encoding="utf-8"))
+        nows = [r["now"] for m in r0["modules"].values() for r in m["rows"].values()]
+        check("a course with no old course starts every outcome at 'not taught', so 'now' needs no hand-filling",
+              nows and all(n == pr.NO_OLD_COURSE for n in nows) and r0["now_summary"]
+              and not any("now" in p for p in pr.check(c0)[0]), pr.check(c0)[0][:4])
+
         c = tap.write_course(os.path.join(tmp, "course"), tap.PROGRAMME, arch)
         f = pr.files(c)
+        inv = pr.workspace.claude_path(c, "old_course_inventory.json")
+        os.makedirs(os.path.dirname(inv), exist_ok=True)
+        io.open(inv, "w", encoding="utf-8").write("{}")
 
         print("-- draft")
         code, out = run("check", "--course", c)

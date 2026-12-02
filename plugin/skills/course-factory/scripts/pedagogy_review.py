@@ -182,9 +182,18 @@ def decision(now, new, asks):
     return "above the outcome" if asks and b > max(a, asks) else "lifted"
 
 
-def _blank():
-    return {"now": {"level": None, "how": "", "checked": "", "where": ""},
-            "proposed": {"level": None, "how": "", "why": "", "limit": "", "above_why": ""}}
+NO_OLD_COURSE = {"level": 0, "how": "Not taught before: the course has no old course in source_files.",
+                 "checked": "Not checked before - no old course", "where": "No old course"}
+
+
+def _blank(old_course=True):
+    now = {"level": None, "how": "", "checked": "", "where": ""} if old_course else dict(NO_OLD_COURSE)
+    return {"now": now, "proposed": {"level": None, "how": "", "why": "", "limit": "", "above_why": ""}}
+
+
+def has_old_course(course):
+    """True when the old course was read (old_course_inventory.json) - only then is 'now' the factory's to judge"""
+    return os.path.isfile(workspace.claude_path(course, "old_course_inventory.json"))
 
 
 def draft(course, elevation=False):
@@ -196,7 +205,9 @@ def draft(course, elevation=False):
     rev = _load(f["review"], {}) or {}
     if elevation or not rev.get("modules"):
         rev["method"] = el.METHOD          # a new review raises or keeps every outcome, one at a time (2.142.0)
-    rev.setdefault("now_summary", "")
+    old = has_old_course(course)
+    rev.setdefault("now_summary", "" if old else "The course has no old course in source_files: nothing was taught or "
+                   "checked before, so every outcome starts at 'not taught'.")
     rev.setdefault("proposed_summary", "")
     rev.setdefault("upgrades", [])
     mods = rev.setdefault("modules", {})
@@ -205,7 +216,7 @@ def draft(course, elevation=False):
         rows = mods.setdefault(str(m["n"]), {}).setdefault("rows", {})
         for r in m["rows"]:
             if r["id"] not in rows:
-                rows[r["id"]] = _blank()
+                rows[r["id"]] = _blank(old)
                 added += 1
     _save(f["review"], rev)
     print("%s: %d topic row(s) added, to be judged (bloom/GUIDE.md section 5)." % (f["review"], added))
