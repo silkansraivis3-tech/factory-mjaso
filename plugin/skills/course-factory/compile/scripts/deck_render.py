@@ -224,6 +224,11 @@ def render(c):
         cls.append("dark")
         body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, step, lead=False) + \
             ["</div>", "</div>"]
+    elif layout == "section" and c.get("is_photo") and ar >= WIDE:
+        # a wide photograph is the whole ground; the module's title on a Navy block over it
+        cls += ["dark", "wide"]
+        body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, step, lead=False) + \
+            ["</div>", "</div>"]
     elif layout in ("photo-side", "section"):
         if layout == "section" and c.get("fig"):
             cls.append("dark")

@@ -108,8 +108,11 @@ body.dark-active #counter b{color:var(--white)}
 .pts b,.steps b,.lead b{font-weight:800;color:var(--navy)}
 .dark .pts b,.dark .steps b{color:var(--white)}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:.55em;counter-reset:st}
-.steps>li{display:grid;grid-template-columns:2.1em 1fr;align-items:baseline;max-width:36ch;counter-increment:st}
-.steps>li::before{content:counter(st,decimal-leading-zero);font-weight:800;color:var(--blue);font-size:.92em;letter-spacing:.02em}
+/* a numbered line: the number hangs in the margin (never a grid - a line's <b> and its words are one flow) */
+.steps>li,.legend>li,.before>li{position:relative;padding-left:2.1em;max-width:36ch}
+.steps>li{counter-increment:st}
+.steps>li::before,.legend>li::before,.before>li::before{position:absolute;left:0;top:0;font-weight:800;color:var(--blue)}
+.steps>li::before{content:counter(st,decimal-leading-zero);font-size:.92em;letter-spacing:.02em;top:.06em}
 .steps>li .n{display:none}
 .words .note{font-size:.86em;color:var(--dim-l)}
 .dark .words .note{color:var(--on-navy)}
@@ -163,7 +166,7 @@ body.dark-active #counter b{color:var(--white)}
 .L-pins{--pw:min(64vw,calc(var(--ar,1.5) * (100vh - var(--pad-t) - var(--pad-b))));grid-template-columns:var(--pw) minmax(0,1fr);
   grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
 .L-pins .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
-.L-pins .pic>img{object-fit:cover}
+.L-pins .pic>img{object-fit:contain}
 .L-pins .words{justify-content:flex-start}
 .pin{position:absolute;left:0;top:0;width:clamp(36px,4.4vmin,52px);height:clamp(36px,4.4vmin,52px);margin:-22px 0 0 -22px;display:grid;
   place-items:center;background:var(--navy);color:var(--white);border:3px solid var(--white);border-radius:50%;
@@ -171,8 +174,8 @@ body.dark-active #counter b{color:var(--white)}
 .pin.cur{background:var(--amber);color:var(--ink)}
 .slide[data-at] .pin:not(.cur):not(.lit){opacity:.35}
 .L-pins .legend{margin:0;padding:0;list-style:none;display:grid;gap:.5em;counter-reset:pn}
-.L-pins .legend>li{display:grid;grid-template-columns:1.9em 1fr;align-items:baseline;counter-increment:pn}
-.L-pins .legend>li::before{content:counter(pn);font-weight:800;color:var(--blue)}
+.L-pins .legend>li{counter-increment:pn;max-width:none}
+.L-pins .legend>li::before{content:counter(pn)}
 .L-pins .legend>li.ask::before{content:"?";color:var(--amber-ink)}
 
 /* ---------- 5 figure-stage: one drawing or 3D scene fills the slide; a caption line under it */
@@ -183,8 +186,8 @@ body.dark-active #counter b{color:var(--white)}
 .L-figure-stage .words>*{flex:1 1 22ch;max-width:none}
 .L-figure-stage .legend{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.3em var(--gap);
   counter-reset:lg;width:100%;font-size:.9em}
-.L-figure-stage .legend>li{display:grid;grid-template-columns:1.6em 1fr;counter-increment:lg}
-.L-figure-stage .legend>li::before{content:counter(lg);font-weight:800;color:var(--blue)}
+.L-figure-stage .legend>li{counter-increment:lg;padding-left:1.6em;max-width:none}
+.L-figure-stage .legend>li::before{content:counter(lg)}
 
 /* ---------- 6 figure-side: a drawing beside its steps */
 .L-figure-side{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);grid-template-rows:auto auto minmax(0,1fr);
@@ -221,9 +224,10 @@ body.dark-active #counter b{color:var(--white)}
 .L-table.with-pic{--pw:min(32vw,calc(var(--ar,1) * 100vh))}
 .L-table .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
 .L-table h2{max-width:none}
-.tbl{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.25}
-.tbl th,.tbl td{text-align:left;vertical-align:top;padding:.48em .9em .48em 0;border-bottom:1px solid var(--line-l)}
-.tbl th{font-size:.82em;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);font-weight:800;border-bottom:var(--rule)}
+.tbl{width:100%;border-collapse:collapse;line-height:1.25}
+.L-table:not(.with-pic) .tbl{font-size:var(--fs-lead)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:.55em 1em .55em 0;border-bottom:1px solid var(--line-l)}
+.tbl th{color:var(--steel);font-weight:800;border-bottom:var(--rule)}
 .tbl td:first-child{font-weight:700;color:var(--navy)}
 .tbl .lt-sep{display:none}
 
@@ -232,7 +236,8 @@ body.dark-active #counter b{color:var(--white)}
   grid-template-areas:"pic kick" "pic head" "pic body"}
 .L-case .pic{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
 .L-case.solo{grid-template-columns:minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
-.L-case.solo .words{max-width:min(1200px,100%)}
+.L-case.solo .words{max-width:min(1300px,100%)}
+.L-case.solo .claim{font-size:clamp(30px,4.6vmin,56px);line-height:1.15;max-width:28ch}
 .claim{font-size:var(--fs-lead);line-height:1.25;font-weight:700;color:var(--navy);max-width:32ch;margin:0}
 .L-case .ask{font-weight:700;color:var(--navy)}
 .vote{display:flex;gap:12px;flex-wrap:wrap}
@@ -252,6 +257,11 @@ body.dark-active #counter b{color:var(--white)}
 .L-section h2{font-size:clamp(38px,7vmin,88px);max-width:14ch}
 .L-section .words{justify-content:flex-start}
 .L-section.solo{grid-template-columns:1fr;grid-template-areas:"." "kick" "head" "body"}
+.L-section.wide{padding:0;grid-template:1fr/1fr;grid-template-areas:"pic"}
+.L-section.wide .pic{grid-area:1/1;margin:0}
+.L-section.wide .cap{grid-area:1/1;align-self:end;justify-self:start;z-index:2;max-width:min(62%,1080px);margin-bottom:var(--pad-b);
+  padding:clamp(22px,3.4vmin,48px) clamp(24px,3.6vw,64px);background:var(--navy);color:var(--white)}
+.L-section.wide h2{margin-bottom:.35em}
 
 /* ---------- 12 task: a task the trainees open on the tablet, or do in the room */
 .L-task{grid-template-columns:minmax(0,1fr) var(--pw,38vw);grid-template-rows:auto auto auto minmax(0,1fr);
@@ -263,9 +273,11 @@ body.dark-active #counter b{color:var(--white)}
 .L-task .words{justify-content:flex-start}
 .L-task .meta{font-weight:700;color:var(--steel);letter-spacing:.02em}
 .L-task .meta span+span::before{content:" \00B7 ";color:var(--blue)}
-.L-task .before{margin:0;padding:0;list-style:none;display:grid;gap:.3em;counter-reset:bf;border-top:1px solid var(--line-l);padding-top:.5em}
-.L-task .before>li{display:grid;grid-template-columns:1.8em 1fr;counter-increment:bf;font-size:.9em}
-.L-task .before>li::before{content:counter(bf);font-weight:800;color:var(--blue)}
+.L-task .before{margin:0;padding:.5em 0 0;list-style:none;display:grid;gap:.3em;counter-reset:bf;border-top:1px solid var(--line-l)}
+.L-task .before>li{counter-increment:bf;max-width:none}
+.L-task .before>li::before{content:counter(bf)}
+.L-task.solo .words{max-width:min(1400px,100%)}
+.L-task.solo .lead{font-size:clamp(26px,3.8vmin,46px);max-width:34ch}
 .L-task .pic.tablet{background:var(--grey);display:grid;place-items:center}
 .L-task .pic.tablet img{width:72%;height:auto;object-fit:contain}
 .act-now{margin:0}
@@ -273,8 +285,8 @@ body.dark-active #counter b{color:var(--white)}
 /* ---------- 13 recap: what to take away */
 .L-recap h2{max-width:none}
 .L-recap .steps{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:.9em var(--gap)}
-.L-recap .steps>li{max-width:none;grid-template-columns:1.6em 1fr;padding-top:.5em;border-top:1px solid var(--line-l)}
-.L-recap .steps>li::before{font-size:1em}
+.L-recap .steps>li{max-width:none;padding-top:.5em;border-top:1px solid var(--line-l)}
+.L-recap .steps>li::before{font-size:1em;top:.5em}
 .L-recap .words{justify-content:flex-start;padding-top:.4em}
 
 /* ---------- text: a slide whose words stand alone (a note on the scorecard: no visual) */
