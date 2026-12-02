@@ -431,6 +431,8 @@
       if (j === i) { x.classList.add(CONFIG.activeClass); }
       else { x.classList.remove(CONFIG.activeClass); }
     });
+    /* a slide opened here, not by Next, runs none of the deck's hooks: a layout placed by its window size (the photo spots, a ring) places itself on a resize */
+    try { window.dispatchEvent(new Event("resize")); } catch (e) { /* no window to tell */ }
   }
   function revealFrags(slide) {
     qa(slide, CONFIG.fragSel).forEach(function (f) {

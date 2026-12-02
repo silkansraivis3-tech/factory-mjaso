@@ -36,7 +36,10 @@
       var place = function () { each(spots, function (sp) { var c = cover(img, +sp.getAttribute('data-x'), +sp.getAttribute('data-y')); sp.style.left = c.x + 'px'; sp.style.top = c.y + 'px'; }); };
       if (img.complete) { place(); } else { img.addEventListener('load', place); }
       w.addEventListener('resize', place);
-      return null;
+      /* a slide that was not showing when the page loaded had no size, and put every number at 0,0: place again when its
+         box gets one (a slide opened by Next, a window resized), and at every stop */
+      if (w.ResizeObserver) { new w.ResizeObserver(place).observe(img.parentNode); }
+      return place;
     },
     /* the photograph zooms to the part the line names, and a ring marks it */
     function (s) {
@@ -135,14 +138,17 @@
     /* a kit figure beside a question and its answer (worked example, points with an ask, predict / explain then reveal): the
        figure plays the steps whose "line" is a line now lit (line L = stop L - 1) and the ones before it; the steps that name
        a line past the visible ones, or are marked "reveal": true, play on the last stop, when the answer shows. Tapping a lit
-       line (its stop) replays its step. Only a slide with a question (li.you): other stop slides keep kit.js's own step hook. Complete at the last stop,
+       line (its stop) replays its step. Any slide whose figure has steps that name lines (points, worked example, a 3D scene),
+       with or without a question: left to kit.js's own step hook the figure sat at step 0 through every line and only then
+       walked its steps, so the lit line changed and the picture never did (IGF M01 s04, s10). Complete at the last stop,
        so kit.js's own step hook (which would step the figure on after the stops and light line 1 again) has nothing left to do. */
     function (s) {
-      var host = q('[data-kit]', s) || q('[data-kit2d]', s) || q('[data-n2d]', s);   /* kit.js (host.__kit), the 2D kit (host.__k2) or n2d (host.__n2) */
+      var host = q('[data-kit]', s) || q('[data-kit2d]', s) || q('[data-n2d]', s) || q('[data-kit3d]', s);   /* kit.js (host.__kit), the 2D kit (host.__k2), n2d (host.__n2) or the 3D scene (host.__k3) */
       var ask = !!q('li.you', s);       /* the last two stops are the question and the answer */
-      if (!host || !ask) { return null; }
+      if (!host) { return null; }
       var at = -1, total = 0;
       var fig = function () {
+        if (host.__k3 && host.__k3 !== 'bad') { return host.__k3.scene || null; }
         if (host.__kit) { return host.__kit; }
         if (host.__n2 && host.__n2 !== 'bad') { host.__n2.onstep = null; return host.__n2; }
         var f2 = host.__k2;
@@ -151,20 +157,23 @@
         return f2;
       };
       var want = function (k, n) {
-        var f = fig(), st = f && f.spec && f.spec.steps || [], seen = ask ? n - 2 : n, last = k >= n - 1, c = 0, i, top;
+        var f = fig(), d3 = !!(f && f.goStep && f.steps), st = f ? (d3 ? f.steps() : f.spec && f.spec.steps) || [] : [];
+        var seen = ask ? n - 2 : n, last = k >= n - 1, c = 0, i, top, named = false;
         if (!f) { return -1; }
+        for (i = 0; i < st.length; i++) { if (st[i].line != null) { named = true; } }
+        if (!named) { return -1; }     /* its steps name no line: the figure keeps its own Next */
         for (i = 0; i < st.length && !last; i++) {
           top = st[i].line == null ? 0 : Math.max.apply(Math, [].concat(st[i].line).map(Number));
           if (st[i].reveal || top > Math.min(k + 1, seen)) { break; }
-          c = i + 1;
+          c = d3 ? i : i + 1;
         }
-        return last ? st.length : c;
+        return last ? (d3 ? st.length - 1 : st.length) : c;     /* a 3D scene counts its steps from 0, the 2D figures from 1 */
       };
       var run = function (k, n) {
         var c = want(k, n);
         at = k; total = n;
         var f = fig();
-        if (c >= 0 && f) { if (f === host.__n2) { f.go(Math.max(0, c - 1)); } else if (f.go) { f.go(c); } else { f.goStep(c); } }   /* n2d: step k is the k-th step played */
+        if (c >= 0 && f) { if (f === host.__n2) { f.go(Math.max(0, c - 1)); } else if (f.goStep && f.steps) { f.goStep(c); } else if (f.go) { f.go(c); } else { f.goStep(c); } }   /* n2d: step k is the k-th step played */
       };
       s.__figSync = function () { if (at >= 0) { run(at, total); } };
       return run;

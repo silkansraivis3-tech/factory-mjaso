@@ -238,6 +238,10 @@ SHAPED_SCREENS = [
     {"id": "s36", "kind": "slide", "title": "Spot the difference", "visual_kind": "photo", "visual": "A ship taking gas.",
      "text": "Gas safe | ESD-protected\nThe gas pipe | inside an outer pipe | a single wall\nA leak | is held in the outer pipe | reaches the room",
      "notes": "- Drag the line.", "minutes": 2},
+    {"id": "s44", "kind": "slide", "title": "True or false, then why?", "visual_kind": "none",
+     "claim": "A closed valve is always gas-tight.", "claim_is": "false", "text": "A valve can leak past its seat.",
+     "ask": "In pairs: how would you prove it?", "reveal": "Pressure-test it.\nWatch the gauge for a drop.",
+     "notes": "- Pairs first.", "minutes": 2},
     {"id": "s41", "kind": "slide", "title": "Before the entry", "visual_kind": "photo", "visual": "A gas detector.",
      "active": "scenario", "text": "Tank 2 is gas-freed. Two crew will enter it.", "ask": "Which instrument first?",
      "choices": "The oxygen analyser.\nThe personal monitor.", "why": "Yes - oxygen first.\nNo - it is for the people inside.",
@@ -312,10 +316,14 @@ def shapes_part(tmp):
     t = section(page, "s30")
     check("true or false: the claim, the room's vote (the right button marked), why after Next, the stamp outside the approved words",
           'data-script-field="claim">If you cannot see the cloud' in t and '<button type="button" data-v="f" class="ok">False</button>' in t
-          and 'class="lt-why" data-k="1"><span class="stamp" data-script-ignore>False</span>' in t and 'src="../assets/img/ship2.jpg"' in t, t[:1400])
+          and 'class="lt-why" data-k="1"><span class="stamp" data-v="f" data-script-ignore>False</span>' in t and 'src="../assets/img/ship2.jpg"' in t, t[:1400])
     check("... beside a picture, why opens over the picture's column, not under the vote (the factory trial: M01 s04's why cut)",
           re.search(r'<div class="lt-in fill fig[^"]*"[^>]*>.*<div class="lt-why" data-k="1">', t, re.S) is not None
           and '<div class="copy lt-tf">' in t and t.split('<div class="copy lt-tf">', 1)[1].split("</div>\n")[0].count("lt-why") == 0, t[:1400])
+    tf = section(page, "s44")
+    check("true or false with an ask and a reveal: the claim's slide keeps the ask and every reveal line (they were dropped)",
+          tpl("s44") and tpl("s44").group(1) == "true-false" and 'data-script-field="ask">In pairs: how would you prove it?' in tf
+          and tf.count('data-script-field="reveal"') == 2 and 'data-script-field="reveal">Watch the gauge' in tf, tf[:1600])
     k = section(page, "s31")
     check("numbers to remember: the number first (outside the words), the card says the approved line",
           k.count('<div class="fc" data-alt-face data-script-ignore>') == 3 and k.count('<div class="bc" data-alt-face') == 3 and
@@ -367,7 +375,7 @@ def shapes_part(tmp):
           r.count('class="lt-q2" data-script-field="asks"') == 2 and "How is the gas kept liquid?</span>" in r, r[:1200])
     t1 = section(page, "t01")
     check("before the self-check: what to check, ticked off on the way to the set",
-          'class="lt-path"' in t1 and t1.count('data-script-field="before"') == 2 and "<i>SC1</i>" in t1, t1[:1600])
+          'class="lt-path"' in t1 and t1.count('data-script-field="before"') == 2 and "<i>SC1</i>" not in t1, t1[:1600])
     code, out = run(MATCH, c, "--module", "1", "--part", "instructor")
     check("... and check_script_match finds exactly the approved words on every one of them", code == 0, out[-1800:])
     sc2 = json.loads(json.dumps(sc))
@@ -500,10 +508,10 @@ def upgrade_part(tmp):
           and 'class="lt-tap" data-label="Tap to open"' in r and r.count('class="lt-shine"') == 2 and ">Tap to open<" not in r, r[:900])
     t = section(page, "t01")
     check("the task slide: the words left with how long, how many questions and alone - the chips outside the approved words",
-          'class="slide-body lt-task2"' in t and '<div class="act-lines">' in t and 'class="act-ico"' in t
+          'class="slide-body lt-task2' in t and '<div class="act-lines">' in t and 'class="act-ico"' not in t
           and '<div class="lt-chips" data-script-ignore><span>4 min</span><span>Questions: 2</span><span>On your own</span></div>' in t, t[:1200])
-    check("... and on the right the tablet render, never opened full screen, no words on it",
-          'class="lt-tab3d lt-3dbox clear lt-in"' in t and 'src="../assets/task_tablet.png"' in t and "data-no-zoom" in t, t[:1200])
+    check("... no photograph: no tablet mock-up, the words take the width; the list before it shows numbers, never ticks",
+          'lt-tab3d' not in t and 'task_tablet' not in t and "lt-solo" in t and "✓" not in t, t[:1200])
     p = section(page, "s21")
     check("numbered steps with no picture are step boxes: a badge each (data-script-ignore), the line under them, each a stop",
           'class="slide-body lt-steps" style="--n:3"' in p and p.count("data-stop") == 3 and p.count('class="lt-b" data-script-ignore') == 3
@@ -632,6 +640,23 @@ def long_layouts_part(tmp):
     bad = [x for x in aout.splitlines() if re.search(r"\((s01|s05)\)", x) and re.search(r"spills|under #chrome|over-filled", x)]
     check("audited at 1280 x 800 and 1024 x 768: the opening's words stay on the slide, the recap clears the deck's chrome",
           "1024x768" in aout and not bad, bad or aout[-800:])
+
+
+def task_link_part(tmp):
+    """a task page no slide opens fails the compile; an activity with its own figure keeps its simulator link"""
+    print("\n-- every task page is opened by a slide")
+    import compile_module as cm
+    sc = {"module": 1, "title": "T", "screens": [{"id": "a01", "kind": "activity", "title": "Simulator run", "simulator": {"simulator": "LNG"},
+                                                 "text": "Run it.\nReport.", "minutes": 10}]}
+    h = cm.slide_html(sc, sc["screens"][0], 1, 1, {"figure": "assets/fig/x.svg"}, tmp, tmp, "f", [])
+    check("an activity laid out with its figure still opens its simulator task page (data-task-href)",
+          'data-task-href="../tasks/sim1_simulator_run.html"' in h, h[:300])
+    deck_html = '<section data-task-href="../tasks/sim1_run.html"></section>'
+    check("a task page that a slide opens is no problem",
+          not cm.unopened_task_problems({"tasks/sim1_run.html", "instructor/g.html"}, deck_html))
+    got = cm.unopened_task_problems({"tasks/sim1_run.html", "tasks/sc2_gaps.html"}, deck_html)
+    check("a task page no slide opens is a compile problem naming the page",
+          len(got) == 1 and "tasks/sc2_gaps.html" in got[0], got)
 
 
 def tasks_part(tmp):
@@ -1773,8 +1798,8 @@ def launch_fit_part(tmp):
     build_of(c, lambda b: b["screens"].update(t01={"try_tablet": False}))
     code, out = run(COMPILE, c, "--module", "1")
     t = section(deck(md), "t01")
-    check("the list before the self-check runs under both columns: after the picture, not in the words' column",
-          re.search(r'</div>\s*<div class="lt-tab3d[^\n]*</div>\s*<div class="lt-path">', t) is not None
+    check("the list before the self-check runs under the words (no picture, no tablet): after them, not in their column",
+          re.search(r'</div>\s*</div>\s*<div class="lt-path">', t) is not None and "lt-tab3d" not in t
           and t.count('data-script-field="before"') == 3, t[:1800])
     sys.path.insert(0, HERE)
     import drawing_check
@@ -3652,12 +3677,11 @@ def main():
         check("L52: fewer than half the teaching slides with a real photograph -> a suggestion; a real photo beside a drawing counts",
               len(few) == 1 and few[0]["level"] != "fail" and "1 of 3" in few[0]["detail"]
               and not [f for f in cs.media_findings(script(screens=more)) if f["rule"] == "v_few_photos"], few)
-        check("a task slide carries the tablet sign and its lines grouped",
-              'class="act-ico"' in section(page, "t01") and '<div class="act-lines">' in section(page, "t01"))
+        check("a task slide has its lines grouped and no icon tile (the owner's order: no AI slop)",
+              'class="act-ico"' not in section(page, "t01") and '<div class="act-lines">' in section(page, "t01"))
         # 2.63.0 (the instructors' review: "bad iconography - an exercise photo or better icons")
-        check("... a tablet task's sign is a tablet - its bezel, screen and camera - with the way of answering on the screen, "
-              "the module check's too", 'data-icon="choose"' in section(page, "t01") and 'r="1.2"' in section(page, "t01")
-              and 'scale(.78)' in section(page, "t01") and 'r="1.2"' in section(page, "t02"), section(page, "t02")[:900])
+        check("... a tablet task shows no tablet sign: the module check's slide neither",
+              'data-icon=' not in section(page, "t01") and 'data-icon=' not in section(page, "t02"), section(page, "t02")[:900])
         sp = dict(script(), screens=json.loads(json.dumps(SCREENS)))
         pg = cm.compile_deck(sp, {"screens": {"t02": {"photo": "assets/img/ship.jpg"}}}, md, None, "x", True)[0]
         t2 = re.search(r'<section [^>]*data-activity="MC".*?</section>', pg, re.S).group(0)
@@ -4147,6 +4171,7 @@ def main():
         review_fixes_part(tmp)
         shapes_part(tmp)
         reveal_part(tmp)
+        task_link_part(tmp)
         tasks_part(tmp)
         figures_part(tmp)
         every_way_part(tmp)

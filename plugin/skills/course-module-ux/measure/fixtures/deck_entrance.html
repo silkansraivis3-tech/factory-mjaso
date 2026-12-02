@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>audit_drawing - a picture judged at rest, not mid-entrance</title>
+<style>
+  body{margin:0;font:16px sans-serif}
+  .slide{display:none;width:1280px;height:800px}
+  .slide.active{display:block}
+  .body{height:300px;overflow:hidden}
+  figure{margin:0;height:300px;overflow:hidden;background:#06173D}
+  figure img{display:block;width:100%;height:100%;object-fit:contain}
+  /* the deck's lt-rise, slowed so the audit lands in the middle of it: the picture sits 19 px low until it comes to rest */
+  .slide.active .lt-in{animation:lt-rise 60s linear both}
+  @keyframes lt-rise{from{transform:translateY(19px)}to{transform:none}}
+  .slide.active .cut img{height:340px}   /* a picture really taller than its box: still found */
+</style></head>
+<body>
+<section class="slide" id="rising"><div class="body"><figure class="lt-in"><img src="ship.jpg" alt=""></figure></div></section>
+<section class="slide" id="cut"><div class="body"><figure class="cut"><img src="ship.jpg" alt=""></figure></div></section>
+<pre id="out"></pre>
+<script src="../scripts/audit_drawing.js"></script>
+<script>
+  AuditDrawing.spec().settleMs = 50;
+  AuditDrawing.all().then(function (res) {
+    document.getElementById("out").textContent = JSON.stringify(res);
+  });
+</script>
+</body></html>

@@ -58,6 +58,7 @@
     passed: 'PASSED', notPassed: 'NOT PASSED',
     yourAns: 'Your answer', rightAns: 'Right answer', yourOrder: 'Your order', rightOrder: 'Right order',
     notPlaced: 'not placed', leftOut: 'does not belong here', onPic: 'its place is marked on the picture',
+    somePlace: 'a place you chose', markNo: 'Not right', markYes: 'Right',
     trayEmpty: 'Cards not placed',                          /* 2.63.2: written on the empty dashed bank under a sort / match list */
     /* 2.74.0 - wrong is said briefly; the right answer waits for the debrief, where the class checks it together */
     notRight: 'Not right.', later: 'We will check this one together in the debrief.',
@@ -876,7 +877,7 @@
         /* match, sort, label: each card not where it belongs - where the trainee put it, where it goes */
         each(g.chips, function (c) {
           if (chipGood(g, c)) { return; }
-          var z = rightZone(g, c), at = c.parentNode === g.tray ? say('notPlaced') : zoneName(c.parentNode) || '?';
+          var z = rightZone(g, c), at = c.parentNode === g.tray ? say('notPlaced') : zoneName(c.parentNode) || say('somePlace');
           out.push({ k: 'pair', card: txt(c), mine: at, right: z ? zoneName(z) || say('onPic') : say('leftOut') });
         });
       }
@@ -1314,6 +1315,10 @@
         esc(q.text) + (q.done && !q.ok ? fixes(q) : '') + '</span></li>';
     });
     list.innerHTML = html;
+    var later = $('#resLater');                          /* the debrief line, said once for the whole result (never under each question) */
+    if (!later) { later = D.createElement('p'); later.id = 'resLater'; later.className = 'res-later'; list.parentNode.insertBefore(later, list.nextSibling); }
+    later.textContent = LATER && !BLIND && qs.some(function (q) { return q.done && !q.ok; }) ? say('later') : '';
+    later.style.display = later.textContent ? '' : 'none';
     var sure = qs.filter(function (q) { return q.sure && q.done && q.sureV >= 0; });
     if (sure.length && !BLIND) {                         /* 2.74.0 - how sure: "certain but wrong" is where the debrief starts */
       var cal = $('#resCalib') || D.createElement('p');
@@ -1335,25 +1340,34 @@
       each(p.fix || [], function (f) {
         if (f.k === 'pick') { a.push(f.mine.join('; ') || '–'); c.push(f.right.join('; ')); }
         else if (f.k === 'order') { a.push(f.mine.join(' → ')); c.push(f.right.join(' → ')); }
-        else { a.push(f.card + ': ' + f.mine); c.push(f.card + ': ' + f.right); }
+        else { a.push(f.card + ' → ' + f.mine); c.push(f.card + ' → ' + f.right); }
       });
     });
-    return { a: a.join(' | '), c: c.join(' | ') };
+    return { a: a.join('; '), c: c.join('; ') };
   }
   function fixes(q) {
     var h = '';
     if (BLIND) { return ''; }
     if (LATER) {                                         /* what the trainee answered and the brief reason - not the right answer */
-      var s = said(q), br = q.brief ? clean(q.brief.textContent) : '';
-      h = '<span class="fx"><b>' + esc(say('yourAns')) + ':</b> <s class="mine">' + esc(s.a || '–') + '</s></span>' +
-        (br ? '<span class="fx brief">' + esc(br) + '</span>' : '') + '<span class="fx later">' + esc(say('later')) + '</span>';
-      return '<span class="fix">' + h + '</span>';
+      /* the answer in readable sentences, each marked with a glyph and a word; the "in the debrief" line is said once, under the list */
+      var br = q.brief ? clean(q.brief.textContent) : '', no = '<span class="mk no">✕ ' + esc(say('markNo')) + '</span> ';
+      h = '<span class="fx"><b>' + esc(say('yourAns')) + '</b></span>';
+      each(q.parts, function (p) {
+        each(p.fix || [], function (f) {
+          if (f.k === 'pick') { h += '<span class="fx ans">' + no + '<span class="mine">' + esc(f.mine.join('; ') || '–') + '</span></span>'; }
+          else if (f.k === 'order') { h += '<span class="fx ans">' + no + '<span class="mine">' + esc(f.mine.join(' → ')) + '</span></span>'; }
+          else { h += '<span class="fx ans">' + no + '<b>' + esc(f.card) + '</b> → <span class="mine">' + esc(f.mine) + '</span></span>'; }
+        });
+      });
+      return '<span class="fix">' + h + (br ? '<span class="fx brief">' + esc(br) + '</span>' : '') + '</span>';
     }
     each(q.parts, function (p) {
       each(p.fix || [], function (f) {
         if (f.k === 'pick') {
-          h += '<span class="fx"><b>' + esc(say('yourAns')) + ':</b> <s class="mine">' + esc(f.mine.join('; ') || '–') + '</s></span>' +
-            '<span class="fx"><b>' + esc(say('rightAns')) + ':</b> <em class="good">' + esc(f.right.join('; ')) + '</em></span>';
+          h += '<span class="fx"><span class="mk no">✕ ' + esc(say('markNo')) + '</span> <b>' + esc(say('yourAns')) + ':</b> <span class="mine">' +
+            esc(f.mine.join('; ') || '–') + '</span></span>' +
+            '<span class="fx"><span class="mk yes">✓ ' + esc(say('markYes')) + '</span> <b>' + esc(say('rightAns')) + ':</b> <span class="good">' +
+            esc(f.right.join('; ')) + '</span></span>';
         } else if (f.k === 'order') {
           var a = '', b = '';
           each(f.right, function (t, n) {
@@ -1363,7 +1377,8 @@
           h += '<span class="fx ord"><span><b>' + esc(say('yourOrder')) + '</b><ol>' + a + '</ol></span>' +
             '<span><b>' + esc(say('rightOrder')) + '</b><ol class="good">' + b + '</ol></span></span>';
         } else {
-          h += '<span class="fx">' + esc(f.card) + ': <s class="mine">' + esc(f.mine) + '</s> → <em class="good">' + esc(f.right) + '</em></span>';
+          h += '<span class="fx"><b>' + esc(f.card) + '</b>: <span class="mk no">✕ ' + esc(say('markNo')) + '</span> <span class="mine">' + esc(f.mine) +
+            '</span> · <span class="mk yes">✓ ' + esc(say('markYes')) + '</span> <span class="good">' + esc(f.right) + '</span></span>';
         }
       });
     });

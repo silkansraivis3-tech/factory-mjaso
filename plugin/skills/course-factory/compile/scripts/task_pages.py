@@ -265,9 +265,9 @@ def viewbox(svg):
         return None
 
 
-def element(svg, eid):
-    """the markup of the element with this id - a whole <g> with what is in it"""
-    m = re.search(r'<(\w+)\b[^>]*\bid="%s"[^>]*?(/?)>' % re.escape(eid), svg)
+def element(svg, eid, key="id"):
+    """the markup of the element with this id - a whole <g> with what is in it (key: the attribute that names it)"""
+    m = re.search(r'<(\w+)\b[^>]*(?<![\w-])%s="%s"[^>]*?(/?)>' % (key, re.escape(eid)), svg)
     if not m:
         return None
     if m.group(2) == "/" or m.group(1) != "g":
@@ -508,6 +508,59 @@ def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0):
     return fig
 
 
+# a word on a drawing with the box drawn right behind it (a numbered tag, a name plate): both go, or the box is left as a
+# bare shape. The box is a <rect> or <circle> just before the word, marked data-label or classed tag/label/badge/plate.
+LABEL_BOX = r'(?:<(?:rect|circle|ellipse)\b(?=[^>]*(?:data-label=|class="[^"]*(?:tag|label|lbl|badge|plate)))[^>]*/>\s*)?'
+SVG_TEXT = re.compile(LABEL_BOX + r"<text\b[^>]*?(?:/>|>.*?</text>)", re.S)
+
+
+def svg_unlabel(body, b, probs, where, rel):
+    """an authored drawing without the words of the parts "unlabel" names: "all" - every <text>; a list of part ids, or
+    "answers" (the parts "areas" / "labels" name) - the <text> inside the part (found by its id or its data-k) and any
+    <text data-label="the part's id"> elsewhere"""
+    hide = b.get("unlabel")
+    if hide in (None, False):
+        return body
+    if hide == "all":
+        return SVG_TEXT.sub("", body)
+    if hide == "answers":
+        hide = [g for v in list((b.get("areas") or {}).items()) + [(k, (x or {}).get("at") if isinstance(x, dict) else x)
+                                                                 for k, x in (b.get("labels") or {}).items()]
+                for g in [v[1] if isinstance(v[1], str) else named(body, str(v[0]))] if g]
+    elif not isinstance(hide, list):
+        probs.append("%s: \"unlabel\" is \"answers\", \"all\" or a list of part ids" % where)
+        return body
+    gone = 0
+    for pid in hide:
+        part = element(body, pid) or element(body, pid, "data-k")
+        if part:
+            bare = SVG_TEXT.sub("", part)
+            gone += part != bare
+            body = body.replace(part, bare, 1)
+        marked = re.compile(LABEL_BOX + r'<text\b[^>]*(?<![\w-])data-label="%s"[^>]*?(?:/>|>.*?</text>)' % re.escape(pid), re.S)
+        gone += len(marked.findall(body))
+        body = marked.sub("", body)
+        shapes = re.compile(r'<(?:rect|circle|ellipse)\b[^>]*(?<![\w-])data-label="%s"[^>]*/>\s*' % re.escape(pid))
+        gone += len(shapes.findall(body))
+        body = shapes.sub("", body)
+    if not gone:
+        probs.append("%s: \"unlabel\" takes no words off %s - no <text> in the parts %s, and no <text data-label=\"...\"> for them"
+                     % (where, rel, ", ".join(hide) or "(none named)"))
+    return body
+
+
+def task_svg(body, shared=None):
+    """the drawing's <svg> as a task figure: class taskfig (joined to a class the drawing has - one attribute, not two) and,
+    for a figure shared with the deck, its data-fig"""
+    def tag(m):
+        t, extra = m.group(0), ' data-fig="%s"' % a(shared) if shared else ""
+        if re.search(r'(?<![\w-])class="', t):
+            t = re.sub(r'(?<![\w-])class="([^"]*)"', lambda c: 'class="taskfig %s"' % c.group(1).strip(), t, count=1)
+            return t[:4] + extra + t[4:]
+        return '<svg class="taskfig"' + extra + t[4:]
+    return re.sub(r"<svg\b[^>]*>", tag, body, count=1)
+
+
 def svg_fig(body, name, vb, where, rel, probs, bands, side=0.0):
     raw = None
     if not vb:
@@ -517,8 +570,7 @@ def svg_fig(body, name, vb, where, rel, probs, bands, side=0.0):
         body, vb = with_bands(body, vb, side)
         if side:                                       # rows past the drawing: another drawing than the one shared
             name += "-w%d" % round(side)
-    fig = Fig("svg", name, vb, lambda shared, uid: re.sub(r"<svg\b", '<svg class="taskfig"' + (' data-fig="%s"' % a(name) if shared else ""),
-                                                         body, count=1), svg=body)
+    fig = Fig("svg", name, vb, lambda shared, uid: task_svg(body, name if shared else None), svg=body)
     fig.raw_vb = raw
     return fig
 
@@ -749,7 +801,8 @@ def figure_for(q, b, mdir, figdir, probs, where, bands=False, wrap=False, side=0
         return kit_fig(q, b, fit or body, rel, probs, where, bands, side, fit=bool(fit))
     if body is None:                                   # a photograph: shipped in the module folder
         return photo_fig(q, b, rel, mdir, probs, where, bands, wrap, side)
-    return svg_fig(body, cm.slug(rel), viewbox(body), where, rel, probs, bands, side)
+    bare = svg_unlabel(body, b, probs, where, rel)
+    return svg_fig(bare, cm.slug(rel) + ("-nolabel" if bare != body else ""), viewbox(bare), where, rel, probs, bands, side)
 
 
 def area(fig, name, b, where, probs):

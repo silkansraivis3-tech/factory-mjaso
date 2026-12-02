@@ -115,8 +115,7 @@
 .sv,.drawn{display:block;width:100%;max-width:520px;height:auto;margin:0 auto 10px;
   background:var(--white);border:1px solid var(--line-l);border-radius:var(--r-m)}
 .samples{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.samples span{border:1px solid var(--line-l);border-radius:999px;padding:.35em .85em;
-  font:600 13.5px/1.4 var(--font);color:var(--dim-l);background:var(--white)}
+.samples span{padding:.2em 0;font:600 15px/1.4 var(--font);color:var(--dim-l)}
 
 /* ---- a task page runs longer than a screen; leave room for the thumb ---- */
 .wrap{padding-bottom:120px}

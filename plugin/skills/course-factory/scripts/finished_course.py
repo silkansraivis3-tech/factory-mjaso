@@ -35,7 +35,7 @@ from check_course_package import INSTRUCTOR_ONLY, DECK_PAGE, INSTRUCTOR_NAMES  #
 
 FINISHED = "Finished courses"
 PARTS = ("modules", "additional-materials")
-NEVER = re.compile(r"(^|/)(_audit_[^/]*|desktop\.ini|Thumbs\.db|\.DS_Store|__pycache__)(/|$)", re.I)
+NEVER = re.compile(r"(^|/)(_audit_[^/]*|_layout_precheck_[^/]*|_slides_drawing_[^/]*|desktop\.ini|Thumbs\.db|\.DS_Store|__pycache__)(/|$)", re.I)
 # modules\: the classroom app's instructor files and the course shell (plans, maps) are not trainee material
 MODULES_INSTRUCTOR = re.compile(r"^(classroom|_course_shell)(/|$)|(^|/)START_HERE[^/]*\.html$", re.I)
 # additional-materials\: the instructor's cards, plans, forms and keys, by folder and by name

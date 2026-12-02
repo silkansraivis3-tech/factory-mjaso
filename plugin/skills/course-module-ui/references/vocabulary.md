@@ -45,6 +45,7 @@ The few classes of its own, all written by the compiler:
 | `.lt-block` | three-content-blocks: one numbered block of lines |
 | `.lt-compare` · `.lt-card` · `.lt-card-visual` · `.lt-card-copy` · `.lt-compare-note` | compare-two: two cards, each its picture and its lines |
 | `.lt-light` | a figure panel in Light Grey for a drawing made for a white page (`"panel": "light"`); the panel is Navy otherwise |
+| `.kit-tap` | a words line the kit lets the room tap to play a step (course-visuals/kit); a `.copy` keeps its last one's bottom margin at 0 so the touch padding never makes the slide body scroll |
 | `.kit-screen` | the figure kit's own screen (course-visuals/kit) - transparent inside the Navy panel, so the drawing sits on the panel |
 
 L62: a repeat of the look of neighbouring slides is a note; the compiler does not flip layouts. The build sheet may
@@ -74,7 +75,7 @@ the ones before `.lit`; the slide gets `data-at`, `data-last`, and `data-stops` 
 | `.lt-qa` (`.open`) | opening question: think first, then the answer opens beside it |
 | `.lt-pt` · `.lt-ptabs` | words in parts, each part a tab that names it |
 | `.lt-boxes` | short boxes under a card's picture, lit with the part now |
-| `.lt-task2` · `.lt-tcopy` · `.lt-tab3d` (`.lt-photo`) · `.lt-tabimg` · `.lt-chips` | task opening: the words left with time, questions and alone / in teams as chips; on the right the exercise's photograph or the tablet render |
+| `.lt-task2` (`.lt-solo`: no photograph, the words take the width) · `.lt-tcopy` · `.lt-tab3d` (`.lt-photo`) · `.lt-tabimg` · `.lt-chips` | task opening: the words left with time, questions and alone / in teams as chips; on the right the exercise's photograph or the tablet render |
 | `.lt-path` | module check opening: the module's topics tick off towards the check |
 | `.lt-ask4` · `.lt-q2` · `.lt-tap` (its words in `data-label`) · `.lt-shine` | the summary: white cards on the pattern, each a question that opens on Next or a tap |
 | `.lt-spread` | set by gb_fit.js, never written: a words-only teaching slide whose type is at its largest and still short spreads its blocks over the body's height (2.150.1) |
@@ -278,6 +279,7 @@ colours in the set; adding one is an owner decision (`knowledge/tokens.json` § 
 | `gb_task_look.css` | the task screens in the brandbook's look, loaded last: each question's screen marked th-w (white, the NA pattern at its right edge) or th-n (Navy), picked by `task_pages.py` so neighbouring screens do not repeat (build sheet `"theme"`); the page round it follows the screen on show. Changes no size or place of `gb_answer.css` |
 | `kbd_escape.js` + `kbd_escape.css` | the three ways out of the soft keyboard (`course-task-ux` §5) |
 | `task_complete.js` + `task_complete.css` | the one shared ending for every task (`course-task-ux` §9) |
+| `gb_sim.js` + `gb_sim.css` | the simulator task page - briefing, checklist with a clock, report as fields, handed in - and the instructor's grading sheet (`course-factory/compile/scripts/sim_tasks.py`) |
 | `novikontas_logo.svg` | the logo for the landing screen, and the top right of every light slide |
 | `novikontas_logo_white.svg` | the same official logo, its one colour switched to white: the top right of every dark (blue) or photo slide, no plate (owner, 2026-10-21) |
 | `task_tablet.png` | a task slide's picture when the exercise has no photograph: the tablet in 3D with an empty task screen, no words (2.89.0) |

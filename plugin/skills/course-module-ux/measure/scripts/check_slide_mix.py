@@ -83,6 +83,20 @@ def photo_record(deck, src):
 
 
 FORM = re.compile(r'"form"\s*:\s*"([a-z_]+)"')
+FIG_BOX = re.compile(r'<div\b[^>]*\bclass="([^"]*\bfill fig\b[^"]*)"')
+
+
+def figure_form(body):
+    """the figure form a slide's picture has: a 2D kit figure's own "form", else - for an authored drawing - the tone of the
+    panel it stands on ("svg-navy" / "svg-light"), so two slides of one panel in one kind of visual read as the same look
+    (IGF Basic M01 s04, s07, s08b and s09 ran on one navy panel); "" when the slide has no drawing"""
+    form = FORM.search(body)
+    if form:
+        return form.group(1)
+    box = FIG_BOX.search(body)
+    if box and re.search(r"<svg\b", body) and not re.search(r"data-kit(?:2d|3d)?=", body):
+        return "svg-light" if "lt-light" in box.group(1).split() else "svg-navy"
+    return ""
 
 
 def deck_seq(page, deck=None):
@@ -103,11 +117,11 @@ def deck_seq(page, deck=None):
         rec = photo_record(deck, src) if deck and src and "assets/img/" in src else {}
         cls = sm.shape_class(tid, a.get("data-variant", "")) if teach else ""
         vis = a.get("data-visual", "")
-        form = FORM.search(body)
+        form = figure_form(body)
         seq.append({"id": a.get("data-script") or a.get("id") or "", "teach": teach, "cls": cls, "tid": tid,
                     "variant": a.get("data-variant", ""), "visual": vis, "src": src, "rec": rec,
                     "kind": sm.visual_kind(vis, cls, src, sm.shows_of(rec)) if teach else "", "pic": bool(sm.PICTURE.search(body)),
-                    "form": form.group(1) if form else "", "title": html.unescape(a.get("data-title", "")),
+                    "form": form, "title": html.unescape(a.get("data-title", "")),
                     "text": "\n".join(strip(x) for _, x in TEXT.findall(body)), "mins": float(a.get("data-mins") or 0),
                     "active": float(a.get("data-active") or 0)})
     return seq

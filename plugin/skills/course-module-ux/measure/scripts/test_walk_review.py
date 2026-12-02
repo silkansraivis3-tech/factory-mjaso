@@ -872,6 +872,20 @@ def course_path_part(tmp):
     check("... and so does the command line", rc == 1 and "walk review" in out, (rc, out))
 
 
+def walk_tasks_cli_part():
+    print("\n-- walk-tasks: the task walk from the command line")
+    seen, real = [], wr.walk_tasks
+    wr.walk_tasks = lambda course, module: (seen.append((course, module)) or (1, "an answer graded wrongly"))
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = wr.main(["walk-tasks", "C:\\course", "--module", "3"])
+    finally:
+        wr.walk_tasks = real
+    check("walk_review.py walk-tasks <course> --module N walks the task pages and returns the walk's exit code",
+          seen == [("C:\\course", "3")] and rc == 1 and "an answer graded wrongly" in buf.getvalue(), (seen, rc, buf.getvalue()))
+
+
 def main():
     try:
         import PIL  # noqa: F401
@@ -880,6 +894,7 @@ def main():
         return 0
     tmp = tempfile.mkdtemp(prefix="walk_review_")
     try:
+        walk_tasks_cli_part()
         faults_part(tmp)
         course_path_part(tmp)
         debrief_part(tmp)

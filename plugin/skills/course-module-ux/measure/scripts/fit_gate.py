@@ -157,6 +157,15 @@ def walk(page, deck, min_shown, shots=None, record=None):
     found, at, states, seqs = [], {}, {}, {}
     page.goto(deck.as_uri())
     page.wait_for_timeout(600)
+    if shots is not None:
+        # a slide's stop pictures from an earlier walk go first: a slide that now has fewer stops kept its old last ones,
+        # and the reviewers judged them (IGF M01 s06_k5 showed a photo the slide no longer had)
+        for sid in page.evaluate("() => [...document.querySelectorAll('section.slide[id]')].map(s => s.id)") or []:
+            for old in Path(shots).glob("%s_k*.png" % sid):
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
     if page.locator("#startBtn").count():
         page.click("#startBtn")
     for _ in range(MAX_STEPS):

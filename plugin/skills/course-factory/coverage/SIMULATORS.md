@@ -85,3 +85,12 @@ the drafts table (task, simulator, module, minutes, where from) and the decision
 
 `check` must pass before the Stage 2 "next" is recorded. `course_gate.py` says an incomplete map loud on every module
 start and never stops on it.
+
+## 6 · From the map to a module's simulator task
+
+Any course that trains on a simulator - a basic one too, where this lane's full map is not made - says which outcome fits
+which simulator in `intake.json`: `"simulators": ["LNG"]` and `"sim_outcomes": {"1.c": ["LNG"]}` (the proposed tasks of
+SIM_COVERAGE.json, with their `module`, `sub_ilo` and `simulator`, count as well). Every module with such an outcome gets
+at least one activity screen with `"simulator"` tagged to it (`script/GUIDE.md`); the compiler builds its tablet page and
+the instructor's grading sheet (`compile/scripts/sim_tasks.py`) and says a module that has none.
+`python compile/scripts/sim_tasks.py check <course>` says the same over the whole course.

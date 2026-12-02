@@ -115,8 +115,12 @@ def window_for(exe, size=SIZE):
     return size[0] + _WIN["d"][0], size[1] + _WIN["d"][1]
 
 
+DECK_PAGES = set()     # deck pages under another name: a deck laid out in memory and written beside the real one (--slides)
+
+
 def is_deck(page):
-    return os.path.basename(page).lower() == "index.html" and os.path.basename(os.path.dirname(page)).lower() == "presentation"
+    return os.path.abspath(page) in DECK_PAGES or (
+        os.path.basename(page).lower() == "index.html" and os.path.basename(os.path.dirname(page)).lower() == "presentation")
 
 
 SLIDE_TAG = check_cache.SLIDE_TAG
@@ -207,10 +211,11 @@ def jobs_for(n):
 LAST = {}      # what the last check() judged: {"slides": (judged, of), "pages": (judged, of)} - for the build's note
 
 
-def check(pages, root=None, cache=None, full=False):
+def check(pages, root=None, cache=None, full=False, only=None):
     """(problems, a note when the check could not run) for the built pages.
     cache = a JSON file of the slides and task pages last judged clean (check_cache.py, 2.57.0): one whose fingerprint
-    is unchanged is not judged again; full = judge every one (and record the clean ones)"""
+    is unchanged is not judged again; full = judge every one (and record the clean ones);
+    only = {page: [slide index from 0, ...]}: judge just those slides of that deck, whatever the cache says"""
     LAST.clear()
     exe = find_browser()
     if not exe:
@@ -233,7 +238,9 @@ def check(pages, root=None, cache=None, full=False):
             # up to 80 s waiting for a browser slot, on two pages that reported "drawings": 0)
             if not is_deck(page) and not DRAWN.search(io.open(page, encoding="utf-8").read()):
                 todo[page] = []
-        slides = [p for p in pages if is_deck(p)]
+            if only and page in only:
+                todo[page] = sorted(only[page])
+        slides =[p for p in pages if is_deck(p)]
         n_sl = sum(len(prints[p]) if prints[p] else len(SLIDE_TAG.findall(io.open(p, encoding="utf-8").read())) for p in slides)
         LAST["slides"] = (sum(len(todo[p]) if todo[p] is not None else len(SLIDE_TAG.findall(io.open(p, encoding="utf-8").read()))
                               for p in slides), n_sl)
@@ -310,6 +317,10 @@ def check(pages, root=None, cache=None, full=False):
                 if f.get("check") == "contrast":     # a kit figure's part that cannot be seen on its dark panel (finding 13)
                     probs.append("%s, %s: contrast - %s %s (L54: colour the part for the figure's dark panel, or mark one "
                                  "meant to be quiet data-low-contrast)" % (name, f.get("where"), f.get("part"), f.get("detail")))
+                    continue
+                if f.get("check") == "small text" and str(f.get("detail", "")).startswith("label "):
+                    # a word of a figure on a slide under 18 px at 1280 x 800: authored drawings and kit figures alike
+                    probs.append("%s, %s: small text - %s (%s)" % (name, f.get("where"), f.get("detail"), f.get("part")))
                     continue
                 if f.get("check") == "small text":   # a kit figure's word under 12.5 px at 1280 x 800 (2.48.0)
                     probs.append("%s, %s: small text - %s %s (try the figure in the studio: course-visuals\\kit\\scripts\\"

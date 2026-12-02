@@ -109,6 +109,7 @@
     figLargeContrast: 3,     /*           a large one (24 px, or bold 18.66 px, as rendered) */
     figGraphicContrast: 3,   /*           a shape or line (WCAG 1.4.11) */
     minTextPx: 12.5,         /* SMALL TEXT: a kit figure's words, as rendered */
+    slideTextPx: 18,         /*             the words of any figure on a slide, as rendered at 1280 x 800 (a projector) */
     kitSteps: true,          /* all(): a kit figure is judged at the end of each of its steps as well as at step 0 */
     motionPhases: 9,         /* MOTION: checks 1-3 at this many phases (0 to 1) of every endless animation's cycle */
     outlineCache: true,      /* a shape's outline sampled once while its geometry is unchanged (2.61.0) - false: every time */
@@ -430,15 +431,25 @@
 
   /* ---- 6 SMALL TEXT ---- no word of a kit figure under CONFIG.minTextPx as it is shown (2.48.0) */
   function smallText(svg, where, items, out) {
-    if (!(svg.classList && svg.classList.contains("kit"))) { return; }
+    var isKit = !!(svg.classList && svg.classList.contains("kit"));
+    /* a figure on a slide is read from the back of a room: its words, a kit's and an authored drawing's alike, keep
+       CONFIG.slideTextPx as rendered at 1280 x 800. On a task page (a tablet) only a kit figure is judged, at its own floor. */
+    var onSlide = !!(svg.closest && svg.closest(CONFIG.slideSel));
+    if (!isKit && !onSlide) { return; }
     /* 2.63.3 - a deck figure's floor is its --kit-floor (16 px on a slide, kit.css), the kit's own */
     var floor = Math.max(CONFIG.minTextPx, parseFloat(getComputedStyle(svg).getPropertyValue("--kit-floor")) || 0);
+    if (onSlide) { floor = Math.max(floor, CONFIG.slideTextPx); }
     items.forEach(function (T) {
       if (T.t !== "text" || !(T.el.textContent || "").trim()) { return; }
-      var m = T.el.getScreenCTM(), px = parseFloat(getComputedStyle(T.el).fontSize) * (m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1);
+      var cs = getComputedStyle(T.el);
+      if (cs.display === "none" || cs.visibility === "hidden") { return; }
+      var m = T.el.getScreenCTM(), px = parseFloat(cs.fontSize) * (m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1);
       if (px < floor - 0.05) {
+        var shown = Math.round(px * 10) / 10;
         report(out, { check: "small text", where: where, part: label(T.el), other: "",
-                      detail: "drawn at " + (Math.round(px * 10) / 10) + " px - the floor is " + floor + " px (the kit sets " +
+                      detail: onSlide ? "label \"" + (T.el.textContent || "").trim().slice(0, 24) + "\" is " + Math.round(px) + " px, needs " + floor +
+                                        ": give the figure a bigger panel or fewer labels"
+                                      : "drawn at " + shown + " px - the floor is " + floor + " px (the kit sets " +
                               "its own type classes larger by itself; a size set in a course part's css does not grow)" }, [T.el]);
       }
     });
@@ -913,6 +924,10 @@
   }
 
   function checkPictures(root, where, out, stop) {
+    /* a slide's entrance (lt-rise / lt-fade) moves the picture for half a second: judge where it comes to rest */
+    (document.getAnimations ? document.getAnimations() : []).forEach(function (a) {
+      if (/^lt-(rise|fade)$/.test(a.animationName || "")) { try { a.finish(); } catch (e) { /* an endless one cannot finish */ } }
+    });
     qa(root, "img, canvas, video").forEach(function (el) {
       if (getComputedStyle(el).display === "none" || el.closest(".photo-wrap")) { return; }   /* a full-bleed photo crops by design */
       var b0 = el.getBoundingClientRect();
@@ -1013,13 +1028,24 @@
         if (r.selectorText && r.style && (r.style.fill || r.style.stroke)) { kitRules.push(r.selectorText); }
       });
     }
-    Array.prototype.forEach.call(document.styleSheets, function (sh) {
-      /* 2.63.2 (item 4): the css of a part merged into the kit (kit.js define(), <style data-kit-own>) is the kit's own too -
+    function read(sh, own) {
+      /* the css of a part merged into the kit (kit.js define(), <style data-kit-own>) is the kit's own too -
          the gallery calibrates it; a course's own part (kit_parts.js, status "new") has no such mark and stays judged */
-      var own = sh.ownerNode && sh.ownerNode.hasAttribute && sh.ownerNode.hasAttribute("data-kit-own");
-      if (!own && !/(^|\/)kit\.css(\?|#|$)/.test(sh.href || "")) { return; }
-      try { walk(sh.cssRules); } catch (e) { /* cross-origin: unreadable */ }
-    });
+      own = own || (sh.ownerNode && sh.ownerNode.hasAttribute && sh.ownerNode.hasAttribute("data-kit-own"));
+      if (own || /(^|\/)kit\.css(\?|#|$)/.test(sh.href || "")) {
+        try { walk(sh.cssRules); } catch (e) { /* cross-origin: unreadable */ }
+      }
+      /* a deck loads its sheets with @import url(...) layer(...): the imported sheet is not in document.styleSheets */
+      try {
+        Array.prototype.forEach.call(sh.cssRules || [], function (r) {
+          if (r.styleSheet) { read(r.styleSheet, own); }
+          else if (r.cssRules && !r.selectorText) {
+            Array.prototype.forEach.call(r.cssRules, function (q) { if (q.styleSheet) { read(q.styleSheet, own); } });
+          }
+        });
+      } catch (e) { /* cross-origin: unreadable */ }
+    }
+    Array.prototype.forEach.call(document.styleSheets, function (sh) { read(sh, false); });
     return kitRules;
   }
   function kitOwn(el) {
@@ -1034,6 +1060,7 @@
     });
     items.forEach(function (P) {
       if (P.copy || upFlag(P.el, "data-low-contrast", svg) || kitOwn(P.el)) { return; }
+      if (P.el.closest && P.el.closest(".kit-puffs")) { return; }                         /* decorative motion is never judged */
       if (P.el.matches(".kit-panel") || (P.t !== "text" && P.b.w * P.b.h >= 0.8 * sb.width * sb.height)) { return; }   /* the panel is what it is judged against */
       var behind = panel, k;
       for (k = shapes.length - 1; k >= 0; k--) {          /* the latest opaque shape drawn under it that holds its centre */
@@ -1041,6 +1068,14 @@
         if (S === P || !(S.el.compareDocumentPosition(P.el) & 4) || S.b.w * S.b.h <= P.b.w * P.b.h) { continue; }
         if (P.b.cx < S.b.x - 0.5 || P.b.cx > S.b.x + S.b.w + 0.5 || P.b.cy < S.b.y - 0.5 || P.b.cy > S.b.y + S.b.h + 0.5) { continue; }   /* speed only */
         if (inFill(S.el, { x: P.b.cx, y: P.b.cy })) { behind = over(paintOf(S.el, svg, "fill"), panel); break; }
+      }
+      /* Only words and leader lines are judged against what is behind them (4.5:1, large words 3:1). Any other part is judged
+         as a whole against the panel (3:1, WCAG 1.4.11): one lying over another shape - liquid in its tank, a puff over a
+         puff, steel on paint, a bore in its cylinder - is carried by its outline and never judged against that shape. */
+      var leader = P.el.matches && P.el.matches(".kit-leader, .kit-leader-dot");
+      if (P.t !== "text" && !leader) {
+        if (behind !== panel) { return; }
+        behind = panel;
       }
       var cs = getComputedStyle(P.el), why = "", worst = 99, need = 0, what = "";
       if (P.t === "text") {
@@ -1055,7 +1090,7 @@
         var f = fills(P.el) ? paintOf(P.el, svg, "fill") : null, s = strokes(P.el) ? paintOf(P.el, svg, "stroke") : null;
         var rf = f && f[3] > 0.05 ? ratioOf(over(f, behind), behind) : 0, rs = s && s[3] > 0.05 ? ratioOf(over(s, behind), behind) : 0;
         if (!rf && !rs) { return; }
-        need = CONFIG.figGraphicContrast;
+        need = leader ? CONFIG.figTextContrast : CONFIG.figGraphicContrast;
         worst = Math.max(rf, rs);                               /* it shows if either its fill or its outline does */
         what = (rf >= rs ? "fill " + cs.fill : "line " + cs.stroke);
       } else { return; }

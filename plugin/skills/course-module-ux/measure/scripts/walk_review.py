@@ -4,8 +4,9 @@
 reviewer, before a module is done.
 
     python walk_review.py prepare <course> --module N [--slides s03,s07,<task page>] [--stale]
+    python walk_review.py walk-tasks <course> --module N
     python walk_review.py faults  <course> --module N
-    python walk_review.py sign    <course> --module N --review reviewer.json --built-by "<who built it>" [--built-by "<who fixed it>"]
+    python walk_review.py sign   <course> --module N --review reviewer.json --built-by "<who built it>" [--built-by "<who fixed it>"]
     python walk_review.py verify  <course> --module N
     python walk_review.py accept  <course> --module N --by "<operator>" --why "<why it can ship>" [--slides s04]
     python walk_review.py reopen  <course> --module N --by "<operator>"
@@ -1049,7 +1050,7 @@ def how_run(env=None, tty=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "faults", "sign", "verify", "accept", "reopen"))
+    ap.add_argument("cmd", choices=("prepare", "faults", "sign", "verify", "accept", "reopen", "walk-tasks"))
     ap.add_argument("course", help="the course root or its course\\ folder")
     ap.add_argument("--module", required=True)
     ap.add_argument("--slides")
@@ -1065,6 +1066,9 @@ def main(argv=None):
     how = how_run()
     if o.cmd == "prepare":
         rc, lines = prepare(o.course, o.module, slides, o.stale)
+    elif o.cmd == "walk-tasks":
+        rc, said = walk_tasks(o.course, o.module)
+        lines = [said] if said else []
     elif o.cmd == "faults":
         found = faults(o.course, o.module, set(slides) if slides else None)
         print("\n".join(fault_lines(found)) or "walk_review: no walk fault found on the pictures")

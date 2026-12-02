@@ -486,6 +486,12 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+    pc = (1280, 0, "contrast", 'circle in g.kit-puffs [part V]', "fill 1:1")
+    check("a puff's contrast finding does not print the headroom hint", not ff.puff_headroom([pc]))
+    check("a puff cut off or crossing a part does print it",
+          ff.puff_headroom([pc, (1280, 0, "cut off", 'circle in g.kit-puffs [part V]', "5 px")]))
+    check("a finding on another part never prints it", not ff.puff_headroom([(1280, 0, "cut off", "rect in g.kit-part", "5 px")]))
+
     inside_part()
     print("\n%s - %d passed, %d failed" % ("ALL PASS" if not FAIL else "FAILED", len(PASS), len(FAIL)))
     return 1 if FAIL else 0

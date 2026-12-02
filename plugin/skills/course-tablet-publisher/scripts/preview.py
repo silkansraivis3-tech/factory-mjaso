@@ -123,7 +123,7 @@ def course_meta(root: str) -> dict:
 # --------------------------------------------------------------------------- the page
 CSS = """
 :root{--ink:#011111;--dim:#40566a;--faint:#71839a;--line:#d4dce6;--bg:#f4f7fa;
-  --card:#fff;--navy:#0A2463;--blue:#2EB6F8;--good:#0a7d55;--good-bg:#e9f5ef;
+  --card:#fff;--navy:#0A2463;--blue:#53A7DB;--good:#0a7d55;--good-bg:#e9f5ef;
   --warn:#8a4b0b;--warn-bg:#fdf6ea;--mono:ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);

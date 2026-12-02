@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>audit_drawing contrast overlap fixture</title>
+<!-- test_audit_drawing.py: parts that lie over another part of the same figure (liquid in its tank, a puff over a puff, steel
+     on paint, a bore in its cylinder) are never judged against it; a grey label on the panel still is. kit_import/kit.css is
+     loaded the way a deck loads it - @import url() layer() - and its colour rule makes .kit-imp the kit's own. -->
+<style>
+  @import url("kit_import/kit.css") layer(components);
+  body{margin:0;padding:20px;font-family:sans-serif;background:#fff}
+  .kit-screen{background:#0C1E3A;padding:12px;width:640px}
+  svg{display:block;width:100%;height:auto}
+  .kit-panel{fill:#0C1E3A}
+  text{font:600 14px sans-serif}
+  #tank{fill:#AAB4BE} #liquid{fill:#7FB6EE}
+  .kit-puffs circle{fill:#F3F8FD}
+  #paint{fill:#5D7182} #steel{fill:#A3AEB9}
+  #cyl{fill:#0A2463} #bore{stroke:#0A2463;stroke-width:3;fill:none}
+  #bad-grey{fill:#3F5568}
+  #card{fill:#0A2463} #bad-on-card{fill:#415C8F}
+</style>
+</head>
+<body>
+<div class="kit-screen">
+  <svg id="fig-kit" class="kit" viewBox="0 0 300 170">
+    <rect class="kit-panel" x="1" y="1" width="298" height="168"/>
+    <rect id="tank" x="10" y="10" width="80" height="60"/>
+    <rect id="liquid" x="14" y="30" width="72" height="36"/>
+    <g class="kit-puffs"><circle id="puff1" cx="130" cy="30" r="10"/><circle id="puff2" cx="132" cy="28" r="6"/></g>
+    <rect id="paint" x="160" y="10" width="80" height="50"/>
+    <rect id="steel" x="170" y="20" width="40" height="30"/>
+    <rect id="cyl" data-low-contrast x="10" y="90" width="80" height="30"/>
+    <path id="bore" d="M20 105 H80"/>
+    <rect id="imp" class="kit-imp" x="110" y="90" width="40" height="30"/>
+    <text id="bad-grey" x="170" y="100">Grey on the panel</text>
+    <rect id="card" data-low-contrast x="160" y="115" width="100" height="30"/>
+    <text id="bad-on-card" x="170" y="135">Grey on navy</text>
+  </svg>
+</div>
+<pre id="out"></pre>
+<script src="../scripts/audit_drawing.js"></script>
+<script>
+  console.log = function () {};
+  var res = AuditDrawing.page();
+  document.getElementById("out").textContent = JSON.stringify({
+    verdict: res.verdict,
+    findings: res.findings.map(function (f) {
+      var el = f.els && f.els[0];
+      return { check: f.check, part: el && el.id, detail: f.detail };
+    })
+  });
+</script>
+</body>
+</html>

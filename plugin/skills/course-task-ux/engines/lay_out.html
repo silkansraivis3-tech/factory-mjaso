@@ -16,9 +16,9 @@
     transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
   }
   .lo-ab {
-    flex: 0 0 auto; position: relative; overflow: hidden; width: 36px; height: 36px; border-radius: 50%;
-    background: rgba(46,182,248,.18); color: var(--tl-accent, #2EB6F8); box-shadow: inset 0 0 0 1.5px var(--tl-accent, #2EB6F8);
-    font: 800 12px/36px var(--tl-font, sans-serif); text-align: center; font-style: normal; letter-spacing: .02em;
+    flex: 0 0 auto; position: relative; overflow: hidden; width: 36px; height: 36px;
+    color: var(--tl-accent, #53A7DB);
+    font: 800 15px/36px var(--tl-font, sans-serif); text-align: center; font-style: normal; letter-spacing: .02em;
   }
   .lo-n { min-width: 0; font: 650 16px/1.2 var(--tl-font, sans-serif); overflow-wrap: normal; word-break: normal; hyphens: manual; }
   /* a wider panel on the tablet, so every name fits its tile without breaking a word */
@@ -36,8 +36,8 @@
   /* a token standing on the deck: a pin on the photograph, 56 px to touch */
   .lo-tok.lo-on {
     width: 56px; height: 56px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; z-index: 3;
-    background: rgba(3,10,22,.82); border: 2px solid var(--tl-accent, #2EB6F8);
-    box-shadow: 0 0 0 2px var(--tl-accent, #2EB6F8);
+    background: rgba(3,10,22,.82); border: 2px solid var(--tl-accent, #53A7DB);
+    box-shadow: 0 0 0 2px var(--tl-accent, #53A7DB);
   }
   .lo-on .lo-ab { width: 48px; height: 48px; line-height: 48px; font-size: 14px; box-shadow: none; background: transparent; }
   .lo-on .lo-n { display: none; }
@@ -49,10 +49,11 @@
   .lo-on.lo-ok { border-color: var(--tl-good, #3DDC97); box-shadow: 0 0 0 3px rgba(61,220,151,.3); }
   .lo-on.lo-no { border-color: var(--tl-bad, #FF6B5E); box-shadow: 0 0 0 3px rgba(255,107,94,.3); }
   .lo-on.lo-ok::after, .lo-on.lo-no::after {
-    content: '\2713'; position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%;
-    font: 800 14px/24px var(--tl-font, sans-serif); text-align: center; color: #03121F; background: var(--tl-good, #3DDC97);
+    content: '\2713'; position: absolute; top: -12px; right: -8px;
+    font: 800 20px/24px var(--tl-font, sans-serif); text-align: center; color: var(--tl-good, #3DDC97);
+    paint-order: stroke fill; -webkit-text-stroke: 3px #03121F;
   }
-  .lo-on.lo-no::after { content: '\2715'; color: #fff; background: var(--tl-bad, #FF6B5E); }
+  .lo-on.lo-no::after { content: '\2715'; color: var(--tl-bad, #FF6B5E); }
   /* the dragged copy follows the finger, not the pin's centring */
   .lo-tok.tl-ghost { position: fixed; pointer-events: none; z-index: 80; }
   .lo-on.tl-picked { transform: translate(-50%, -50%) scale(1.1); }
@@ -63,8 +64,8 @@
   /* vector only for what moves or is worked out over the photograph: wind, the drifting leak, reach */
   .lo-ovl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
   .lo-wind .lo-wu { stroke: rgba(3,10,22,.3); stroke-width: .7; stroke-linecap: round; fill: none; }
-  .lo-wind .lo-wl { stroke: var(--tl-accent, #2EB6F8); stroke-width: .45; stroke-linecap: round; fill: none; stroke-dasharray: 3 2.4; animation: lo-blow 1.1s linear infinite; }
-  .lo-wind path { fill: var(--tl-accent, #2EB6F8); }
+  .lo-wind .lo-wl { stroke: var(--tl-accent, #53A7DB); stroke-width: .45; stroke-linecap: round; fill: none; stroke-dasharray: 3 2.4; animation: lo-blow 1.1s linear infinite; }
+  .lo-wind path { fill: var(--tl-accent, #53A7DB); }
   @keyframes lo-blow { to { stroke-dashoffset: -5.4; } }
   .lo-plume { fill: rgba(242,179,61,.28); stroke: rgba(242,179,61,.75); stroke-width: .3; opacity: 0; transition: opacity 1s ease; }
   .lo-plume.on { opacity: 1; }

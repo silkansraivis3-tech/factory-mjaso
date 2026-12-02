@@ -112,6 +112,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* ---------------------------------------------------------------- the words */
 .slide[data-template] .slide-body{margin-top:min(3.4vmin,28px);padding-bottom:0;gap:var(--lt-gap)}
 .slide[data-template] .copy{--fs:var(--lt-fs);gap:min(2.4vmin,20px)}
+/* a tappable line's -5 px margin gives its 44 px touch padding back between lines; under the last line it would stick out
+   of the copy and make the slide body scroll by those 5 px */
+.slide[data-template] .copy > .kit-tap:not(.box):last-child{margin-bottom:0}
 .slide[data-template] .copy .statement,.slide[data-template] .statement{font-size:clamp(18px,3vmin,38px);line-height:1.35;font-weight:600;color:var(--lt-navy)}
 .slide[data-template].dark .copy .statement,.slide[data-template].dark .statement{color:var(--lt-white)}
 .slide[data-template] .copy .lead,.slide[data-template] .lead{font-size:var(--lt-fs-lead);line-height:1.55;color:var(--lt-steel);font-weight:500}
@@ -530,7 +533,7 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* name the parts on a framed picture: its numbers stay on, the picture holds still so they stay on their parts */
 .lt-pic .lt-spots{position:absolute;inset:0;pointer-events:none}
 .slide[data-template^="name-parts."] .lt-spot i{transform:scale(1);width:3.4vmin;height:3.4vmin;left:-1.7vmin;top:-1.7vmin;display:grid;place-items:center;
-  font-style:normal;font-weight:800;font-size:clamp(12px,1.9vmin,20px);color:var(--lt-white)}
+  font-style:normal;font-weight:800;font-size:clamp(12px,1.9vmin,20px);color:var(--lt-navy)}
 .slide[data-template^="name-parts."] .lt-spot i::after{display:none}
 /* a carousel of photographs: stacked in the frame, the line's photo fades in (opacity only, L65); the one showing opens
    full screen on a tap (gb_zoom), the others do not take the tap. They hold still: the breathing photograph is not for them */
@@ -763,8 +766,10 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .lt-split > .fig:has(> .lt-why){position:relative}
 .lt-split > .fig > .lt-why{position:absolute;inset:auto 0 0 0;max-height:100%;z-index:3;flex-direction:column;justify-content:center;overflow:hidden;
   padding:min(3.4vmin,27px) min(3.6vmin,29px);border-radius:inherit}
-.lt-why .stamp{flex:none;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--lt-white);background:var(--lt-stamp);padding:.4em .7em;border-radius:8px;transform:rotate(-4deg);
-  font-size:clamp(13px,1.9vmin,21px);animation:lt-stamp .45s cubic-bezier(.2,.8,.3,1.4) both}
+.lt-why .stamp{flex:none;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--lt-stamp);
+  font-size:clamp(14px,1.9vmin,21px)}
+.lt-why .stamp[data-v="t"]{color:var(--good-d)}
+.lt-why .stamp::before{content:"\2715\00a0"}.lt-why .stamp[data-v="t"]::before{content:"\2713\00a0"}
 .lt-why p{margin:0;font-size:var(--lt-fs);line-height:1.4;color:var(--lt-steel)}.lt-why p b{color:var(--lt-navy)}
 @keyframes lt-stamp{from{transform:rotate(-4deg) scale(2);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
 
@@ -990,7 +995,8 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* the worked example: the step now, the steps done; on the last stop the room's own turn shows its answer */
 .lt-work li.cur{opacity:1;background:var(--lt-blue-16);border-color:var(--lt-blue);transform:translateX(min(1vmin,8px))}
 .lt-work li.cur .n{background:var(--lt-blue);color:var(--lt-navy)}
-.lt-work li.lit{opacity:.85}.lt-work li.lit .n{color:var(--good-d)}
+/* a step already read keeps its words at full strength (a fade to .85 took steel on the pale ground to 4.3:1); its number says it is done */
+.lt-work li.lit{opacity:1}.lt-work li.lit .n{color:var(--good-d)}
 .slide[data-last] .lt-work li.you .ans{display:block;color:var(--lt-white);font-weight:600;animation:lt-rise .5s both}
 .slide[data-last] .lt-work li.you .ans + .ans{padding-top:.3em;border-top:1px solid var(--lt-white-40)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans + .ans{border-top-color:var(--lt-line)}
@@ -1006,11 +1012,14 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 /* true or false: the room's vote, then the verdict and why */
 .lt-vote button.picked{border-color:var(--lt-blue);background:var(--lt-wash);transform:translateY(-2px)}
 .slide[data-last] .lt-vote button.ok{border-color:var(--lt-green-line);background:var(--lt-green-wash);color:var(--lt-green-ink)}
-.slide[data-last] .lt-vote button:not(.ok){opacity:.45;text-decoration:line-through}
+.slide[data-last] .lt-vote button:not(.ok){text-decoration:line-through}
+.slide[data-last] .lt-vote button.ok::before{content:"\2713  "}
+.slide[data-last] .lt-vote button:not(.ok)::before{content:"\2717  "}
 .lt-why.cur{display:flex;animation:lt-rise .5s both}
-/* beside a drawing (lt-tfk) why opens under the claim in the place of the vote; its stamp sits above its lines */
-.lt-tfk:has(> .lt-why:is(.cur,.lit)) > .lt-vote{display:none}
-.lt-tfk > .lt-why:is(.cur,.lit){display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:min(1vmin,8px)}
+/* the reveal takes the place of the vote and of the question asked under the claim, so the claim and the verdict fit one screen;
+   its stamp sits above its lines */
+.lt-tf:has(> .lt-why:is(.cur,.lit)) > :is(.lt-vote,.lt-ask){display:none}
+.lt-tf > .lt-why:is(.cur,.lit){display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:min(1vmin,8px)}
 
 /* what would you do: the room's pick, then why each */
 .lt-opt.picked{border-color:var(--lt-blue);background:var(--lt-blue-16)}.lt-opt.picked .l{background:var(--lt-blue);color:var(--lt-navy)}
@@ -1060,8 +1069,9 @@ body:has(.slide[data-template]) #progress{background:var(--lt-blue)}
 .slide:not(.dark) .lt-steps .lt-step.lit{color:var(--lt-navy)}
 .slide:not(.dark) .lt-steps .lt-step.lit .lt-b{color:var(--lt-green-ink)}
 .slide:not(.dark):not(.photo) .lt-work li.lit .n{color:var(--lt-navy)}
-.slide[data-template^="name-parts."] .lt-spot.lit i{background:var(--lt-navy)}
+.slide[data-template^="name-parts."] .lt-spot.lit i{background:var(--lt-navy);color:var(--lt-white)}
 .slide[data-template^="name-parts."] .lt-spot.cur i::after{display:block}
+.slide[data-template^="name-parts."] .lt-spot.cur i{background:var(--amber);color:var(--lt-navy);transform:scale(1.3);outline:3px solid var(--lt-white)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you .ans{color:var(--lt-navy)}
 .slide:not(.dark):not(.photo) .lt-work li.cur,.slide:not(.dark):not(.photo) .lt-opt.picked{background:var(--lt-wash);border-color:var(--lt-blue)}
 .slide[data-last]:not(.dark):not(.photo) .lt-work li.you,.slide[data-last]:not(.dark):not(.photo) .lt-opt.ok{background:var(--lt-green-wash);border-color:var(--lt-green-line)}

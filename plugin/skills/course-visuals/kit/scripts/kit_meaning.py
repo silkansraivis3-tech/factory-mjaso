@@ -535,6 +535,15 @@ VENT_WORDS = re.compile(r"\bvent(?:s|ed|ing)?\b|\breliev|\brelease|\bblow|\bejec
 SAID_WORDS = re.compile(r"\bvents\b(?! mast| line| pipe| outlet| system)|\bvented\b|\bventing\b(?! system| line)|\bvent(?:s)? (?:to|into|out)\b|"
                         r"\bgas (?:leaves|escapes|goes up|goes out)\b|\bvapou?r (?:leaves|goes (?:up|to|out))\b|"
                         r"\breleas(?:e|es|ed|ing) (?:the )?(?:gas|vapou?r)|\b(?:gas|vapou?r) is released\b|\breliev(?:es|ing)\b")
+# "no venting", "not vented", "without venting", "nothing is released": the words deny it, they do not say it
+NEGATED_WORDS = re.compile(r"\b(?:no|not|never|without|nothing|cannot|can't|doesn't|does not|don't|do not|isn't|aren't)\s+"
+                           r"(?:(?:be|is|are|been|being|any|a|the|gas|vapou?r)\s+)*"
+                           r"(?:vent(?:s|ed|ing)?|escap\w*|releas\w*|leav\w*|relie\w*|goes (?:up|out))\b")
+
+
+def says_vent(text):
+    """True when `text` says the gas is let out now - a negated mention (\"no venting\") does not"""
+    return bool(SAID_WORDS.search(NEGATED_WORDS.sub(" ", text)))
 
 
 def chk_gas(F, bad):
@@ -561,7 +570,7 @@ def chk_gas(F, bad):
     for k, end, during in states(F.r):                   # marks' "then" moves count too
         for i, v in during.items():
             top[i] = max(top.get(i, -1e9), v)
-    if SAID_WORDS.search(talk) and not gas_at(vids):
+    if says_vent(talk) and not gas_at(vids):
         bad("NO GAS", "the words say the gas vents, and no step lets it out: play the vent (%s, 1) - its puffs leave the "
             "outlet - or grow a gas cloud from it (\"from\": \"%s.outlet\")" % (vid, vid), vid, BLOCK)
         return
@@ -569,7 +578,7 @@ def chk_gas(F, bad):
     steps = [s for s in F.r.get("steps") or [] if isinstance(s, dict)]
     for k, now, during in states(F.r):                   # at the END of each step (a vent left venting still vents) or during it
         title = str(steps[k - 1].get("title") or "").lower() if k <= len(steps) else ""
-        said = SAID_WORDS.search(title) and not re.search(r"\bno (?:gas )?vent|\bwithout vent|\bstops?\b|\bshuts?\b|\bcloses?\b", title)
+        said = says_vent(title) and not re.search(r"\bno (?:gas )?vent|\bwithout vent|\bstops?\b|\bshuts?\b|\bcloses?\b", title)
         lifted = any(max(now.get(r, -1), during.get(r, -1)) > 0.1 for r in rv)
         if (said or lifted) and not gas_at(vids, now) and not gas_at(vids, during):
             bad("NO GAS", "step %d %s and no gas leaves the vent in that step - play the vent too (%s, 1) or a gas cloud "

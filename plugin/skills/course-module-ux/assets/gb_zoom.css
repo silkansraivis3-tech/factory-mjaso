@@ -10,7 +10,7 @@
   --gbz-btn: rgba(12,30,58,.88);
   --gbz-btn-line: rgba(255,255,255,.28);
   --gbz-btn-ink: var(--white, #FFFFFF);
-  --gbz-hot: var(--blue, #2EB6F8);
+  --gbz-hot: var(--blue, #53A7DB);
   --gbz-on-hot: var(--on-blue, #04263A);
   --gbz-paper: var(--white, #FFFFFF);
   --gbz-shadow: rgba(0,0,0,.5);
@@ -45,8 +45,8 @@ svg.gbz-media{max-width:none;max-height:none}   /* sized to fit by gb_zoom.js */
 .gbz-cap .gbz-credit{display:block;margin-top:.45em;color:var(--gbz-dim);font-size:max(12.5px,.75em)}
 
 .gbz-btn{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;
-  padding:0;border:1px solid var(--gbz-btn-line);border-radius:50%;cursor:pointer;
-  background:var(--gbz-btn);color:var(--gbz-btn-ink);box-shadow:0 6px 18px var(--gbz-btn-shadow);
+  padding:0;border:1px solid var(--gbz-btn-line);border-radius:2px;cursor:pointer;
+  background:var(--gbz-btn);color:var(--gbz-btn-ink);box-shadow:none;
   -webkit-tap-highlight-color:transparent}
 .gbz-btn svg{width:28px;height:28px;fill:currentColor}
 .gbz-btn:hover,.gbz-btn:focus-visible{background:var(--gbz-hot);color:var(--gbz-on-hot);outline:none}
@@ -54,7 +54,8 @@ svg.gbz-media{max-width:none;max-height:none}   /* sized to fit by gb_zoom.js */
 .gbz-tools{position:absolute;top:12px;left:12px;display:flex;gap:10px}
 
 /* the ⤢ button on a picture the trainee answers on - a tap there stays the answer */
-.gbz-corner{position:absolute;top:8px;right:8px;z-index:5;width:48px;height:48px;opacity:.92}
+.gbz-corner{position:absolute;top:8px;right:8px;z-index:5;width:44px;height:44px;opacity:.92;
+  background:var(--gbz-paper);color:var(--gbz-btn);border-color:var(--gbz-btn)}
 .gbz-corner svg{width:24px;height:24px}
 /* on a slide that is a photograph: below the header band, clear of the words */
 .slide.photo > .gbz-corner.gbz-photo{top:calc(min(7.4vmin,62px) + 14px);right:14px}
@@ -62,8 +63,8 @@ svg.gbz-media{max-width:none;max-height:none}   /* sized to fit by gb_zoom.js */
 /* 2.63.2 - a drawn part that opens its photo shows a camera: the course's amber disc in a 44 px tap target, placed by
    gb_zoom.js where it covers no word of the drawing */
 .gbz-btn.gbz-cam{position:absolute;z-index:4;width:44px;height:44px;border:0;background:transparent;box-shadow:none}
-.gbz-btn.gbz-cam::before{content:"";position:absolute;left:5px;top:5px;width:34px;height:34px;border-radius:50%;
-  background:var(--amber);box-shadow:0 2px 8px var(--gbz-btn-shadow)}
+.gbz-btn.gbz-cam::before{content:"";position:absolute;left:5px;top:5px;width:34px;height:34px;border-radius:2px;
+  background:var(--amber)}
 .gbz-btn.gbz-cam svg{position:relative;width:20px;height:20px;fill:var(--navy)}
 .gbz-btn.gbz-cam:hover,.gbz-btn.gbz-cam:focus-visible{background:transparent;color:var(--navy);outline:3px solid var(--blue);outline-offset:-2px}
 

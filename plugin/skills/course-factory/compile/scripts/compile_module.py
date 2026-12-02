@@ -2331,6 +2331,14 @@ def exercise_proposal(course, script):
     return out
 
 
+def unopened_task_problems(keys, deck_html):
+    """every task page the build writes (tasks/...) is opened by a slide of the deck (data-task-href) - a page no slide
+    opens cannot be reached from a tablet. -> problems, one per page"""
+    opened = {os.path.basename(h.split("#")[0].split("?")[0]) for h in re.findall(r'data-task-href="([^"]*)"', deck_html or "")}
+    return ["%s is opened by no slide of the deck - its slide has no data-task-href (a template without the task link?)" % k
+            for k in sorted(keys) if k.startswith("tasks/") and os.path.basename(k) not in opened]
+
+
 def exercise_problems(course, script):
     """a module whose practical exercise has no slide - a build problem, with the slide proposed to approve"""
     import exercises
@@ -2458,6 +2466,12 @@ def fill(fig):
     if re.match(r'\s*<\w+\b[^>]*\bclass="[^"]*\bfill\b', fig or ""):
         return fig
     return '<div class="fill fig">%s</div>' % (fig or "")
+
+
+def light_panel(box, b):
+    """the picture's box on the light panel when the build sheet says "panel": "light" - a drawing made for a white page
+    (an authored .svg too, in a template of its own as well as in the plain layout)"""
+    return box.replace('class="fill fig"', 'class="fill fig lt-light"', 1) if b.get("panel") == "light" else box
 
 
 def inset_html(mdir, ins, probs, where):
@@ -3122,7 +3136,7 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
     """the slide built in the template its information asks for - None when it cannot be (the slide is then built as before)"""
     w = words_of(script)
     lt = lambda f: cs.lines_of(s.get(f))
-    side = fill(fig).replace('class="fill', 'class="lt-in fill', 1) if fig else ""
+    side = light_panel(fill(fig), b).replace('class="fill', 'class="lt-in fill', 1) if fig else ""
     if fig and 'style="' not in side.split(">", 1)[0]:
         side = side.replace(">", ' style="--i:1">', 1)
     d = {"class": "slide" + (" dark" if b.get("dark") else ""), "data-title": s.get("title"), "data-kind": "Theory",
@@ -3152,8 +3166,15 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
         vote = "".join('<button type="button" data-v="%s"%s>%s</button>' % (v, ' class="ok"' if v == right else "", e(w[k]))
                        for v, k in (("t", "true"), ("f", "false")))
         variant = "picture" if fig else "text-only"
-        why_box = ('<div class="lt-why" data-k="1"><span class="stamp" data-script-ignore>%s</span><div>%s</div></div>'
-                   % (e(w["true" if right == "t" else "false"]), why))
+        # a claim that also has an "ask" and a "reveal": the ask is the question under the claim, the reveal opens with why
+        ask = '\n      <p class="lt-ask lt-in" style="--i:1" data-script-field="ask">%s</p>' % e(s.get("ask")) if s.get("ask") and s.get("reveal") else ""
+        if ask:
+            why += "".join('<p class="ans" data-script-field="reveal">%s</p>' % e(x) for x in lt("reveal"))
+        verdict = w["true" if right == "t" else "false"]
+        # the verdict is a plain word with a glyph; when the first line already opens with it, the word is not said twice
+        said = bool(lines) and re.match(r"\W*" + re.escape(verdict) + r"\b", re.sub(r"<[^>]+>", "", marked(lines[0], False)), re.I)
+        why_box = ('<div class="lt-why" data-k="1">%s<div>%s</div></div>'
+                   % ("" if said else '<span class="stamp" data-v="%s" data-script-ignore>%s</span>' % (right, e(verdict)), why))
         tfk = ""
         if fig and re.search(r'\bdata-(?:kit(?:2d|3d)?|n2d)[="]', side):
             # 2.137.0 - beside a drawing, why never opens over it: over it the stamp and the lines hid the drawing's own answer
@@ -3167,8 +3188,8 @@ def shaped_html(script, s, b, tid, variant, fig, lines, base, m, n, total, mdir,
             i = side.rfind("</")
             side, why_box = side[:i] + why_box + side[i:], ""
         body = ('<div class="slide-body lt-split" style="--cols:%s"><div class="copy lt-tf%s">\n      <p class="lt-claim lt-in" style="--i:1" '
-                'data-script-field="claim">%s</p>\n      <div class="lt-vote lt-in" style="--i:2">%s</div>\n      %s</div>%s</div>'
-                % (("54fr 46fr" if tfk else "48fr 52fr") if fig else "1fr", tfk, e(s.get("claim")), vote, why_box, "\n    " + side if fig else ""))
+                'data-script-field="claim">%s</p>%s\n      <div class="lt-vote lt-in" style="--i:2">%s</div>\n      %s</div>%s</div>'
+                % (("54fr 46fr" if tfk else "48fr 52fr") if fig else "1fr", tfk, e(s.get("claim")), ask, vote, why_box, "\n    " + side if fig else ""))
 
     elif tid == "scenario":
         # the situation and the question, the choices the room picks from; Next shows why each, the right one green
@@ -3314,19 +3335,34 @@ def split_cols(body, b):
     """2.116.1 (PM M03 s05, s13) - the shaped templates fixed their two columns ("46fr 54fr"...), so the build sheet's "split"
     (the text's share) was ignored and a narrow text column overflowed at 1024. The text column takes "split", whichever side
     it is on"""
+    m = re.search(r'(<div class="slide-body lt-split" style="--cols:)(\d+(?:\.\d+)?)fr (\d+(?:\.\d+)?)fr(">)', body)
     try:
         t = float(b.get("split"))
     except (TypeError, ValueError):
-        return body
+        # no "split": a drawing of our own with labels gets at least half the slide - its words are drawn in the drawing's
+        # own units and shrink with its panel (IGF Basic M01 s04: a 40 % panel showed 35-unit labels at 18 px)
+        if not m or not labelled_svg(body):
+            return body
+        text_first = body[m.end():].lstrip().startswith('<div class="copy')
+        text = float(m.group(2)) if text_first else float(m.group(3))
+        if text <= 50:
+            return body
+        cols = "50fr 50fr"
+        return body[:m.start()] + m.group(1) + cols + m.group(4) + body[m.end():]
     if not SPLIT_LO <= t <= SPLIT_HI:
         return body                                   # the problem is reported where "split" is checked
-    m = re.search(r'(<div class="slide-body lt-split" style="--cols:)\d+(?:\.\d+)?fr \d+(?:\.\d+)?fr(">)', body)
     if not m:
         return body
     text_first = body[m.end():].lstrip().startswith('<div class="copy')
     a = int(round(100 * t))
     cols = "%dfr %dfr" % ((a, 100 - a) if text_first else (100 - a, a))
-    return body[:m.start()] + m.group(1) + cols + m.group(2) + body[m.end():]
+    return body[:m.start()] + m.group(1) + cols + m.group(4) + body[m.end():]
+
+
+def labelled_svg(body):
+    """an authored drawing (not a kit figure) with at least four words of its own"""
+    return any("data-kit" not in m.group(0).split(">", 1)[0] and m.group(0).count("<text") >= 4
+               for m in re.finditer(r"<svg\b.*?</svg>", body, re.S))
 
 
 def spot_width(fig, mdir, m, rel):
@@ -3483,6 +3519,9 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
                           "data-roles": "|".join(cs.team_roles(team))})
         else:
             d["data-link-hint"] = b.get("link_hint") or (lines[0] if lines else "")
+            if kind == "activity" and s.get("simulator"):     # the trainees' tablets open its briefing, checklist and report
+                import sim_tasks
+                d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
         d.update(base)
         d["data-track"] = "practice" if kind == "activity" else "theory"
         if kind == "activity" and s.get("practice_minutes"):    # 2.63.2 item 13: an exercise in the practical hours
@@ -3509,21 +3548,21 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             chips = ([w["minutes"].format(n="%g" % cs.minutes(s))] if cs.minutes(s) else []) + \
                     ([w["questions"].format(n=set_questions(script, code))] if set_questions(script, code) else []) + \
                     [w["team"].format(n=team) if team else w["alone"]]
-            left = ([] if pic else [icon]) + body + ['<div class="act-lines">'] + \
+            left = body + ['<div class="act-lines">'] + \
                    ['  <p class="act-inst" data-script-field="text">%s</p>' % e(x) for x in lines] + ["</div>"] + \
                    ['<div class="lt-chips" data-script-ignore>%s</div>' % "".join("<span>%s</span>" % e(c) for c in chips)]
             before = cs.lines_of(s.get("before"))
             # the few things to check before the self-check, ticked off on the way to it - under both columns, so its
             # words have the slide's width (in the words' column they wrapped to six lines and the slide scrolled)
-            path = ('    <div class="lt-path">%s<div class="st mc" style="--d:%d" data-script-ignore><i>%s</i></div></div>\n' % (
-                "".join('<div class="st" style="--d:%d"><i data-script-ignore>✓</i><span data-script-field="before">%s</span></div>'
-                        '<div class="bar" style="--d:%d"></div>' % (j, e(x), j) for j, x in enumerate(before)), len(before), e(code))
+            path = ('    <div class="lt-path">%s</div>\n' % (
+                "".join('<div class="st" style="--d:%d"><i data-script-ignore>%d</i><span data-script-field="before">%s</span></div>'
+                        % (j, j + 1, e(x)) for j, x in enumerate(before)))
                     if before else "")
-            right = ('<div class="lt-tab3d lt-3dbox lt-photo lt-in" style="--i:1">%s</div>' % pic if pic else
-                     '<div class="lt-tab3d lt-3dbox clear lt-in" style="--i:1"><img class="lt-tabimg" src="../assets/%s" alt="" data-no-zoom></div>' % TABLET_PIC)
-            return ('<section %s>\n  <div class="slide-kind"><b>%s</b> · %s · %s</div>\n  <div class="slide-body lt-task2">\n'
-                    '    <div class="lt-tcopy lt-in" style="--i:0">\n      %s\n    </div>\n    %s\n%s  </div>\n</section>'
-                    % (attrs(d), d["data-kind"], m, code, "\n      ".join(left), right, path))
+            # no photograph: the words take the slide's width - a decorative tablet mock-up teaches nothing (IGF M01 t01)
+            right = ('    <div class="lt-tab3d lt-3dbox lt-photo lt-in" style="--i:1">%s</div>\n' % pic) if pic else ""
+            return ('<section %s>\n  <div class="slide-kind"><b>%s</b> · %s · %s</div>\n  <div class="slide-body lt-task2%s">\n'
+                    '    <div class="lt-tcopy lt-in" style="--i:0">\n      %s\n    </div>\n%s%s  </div>\n</section>'
+                    % (attrs(d), d["data-kind"], m, code, "" if pic else " lt-solo", "\n      ".join(left), right, path))
         body.append(pic or icon)
         body.append('<div class="act-lines">')
         # 2.109.0 (F2) - a long activity text: its first line is the lead statement, the rest are bullets, as on a teaching slide
@@ -3687,7 +3726,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         probs.append("%s: \"panel\": %s - the picture's panel is the Navy one, or \"light\" for a drawing made for a white page (L61)"
                      % (where, b.get("panel")))
     light = b.get("panel") == "light"                         # a drawing made for a white page: the light panel (gb_layouts.css)
-    box_of = lambda f: fill(f).replace('class="fill fig"', 'class="fill fig lt-light"', 1) if light else fill(f)
+    box_of = lambda f: light_panel(fill(f), b)
     emph = {k: b[k] for k in ("boxes", "box_alt", "conclusion", "groups", "hooks") if k in b}
     if tid == "three-content-blocks":
         emph["groups"] = [{"lines": [lo, hi], "class": "lt-block"} for lo, hi in line_ranges(b.get("blocks"), len(lines), 3)]
@@ -3785,6 +3824,12 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         code = (s.get("opens") or "").strip() or sid.upper()
         d.update({"data-kind": "Task", "data-activity": code, "data-track": "practice", "data-block": "%s · %s" % (m, code),
                   "data-link-hint": b.get("link_hint") or (lines[0] if lines else "")})
+        if s.get("simulator"):                   # the page the trainees' tablets open must stay linked in any template
+            import sim_tasks
+            d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
+        elif (s.get("opens") or "").strip():
+            ttl = s.get("title") or ""
+            d["data-task-href"] = task_href(code, ttl.split(" - ", 1)[1] if " - " in ttl else ttl, mdir, script)
         label = "Task"
     head = '  <div class="slide-kind"><b>%s</b> · %s · %d / %d</div>' % (label, m, n, total)
     h2 = '<h2 data-script-field="title">%s</h2>' % e(s.get("title"))
@@ -6351,6 +6396,15 @@ def main(argv=None):
         import task_pages
         pages, tprobs, left = task_pages.compile_tasks(script, build, mdir, figdir, plugin_version(), approved)
         probs += tprobs
+        import sim_tasks                               # a simulator activity: its trainee page and the instructor's grading sheet
+        pages.update(sim_tasks.module_pages(script, mdir, o.course, plugin_version(), approved, probs))
+        try:
+            deck_on_disk = page if o.only in ("all", "deck") else io.open(
+                os.path.join(mdir, "presentation", "index.html"), encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            deck_on_disk = None
+        if deck_on_disk:
+            probs += unopened_task_problems({os.path.relpath(p, mdir).replace("\\", "/") for p in pages}, deck_on_disk)
         for path, page in sorted(pages.items()):
             key = os.path.relpath(path, mdir).replace("\\", "/")
             probs += credit_path_problems(page, key)

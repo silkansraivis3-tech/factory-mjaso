@@ -49,7 +49,7 @@
 :root{
   /* every colour this file paints with that is not a canonical token, named */
   --cmp-amber-45: rgba(233,165,30,.45);
-  --cmp-blue-1: rgba(46,182,248,.1);
+  --cmp-blue-1: rgba(83,167,219,.1);
   --cmp-credit-text: #B9CBDD;
   --cmp-night-72: rgba(6,14,28,.72);
   --cmp-white-035: rgba(255,255,255,.035);
@@ -843,5 +843,90 @@ figure{margin:0}
 @media (prefers-reduced-motion: reduce){
   .frag{transition:none}
   .slide.recap *,.slide.recap *::before,.slide.recap *::after{animation:none}
+}
+}
+
+/* ---- the recap as a printed list: one hairline row per take-away, no card, no shadow, no icon. The row keeps its height
+   whether it is closed or open (the question and the answer share one place), so nothing moves when Next opens a row; the
+   row now is `.cur`, washed whole. Last in the state layer so it settles every older recap rule above and in gb_layouts.css */
+@layer state{
+.slide.recap .rc-grid{display:grid;grid-template-columns:1fr;grid-template-rows:none;grid-auto-rows:auto;gap:0;
+  border-bottom:1px solid var(--line-d)}
+.slide.recap:not(.dark) .rc-grid{border-bottom-color:var(--line-l)}
+.slide.recap .rc-grid[data-n] > .rc-item,.slide.recap.lt-ask4 .rc-grid .rc-item{grid-column:auto;display:grid;
+  grid-template-columns:min(5vmin,46px) minmax(0,.36fr) minmax(0,.64fr);grid-template-rows:auto;column-gap:min(1.6vmin,14px);row-gap:.2em;
+  align-items:start;background:transparent;border:0;border-top:1px solid var(--line-d);border-radius:0;box-shadow:none;
+  padding:min(1.7vmin,15px) min(1.2vmin,10px);overflow:visible;transform:none;cursor:pointer}
+.slide.recap:not(.dark) .rc-grid .rc-item{border-top-color:var(--line-l)}
+.slide.recap.lt-ask4 .rc-grid .rc-item::before{grid-area:1/1/2/2;align-self:start;box-shadow:none;background:none;animation:none}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .lt-q2{grid-area:1/2/2/4;align-self:start;opacity:1;font-size:clamp(17px,2.7vmin,30px);
+  transition:opacity .3s}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-t{grid-area:1/2/2/3;clip-path:none;filter:none;transform:none;opacity:0;transition:opacity .35s}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-d{grid-area:1/3/2/4;clip-path:none;filter:none;transform:none;opacity:0;transition:opacity .35s .1s}
+.slide.recap.lt-ask4 .rc-grid .rc-item.cur > .lt-q2,.slide.recap.lt-ask4 .rc-grid .rc-item.lit > .lt-q2{grid-area:1/2/2/4;opacity:0;
+  font-size:clamp(17px,2.7vmin,30px)}
+.slide.recap.lt-ask4 .rc-grid .rc-item.cur > .rc-t,.slide.recap.lt-ask4 .rc-grid .rc-item.cur > .rc-d,
+.slide.recap.lt-ask4 .rc-grid .rc-item.lit > .rc-t,.slide.recap.lt-ask4 .rc-grid .rc-item.lit > .rc-d{opacity:1;clip-path:none}
+.slide.recap.lt-ask4 .rc-grid .rc-item.cur{background:var(--amber-wash-l);box-shadow:none}
+.slide.dark.recap.lt-ask4 .rc-grid .rc-item.cur{background:var(--amber-wash-d)}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-t{font-size:clamp(18px,2.7vmin,34px)}
+.slide.recap.lt-ask4 .rc-grid .rc-item > .rc-d{font-size:clamp(17px,2.2vmin,28px);line-height:1.4}
+/* "Tap to open" is a line of words at the row's right, not an icon */
+.slide.recap.lt-ask4 .rc-grid .lt-tap i{display:none}
+.slide.recap.lt-ask4 .rc-grid .lt-tap{top:min(1.7vmin,15px);bottom:auto;right:min(1.2vmin,10px)}
+}
+
+/* ---- photo tiles: flat frames on a hairline - square corners, no panel around them (state layer: settles gb_layouts.css) */
+@layer state{
+.slide[data-template] .fill.fig.lt-tiles-fig{background:none;border:0;padding:0}
+.slide[data-template] .lt-tile{border-radius:0;box-shadow:none}
+.slide[data-template] .lt-tile img{border-radius:0}
+}
+
+/* ---- lettered and numbered lists: the letter is a plain figure in the row, never a filled circle, and the row now is
+   shown by its whole wash (nothing slides sideways) */
+@layer state{
+.slide .lt-work li,.slide .lt-opt{border-radius:0;box-shadow:none}
+.slide .lt-work li.cur{transform:none}
+.slide .lt-work li .n,.slide .lt-work li.cur .n,.slide .lt-opt .l,.slide .lt-opt.picked .l{border-radius:0;background:none;color:var(--lt-navy);
+  width:auto;height:auto;font-weight:800}
+.slide.dark .lt-work li .n,.slide.dark .lt-work li.cur .n,.slide.dark .lt-opt .l{color:var(--lt-white)}
+}
+
+/* ---- the step rows beside a figure are a flat list: one hairline under each row, no card, no fill, no frame, no shadow.
+   The row now is marked by weight and a blue rule under it - its letter stays. (A white bordered card per row, five in a
+   column, was the sameness the reviewers named on IGF Basic M01 s04 and s07.) Selectors outweigh the light, last-stop
+   and dashed-"you" rules of gb_layouts.css so the list stays flat at every stop. */
+@layer state{
+.slide[data-template]:not(.dark):not(.photo) ol.lt-work li,.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur,
+.slide[data-template][data-last]:not(.dark):not(.photo) ol.lt-work li.you,.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.you{
+  background:none;border:0;border-bottom:1px solid var(--lt-line);border-radius:0;box-shadow:none;transform:none}
+.slide[data-template].dark ol.lt-work li,.slide[data-template].dark ol.lt-work li.cur,.slide[data-template].photo ol.lt-work li,
+.slide[data-template].photo ol.lt-work li.cur,.slide[data-template].dark[data-last] ol.lt-work li.you,.slide[data-template].photo[data-last] ol.lt-work li.you{
+  background:none;border:0;border-bottom:1px solid var(--lt-white-40);border-radius:0;box-shadow:none;transform:none}
+.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur{border-bottom:2px solid var(--lt-blue)}
+.slide[data-template].dark ol.lt-work li.cur,.slide[data-template].photo ol.lt-work li.cur{border-bottom:2px solid var(--lt-blue)}
+.slide[data-template] ol.lt-work li.cur b{font-weight:800}
+.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur b,.slide[data-template]:not(.dark):not(.photo) ol.lt-work li.cur .n{color:var(--lt-navy)}
+}
+
+/* ---- the task launch slide: no photograph means the words take the width; the list before the task is plain numbers on a
+   hairline, never tinted circles and never ticks drawn as done */
+@layer state{
+.slide[data-template^="task-launch."] .slide-body.lt-task2.lt-solo{grid-template-columns:minmax(0,1fr)}
+.slide .lt-task2 .lt-path{align-items:flex-start;gap:min(2.4vmin,20px);border-top:1px solid var(--lt-line)}
+.slide .lt-task2 .lt-path .bar{display:none}
+.slide .lt-task2 .lt-path .st{flex-direction:row;align-items:baseline;gap:.6em;padding-top:min(1.2vmin,10px)}
+.slide .lt-task2 .lt-path .st i,.slide .lt-task2 .lt-path .st.mc i{width:auto;height:auto;border-radius:0;background:none;color:var(--lt-navy);
+  transform:none;opacity:1;font-size:clamp(16px,2.2vmin,24px)}
+.slide .lt-task2 .lt-path .st span{text-align:left;opacity:1;font-size:clamp(20px,2.4vmin,26px);line-height:1.3}
+.slide.active .lt-task2 .lt-path .st i,.slide.active .lt-task2 .lt-path .st.mc i,.slide.active .lt-task2 .lt-path .st span,
+.slide.active .lt-task2 .lt-path .bar::after{animation:none}
+}
+@layer state{
+@media (max-height:900px){
+  .slide.recap .rc-grid .rc-item{padding:min(.9vmin,8px) min(1vmin,8px)}
+  .slide.recap.lt-ask4 .rc-grid .rc-item > .rc-t,.slide.recap.lt-ask4 .rc-grid .rc-item > .lt-q2{font-size:clamp(17px,2.4vmin,26px)}
+  .slide.recap.lt-ask4 .rc-grid .rc-item > .rc-d{font-size:clamp(17px,2vmin,24px);line-height:1.3}
 }
 }

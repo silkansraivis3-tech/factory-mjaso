@@ -5,12 +5,12 @@
 :root{
   --k2-ink:var(--txt-d,#F3F8FD);--k2-dim:var(--dim-d,#A2B7CF);--k2-faint:var(--faint-d,#71879F);
   --k2-halo:#0B1C38;--k2-panel-hi:#17366A;--k2-panel-lo:#0C1E3A;--k2-grid:rgba(162,183,207,.13);
-  --k2-blue:var(--blue,#2EB6F8);--k2-amber:var(--kit-alarm,var(--amber,#E9A51E));--k2-warn:var(--warn-d,#FF8C82);--k2-good:var(--good-d,#4FD6A0);
-  --k2-cat-1:var(--cat-1,#2EB6F8);--k2-cat-2:var(--cat-2,#3CC8B4);--k2-cat-3:var(--cat-3,#A596F5);--k2-cat-4:var(--cat-4,#EE93B6);--k2-cat-5:var(--cat-5,#A8BBD0);
+  --k2-blue:var(--blue,#53A7DB);--k2-amber:var(--kit-alarm,var(--amber,#E9A51E));--k2-warn:var(--warn-d,#FF8C82);--k2-good:var(--good-d,#4FD6A0);
+  --k2-cat-1:var(--cat-1,#53A7DB);--k2-cat-2:var(--cat-2,#3CC8B4);--k2-cat-3:var(--cat-3,#A596F5);--k2-cat-4:var(--cat-4,#EE93B6);--k2-cat-5:var(--cat-5,#A8BBD0);
   /* depth: every solid is an outline, a body lit from the top left, a hatched cut wall, its contents */
   --k2-outline:#050D1A;--k2-metal-hi:#B4C4D8;--k2-metal-mid:#6A809F;--k2-metal-lo:#273A58;--k2-hatch:#0A182E;
   --k2-cavity:#081427;--k2-liquid-hi:#2B7BC0;--k2-liquid-lo:#0F3866;--k2-particle:#D4EBFF;
-  --k2-face:#EEF3F8;--k2-face-ink:#0C1E3A;--k2-glow:rgba(46,182,248,.16);--k2-shadow:rgba(0,0,0,.55);
+  --k2-face:#EEF3F8;--k2-face-ink:#0C1E3A;--k2-glow:rgba(83,167,219,.16);--k2-shadow:rgba(0,0,0,.55);
   /* on a light page */
   --k2-l-ink:var(--ink,#011111);--k2-l-dim:var(--dim-l,#41556A);--k2-l-faint:var(--faint-l,#415C8F);
   --k2-l-halo:#F4F7FA;--k2-l-panel-hi:#FFFFFF;--k2-l-panel-lo:#EEF2F7;--k2-l-grid:rgba(65,85,106,.14);
@@ -21,7 +21,7 @@
   /* the course tokens a rule needs, each with its fallback */
   --k2-on-cat:var(--on-blue,#04263A);--k2-frame-hi:var(--blue2,#53A7DB);--k2-card-l:#FFFFFF;--k2-line-l:var(--line-l,#D3DBE5);
   --k2-btn:var(--white,#FFFFFF);--k2-btn-ink:var(--navy,#0A2463);--k2-heat-warn:var(--warn,#B4453A);
-  --k2-line-d:var(--line-d,rgba(46,182,248,.18));--k2-line-d2:var(--line-d,rgba(46,182,248,.3));
+  --k2-line-d:var(--line-d,rgba(83,167,219,.18));--k2-line-d2:var(--line-d,rgba(83,167,219,.3));
   --k2-skin:#C8977A;
   --k2-hi:#FFFFFF}
 .k2-light{--k2-ink:var(--k2-l-ink);--k2-dim:var(--k2-l-dim);--k2-faint:var(--k2-l-faint);--k2-halo:var(--k2-l-halo);--k2-panel-hi:var(--k2-l-panel-hi);--k2-panel-lo:var(--k2-l-panel-lo);--k2-grid:var(--k2-l-grid);--k2-blue:var(--k2-l-blue);--k2-amber:var(--k2-l-amber);--k2-warn:var(--k2-l-warn);--k2-good:var(--k2-l-good);--k2-cat-1:var(--k2-l-cat-1);--k2-cat-2:var(--k2-l-cat-2);--k2-cat-3:var(--k2-l-cat-3);--k2-cat-4:var(--k2-l-cat-4);--k2-cat-5:var(--k2-l-cat-5);--k2-outline:var(--k2-l-outline);--k2-metal-hi:var(--k2-l-metal-hi);--k2-metal-mid:var(--k2-l-metal-mid);--k2-metal-lo:var(--k2-l-metal-lo);--k2-hatch:var(--k2-l-hatch);--k2-cavity:var(--k2-l-cavity);--k2-glow:var(--k2-l-glow);--k2-shadow:var(--k2-l-shadow)}
@@ -326,14 +326,14 @@
   --k2-alu-hi:#F2F5F8;--k2-alu-mid:#AAB5C2;--k2-alu-lo:#5C6876;--k2-corner-hi:#5C6675;--k2-corner-lo:#232A34;
   --k2-tape-hi:#F2EACF;--k2-tape-lo:#D4C69C;
   --k2-marker-ink:#15233B;--k2-marker-blue:#1F5FAF;--k2-marker-red:#C42B27;
-  --k2-note-1:var(--cat-1,#2EB6F8);--k2-note-2:var(--cat-2,#3CC8B4);--k2-note-3:var(--cat-3,#A596F5);--k2-note-4:var(--cat-4,#EE93B6);--k2-note-5:var(--cat-5,#A8BBD0);
+  --k2-note-1:var(--cat-1,#53A7DB);--k2-note-2:var(--cat-2,#3CC8B4);--k2-note-3:var(--cat-3,#A596F5);--k2-note-4:var(--cat-4,#EE93B6);--k2-note-5:var(--cat-5,#A8BBD0);
   --k2-tag-bug:#C42B27;--k2-tag-feat:#1E3F73;--k2-on-tag:#FFFFFF;--k2-on-alarm:#2A1A00;
   --k2-felt:#8C939C;--k2-magnet-hi:#FF7A6E;--k2-magnet-lo:#A81C17;
   --k2-l-board-hi:#FFFFFF;--k2-l-board-lo:#D6DEE7;--k2-l-sheen:#FFFFFF;
   --k2-l-alu-hi:#F4F6F9;--k2-l-alu-mid:#A3AFBD;--k2-l-alu-lo:#56626F;--k2-l-corner-hi:#5C6675;--k2-l-corner-lo:#232A34;
   --k2-l-tape-hi:#F0E7CA;--k2-l-tape-lo:#CDBE92;
   --k2-l-marker-ink:#15233B;--k2-l-marker-blue:#1F5FAF;--k2-l-marker-red:#B3241F;
-  --k2-l-note-1:var(--cat-1,#2EB6F8);--k2-l-note-2:var(--cat-2,#3CC8B4);--k2-l-note-3:var(--cat-3,#A596F5);--k2-l-note-4:var(--cat-4,#EE93B6);--k2-l-note-5:var(--cat-5,#A8BBD0);
+  --k2-l-note-1:var(--cat-1,#53A7DB);--k2-l-note-2:var(--cat-2,#3CC8B4);--k2-l-note-3:var(--cat-3,#A596F5);--k2-l-note-4:var(--cat-4,#EE93B6);--k2-l-note-5:var(--cat-5,#A8BBD0);
   --k2-l-tag-bug:#B3241F;--k2-l-tag-feat:#1E3F73;--k2-l-on-tag:#FFFFFF;--k2-l-on-alarm:#FFFFFF;
   --k2-l-felt:#8C939C;--k2-l-magnet-hi:#FF7A6E;--k2-l-magnet-lo:#A81C17}
 .k2-light{--k2-board-hi:var(--k2-l-board-hi);--k2-board-lo:var(--k2-l-board-lo);--k2-sheen:var(--k2-l-sheen);--k2-alu-hi:var(--k2-l-alu-hi);--k2-alu-mid:var(--k2-l-alu-mid);--k2-alu-lo:var(--k2-l-alu-lo);--k2-corner-hi:var(--k2-l-corner-hi);--k2-corner-lo:var(--k2-l-corner-lo);--k2-tape-hi:var(--k2-l-tape-hi);--k2-tape-lo:var(--k2-l-tape-lo);--k2-marker-ink:var(--k2-l-marker-ink);--k2-marker-blue:var(--k2-l-marker-blue);--k2-marker-red:var(--k2-l-marker-red);--k2-note-1:var(--k2-l-note-1);--k2-note-2:var(--k2-l-note-2);--k2-note-3:var(--k2-l-note-3);--k2-note-4:var(--k2-l-note-4);--k2-note-5:var(--k2-l-note-5);--k2-tag-bug:var(--k2-l-tag-bug);--k2-tag-feat:var(--k2-l-tag-feat);--k2-on-tag:var(--k2-l-on-tag);--k2-on-alarm:var(--k2-l-on-alarm);--k2-felt:var(--k2-l-felt);--k2-magnet-hi:var(--k2-l-magnet-hi);--k2-magnet-lo:var(--k2-l-magnet-lo)}

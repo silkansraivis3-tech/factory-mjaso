@@ -73,7 +73,7 @@ def scripts_of(t: str) -> str:
 
 # shared engines that carry the page's way out (their Back handler calls history.back / location) - a compiled task
 # page has no inline script at all; its a.gbt-topback is wired by gb_answer.js (IGF M04 finding 6)
-SHARED_NAV_ENGINES = {"gb_answer.js", "gb_deck.js", "gb_task.js"}
+SHARED_NAV_ENGINES = {"gb_answer.js", "gb_deck.js", "gb_task.js", "gb_sim.js"}
 
 
 def shared_scripts_of(path: str, text: str) -> str:

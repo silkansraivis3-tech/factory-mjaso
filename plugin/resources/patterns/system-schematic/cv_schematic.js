@@ -13,7 +13,7 @@
      var SYS = {
        viewBox: [0, 0, 1000, 470],
        services: {
-         liquid: { colour: "var(--blue, #2EB6F8)", width: 6 },
+         liquid: { colour: "var(--blue, #53A7DB)", width: 6 },
          vapour: { colour: "var(--amber, #E9A51E)", width: 4, dash: "10 6" }
        },
        nodes: [
@@ -81,13 +81,13 @@
       g.appendChild(el("rect", {
         x: x, y: y, width: w2, height: h2, rx: 24,
         fill: "var(--deep-3, #122A52)",
-        stroke: "var(--line-d, rgba(46,182,248,.34))", "stroke-width": 2
+        stroke: "var(--line-d, rgba(83,167,219,.34))", "stroke-width": 2
       }));
       /* liquid level - a tank is not an empty box; the phase split is content */
       var lvl = (n.level === undefined) ? 0.55 : n.level;
       g.appendChild(el("rect", {
         x: x + 6, y: y + h2 * (1 - lvl), width: w2 - 12, height: h2 * lvl - 6, rx: 18,
-        fill: "var(--blue, #2EB6F8)", opacity: .22
+        fill: "var(--blue, #53A7DB)", opacity: .22
       }));
       return g;
     },
@@ -180,7 +180,7 @@
           "data-motion": "teaching",
           "data-dir": seg.flow,
           fill: "none",
-          stroke: svc.colour || "var(--blue, #2EB6F8)",
+          stroke: svc.colour || "var(--blue, #53A7DB)",
           "stroke-width": (svc.width || 5) + 2,
           "stroke-linecap": "round",
           "stroke-dasharray": "14 22"

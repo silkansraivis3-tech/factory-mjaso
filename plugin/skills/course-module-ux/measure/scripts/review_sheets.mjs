@@ -648,6 +648,9 @@ window.__rv = (function(){
       return { debrief: document.body.getAttribute('data-reveal') === 'debrief',
         brief: br ? (br.textContent || '').replace(/\\s+/g, ' ').trim() : '',
         wrong: $$('.wrong, .no', sec).length,
+        /* a mark of the right answer on something the trainee did not choose, or a card moved to its place */
+        leaked: $$('.opt.right, .hot.right', sec).filter(function(e){ return !e.classList.contains('sel'); }).concat($$('.missed, .fixed', sec))
+          .filter(function(e){ return e.getClientRects().length; }).length,
         right: $$(rightMark, sec).filter(function(e){ return e.getClientRects().length; }).length };
     },
     /* on a question with a picture: every choice and the question's own words above the Check bar, at the window's size
@@ -666,6 +669,17 @@ window.__rv = (function(){
         if (r.bottom > top + 1 && r.top < vh) out.push('"' + t + '" is under the Check bar at ' + window.innerWidth + ' x ' + vh + ' (its foot ' + Math.round(r.bottom) + ' px, the bar starts at ' + Math.round(top) + ' px)');
         else if (r.top >= vh) out.push('"' + t + '" is below the screen at ' + window.innerWidth + ' x ' + vh + ' (starts at ' + Math.round(r.top) + ' px)');
       });
+      return out;
+    },
+    /* the question's own title, after the answer is checked and the page has settled: not under the sticky top bar, not scrolled
+       off the screen (a tall drawing pushed the title up to bring the verdict into view) */
+    titleClear: function(){
+      var sec = document.querySelector('.scr.on[data-script]'), bar = document.querySelector('.state'), out = [];
+      /* a full-width tap-the-place drawing is sized to leave room for its verdict; other tall pages scroll by design */
+      if (!sec || sec.getAttribute('data-mech') !== 'hotspot' || sec.hasAttribute('data-pic')) return out;
+      var h = sec.querySelector('.q'); if (!h || !h.getClientRects().length) return out;
+      var r = h.getBoundingClientRect(), under = bar ? bar.getBoundingClientRect().bottom : 0;
+      if (r.top < under - 1) out.push('the question title is under the top bar after Check at ' + window.innerWidth + ' x ' + window.innerHeight + ' (its top ' + Math.round(r.top) + ' px, the bar ends at ' + Math.round(under) + ' px)');
       return out;
     },
     /* a choice or card marked right, wrong or moved says so with a glyph AND a word after it (not colour alone); a label box on a
@@ -710,6 +724,60 @@ window.__rv = (function(){
         if (!why) return;
         var tag = (e.tagName + '.' + (e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className)).slice(0, 40);
         if (!seen[tag + why]) { seen[tag + why] = 1; out.push('a stripe down the left side of ' + tag + ' (' + why + ') - show it by the whole choice, a glyph and a word'); }
+      });
+      return out;
+    },
+    /* no pill badge and no glyph on a filled disc: a status is a plain glyph and a word in the page's own type. Looks at every
+       element and its ::before / ::after; a button, a progress bar, a dial and a pin are controls or drawn marks, not badges */
+    badges: function(){
+      var out = [], seen = {};
+      function lit(v){ var c = cparse(v); return !!c && c.a > 0.05; }
+      function px(v){ return parseFloat(v) || 0; }
+      $$('body *').forEach(function(e){
+        if (e.closest('svg, .bar, .dial, .lo-tok, .dw-mark, .grp-dot, .rip, .try-tap, .tl-ghost, #dock, .state .bar')) return;
+        if (!e.getClientRects().length) return;
+        var control = e.matches('button, [role=button], input, select');      // a control's own shape is its button; what it holds counts
+        ['', '::before', '::after'].forEach(function(ps){
+          if (control && !ps) return;
+          var cs = getComputedStyle(e, ps);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          var words = '', w, h;
+          if (ps) {
+            var c = cs.content; if (!c || c === 'none' || c === 'normal') return;
+            words = c.replace(/^["']|["']$/g, ''); if (!words) return;
+            w = px(cs.width); h = px(cs.height);
+            if (!w || !h) { w = words.length * px(cs.fontSize) * .6 + px(cs.paddingLeft) + px(cs.paddingRight); h = px(cs.fontSize) * 1.3 + px(cs.paddingTop) + px(cs.paddingBottom); }
+          } else {
+            var r = e.getBoundingClientRect(); w = r.width; h = r.height;
+            words = Array.prototype.filter.call(e.childNodes, function(n){ return n.nodeType === 3; }).map(function(n){ return n.textContent; }).join('').trim();
+          }
+          if (!words || w < 10 || h < 10 || h > 64) return;
+          var rad = Math.min.apply(null, ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map(function(k){
+            var v = cs[k]; return v.indexOf('%') > 0 ? parseFloat(v) / 100 * Math.min(w, h) : px(v); }));
+          if (rad < Math.min(w, h) / 2 - 1.5) return;
+          var painted = lit(cs.backgroundColor), outlined = px(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && lit(cs.borderTopColor);
+          if (!painted && !outlined) return;
+          var round = Math.abs(w - h) <= 4, tag = (e.tagName + '.' + (typeof e.className === 'string' ? e.className : '') + ps).slice(0, 40);
+          if (seen[tag]) return; seen[tag] = 1;
+          out.push((round ? 'a glyph or number on a filled circle: ' : 'a pill badge: ') + tag + ' "' + words.slice(0, 20) + '" - a plain glyph and a word in the type, no disc or pill');
+        });
+      });
+      return out;
+    },
+    /* the feedback box never covers or clips a choice: no choice, card or row of the question overlaps it, and none sits flush
+       against it (under 6 px) with the box below */
+    clipped: function(){
+      var sec = document.querySelector('.scr.on[data-script]'), out = [];
+      if (!sec) return out;
+      function vis(e){ var r = e.getBoundingClientRect(); return !!(e.getClientRects().length && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'); }
+      var fb = $$('.why.on', document).filter(vis)[0]; if (!fb) return out;
+      var f = fb.getBoundingClientRect();
+      $$('.opt, .chip, .row, .zone', sec).forEach(function(e){
+        if (!vis(e) || e.closest('.why') || e.closest('.part:not(.on):not(.past)') || e.closest('.tray.spent')) return;
+        var r = e.getBoundingClientRect(), t = (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) || e.className;
+        var ox = Math.min(r.right, f.right) - Math.max(r.left, f.left), oy = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top);
+        if (ox > 4 && oy > 1) out.push('"' + t + '" is covered by the feedback box (' + Math.round(oy) + ' px of it)');
+        else if (ox > 4 && r.top < f.top && f.top - r.bottom < 6) out.push('"' + t + '" sits flush against the feedback box (' + Math.round(f.top - r.bottom) + ' px apart)');
       });
       return out;
     },
@@ -778,7 +846,8 @@ async function tasks(tiles, failures) {
   for (const d of ['tasks', 'assessment']) {
     const dir = join(MDIR, d);
     if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).sort()) if (f.endsWith('.html') && !/answer_key/i.test(f)) pages.push(join(dir, f));
+    // a simulator task (sim1_*.html, sim_tasks.py) has no questions to answer and grade here: test_sim_tasks.py drives it
+    for (const f of readdirSync(dir).sort()) if (f.endsWith('.html') && !/answer_key/i.test(f) && !/^sim\d+_/i.test(f)) pages.push(join(dir, f));
   }
   for (const page of pages) {
     const url = pathToFileURL(page).href, name = basename(page), tp = Date.now(), sp = slept, wp = waited;
@@ -846,6 +915,7 @@ async function tasks(tiles, failures) {
             }
             await size(W, H);
             for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: as asked, ${x}`);
+            for (const x of await evaluate('__rv.badges()')) failures.push(`${name} ${q}: as asked, ${x}`);
           }
           if (!WALK && opt.asked && good) tiles.push({ id: `${name}/${q}/asked`, label: `${name} ${q} - as asked`, png: await shot() });
           if (WALK && mine && good) {          // as asked, at both sizes a tablet in the room may have
@@ -860,13 +930,18 @@ async function tasks(tiles, failures) {
           if (!good) await evaluate('__rv.overlay(true)');      // the tap areas and drop zones, outlined on the wrong-answer screen
           if (mine && !r.error && !blind) {
             for (const x of await evaluate(`__rv.feedback(${JSON.stringify(good ? 'right' : 'wrong')})`)) failures.push(`${name} ${q}: ${x}`);
+            for (const x of await evaluate('__rv.titleClear()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             for (const x of await evaluate('__rv.stripes()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
             for (const x of await evaluate('__rv.words()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
-            if (!good) {                // a wrong answer: the right one is marked on its place - unless the page keeps it for the debrief
+            for (const x of await evaluate('__rv.badges()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
+            for (const x of await evaluate('__rv.clipped()')) failures.push(`${name} ${q}: after a ${good ? 'right' : 'wrong'} answer, ${x}`);
+            if (!good) {             // a wrong answer: the right one is marked on its place - unless the page keeps it for the debrief
               const m = await evaluate('__rv.marked()');
               if (!m.debrief && m.right === 0) failures.push(`${name} ${q}: after a WRONG answer the right answer is not marked on its place`);
               /* a page under the debrief rule keeps the right answer off the tablet: its wrong-answer feedback must still say what
                  to look at again - the question's brief reason, shown and more than a word or two (its colour and size are judged above) */
+              if (m.debrief && m.leaked > 0)
+                failures.push(`${name} ${q}: after a WRONG answer the page keeps the right answer for the debrief, but marks ${m.leaked} thing(s) the trainee did not choose as right (only the trainee's own choices may be marked)`);
               if (m.debrief && m.brief.split(' ').filter(Boolean).length < 4)
                 failures.push(`${name} ${q}: after a WRONG answer the page keeps the right answer for the debrief, but shows no reason saying what to look at again (the brief reason is ${m.brief ? 'only "' + m.brief + '"' : 'missing'})`);
             }

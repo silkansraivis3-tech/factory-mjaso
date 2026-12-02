@@ -161,18 +161,20 @@ body:has(.scr.on.th-n) .dock .sub[disabled]{background:var(--tk-glass-hi);border
 body:has(.scr.on.th-n) .dock .sub.next{background:var(--tk-white);border-color:var(--tk-white)}
 
 /* ---- the result: the score ring on Navy --------------------------------- */
-.th-n .res-top{background:var(--tk-glass-n);color:var(--tk-white)}
+.th-n .res-top{background:none;color:var(--tk-white);border-bottom-color:var(--tk-line-n)}
 .th-n .res-top h1{color:var(--tk-white)}
 .th-n .ring .trk{stroke:var(--tk-glass-hi)}
 .th-n .ring .arc{stroke:var(--tk-blue)}
 .th-n .ring .num{color:var(--tk-white)}
-.th-n #resList li{background:var(--tk-glass-n);color:var(--tk-white);border-color:var(--tk-line-n)}
+.th-n #resList{border-bottom-color:var(--tk-line-n)}
+.th-n #resList li{background:none;color:var(--tk-white);border-color:var(--tk-line-n)}
 /* the review under a wrong question: gb_answer.css paints it for a white card (dark ink); on Navy every part is re-inked */
 .th-n .res .fix,.th-n .res .fix b,.th-n .res .fix .fx.brief{color:var(--tk-white)}
-.th-n .res .fix s.mine{color:var(--tk-bad-ink-n)}
-.th-n .res .fix em.good,.th-n .res .fix .ord ol.good li{color:var(--tk-ok-ink-n)}
+.th-n .res .fix .mk.no{color:var(--tk-bad-ink-n)}
+.th-n .res .fix .mine{color:var(--tk-white)}
+.th-n .res .fix .good,.th-n .res .fix .mk.yes,.th-n .res .fix .ord ol.good li{color:var(--tk-ok-ink-n)}
 .th-n .res .fix .ord li.moved{color:var(--amber)}
-.th-n .res .fix .fx.later{color:var(--tk-dim-n)}
+.th-n .res-later{color:var(--tk-dim-n)}
 /* a scenario step that has folded is a white summary card: dark ink on it, whichever ground the screen has */
 .th-n .part.step.past .phead{color:var(--tk-navy)}
 .th-n .part.step.past .opt{background:var(--tk-pale);border-color:var(--tk-line);color:var(--tk-navy)}

@@ -56,7 +56,7 @@
 .cv-schem .cv-n.is-selected circle,
 .cv-schem .cv-n.is-selected rect,
 .cv-schem .cv-n.is-selected path {
-  stroke: var(--blue, #2EB6F8);
+  stroke: var(--blue, #53A7DB);
   stroke-width: 3;
 }
 

@@ -454,7 +454,8 @@ def page_html(spec, ctx, panel, parts_js, shot, only=None):
     if real:
         # the deck's cascade (gb_tokens.css): its own sheets linked, the zoom viewer and the kit in `components`, the
         # module's own sheets in `templates` - as compile_module.py writes the deck's head
-        head = "".join('<link rel="stylesheet" href="../assets/%s">' % x for x in real["styles"] if x in cm.STYLES)
+        import compile_module as cm
+        head ="".join('<link rel="stylesheet" href="../assets/%s">' % x for x in real["styles"] if x in cm.STYLES)
         head += "".join('<style>@import url("../assets/%s") layer(components);</style>' % x for x in real["styles"] if x not in cm.STYLES)
         head += "".join('<style>@import url("%s") layer(templates);</style>' % x for x in real["extra"])
         try:                                     # 2.63.3: the course's projector floor for deck figures, as the deck has it

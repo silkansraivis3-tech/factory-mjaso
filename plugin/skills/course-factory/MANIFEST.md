@@ -7,7 +7,10 @@ this up cold, including one with no memory of why any of it is the way it is.
 
 ---
 
-## 2.151.0 · Real photographs in the tasks; active time a must-fix; the revamp branches merged (2026-12-02)
+## 2.153.0 · Real photographs in the tasks; active time a must-fix (2026-12-02)
+
+Pushed to main as 2.151.0 (adfe59b) beside `claude/fix-2150-integrate`'s own 2.151.0-2.152.0 (below); the two lines are
+merged here and the version moved past both.
 
 IGF Basic NEW M01 was not gold standard and nothing said so: real photographs on 3 of its 19 slides and on none of its
 5 question screens or 2 room activities, 65 % of its minutes active. The scorecard waits for a signed walk review before
@@ -26,6 +29,17 @@ it scores slides, and active time was a suggestion.
   the module's planned minutes active (`g_active_share`'s number). Printed as its own group, "The class-time check".
 - `gold-standard.json`: item `photos_in_tasks`; `active_share` lists `t_active_share` beside `g_active_share`.
   `script/GUIDE.md` tells the writer both. Test: `test_content_script.py` `photo_task_part`.
+
+## 2.151.0 · One rule registry; variety blocks a build; no self-excuse (2026-12-01)
+
+`knowledge/rules.json`, read through `scripts/rules.py`: 68 rules, each with its statement, measure, severity, basis,
+reference, exception policy and judges. `content_script.py`, `check_slide_mix.py`, `slide_mix.py`, `gold_standard.py`
+and `compile_module.py` take every level from it; a number other tools read stays in its file and the registry names it.
+`shape_why`, `visuals_why`, `bloom_why`, `picture_removed_why` no longer clear a rule: the finding goes to "For the course
+expert to sign off" and `approve` records it in `expert_signoff`. `t_overfull` is measured by `fill_estimate.beside()`.
+Variety family: `t_family_run` and `t_few_families` must-fix (notes in the final), `t_family_share` a note. Handouts,
+review pages and the architecture page lost their side bars. Test: `test_rule_registry.py`. Notes:
+`_claude/release-notes/rule-registry.md`.
 
 ## 2.150.4 · 2.150.1 merged onto 2.150.3 (2026-12-01)
 

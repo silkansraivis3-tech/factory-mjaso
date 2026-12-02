@@ -117,7 +117,7 @@
 .kit-holder > .kit{display:block;width:100%;height:auto}
 .fill .kit-holder > figure.inset.over{position:absolute;display:block;margin:0;width:auto;line-height:1.3}
 .fill .kit-holder > figure.inset.over img{display:block;width:100%;max-height:none;aspect-ratio:16/9;object-fit:cover;
-  border-radius:var(--r-m,12px);box-shadow:0 0 0 1px var(--line-d,rgba(46,182,248,.3))}
+  border-radius:var(--r-m,12px);box-shadow:0 0 0 1px var(--line-d,rgba(83,167,219,.3))}
 .fill .kit-holder > figure.inset.over figcaption{margin:5px 0 0;font-size:12.5px;line-height:1.3;color:var(--dim-d,#A2B7CF)}
 .kit-fig > .mediabar{flex:0 0 auto}
 /* the figure's row is the slide body's full height, never the text's: the current line turns bold
@@ -137,14 +137,14 @@
 .kit-hit:focus-visible{stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4;stroke-opacity:.7}
 
 /* frame */
-.kit-panel{fill:var(--deep-2,#0C1E3A);stroke:var(--line-d,rgba(46,182,248,.18));stroke-width:1.5}
-.kit-rule{stroke:var(--line-d,rgba(46,182,248,.18));stroke-width:1}
+.kit-panel{fill:var(--deep-2,#0C1E3A);stroke:var(--line-d,rgba(83,167,219,.18));stroke-width:1.5}
+.kit-rule{stroke:var(--line-d,rgba(83,167,219,.18));stroke-width:1}
 .kit-ptitle{font-size:calc(14px * var(--kit-up,1));font-weight:700;letter-spacing:.08em;fill:var(--dim-d,#A2B7CF)}
-.kit-chip rect{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(46,182,248,.18))}
+.kit-chip rect{fill:none;stroke:none}   /* the count is words in the panel's own type, not a chip */
 .kit-chip text{font-size:calc(12.5px * var(--kit-up,1));font-weight:700;letter-spacing:.06em;fill:var(--dim-d,#A2B7CF)}
-.kit-chip.kit-on-alarm rect{fill:var(--amber-wash-d,rgba(233,165,30,.14));stroke:var(--amber,#E9A51E)}
+.kit-chip.kit-on-alarm rect{fill:none;stroke:none}
 .kit-chip.kit-on-alarm text{fill:var(--amber,#E9A51E)}
-.kit-chip.kit-on-trip rect{fill:var(--deep,#0A182E);stroke:var(--warn-d,#FF8C82)}
+.kit-chip.kit-on-trip rect{fill:none;stroke:none}
 .kit-chip.kit-on-trip text{fill:var(--warn-d,#FF8C82)}
 
 /* type - every size times --kit-up (the 12.5 px floor) */
@@ -153,7 +153,7 @@
 .kit-tick{font-size:calc(12.5px * var(--kit-up,1));fill:var(--faint-d,#71879F)}
 .kit-tickl{stroke:var(--faint-d,#71879F);stroke-width:1.5}
 .kit-num{font-family:var(--mono,Consolas,monospace);font-size:calc(16px * var(--kit-up,1));font-weight:700;fill:var(--txt-d,#F3F8FD)}
-.kit-dig{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(46,182,248,.18))}
+.kit-dig{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(83,167,219,.18))}
 .kit-tl{font-size:calc(12.5px * var(--kit-up,1));font-weight:700;letter-spacing:.06em;fill:var(--dim-d,#A2B7CF)}
 .kit-big{font-family:var(--mono,Consolas,monospace);font-size:calc(22px * var(--kit-up,1));font-weight:700;fill:var(--txt-d,#F3F8FD)}
 
@@ -190,7 +190,7 @@
 .kit-hub{fill:var(--txt-d,#F3F8FD);stroke:var(--deep,#0A182E);stroke-width:2}
 
 /* readout tile */
-.kit-tile{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(46,182,248,.18));stroke-width:1.5;transition:stroke .2s}
+.kit-tile{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(83,167,219,.18));stroke-width:1.5;transition:stroke .2s}
 .kit-on-alarm .kit-tile{stroke:var(--amber,#E9A51E);stroke-width:2.5}
 .kit-on-alarm .kit-big{fill:var(--amber,#E9A51E)}
 .kit-on-trip .kit-tile{stroke:var(--warn-d,#FF8C82);stroke-width:2.5}
@@ -253,11 +253,11 @@
 .kit-quiet.kit-shut .kit-vfill{fill:var(--mat-ink)}
 
 /* spaces */
-.kit-wash{fill:var(--blue-wash-d,rgba(46,182,248,.13));opacity:0}
+.kit-wash{fill:var(--blue-wash-d,rgba(83,167,219,.13));opacity:0}
 .kit-space{fill:none;stroke:var(--faint-d,#71879F);stroke-width:1.5;transition:stroke .3s}
 .kit-room{stroke-dasharray:7 5}
 .kit-enclosure{stroke:var(--dim-d,#A2B7CF)}
-.kit-lit .kit-space{stroke:var(--blue,#2EB6F8);stroke-width:2}
+.kit-lit .kit-space{stroke:var(--blue,#53A7DB);stroke-width:2}
 /* a room's name keeps a halo of the panel's colour round its letters (2.52.0): it reads on whatever the room is drawn
    over - a ship's white superstructure, a painted hull, a pipe */
 /* 2.63.2 - a room's name not lit is the readable grey (--dim-d), not the faint one: 2.6:1 on the hull (IGF M01 s03 / s04,
@@ -290,12 +290,12 @@
 
 /* step badges */
 .kit-badge-o{fill:var(--deep,#0A182E);stroke:var(--faint-d,#71879F);stroke-width:1.5}
-.kit-badge{fill:var(--blue,#2EB6F8);opacity:0}
+.kit-badge{fill:var(--blue,#53A7DB);opacity:0}
 .kit-badge-t{font-size:calc(13px * var(--kit-up,1));font-weight:700;fill:var(--dim-d,#A2B7CF)}
 .kit-lit .kit-badge-t{fill:var(--on-blue,#04263A)}
 
 /* alarm log */
-.kit-logbox{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(46,182,248,.18))}
+.kit-logbox{fill:var(--deep,#0A182E);stroke:var(--line-d,rgba(83,167,219,.18))}
 .kit-empty{font-size:calc(13px * var(--kit-up,1));fill:var(--faint-d,#71879F)}
 .kit-row rect{fill:var(--deep-3,#122A52)}
 .kit-row.kit-alarm .kit-sev{fill:var(--amber,#E9A51E)}

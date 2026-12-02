@@ -112,6 +112,7 @@ INSTRUCTOR_ONLY = re.compile(
     r"|module\.html|assessment/record\.html|MODULE_\d+_PLAN|ROTATION_PLAN|SAFETY_BRIEF)", re.I)
 TRAINEE_FOLDERS = re.compile(r"(^|/)(tasks|handout|documents|assets|assessment)/", re.I)
 REF_ATTR = {"src", "href", "poster", "data-src", "data-model", "data-video"}
+CSS_IMPORT = re.compile(r"@import\s+(?:url\(\s*)?['\"]?([^'\")\s;]+)")
 CSS_URL = re.compile(r"url\(\s*['\"]?([^'\")\s]+)['\"]?\s*\)")
 DASH = "—"
 # 2.63.2 - the attributes a trainee page shows or reads aloud (a photo's alt, its credit, its hover title) are scanned for the
@@ -236,7 +237,7 @@ SYNC = re.compile(r"^(?:\.tmp\.drive.*|desktop\.ini|thumbs\.db|\.ds_store)$", re
 # a build's own working files, there only while another module's checks run beside this one (run_audits.py's page beside
 # the deck, the drawing check's folder): read by the importer as they were removed, they failed the package ("ENOENT:
 # ...\_audit_41564_1040x863.html", the IGF Advanced builds run side by side) - left out, never a note
-TRANSIENT = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?\.html?|__audit_out)$", re.I)
+TRANSIENT = re.compile(r"^(?:_audit_\d+(?:_\d+x\d+)?\.html?|_layout_precheck_\d+\.html?|_slides_drawing_\d+\.html?|__audit_out)$", re.I)
 
 
 def transient_items(folder):
@@ -575,6 +576,8 @@ def check(folder):
                 if pg is not None and f.lower().endswith((".html", ".htm")) and pg.pictures and \
                         re.search(r"(^|/)(presentation|tasks|assessment|handout)/", rel(p)):
                     loaded = {os.path.basename(local(v)[0] or "") for _, _, v in pg.refs}
+                    # a sheet pulled in as <style>@import url("x.css") layer(components);</style> is loaded as much as a <link>
+                    loaded |= {os.path.basename(local(u)[0] or "") for c in pg.css for u in CSS_IMPORT.findall(c)}
                     if not {"gb_zoom.js", "gb_zoom.css"} <= loaded:
                         viewer_probs.append("%s shows pictures but does not load gb_zoom.js and gb_zoom.css - every picture opens full "
                                             "screen and closes again (L51; design_system.py install copies them)" % rel(p))

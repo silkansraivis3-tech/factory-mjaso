@@ -34,16 +34,16 @@
   .pp-list li:first-child { border-top: 0; }
   .pp-list i { flex: 0 0 auto; font-style: normal; font-weight: 800; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
   .pp-list .g { color: var(--tl-good, #3DDC97); } .pp-list .b { color: var(--tl-bad, #FF6B5E); } .pp-list .n { color: var(--tl-dim, #9DB3CC); }
-  .pp-kit.pp-on { border-color: var(--tl-accent, #2EB6F8); background: rgba(46,182,248,.14); box-shadow: 0 0 0 1px var(--tl-accent, #2EB6F8); }
+  .pp-kit.pp-on { border-color: var(--tl-accent, #53A7DB); background: rgba(83,167,219,.14); box-shadow: 0 0 0 1px var(--tl-accent, #53A7DB); }
   .pp-kit.pp-on::after {
-    content: 'ON'; position: absolute; top: -8px; right: -6px; padding: 2px 7px; border-radius: 999px;
-    font: 800 11px/1.3 var(--tl-font, sans-serif); letter-spacing: .1em; color: #03121F; background: var(--tl-accent, #2EB6F8);
+    content: 'ON'; position: absolute; top: 4px; right: 8px;
+    font: 800 13px/1.3 var(--tl-font, sans-serif); letter-spacing: .1em; color: var(--tl-accent, #53A7DB);
   }
   .pp-kit.tl-ghost { z-index: 80; }
 
   /* what the crew member wears: a glowing dot on the body, and a label beside it */
   .pp-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; z-index: 2; pointer-events: none;
-    background: var(--tl-accent, #2EB6F8); box-shadow: 0 0 0 3px rgba(46,182,248,.3); animation: tl-up .3s ease both; }
+    background: var(--tl-accent, #53A7DB); box-shadow: 0 0 0 3px rgba(83,167,219,.3); animation: tl-up .3s ease both; }
   .pp-tag { position: absolute; z-index: 3; max-width: 30%; padding: 6px 11px; border-radius: 11px; pointer-events: none;
     background: rgba(3,10,22,.8); border: 1px solid var(--tl-line, rgba(140,190,255,.16)); color: var(--tl-text, #F2F7FD);
     font: 700 16px/1.25 var(--tl-font, sans-serif); animation: tl-up .3s ease both; }
@@ -51,7 +51,7 @@
   .pp-tag.l { transform: translate(-100%, -50%); text-align: right; }
   .pp-tag.r { transform: translate(0, -50%); }
   .pp-ovl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
-  .pp-ovl line { stroke: var(--tl-accent, #2EB6F8); stroke-width: .25; opacity: .8; }
+  .pp-ovl line { stroke: var(--tl-accent, #53A7DB); stroke-width: .25; opacity: .8; }
   /* a phone shows the photo small: the labels give way, the rack says what is on */
   @media (max-aspect-ratio: 1/1) and (max-width: 600px) { .pp-tag, .pp-ovl { display: none; } }
 

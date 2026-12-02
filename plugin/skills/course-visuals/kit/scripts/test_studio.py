@@ -47,6 +47,11 @@ SPECS = {
         {"id": "V", "type": "scale", "x": 40, "y": 180, "h": 130, "w": 18, "min": 0, "max": 2500, "every": 500, "unit": "ppm",
          "reach": 200, "limits": [{"at": 1500, "label": "limit"}]}],
         "steps": [{"title": "x", "play": [["S", 0.5, 500]]}]},
+    # a small dial (r 56) whose needle points at each of its numbers in turn: the numbers stand outside the needle's sweep
+    "dial": {"size": [640, 330], "label": "small dial", "parts": [
+        {"id": "PG", "type": "gauge", "x": 320, "y": 140, "r": 56, "min": 0, "max": 10, "value": 10}],
+        "steps": [{"title": "a", "play": [["PG", 5, 800]]}, {"title": "b", "play": [["PG", 0, 800]]},
+                  {"title": "c", "play": [["PG", 10, 800]]}]},
     # K1: marker words and notes are labels the layout places - two markers 50 ppm apart no longer print over each other
     "close": {"size": [640, 330], "label": "two close markers", "parts": [
         {"id": "S", "type": "scale", "x": 50, "y": 300, "orient": "h", "len": 540, "w": 18, "min": 0, "max": 2500, "every": 500, "unit": "ppm",
@@ -371,7 +376,23 @@ def task_page_part():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def imports_part():
+    """studio.py imports compile_module inside each function that uses it; one that forgets raises NameError only on a
+    real course (build_module's figure pre-check then skips itself)"""
+    import ast
+    tree = ast.parse(io.open(studio.__file__, encoding="utf-8").read())
+    bad = []
+    for f in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+        uses = any(isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "cm"
+                   for n in ast.walk(f))
+        has = any(a.asname == "cm" for n in ast.walk(f) if isinstance(n, ast.Import) for a in n.names)
+        if uses and not has:
+            bad.append(f.name)
+    check("every studio.py function that uses cm imports compile_module as cm", not bad, bad)
+
+
 def main():
+    imports_part()
     judged_part()
     if not studio.find_browser():
         print("SKIP - no Chrome or Edge (set CF_BROWSER)")
@@ -421,6 +442,8 @@ def main():
         if all(runs.values()):
             check("K2 scale ticks: numbers keep clear of the bar and their ticks as the type grows (1280 and 1024)",
                   not findings(runs["ticks"]), findings(runs["ticks"]))
+            check("a small gauge's needle never covers a tick number, at 0, 5 and 10 (IGF Basic M01 s11), at both sizes",
+                  not findings(runs["dial"]), findings(runs["dial"]))
             check("K1 scale markers: words, notes and a limit's name are labels the layout places (1 limit + 2 markers = 3, 2 markers = 2)",
                   rep("ticks")["labels"] == 1 and rep("close")["labels"] == 2, (rep("ticks"), rep("close")))
             check("K1 two markers 50 ppm apart: their words are moved clear of each other, at both sizes",
@@ -531,6 +554,7 @@ def main():
         check("2.67.0: the sheet's panels are the templates' figure column (504 / 392 px - the old two-col 682 / 443 showed a "
               "drawing larger than its slide does)", studio.PANEL_W == {1280: 504, 1024: 392}, studio.PANEL_W)
         floor_parts_part(tmp)
+        engine_room_part(tmp)
         small_only_part(tmp)
         probe_cache_part(tmp)
         flammability_part(tmp)
@@ -601,6 +625,23 @@ def probe_cache_part(tmp):
             os.environ.pop("CF_PROBE_CACHE", None)
         else:
             os.environ["CF_PROBE_CACHE"] = old
+
+
+def engine_room_part(tmp):
+    """an engine grown for its words at a small panel stays in the room it stands in (a ship's engine room, 469 x 317 px)"""
+    print("\n-- an engine stays inside its room at small panel sizes")
+    spec = {"size": [592, 390], "label": "engine room", "idle": "Press Next step", "parts": [
+        {"id": "G", "type": "ga", "x": 12, "y": 200, "w": 568, "h": 150, "draft": 0.6,
+         "house": {"x": 20, "w": 90, "h": 80}, "funnel": {"x": 44, "w": 26, "h": 34}},
+        {"id": "ER", "type": "space", "x": 58, "y": 208, "w": 144, "h": 122, "label": "Engine room"},
+        {"id": "E", "type": "engine", "in": "ER", "at": 0.56, "gap": 6, "w": 66, "h": 56, "cylinders": 4}]}
+    p = os.path.join(tmp, "er.kit.json")
+    io.open(p, "w", encoding="utf-8").write(json.dumps(spec))
+    for panel in ("469x317", "424x297", "560x380"):
+        r, why = studio.run(p, panel=panel, sizes=((1280, 800),), out=os.path.join(tmp, "er_" + panel), shots=False)
+        v = ((r or {}).get("sizes") or {}).get("1280x800") or {}
+        out = [f for st in v.get("states") or [] for f in st.get("findings") or [] if f.get("check") == "inside" and "[part E]" in f.get("part", "")]
+        check("%s panel: the engine is inside its room" % panel, r and not out, out[:2] or why)
 
 
 def floor_parts_part(tmp):

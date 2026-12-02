@@ -11,7 +11,8 @@ Pinned:
   * a label printed over a line, and a label touching its own box's edge, are found;
   * a clean drawing - a room along the slope, a marked pipe through a bulkhead, a roof overhanging its deckhouse,
     liquid clipped to its tank, a label with its clearance - is silent;
-  * gb_fit.js widens the frame of a drawing that reaches past it, leaves one that fits, and leaves data-fit="off".
+  * gb_fit.js names what reaches past a drawing's frame and does not widen it (only data-fit="grow" does), leaves one
+    that fits, and leaves data-fit="off".
   * a drawing that moves (a running engine, a vent's puffs) gets one verdict whatever frame it is caught at, and the
     kit's own engine never conflicts with itself (2.50.6).
 """
@@ -124,6 +125,14 @@ def main():
         check("the finding says the ratio and what to do",
               all(":1" in x["detail"] and "dark panel" in x["detail"] for x in cf), cf)
 
+        # a part over another part, a decorative puff, and the kit's own sheet loaded by @import ... layer()
+        ov = page_out(exe, FIX / "drawing_contrast_overlap.html", prof) or {}
+        of = [x for x in ov.get("findings", []) if x["check"] == "contrast"]
+        ob = {x["part"] for x in of}
+        check("liquid in its tank, a puff over a puff, steel on paint and a bore in its cylinder are not findings",
+              not ({"liquid", "puff1", "puff2", "steel", "bore", "imp"} & ob), of)
+        check("a grey label on the panel and a grey label on navy are still found", {"bad-grey", "bad-on-card"} <= ob, of)
+
         # C11 (IGF M06) - judged after animations and transitions settle; a fade the figure's value drives is judged at full
         st = page_out(exe, FIX / "drawing_settle.html", prof) or {}
         sf = [x for x in st.get("findings", []) if x["check"] == "contrast"]
@@ -186,6 +195,11 @@ def main():
         check("a slide whose box scrolls 8 px is reported - no scrollbar on a slide (owner, 2026-10-16)",
               scrolls("scrolls") and "8 px more than it shows" in scrolls("scrolls")[0]["detail"], sc)
         check("a slide that fits, and 1 px of scrollHeight rounding, are silent", not scrolls("fits") and not scrolls("rounding"), sc)
+        en = (page_out(exe, FIX / "deck_entrance.html", prof) or {}).get("findings", [])
+        cut = lambda sid: [x for x in en if x["check"] == "cut off" and "(%s)" % sid in x["where"]]
+        check("a picture mid-entrance (lt-rise moves it 19 px) is judged where it comes to rest, not cut off (IGF M01 s06)",
+              not cut("rising"), en)
+        check("... a picture really taller than its box is still cut off", bool(cut("cut")), en)
 
         # 2.61.0 - a shape's outline is sampled once while its geometry is unchanged: every finding the same as when it was
         # sampled every time (CONFIG.outlineCache false), on every fixture with findings, a moving one at two moments too
@@ -207,9 +221,19 @@ def main():
         check("the outline kept while its geometry is unchanged (2.61.0) finds exactly what sampling it every time found - "
               "%d findings on 8 pages" % n, not diffs and n >= 20, diffs)
 
+        small = [f for f in (page_out(exe, FIX / "deck_drawing_labels.html", prof) or {}).get("findings", [])
+                 if f.get("check") == "small text"]
+        check("a label of an authored drawing under 18 px on a slide is a finding, with the way out",
+              len(small) == 1 and "tiny label" in small[0]["detail"] and "is 13 px, needs 18" in small[0]["detail"]
+              and "bigger panel or fewer labels" in small[0]["detail"], small)
+
         fit = page_out(exe, FIX / "drawing_fit.html", prof) or {}
-        sp = [float(v) for v in (fit.get("spills") or "0 0 0 0").split()]
-        check("gb_fit widens a frame a drawing reaches past (up and right)", sp[1] < -16 and sp[0] + sp[2] > 108, fit)
+        sp = [float(v) for v in (fit.get("grows") or "0 0 0 0").split()]
+        check("gb_fit does not widen an authored drawing's frame; it names the shape past it (data-fit-past)",
+              fit.get("spills") == "0 0 100 60" and "sun" in (fit.get("past") or ""), fit)
+        check("the drawing check finds the shape gb_fit left past the frame (cut off)", (fit.get("cut") or 0) >= 1, fit)
+        check("gb_fit names nothing on a drawing that fits", not fit.get("fitsPast"), fit)
+        check("gb_fit widens a frame only for data-fit=\"grow\" (up and right)", sp[1] < -16 and sp[0] + sp[2] > 108, fit)
         check("gb_fit leaves a drawing that fits", fit.get("fits") == "0 0 100 60", fit)
         check("gb_fit leaves data-fit=\"off\" alone", fit.get("off") == "0 0 100 60", fit)
     finally:

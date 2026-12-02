@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -42,17 +44,62 @@ def cli(*args):
 
 
 @contextlib.contextmanager
-def browser_slot_page(deck):
+def browser_slot_page(deck, init=None):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=browser(), headless=True, args=["--allow-file-access-from-files"])
         page = b.new_page(viewport={"width": 1280, "height": 800})
+        if init:
+            page.add_init_script(init)
         page.goto(deck.as_uri())
         page.wait_for_timeout(500)
         try:
             yield page
         finally:
             b.close()
+
+
+LUM = """c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  const m = c.match(/[\\d.]+/g).map(Number); return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }"""
+
+
+def collide_verdict(deck, slide_index):
+    """audit_collide.js on one slide of a deck whose ResizeObserver is gone (the headless run's frames never reach it): the
+    audit opens the slide itself, without the deck's hooks"""
+    with browser_slot_page(deck, "delete window.ResizeObserver") as page:
+        for js in ("audit_drive.js", "audit_collide.js"):
+            page.add_script_tag(path=str(HERE / js))
+        return page.evaluate("async n => (await window.AuditCollide.all([n])).verdict", slide_index)
+
+
+def layouts_state(deck):
+    """the three slides of fixtures/deck_layouts_real.html walked with Next: where the s06 numbers sit, the s03 vote button
+    that was not picked at its last step, and the s07 step words against the current step's ground"""
+    out = {}
+    with browser_slot_page(deck) as page:
+        page.click("#startBtn")
+
+        def go(sid, until):
+            for _ in range(40):
+                page.wait_for_timeout(350)
+                got = page.evaluate("[(document.querySelector('.slide.active') || {}).id, document.querySelector('.slide.active') && document.querySelector('.slide.active').getAttribute('data-at'), document.querySelector('.slide.active') && document.querySelector('.slide.active').hasAttribute('data-last')]")
+                if got[0] == sid and until(got):
+                    break
+                page.keyboard.press("ArrowRight")
+            page.evaluate("() => { for (const a of document.getAnimations()) { try { a.finish(); } catch (e) {} } }")
+            page.wait_for_timeout(300)
+        go("s03", lambda g: g[2])
+        out["vote_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s03 .lt-vote button:not(.ok)')).opacity")
+        out["vote_glyph"] = page.evaluate("getComputedStyle(document.querySelector('#s03 .lt-vote button:not(.ok)'), '::before').content") not in ("none", "normal", '""')
+        go("s06", lambda g: g[2])
+        out["lit_unseen"] = page.evaluate("[...document.querySelectorAll('#s06 .lt-spot.lit i')].filter(i => getComputedStyle(i).color === getComputedStyle(i).backgroundColor).length")
+        out["spots"] = page.evaluate("[...document.querySelectorAll('#s06 .lt-spot')].map(s => [parseFloat(s.style.left) || 0, parseFloat(s.style.top) || 0])")
+        go("s07", lambda g: g[2])
+        out["step_opacity"] = page.evaluate("getComputedStyle(document.querySelector('#s07 .lt-work li.lit')).opacity")
+        out["step_ratio"] = page.evaluate("""(lum => { const s = document.querySelector('#s07 .lt-work li.lit div > span'), li = s.closest('li');
+          const L = c => { const f = %s; return f(c); }; const a = L(getComputedStyle(s).color), b = L((() => { for (let e = li; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(.*, 0\)$|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; })());
+          return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); })()""" % LUM)
+    return out
 
 
 def main():
@@ -95,9 +142,34 @@ def main():
     check("a worked example's figure that never changes is named (k2), the one that moves is not (k1)",
           any(x.strip().startswith("k2 ") and "does not change on any Next" in x for x in out.splitlines())
           and not any(x.strip().startswith("k1 ") for x in out.splitlines()), out)
+    wdir = Path(tempfile.mkdtemp(prefix="walkdir_"))
+    try:
+        (wdir / "k1_k9.png").write_bytes(b"old")          # a stop the slide no longer has
+        (wdir / "q01_keep.png").write_bytes(b"task")     # not a slide's stop picture: left alone
+        cli(str(KDECK), "--viewport", "1280x800", "--walk-dir", str(wdir))
+        check("the walk clears a slide's old stop pictures before it shoots (IGF M01 s06_k5 was judged from an old build)",
+              not (wdir / "k1_k9.png").exists() and (wdir / "q01_keep.png").exists() and (wdir / "k1_k1.png").exists(),
+              sorted(p.name for p in wdir.iterdir()))
+    finally:
+        shutil.rmtree(wdir, ignore_errors=True)
+    print("-- three slides of IGF Basic M01 on the shipped CSS and gb_steps.js (fixtures/deck_layouts_real.html)")
+    LDECK = HERE / "fixtures" / "deck_layouts_real.html"
+    code, out = cli(str(LDECK))
+    check("a true-false slide with an ask and a reveal fits at its last step at 1280x800, 1024x768 and 1280x720 (s03)",
+          not any(x.strip().startswith("s03 ") for x in out.splitlines()), out)
+    state = layouts_state(LDECK)
+    xy = state["spots"]
+    check("the four numbers of a name-parts photograph sit on four different points, none at 0,0 (s06)",
+          len(xy) == 4 and len(set(map(tuple, xy))) == 4 and all(x > 0 and y > 0 for x, y in xy), xy)
+    check("a number already named is still readable: not navy on navy (s06: 1 : 1)", state["lit_unseen"] == 0, state)
+    check("audit_collide.js opens the name-parts slide without the deck's hooks and the numbers still sit apart (s06: 10 collisions)",
+          collide_verdict(LDECK, 1) == "VERDICT: PASS", collide_verdict(LDECK, 1))
+    check("the vote's button that was not picked keeps its text at full strength at the reveal - state is a glyph, not a fade (s03)",
+          state["vote_opacity"] == "1" and state["vote_glyph"], state)
+    check("a step already read keeps its words at full strength, not faded to .85 (steel over the pale ground was 4.33:1), and 4.5:1 on its card (s07)",
+          state["step_opacity"] == "1" and state["step_ratio"] >= 4.5, state)
     print("-- the walk review's input (2.116.0): every stop saved at 1280x800 only")
     import json
-    import tempfile
     wd = tempfile.mkdtemp(prefix="walk_")
     code, out = cli(str(KDECK), "--viewport", "1280x800", "--viewport", "1024x768", "--walk-dir", wd)
     wj = json.loads(Path(wd, "walk.json").read_text(encoding="utf-8")) if Path(wd, "walk.json").is_file() else {}
