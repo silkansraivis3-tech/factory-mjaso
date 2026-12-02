@@ -234,7 +234,8 @@ def main():
         small = [f for f in (page_out(exe, FIX / "deck_drawing_labels.html", prof) or {}).get("findings", [])
                  if f.get("check") == "small text"]
         check("a label of an authored drawing under 18 px on a slide is a finding, with the way out",
-              len(small) == 1 and "tiny label" in small[0]["detail"] and "is 13 px, needs 18" in small[0]["detail"]
+              len(small) == 1 and "tiny label" in small[0]["detail"]
+              and re.search(r"is 13 px, needs 1[78](\.\d)?:", small[0]["detail"])    # 18 at 1280 x 800, scaled with a smaller window
               and "bigger panel or fewer labels" in small[0]["detail"], small)
 
         fit = page_out(exe, FIX / "drawing_fit.html", prof) or {}

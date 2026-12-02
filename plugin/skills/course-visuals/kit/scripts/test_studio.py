@@ -278,7 +278,7 @@ def kit_eval(spec, js, width=640):
     tmp = tempfile.mkdtemp(prefix="kit_eval_")
     try:
         css = "".join('<link rel="stylesheet" href="%s">' % studio.uri(os.path.join(d, n)) for d, n in
-                      ((studio.TOKENS, "gb_tokens.css"), (studio.KIT, "kit.css")) if os.path.isfile(os.path.join(d, n)))
+                      ((studio.TOKENS, "tokens.css"), (studio.KIT, "kit.css")) if os.path.isfile(os.path.join(d, n)))
         run = ("<script>setTimeout(function(){var svg=document.querySelector('svg[data-kit]'),f=svg.__kit,o;"
                "try{o=(function(f,svg){%s})(f,svg);}catch(e){o={error:String(e)};}"
                "var p=document.createElement('pre');p.id='o';p.textContent=JSON.stringify(o);document.body.appendChild(p);},500);</script>" % js)
@@ -362,9 +362,9 @@ def task_page_part():
         r, _ = studio.run(sp, panel="task", out=os.path.join(tmp, "t"))
         st = (((r or {}).get("sizes") or {}).get("1280x800") or {}).get("states") or [{}]
         text, probs = studio.summary(r, sp) if r else ("", [])
-        check("in a course: drawn on q01's real task page (its frame ~1000 px wide, not 640), and the studio finds what the "
-              "build's drawing check finds there - EMPTY",
-              r and (r.get("context") or {}).get("page") and (st[-1].get("panel") or [0])[0] > 900
+        check("in a course: drawn on q01's real task page (its frame wider than 640, held to the height that leaves room for "
+              "the verdict), and the studio finds what the build's drawing check finds there - EMPTY",
+              r and (r.get("context") or {}).get("page") and (st[-1].get("panel") or [0])[0] > 700
               and any(x[0] == "empty" for x in real.get("q01", [])) and any(p[2] == "empty" for p in probs)
               and "its real task page" in text, (st, real.get("q01"), text[-600:]))
         shot = (((r or {}).get("sizes") or {}).get("1280x800") or {}).get("shot") or ""
@@ -551,8 +551,8 @@ def main():
         check("K13 --step all: one contact sheet of every step (rest + 2 steps = 3 panels) in one picture",
               shot.endswith("_all.png") and os.path.isfile(shot) and png_size(shot)[0] >= 2 * studio.PANEL_W[1280]
               and png_size(shot)[1] >= 400, (shot, png_size(shot) if os.path.isfile(shot) else None))
-        check("2.67.0: the sheet's panels are the templates' figure column (504 / 392 px - the old two-col 682 / 443 showed a "
-              "drawing larger than its slide does)", studio.PANEL_W == {1280: 504, 1024: 392}, studio.PANEL_W)
+        check("the sheet's panels are the deck's picture column (694 / 555 px, deck_render's half column - a wider sheet "
+              "showed a drawing larger than its slide does)", studio.PANEL_W == {1280: 694, 1024: 555}, studio.PANEL_W)
         floor_parts_part(tmp)
         engine_room_part(tmp)
         small_only_part(tmp)

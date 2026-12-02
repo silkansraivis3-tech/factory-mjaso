@@ -450,7 +450,7 @@
       if (px < floor - 0.05) {
         var shown = Math.round(px * 10) / 10;
         report(out, { check: "small text", where: where, part: label(T.el), other: "",
-                      detail: onSlide ? "label \"" + (T.el.textContent || "").trim().slice(0, 24) + "\" is " + Math.round(px) + " px, needs " + floor +
+                      detail: onSlide ? "label \"" + (T.el.textContent || "").trim().slice(0, 24) + "\" is " + Math.round(px) + " px, needs " + Math.round(floor * 10) / 10 +
                                         ": give the figure a bigger panel or fewer labels"
                                       : "drawn at " + shown + " px - the floor is " + floor + " px (the kit sets " +
                               "its own type classes larger by itself; a size set in a course part's css does not grow)" }, [T.el]);

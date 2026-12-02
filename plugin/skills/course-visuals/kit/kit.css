@@ -1,5 +1,5 @@
 /* kit.css - the look of the figure kit.
-   Colours come only from gb_tokens.css (course-module-ui); each fallback is the same
+   Colours come only from tokens.css (course-module-ui); each fallback is the same
    value, so a figure still reads if the tokens are missing.
    ISA-101 "high-performance HMI", the convention modern ship alarm and monitoring
    screens follow: calm greys and blues at rest; colour appears only when something is
@@ -90,7 +90,7 @@
 .kit text{font-family:inherit}
 
 /* a figure on a light ground: the dark-panel tokens mean their light counterparts here */
-.kit.kit-light{                      /* tokens only, no fallbacks: without gb_tokens.css each use keeps its own (dark) one */
+.kit.kit-light{                      /* tokens only, no fallbacks: without tokens.css each use keeps its own (dark) one */
   --deep:var(--white);--deep-2:var(--white);--deep-3:var(--grey);
   --txt-d:var(--navy);--dim-d:var(--dim-l);--faint-d:var(--faint-l);
   --line-d:var(--line-l);--cold:var(--steel);--blue:var(--navy);
