@@ -125,8 +125,14 @@ setTimeout(function(){var out={states:[]};try{
  if(!%(shot)s){var r=AuditDrawing.page();if(r.ABORTED){st.aborted=r.ABORTED;}
   (r.findings||[]).forEach(function(f){st.findings.push({check:f.check,where:f.where,part:f.part,other:f.other||'',detail:f.detail||''});});}
  out.states.push(st);if(sv&&sv.__kit&&sv.__kit.report){out.report=sv.__kit.report;}}catch(e){out.error=String(e);}
- var p=document.createElement('pre');p.id='%(out)s';p.textContent=JSON.stringify(out);if(!%(shot)s){document.body.appendChild(p);}
+ var p=document.createElement('pre');p.id='%(out)s';p.textContent=JSON.stringify(out);if(!%(shot)s){document.body.appendChild(p);%(hold)s}
 },400);</script>"""
+# once a probe has written its answer every motion is held, so the hidden browser's clock runs out at once: a flow that
+# never ends kept the clock busy, and a probe done at 0.7 s of page time waited out its whole 20 s budget (~30 s real)
+HOLD = ("try{[].forEach.call(document.querySelectorAll('svg[data-kit]'),function(s){if(s.__kit)s.__kit.stop();"
+        "if(s.pauseAnimations)s.pauseAnimations();});var h=document.createElement('style');"
+        "h.textContent='*,*::before,*::after{animation-play-state:paused!important;transition:none!important}';"
+        "document.head.appendChild(h);if(document.getAnimations)document.getAnimations().forEach(function(a){a.pause();});}catch(e){}")
 
 
 def task_page_run(spec_path, spec, ctx, sizes, out, shots):
@@ -168,7 +174,7 @@ def task_page_run(spec_path, spec, ctx, sizes, out, shots):
                 f = os.path.join(where, "__studio_%s_%s_%s.html" % (ctx["screen"], key, mode))
                 files.append(f)
                 doc = re.sub(r"<head>", "<head>" + base, page, count=1, flags=re.I)
-                probe = TASK_PROBE % {"audit": uri(AUDIT), "qid": ctx["screen"], "out": OUT_ID, "shot": "true" if mode == "shot" else "false"}
+                probe = TASK_PROBE % {"audit": uri(AUDIT), "qid": ctx["screen"], "out": OUT_ID, "shot": "true" if mode == "shot" else "false", "hold": HOLD}
                 i = doc.lower().rfind("</body>")
                 io.open(f, "w", encoding="utf-8").write(doc[:i] + probe + doc[i:] if i >= 0 else doc + probe)
                 prof = tempfile.mkdtemp(prefix="p_", dir=tmp)
@@ -295,7 +301,7 @@ PROBE = r"""
 <script>
 (function () {
   var SHOT = %(shot)s, ONLY = %(only)s;     /* ONLY "small text": that check alone, no part boxes (2.72.5, figure_fit's 1024 x 768) */
-  function out(r) { r.virt = Math.round(performance.now()); var p = document.createElement('pre'); p.id = '%(out)s'; p.textContent = JSON.stringify(r); document.body.appendChild(p); }
+  function out(r) { r.virt = Math.round(performance.now()); var p = document.createElement('pre'); p.id = '%(out)s'; p.textContent = JSON.stringify(r); document.body.appendChild(p); %(hold)s }
   function frames(n, cb) { setTimeout(cb, 40 * n); }      // a hidden browser's virtual clock runs timers, not frames
   function run() {
     var sb = document.getElementById('startBtn');
@@ -446,7 +452,7 @@ def split_sheet(png, spec, size, ks):
 def page_html(spec, ctx, panel, parts_js, shot, only=None):
     """(html, base folder): the studio page, read from the module's presentation folder (course) or the kit"""
     shot_js = "null" if shot is None else json.dumps(shot)
-    probe = PROBE % {"audit": uri(AUDIT), "out": OUT_ID, "shot": shot_js, "only": json.dumps(only)}
+    probe = PROBE % {"audit": uri(AUDIT), "out": OUT_ID, "shot": shot_js, "only": json.dumps(only), "hold": HOLD}
     real = None
     if ctx:
         real, mdir, why = real_slide(ctx)
