@@ -1157,7 +1157,8 @@ def cmd_accept_all(course, a):
     for p in got:
         if p["state"] != "open":
             continue
-        err = _verdict(course, p["n"], p["id"], "accepted-by-ai", "AI (%s)" % a.ai.strip(), on_behalf=a.for_expert)
+        err = _verdict(course, p["n"], p["id"], "accepted-by-ai", "AI (%s) for %s" % (a.ai.strip(), a.for_expert.strip()),
+                       on_behalf=a.for_expert)
         if err:
             print("  not accepted - " + err)
             continue

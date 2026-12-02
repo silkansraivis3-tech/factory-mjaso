@@ -317,7 +317,7 @@ def main():
         listed = io.open(pr.workspace.claude_path(cp, pr.AI_LIST), encoding="utf-8").read()
         check("accept-all puts the new words into the architecture, signed as the AI's on the expert's behalf, and lists them",
               code == 0 and all(p["state"] == "accepted-by-ai" for p in pr.proposals(cp))
-              and arch_subs[first["id"]]["text"] == first["proposed"] and arch_subs[first["id"]]["ratified"]["by"] == "AI (night run)"
+              and arch_subs[first["id"]]["text"] == first["proposed"] and arch_subs[first["id"]]["ratified"]["by"] == "AI (night run) for Anna Berzina"
               and first["proposed"] in listed and "AI (night run)" in listed, out)
         rv = pr._load(pr.files(cp)["review"])
         v = rv["modules"][str(first["n"])]["rows"][first["id"]]["proposed"]["verdict"]
