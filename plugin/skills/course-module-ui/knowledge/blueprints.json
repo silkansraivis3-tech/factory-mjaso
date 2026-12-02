@@ -17,8 +17,7 @@
   ],
   "refs": {
     "slides": "design/slide-templates/presentation/index.html#<id>",
-    "live": "design/task-templates/live/index.html#<id>",
-    "engines": "design/task-templates/engines/demo/tasks/<id>.html (themes: design/task-templates/themes.py; shots: design/task-templates/shots/)"
+    "live": "the task screen of that kind, rendered at 1280 x 800 by course-task-ux/scripts/render_tasks.py"
   },
   "slides": [
     {"id": "explain-figure.figure-right", "for": "a picture and a short explanation", "grid": ["x p"], "cols": "45fr 55fr", "fill": {"x": ["Text", "text, up to 60 words"], "p": ["3D", "figure: a 3D model, or a photo"]}, "ref": "slides#p4"},
@@ -77,26 +76,7 @@
     {"id": "spot-the-errors", "for": "spot_the_error", "grid": ["t p", "x p"], "cols": "40fr 60fr", "fill": {"t": ["Title", "question"], "x": ["Text", "how to answer"], "p": ["Picture", "the real document on paper"]}, "ref": "live#s9"},
     {"id": "scenario", "for": "scenario", "grid": ["p t", "p i", "p x"], "cols": "50fr 50fr", "fill": {"p": ["Picture", "the picture follows each step"], "t": ["Title", "question"], "i": ["Info", "the situation as a log line"], "x": ["Text", "choices"]}, "ref": "live#s10"},
     {"id": "set-the-value", "for": "set_value", "grid": ["d t", "d x"], "cols": "45fr 55fr", "fill": {"d": ["Animation", "the dial: the knob that turns, the number, the slider"], "t": ["Title", "question"], "x": ["Text", "how to answer"]}, "ref": "live#s11"},
-    {"id": "result", "for": "the end of a set", "grid": ["a i", "a x"], "cols": "40fr 60fr", "fill": {"a": ["Animation", "the score ring"], "i": ["Info", "a line per topic"], "x": ["Text", "certain but wrong: where the debrief starts"]}, "ref": "live#s12"},
-    {"id": "live-system", "for": "operate the simulator's cargo screen", "frame": "engine", "fill": {"s": ["Animation", "the simulator screen (gb_hmi)"], "i": ["Info", "readings, the link, now"]}, "ref": "engines#01_live_system"},
-    {"id": "keep-safe", "for": "hold a value inside its band over time", "frame": "engine", "fill": {"s": ["Animation", "the simulator and its trend"], "i": ["Info", "the leg, the readings, now"]}, "ref": "engines#02_keep_safe"},
-    {"id": "predict-curve", "for": "predict, then see", "frame": "engine", "fill": {"s": ["Animation", "the chart to draw on"], "i": ["Info", "the case (3D card), your prediction"]}, "ref": "engines#03_predict_curve"},
-    {"id": "survey-space", "for": "test an atmosphere point by point", "frame": "engine", "fill": {"s": ["Picture", "the space, its points"], "i": ["Info", "the meter's display, readings"]}, "ref": "engines#04_survey_space"},
-    {"id": "draw-route", "for": "draw the way out", "frame": "engine", "fill": {"s": ["Picture", "the ship from above"], "i": ["Info", "the door, the route"]}, "ref": "engines#05_draw_route"},
-    {"id": "lay-out", "for": "place the equipment, mind the wind - built by the factory: lay_out (a framed task)", "frame": "engine", "fill": {"s": ["Picture", "the deck from above"], "i": ["Info", "on deck now, the tray"]}, "ref": "engines#06_lay_out"},
-    {"id": "ppe-buddy", "for": "dress for a job, then check a colleague - built by the factory: dress_for_job (a framed task)", "frame": "engine", "fill": {"s": ["Picture", "the colleague"], "i": ["Info", "the rack"]}, "ref": "engines#07_ppe_buddy"},
-    {"id": "triage", "for": "put people where they matter", "frame": "engine", "fill": {"s": ["Picture", "the ship, the events"], "i": ["Info", "the crew, the panel"]}, "ref": "engines#08_triage"},
-    {"id": "scenario-state", "for": "decisions that change the situation", "frame": "engine", "fill": {"s": ["Picture", "the place, its state"], "i": ["Info", "the watch so far, the decision"]}, "ref": "engines#09_scenario_state"},
-    {"id": "build-procedure", "for": "build the decision chart, test it", "frame": "engine", "fill": {"s": ["Info", "the chart's boxes"], "i": ["Text", "questions and actions to place"]}, "ref": "engines#10_build_procedure"},
-    {"id": "connect-system", "for": "pipe the parts, then run it", "frame": "engine", "fill": {"s": ["Picture", "the parts to connect"], "i": ["Animation", "the simulator line"]}, "ref": "engines#11_connect_system"},
-    {"id": "confidence", "for": "quick questions with how sure", "frame": "engine", "fill": {"s": ["Picture", "the photo"], "i": ["Info", "the question, how sure x how right"]}, "ref": "engines#12_confidence"},
-    {"id": "listen", "for": "recognise a signal by ear", "frame": "engine", "fill": {"s": ["Animation", "the sound and its pattern"], "i": ["Text", "the signals to choose"]}, "ref": "engines#13_listen"},
-    {"id": "team-split", "for": "a team task on one control room", "frame": "engine", "fill": {"s": ["Animation", "the simulator, three tabs"], "i": ["Info", "on the screen now, the steps"]}, "ref": "engines#14_team_split"},
-    {"id": "gas-detector", "for": "use an instrument as it is used", "frame": "engine", "fill": {"s": ["3D", "the detector, its real buttons"], "i": ["Info", "where you are, test gas, decision"]}, "ref": "engines#15_gas_detector"},
-    {"id": "stop-it", "for": "watch, and stop it in time", "frame": "engine", "fill": {"s": ["Animation", "the camera's clip"], "i": ["Info", "what happened, your watch"]}, "ref": "engines#16_stop_it"},
-    {"id": "radio-call", "for": "the right words on the radio", "frame": "engine", "fill": {"s": ["Picture", "the handheld radio (static 3D), the call"], "i": ["Info", "the ship's status"]}, "ref": "engines#17_radio_call"},
-    {"id": "ba-check", "for": "check equipment before use", "frame": "engine", "fill": {"s": ["3D", "the set, its points"], "i": ["Info", "the gauge, the checks, the decision"]}, "ref": "engines#18_ba_check"},
-    {"id": "deck-round", "for": "find what is wrong, place by place - built by the factory: deck_round (a framed task)", "frame": "engine", "fill": {"s": ["Picture", "the place"], "i": ["Info", "your round"]}, "ref": "engines#19_deck_round"}
+    {"id": "result", "for": "the end of a set", "grid": ["a i", "a x"], "cols": "40fr 60fr", "fill": {"a": ["Animation", "the score ring"], "i": ["Info", "a line per topic"], "x": ["Text", "certain but wrong: where the debrief starts"]}, "ref": "live#s12"}
   ],
   "frames": {"engine": {"grid": ["t t", "s i"], "cols": "70fr 30fr", "rows": "1fr 9fr", "fill": {"t": ["Title", "the task"]}, "go": "one big button under it"}}
 }

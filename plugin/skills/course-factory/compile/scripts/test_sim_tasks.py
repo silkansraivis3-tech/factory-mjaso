@@ -137,7 +137,7 @@ def pages_part(tmp):
     check("the report is fields: 2 numbers, 1 time, 1 multi, 1 choice",
           [page.count('data-kind="%s"' % k) for k in ("number", "time", "multi", "choice")] == [2, 1, 1, 1])
     check("a number field types with the decimal pad and the keyboard's way out",
-          'inputmode="decimal"' in page and 'enterkeyhint="done"' in page and "kbd_escape.js" in page)
+          'inputmode="decimal"' in page and 'enterkeyhint="done"' in page and "gb_task.js" in page)
     check("no expected value or answer flag in the page", not re.search(r'expect|data-answer|data-right|"answer"', page))
     keys = re.search(r'data-f="lel1" data-kind="number" data-keys="([^"]+)"', page).group(1).split(",")
     check("the number's accepted values are keys, 18 to 22", len(keys) == 5 and st.cs.gb_key("lel1", "", "20") in keys, keys)
@@ -171,8 +171,8 @@ def pages_part(tmp):
     check("the navigation check passes the trainee page and the grading sheet (strict: no warning either)",
           r.returncode == 0 and "no link out" not in r.stdout and "no a.gbt-topback" not in r.stdout, r.stdout[-900:])
     check("the sheet's back link is the other instructor pages' one", '<a class="gbt-topback" href="../START_HERE_EXTENDED.html">' in sheet)
-    check("the engine's Back steps out of the page from the first screen", "history.back" in page and "gb_sim.js" in page
-          or "history.back" in io.open(os.path.join(md, "assets", "gb_sim.js"), encoding="utf-8").read())
+    check("the engine's Back steps out of the page from the first screen", "history.back" in page and "gb_task.js" in page
+          or "history.back" in io.open(os.path.join(md, "assets", "gb_task.js"), encoding="utf-8").read())
     return md
 
 

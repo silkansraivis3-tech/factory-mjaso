@@ -39,7 +39,7 @@
     "rich_min": 3,
     "basic_families": ["choose", "arrange"],
     "rich_families": ["locate", "operate", "investigate", "build"],
-    "rich_mechanics": ["scenario", "predict"],
+    "rich_mechanics": ["scenario", "compare", "find_the_fault"],
     "rich_visual_families": ["3d", "moving", "interactive", "video"],
     "_rich": "Rich is a task of the locate, operate, investigate or build family (media-and-tasks.json mechanics \"family\"), a scenario or a prediction (a choice with a consequence), or any question on a 3D model, an animation or a simulator. At most basic_max basic questions (the choose and arrange families), the rest rich up to rich_min. Always a must-fix: \"basic_why\" does not turn it into a note."
   },
@@ -58,7 +58,7 @@
       "team_behaviour": ["decide", "investigate", "build", "arrange", "locate", "choose", "operate"]
     },
     "equipment_task_types": ["fixed_sequence", "real_time_judgement"],
-    "equipment_mechanics": ["read_instrument", "set_value", "panel_operate", "line_up", "inspect_round", "take_apart", "test_atmosphere", "deck_round", "dress_for_job", "lay_out", "explore"],
+    "equipment_mechanics": ["read_instrument", "set_value", "panel_operate"],
     "_what": "task_plan.py, printed by instructor_led.py plan before a module's script is written: per Sub-ILO a self-check kind (rich from challenge_from_level up) and a module-check kind of another family, the families its task type prefers and the ones least used in the module first, one that reaches the Sub-ILO's Bloom level (bloom.json ceiling); one challenge mechanic (media-and-tasks.json part) where a Sub-ILO asks Apply or higher; the module check's slots in an order with no two neighbours of one family. The equipment mechanics only for Sub-ILOs whose task type is done with the hands. The writer fills the slots; another kind of the same family is fine."
   },
   "skeleton": {

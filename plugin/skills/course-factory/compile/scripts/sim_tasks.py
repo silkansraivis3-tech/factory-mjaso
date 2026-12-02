@@ -29,7 +29,7 @@ HOW A SCRIPT DECLARES ONE
 
 WHAT IT BUILDS (compile_module.py, with the task pages)
   tasks/sim<N>_<title>.html             the trainee's page: briefing -> checklist with a timer -> report -> handed in.
-                                        One white surface; gb_sim.js reports {type: 'gb-task-done', kind: 'simulator', ...}.
+                                        One white surface; gb_task.js reports {type: 'gb-task-done', kind: 'simulator', ...}.
                                         Choices and numbers carry answer keys (content_script.gb_key), never the answer.
   instructor/MNN_SIM<N>_grading.html    the instructor's grading sheet: outcomes with their Bloom level, set-up and injects,
                                         criteria pass / fail, the expected report, the debrief. Instructor-only by its folder.
@@ -61,7 +61,7 @@ CATALOGUE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "coverage", "kn
 KINDS = ("number", "choice", "multi", "time")
 STEP_NUM = re.compile(r"^\s*(\d+)[.)]\s+(.*)$")
 MAX_KEYS = 400                                          # a number field's accepted values, each a key
-ENGINE = ("gb_sim.css", "gb_sim.js", "kbd_escape.css", "kbd_escape.js")
+ENGINE = ("gb_task.css", "gb_task.js")                 # the one task engine (course-task-ux/assets)
 
 e = lambda s: (str(s if s is not None else "")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 a = lambda s: e(s).replace('"', "&quot;")
@@ -287,7 +287,7 @@ def num_keys(fid, f):
 
 
 def fmt(x):
-    """a value as the page writes it before its key is made: 20 -> "20", 20.5 -> "20.5" (gb_sim.js num())"""
+    """a value as the page writes it before its key is made: 20 -> "20", 20.5 -> "20.5" (gb_task.js num())"""
     s = ("%.2f" % x).rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
 
@@ -308,8 +308,7 @@ def trainee_page(script, sp, code, version, approved, w=None):
     o = ["<!DOCTYPE html>", '<html lang="%s">' % a(lang), "<head>", "<!-- %s -->" % stamp, '<meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">',
          "<title>%s — %s</title>" % (e(code), e(sp["title"])),
-         '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/kbd_escape.css">',
-         '<link rel="stylesheet" href="../assets/gb_sim.css">', "</head>",
+         '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_task.css">', "</head>",
          '<body class="sim" data-code="%s" data-title="%s" data-sim="%s" data-run="%d">' % (
              a(code), a(sp["title"]), a(sp["sim"]), int(round(sp["run_minutes"] * 60))),
          '<a class="gbt-topback" href="#"><span aria-hidden="true">&#9664;</span> %s</a>' % e(w["back"]),
@@ -383,7 +382,7 @@ def trainee_page(script, sp, code, version, approved, w=None):
     words = {k: w[k] for k in ("go_run", "go_report", "hand_in", "clock_start", "clock_pause", "clock_go_on", "state_open",
                                "state_done", "state_not", "steps_left", "fields_left", "done_line", "no_time")}
     o += ["<script>window.GB_SIM_TEXT=%s;</script>" % json.dumps(words, ensure_ascii=False).replace("</", "<\\/"),
-          '<script src="../assets/kbd_escape.js"></script>', '<script src="../assets/gb_sim.js"></script>', "</body>", "</html>", ""]
+          '<script src="../assets/gb_task.js"></script>', "</body>", "</html>", ""]
     return "\n".join(o)
 
 
@@ -420,7 +419,7 @@ def grading_sheet(script, sp, code, version, approved, w=None):
          "on a trainee tablet. Do not edit: correct the script and compile again. -->" % (version, m, sp["id"]),
          '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
          "<title>%s</title>" % e(w["g_title"].format(code="%s %s" % (m, code))),
-         '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_sim.css">',
+         '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_task.css">',
          "</head>", '<body class="sim-sheet">',
          '<a class="gbt-topback" href="../START_HERE_EXTENDED.html"><span aria-hidden="true">&#9664;</span> %s</a>' % e(w["back"]),
          '<main class="sg">',

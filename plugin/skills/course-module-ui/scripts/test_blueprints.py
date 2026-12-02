@@ -79,34 +79,6 @@ def main():
           all(k in page for k in bp.KINDS) and "LNG" not in page and "propane" not in page.lower())
     check("... a card for every blueprint", page.count('<article class="bp">') == len(bp.BP["slides"]) + len(bp.BP["tasks"]))
 
-    print("\n-- the references")
-    tt = os.path.join(REPO, "design", "task-templates")
-    eng = os.path.join(tt, "engines", "demo", "tasks")
-    tasks = sorted(f for f in os.listdir(eng) if f.endswith(".html"))
-    check("the nineteen engine prototypes and the twelve live task screens are kept",
-          len(tasks) == 19 and len(re.findall(r'<section class="tk[^"]*" id="s\d+"', io.open(os.path.join(tt, "live", "index.html"), encoding="utf-8").read())) == 12)
-    check("each prototype reads the factory's own colour tokens", all(
-        "../../../../../plugin/skills/course-module-ui/templates/gb_tokens.css" in io.open(os.path.join(eng, f), encoding="utf-8").read() for f in tasks))
-    check("every prototype has its picture in both themes", all(
-        os.path.isfile(os.path.join(tt, "shots", "%s_%s.jpg" % (t, f[:-5]))) for f in tasks for t in ("pd", "pl")))
-    out = tempfile.mkdtemp()
-    r = subprocess.run([sys.executable, os.path.join(tt, "themes.py"), out], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    check("themes.py writes both themes", r.returncode == 0 and "dark written" in r.stdout and "light written" in r.stdout, r.stdout + r.stderr)
-    if r.returncode == 0:
-        root = lambda t: os.path.join(out, t, "design", "task-templates", "engines")
-        dark = io.open(os.path.join(root("dark"), "gb_lab.css"), encoding="utf-8").read() + "".join(
-            "".join(re.findall(r"<style>(.*?)</style>", io.open(os.path.join(root("dark"), "demo", "tasks", f), encoding="utf-8").read(), re.S)) for f in tasks)
-        check("the Navy theme has no near-black left", not near_black(dark), sorted(near_black(dark)))
-        light = io.open(os.path.join(root("light"), "gb_lab.css"), encoding="utf-8").read()
-        page = io.open(os.path.join(root("light"), "demo", "tasks", "04_survey_space.html"), encoding="utf-8").read()
-        check("the white theme: a white page, the simulator, the 3D stage and an instrument's display Navy",
-              re.search(r"--tl-bg:\s*#FFFFFF", light) and ".tl-stage,.hm,.sv-lcd{" in page and ".sv-lcd .sv-" in page, light[:300])
-        check("... and a colour rule copied into a picture box carries only its colours, never a layout line",
-              not re.search(r"\.tl-stage [^{},]+,\.hm [^{}]*\{[^}]*(bottom|top|height|width|display)\s*:", light))
-        check("a bold word inside an opening card's step stays a word", ".tl-how li > b" in light and ".tl-how li b" not in light)
-        check("the photographs and the 3D renders come with them", os.path.isfile(os.path.join(root("light"), "demo", "img3d", "s3d_radio.jpg"))
-              and len(os.listdir(os.path.join(root("light"), "demo", "img"))) > 50)
-
     print("\n" + "=" * 72)
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
