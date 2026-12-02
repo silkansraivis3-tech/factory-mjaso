@@ -32,9 +32,12 @@ every round of findings came from the factory's own module plan fighting its own
 1. **Main is frozen** at 2.153.0 for real courses. No release per complaint until 3.0.0; complaints go on the rework list.
 2. **No rewrite from zero.** Keep the compiler core, the task engine, n2d and kit3d, the KB search, the fact-checker, the
    hours check, the publisher and the tablet rules. Cut and consolidate around them; do not re-implement them.
-3. **Approved layouts first.** About 10 slide layouts and 10 task layouts, shown as one preview page and approved by the
-   owners before the code is wired. The writer picks a layout per slide and per task; the code fills it and never
-   invents one.
+3. **Approved layouts first.** About 12 slide layouts that are really different shapes and about 10 task layouts,
+   shown as one preview page and approved by the owners before the code is wired. Each layout has a few tested
+   settings the writer chooses (picture side, picture share, light/dark, item count). The writer picks a layout per
+   slide and per task; the code fills it and never renders an unapproved one. When nothing fits, the writer proposes a
+   new layout with a sample slide; once approved, it joins the library. Variety is measured: never the same layout
+   on neighbouring slides, none on more than about a third of a module.
 4. **About 15 rules, each in one place** (`rules.json`), as checks the writer never reads: the 8 hard gates plus notes.
    Every finding code a script prints is a registered rule; anything else is deleted.
 5. **One numbers file** feeds both the module plan and the checks (active share, Bloom level, minutes), so the plan
