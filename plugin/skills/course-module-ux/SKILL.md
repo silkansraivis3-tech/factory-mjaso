@@ -45,8 +45,8 @@ every task, the module plan, the instructor notes. `course-factory/scripts/check
 ## Pick the mode, then read one lane
 
 Read only the lane the task needs: `build/GUIDE.md` (a module page from scratch, or more screens) ·
-`convert/GUIDE.md` (off the old multi-page model; `measure/GUIDE.md` at its step 9) · `runscript/GUIDE.md`
-(the instructor's running order from the deck) · `measure/GUIDE.md` (measuring, auditing, sign-off).
+`measure/GUIDE.md` (measuring, auditing, sign-off). The deck itself is compiled from the script
+(`course-factory/compile/scripts/compile_module.py`, layouts in `deck_render.py`), never written by hand.
 
 Not here, point at them: the look → `course-module-ui` · trainee task screens → `course-task-ux` · deck engine, House
 Rules, copy budgets → `novikontas-presentations` · start page / delivery package → `novikontas-course-start-page` ·
@@ -151,12 +151,14 @@ not afterwards.
 
 ## The engine and the shell
 
-Do not write a deck engine. `assets/gb_deck.js` is it: `GBDeck.init({text, hooks})` owns
-start/exit, next/prev, progress, counter, block tag, overview, instructor cue, fullscreen,
-keyboard (with a keyCode fallback), guarded swipe, idle chrome and per-screen enter/leave/step hooks.
-It pairs with `course-module-ui/templates/gb_shell.css` and `gb_shell.html`. All three reach the
-module through `course-module-ui/scripts/design_system.py install` — copied, never retyped, and the
-engine is not read to use it: its API is the line above.
+Do not write a deck engine. `assets/gb_deck.js` is it, one file: `GBDeck.init({text, hooks})` owns
+start/exit, next/prev, progress, counter, overview (G), instructor cue (N), fullscreen, keyboard
+(with a keyCode fallback), guarded swipe, idle chrome, per-screen enter/leave/step hooks, the stepped
+reveal of a slide's lines (`data-k`), the words' fit (stepped down, never under 22 px), the drawing
+fit and the full-screen picture viewer (`GBZoom`, also on task pages and the handout - on a page with
+no `.slide` only the viewer and the fit run). It pairs with `course-module-ui/templates/tokens.css`
+and `deck.css`; all three reach the module through `course-module-ui/scripts/design_system.py install`
+— copied, never retyped, and the engine is not read to use it: its API is the line above.
 
 If a deck has more than one slide and no `#btnNext`/`#btnPrev`, the engine paints a red banner
 across the page saying so. That is deliberate: the pilot shipped a module a finger could not

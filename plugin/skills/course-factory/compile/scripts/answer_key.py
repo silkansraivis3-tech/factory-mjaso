@@ -5,7 +5,7 @@ Used by compile_module.py with the task pages: assessment\\check_answer_key.html
 (classroom-system.json: "answers and marking - instructor-only by its name"), listed by compile_course.py on the
 module's START_HERE_EXTENDED page. Every self-check, module check and final question of the script, in the order the
 tablet shows them: how the trainee answers, the question, the right answer, the feedback the trainee sees, and how the
-pages mark (one point a question, the pass mark of a check). The shared document look (gb_tokens.css, gb_page.css), in
+pages mark (one point a question, the pass mark of a check). The shared document look (tokens.css, gb_page.css), in
 the course language.
 
 WHY: IGF M01-M03's keys were typed by hand and were retired on 2026-10-16 because they still held answers the
@@ -240,7 +240,7 @@ def key_page(script, build, mdir, version, approved, probs):
             % (version, m, ("approved " + script.get("approved_hash", "")) if approved else "DRAFT - NOT APPROVED"),
             '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
             "<title>%s (%s)</title>" % (e(title), e(w["only_h"])),
-            '<link rel="stylesheet" href="../assets/gb_tokens.css">', '<link rel="stylesheet" href="../assets/gb_page.css">',
+            '<link rel="stylesheet" href="../assets/tokens.css">', '<link rel="stylesheet" href="../assets/gb_page.css">',
             "</head>", "<body>",
             '<a class="gbt-topback" href="../START_HERE_EXTENDED.html"><span class="gbt-ico">&#9664;</span> %s</a>' % e(w["back"]),
             '<div class="wrap">', "  <h1>%s</h1>" % e(title),

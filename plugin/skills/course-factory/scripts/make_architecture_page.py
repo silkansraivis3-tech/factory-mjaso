@@ -458,7 +458,7 @@ DECIDE_JS = """<script>
 
 def style():
     css = ""
-    for p in (os.path.join(SKILLS, "course-module-ui", "templates", "gb_tokens.css"),
+    for p in (os.path.join(SKILLS, "course-module-ui", "templates", "tokens.css"),
               os.path.join(SKILLS, "course-module-ui", "templates", "gb_page.css")):
         css += io.open(p, encoding="utf-8").read() + "\n"
     # the style files' own comments are for the factory's maintainers, not the operator (L25)
