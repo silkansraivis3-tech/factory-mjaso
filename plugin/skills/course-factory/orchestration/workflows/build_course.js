@@ -143,9 +143,10 @@ const VIS = {
   type: 'object', required: ['signed', 'fails'],
   properties: { signed: { type: 'boolean' }, fails: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } },
 }
-const look = (n, builders) => `You did NOT build or fix module ${n}. Review it from ONE picture.
+const look = (n, builders) => `You did NOT build or fix module ${n}. Review it from its contact sheet - ONE picture of twelve
+tiles each (MODULE.png, MODULE_2.png ...), never a screenshot a slide.
     python "${UX}/walk_review.py" sheet "${A.master}" --module ${n}
-Read the brief it names (visual_brief.md) and the ONE picture it names (MODULE.png) - one look, no other screenshot.
+Read the brief it names (visual_brief.md) and each picture it names once - no other screenshot.
 Write your JSON exactly as the brief says to a file beside the brief (visual.json), with "reviewed_by":
 "visual:${n} (workflow reviewer)", then:
     python "${UX}/walk_review.py" sign-visual "${A.master}" --module ${n} --review <that file> ${builders.map((b) => `--built-by "${b}"`).join(' ')}

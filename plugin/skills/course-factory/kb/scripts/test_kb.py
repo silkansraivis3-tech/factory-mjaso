@@ -654,6 +654,23 @@ def main():
             os.environ.update(saved[1])
         shutil.rmtree(os.path.join(tmp, "eng")); shutil.rmtree(os.path.join(tmp, "engtool"))
 
+        print("\n-- cites: every slide's src is a passage of the knowledge base")
+        ckb = os.path.join(tmp, "citekb")
+        os.makedirs(os.path.join(ckb, "sources"))
+        w(os.path.join(ckb, "SOURCE_MANIFEST.json"), json.dumps({"sources": [
+            {"original_filename": "IGF_Code_2016.pdf", "unit_count": 200}, {"original_filename": "electrical.md", "unit_count": 4}]}))
+        sp = os.path.join(tmp, "M01.json")
+        w(sp, json.dumps({"screens": [
+            {"id": "s01", "kind": "slide", "src": ["IGF_Code_2016.pdf p.112", "electrical.md — section 3"]},
+            {"id": "s02", "kind": "slide", "src": ["IGF_Code_2016.pdf p.900", "SOLAS.pdf p.4", "the IGF Code"]},
+            {"id": "s03", "kind": "slide"}]}))
+        bad = kb_tool.cite_problems(ckb, json.load(io.open(sp, encoding="utf-8")))
+        check("a src the search printed passes; a page past the end, a file not in the KB and an unreadable src are named",
+              [(s, why.split(" ")[0]) for s, _src, why in bad] == [("s02", "IGF_Code_2016.pdf"), ("s02", "no"), ("s02", "not")], bad)
+        code, out = run("cites", ckb, "--script", sp)
+        check("cites exits 1 on them and counts the slides that cite nothing", code == 1 and "3 cited passage(s)" in out
+              and "1 of 3 slides cite nothing (s03)" in out, out)
+
         print("\n-- not a knowledge base")
         code, out = run("detect", tmp)
         check("a plain folder is refused plainly", code == 2, out)

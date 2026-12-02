@@ -3,11 +3,11 @@
 """walk_review - "walk it like a trainee": the deck's stops and the task pages' questions looked at together, by an AI
 reviewer, before a module is done.
 
-THE VISUAL REVIEW (the default - one picture a module):
+THE VISUAL REVIEW (the default - one contact sheet a module):
     python walk_review.py sheet <course> --module N
     python walk_review.py sign-visual <course> --module N --review visual.json --built-by "<who built it>"
-  sheet makes ONE contact sheet of the module (every slide at its last stop, every task page's first question and last
-  screen) and visual_brief.md with the one-page rubric: variety, picture first, words on screen, spill, brand as notes;
+  sheet makes the module's contact sheet (every slide at its last stop, every task page's first question and last
+  screen; twelve tiles a picture, so a slide's words stay readable) and visual_brief.md with the one-page rubric: variety, picture first, words on screen, spill, brand as notes;
   gates 5, 6 and 7 as the only fails. sign-visual signs the reviewer's {reviewed_by, notes, fails: [{unit, gate, what}]}
   as the walk review of every unit on the sheet, so verify, accept and reopen below work on it unchanged; the notes go to
   working_claude/_build/MNN_visual_notes.json.
@@ -822,11 +822,16 @@ VISUAL_GATES = {
 }
 
 
-def module_sheet(course, module, out_path=None, width=360):
-    """-> (exit code, [lines]). ONE contact sheet of the whole module: every slide at its last stop (its fullest state)
-    and every task page at its first question as asked and its last screen, in module order, each tile labelled - plus
-    visual_brief.md with the one-page rubric. The manifest records every unit of the module as seen on this sheet, so the
-    verdict signed from it (sign-visual) covers them all."""
+SHEET_TILES = 12      # tiles a sheet: at 3 columns of 600 px a slide's body text stays readable once the image is scaled
+SHEET_COLS = 3
+
+
+def module_sheet(course, module, out_path=None, width=600):
+    """-> (exit code, [lines]). The module's contact sheet: every slide at its last stop (its fullest state) and every
+    task page at its first question as asked and its last screen, in module order, each tile labelled - SHEET_TILES a
+    picture (MODULE.png, MODULE_2.png ...: a module of 23 tiles is two pictures) - plus visual_brief.md with the
+    one-page rubric. The manifest records every unit of the module as seen on these sheets, so the verdict signed from
+    them (sign-visual) covers them all."""
     d = Deck(course, module)
     wdir = walk_dir(course, d.module)
     if not d.walked:
@@ -841,50 +846,64 @@ def module_sheet(course, module, out_path=None, width=360):
     tiles = []                                               # (label, file)
     for sid in [s for s in d.stops if not d.is_task(s)]:
         tiles.append((sid, d.stops[sid][-1]["file"]))
-    for pid in dict.fromkeys(d.page_of(s) for s in d.stops if d.is_task(s)):
+    for k, pid in enumerate(dict.fromkeys(d.page_of(s) for s in d.stops if d.is_task(s)), 1):
         units = [u for u, p in d.units.items() if p == pid and u in d.stops and d.stops[u]]
         first = next((u for u in units if not u.endswith(".result")), None)
         if first:
-            tiles.append(("%s (q1 of %d)" % (pid, sum(1 for u in units if not u.endswith(".result"))), d.stops[first][0]["file"]))
+            tiles.append(("task %d q1 of %d" % (k, sum(1 for u in units if not u.endswith(".result"))), d.stops[first][0]["file"], pid))
         if d.stops.get(pid + ".result"):
-            tiles.append(("%s (end)" % pid, d.stops[pid + ".result"][-1]["file"]))
+            tiles.append(("task %d end" % k, d.stops[pid + ".result"][-1]["file"], pid))
+    tiles = [t if len(t) == 3 else t + (t[0],) for t in tiles]
     ims = []
-    for label, f in tiles:
+    for label, f, unit in tiles:
         p = os.path.join(wdir, f)
         if os.path.isfile(p):
             im = Image.open(p).convert("RGB")
             ims.append((label, im.resize((width, max(1, round(im.height * width / float(im.width)))))))
     if not ims:
         return 2, ["walk_review: the walk of %s has no pictures; %s" % (d.name, BUILD_AGAIN)]
-    n = len(ims)
-    cols = max(3, min(8, int(math.ceil(math.sqrt(n * 1.3)))))
     h = max(i.height for _, i in ims)
-    pad, band = 6, 22
-    sheet = Image.new("RGB", (cols * (width + pad) + pad, ((n + cols - 1) // cols) * (h + band + pad) + pad), (255, 255, 255))
+    pad, band = 8, 30
     try:
-        font = ImageFont.load_default(size=16)
+        font = ImageFont.load_default(size=22)
     except TypeError:
         font = ImageFont.load_default()
-    dr = ImageDraw.Draw(sheet)
-    for k, (label, im) in enumerate(ims):
-        x, y = pad + (k % cols) * (width + pad), pad + (k // cols) * (h + band + pad)
-        dr.rectangle([x, y, x + width - 1, y + band - 1], fill=(10, 36, 99))
-        dr.text((x + 6, y + 3), label, fill=(255, 255, 255), font=font)
-        sheet.paste(im, (x, y + band))
-        dr.rectangle([x, y + band, x + im.width - 1, y + band + im.height - 1], outline=(180, 180, 180))
-    out_path = out_path or os.path.join(wdir, "sheets", SHEET)
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    sheet.save(out_path)
+    sheet_dir = os.path.dirname(out_path) if out_path else os.path.join(wdir, "sheets")
+    os.makedirs(sheet_dir, exist_ok=True)
+    for old in glob.glob(os.path.join(sheet_dir, "MODULE*.png")):
+        os.remove(old)
+    paths = []
+    for first in range(0, len(ims), SHEET_TILES):
+        part = ims[first:first + SHEET_TILES]
+        cols = min(SHEET_COLS, len(part))
+        sheet = Image.new("RGB", (cols * (width + pad) + pad, ((len(part) + cols - 1) // cols) * (h + band + pad) + pad),
+                          (255, 255, 255))
+        dr = ImageDraw.Draw(sheet)
+        for k, (label, im) in enumerate(part):
+            x, y = pad + (k % cols) * (width + pad), pad + (k // cols) * (h + band + pad)
+            dr.rectangle([x, y, x + width - 1, y + band - 1], fill=(10, 36, 99))
+            dr.text((x + 8, y + 3), label, fill=(255, 255, 255), font=font)
+            sheet.paste(im, (x, y + band))
+            dr.rectangle([x, y + band, x + im.width - 1, y + band + im.height - 1], outline=(180, 180, 180))
+        n = len(paths) + 1
+        p = out_path if out_path and n == 1 else os.path.join(sheet_dir, SHEET if n == 1 else "MODULE_%d.png" % n)
+        sheet.save(p)
+        paths.append(p)
     covered = [s for s in d.slides() if s in d.stops]
-    save_json(manifest_file(course, d.module), {"slides": {s: d.walked_as(s) for s in covered}, "sheet": SHEET})
+    save_json(manifest_file(course, d.module), {"slides": {s: d.walked_as(s) for s in covered}, "sheet": SHEET,
+                                                "tiles": {label: unit for label, _f, unit in tiles}})
     found = faults(course, d.module, {s for s in covered if not d.is_task(s)})
     lines = ["# Visual review - %s" % d.name, "",
-             "ONE picture: `%s` - every slide at its last stop and every task page (its first question as asked, and its "
-             "last screen), labelled, in module order. Look at it once, as a whole, and judge the module by this rubric." % out_path,
-             "", "## Notes (never block - say what you see, one short line each)", ""]
+             "%d picture(s), %d tiles: every slide at its last stop and every task page (its first question as asked, and "
+             "its last screen), labelled, in module order. Look at each picture once and judge the module as a whole:"
+             % (len(paths), len(ims)), ""] + ["- `%s`" % p for p in paths]
+    lines += ["", "## Notes (never block - say what you see, one short line each)", ""]
     lines += ["- **%s** - %s" % r for r in VISUAL_RUBRIC]
     lines += ["", "## Hard-gate fails (only these block the module)", ""]
     lines += ["- gate %d: %s" % (g, w) for g, w in sorted(VISUAL_GATES.items())]
+    lines += ["", "Text size, overflow and contrast are MEASURED by the build (a module is not MODULE CLEAN while they fail). "
+              "Fail gate 5 only for what the picture plainly shows - a cut picture, an overlap, a label off the edge; text "
+              "you cannot read on the sheet is no fail, say so in the notes."]
     if found:
         lines += ["", "Already found by the build (do not spend a look on them):", ""] + ["- " + x for x in fault_lines(found)]
     lines += ["", "Return ONLY this JSON (a fail names the tile's label, the gate and what is wrong):", "",
@@ -892,11 +911,11 @@ def module_sheet(course, module, out_path=None, width=360):
               "     \"notes\": {\"variety\": \"...\", \"picture first\": \"...\", \"words on screen\": \"...\", \"spill\": \"...\", \"brand\": \"...\"},",
               "     \"fails\": [{\"unit\": \"s07\", \"gate\": 5, \"what\": \"the label of the pump runs off the right edge\"}]}", "",
               "You did not build or fix this module: sign-visual refuses a builder's name.",
-              "", "Tiles: " + ", ".join(label for label, _ in tiles)]
+              "", "Tiles: " + ", ".join("%s%s" % (label, " (%s)" % unit if unit != label else "") for label, _f, unit in tiles)]
     path = os.path.join(wdir, "visual_brief.md")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    return 0, ["walk_review: one contact sheet of %s (%d tiles): %s" % (d.name, len(ims), out_path),
+    return 0, ["walk_review: the contact sheet of %s - %d tiles on %d picture(s): %s" % (d.name, len(ims), len(paths), ", ".join(paths)),
                "walk_review: the brief for the reviewer: %s" % path]
 
 
@@ -917,7 +936,8 @@ def sign_visual(course, module, review_path, built_by=None):
         if not isinstance(f, dict) or f.get("gate") not in VISUAL_GATES or not str(f.get("what") or "").strip():
             return 2, ["walk_review: a fail needs \"unit\", \"gate\" (%s) and \"what\": %s" % (
                 ", ".join(str(g) for g in sorted(VISUAL_GATES)), json.dumps(f, ensure_ascii=False))]
-        name = re.sub(r"\s*\(.*\)$", "", str(f.get("unit") or "")).strip()
+        raw_name = str(f.get("unit") or "").strip()
+        name = (seen.get("tiles") or {}).get(raw_name) or re.sub(r"\s*\(.*\)$", "", raw_name).strip()
         hit = [u for u in units if u == name or d.page_of(u) == name and d.is_task(u)]
         if not hit:
             return 2, ["walk_review: the fail names %r, which is not a tile of the sheet" % f.get("unit")]
