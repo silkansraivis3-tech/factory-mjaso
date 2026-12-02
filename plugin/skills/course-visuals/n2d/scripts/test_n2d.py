@@ -364,7 +364,7 @@ def test_browser():
         lingering = pg.evaluate(HIGHLIGHT_OFF)
         check("a highlight a step turns off is gone at once (no ring shrinking, no lit line sliding back)", not lingering,
               lingering[:6])
-        spec = json.dumps(demos()[4]["spec"]).replace("</", "<\\/")
+        spec = json.dumps(next(d for d in demos() if d["title"].startswith("Engine data"))["spec"]).replace("</", "<\\/")
         tmp = KIT / "scripts" / "_deck_test.html"
         tmp.write_text(DECK % ((KIT / "n2d.css").as_uri(), spec, (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
         try:

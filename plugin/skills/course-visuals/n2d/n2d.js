@@ -999,6 +999,217 @@
     }
   };
 
+  /* the fuel's path on a gas-fuelled ship: the LNG tank cut open, its tank connection space (tank valve, vaporiser),
+     the gas valve unit (two block valves and the bleed between them), the engine, and the vent mast. Per step the
+     writer says what happens - fuel to the engine or bunkering, a leak, the shutdown, the relief valve - and code works
+     out what flows, what is open, whether the engine runs and which detector alarms. */
+  var FG_PARTS = ['bunker', 'tank', 'tcs', 'gvu', 'engine', 'vent', 'detector'];
+  SCENES.fuel_gas = {
+    check: function (s) {
+      var P = [];
+      Object.keys(s.names || {}).forEach(function (k) {
+        if (FG_PARTS.indexOf(k) < 0) P.push('fuel_gas has no part "' + k + '" (' + FG_PARTS.join(', ') + ')');
+        checkName(P, 'name ' + k, s.names[k]);
+      });
+      (s.parts || []).forEach(function (p) { if (['bunker', 'vent', 'detector'].indexOf(p) < 0) P.push('fuel_gas adds only bunker, vent or detector (the tank, its space, the gas valve unit and the engine are always drawn)'); });
+      (s.steps || []).forEach(function (x, i) {
+        var w = 'step ' + (i + 1);
+        if (x.flow != null && ['engine', 'bunker', 'none'].indexOf(x.flow) < 0) P.push(w + ': flow is engine, bunker or none');
+        if (x.valve != null && ['open', 'shut'].indexOf(x.valve) < 0) P.push(w + ': valve is open or shut');
+        if (x.leak != null && x.leak !== false && ['tcs', 'engine'].indexOf(x.leak) < 0) P.push(w + ': a leak is in the tcs or the engine room (or false)');
+        if (x.tag) Object.keys(x.tag).forEach(function (k) {
+          if (FG_PARTS.indexOf(k) < 0) P.push(w + ' tag names "' + k + '", not drawn');
+          checkName(P, w + ' tag', x.tag[k], LIMIT.tag);
+        });
+      });
+      return P;
+    },
+    state: function (s, n) {
+      var st = { flow: 'none', valve: true, leak: false, esd: false, vent: false, level: s.level == null ? 0.6 : s.level, tag: {} };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i];
+        if (x.flow != null) st.flow = x.flow;
+        if (x.valve != null) st.valve = x.valve === 'open';
+        if (x.leak != null) st.leak = x.leak || false;
+        if (x.esd != null) { st.esd = !!x.esd; if (st.esd) st.valve = false; }
+        if (x.vent != null) st.vent = !!x.vent;
+        if (i > 0 && st.flow === 'bunker') st.level = Math.min(0.9, st.level + 0.12);
+        if (i > 0 && st.flow === 'engine' && st.valve) st.level = Math.max(0.15, st.level - 0.04);
+        if (i === n) st.tag = x.tag || {};
+      }
+      st.run = st.flow === 'engine' && st.valve;            /* the engine burns gas only while the block valves are open */
+      st.bleed = st.flow === 'engine' && !st.valve;         /* blocks shut: the gas between them bleeds to the mast */
+      st.fill = st.flow === 'bunker';
+      return st;
+    },
+    build: function (cx, s) {
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, pad = base * 0.8, Wd = W - 2 * pad;
+      var has = function (p) { return (s.parts || ['vent', 'detector']).indexOf(p) >= 0; };
+      var nm = function (k, d) { return s.names && s.names[k] || d; };
+      fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
+      var LNG = tok('--blue', '#53A7DB'), GAS = tok('--fig-gas', '#3FB8A0'), STREAK = C.white;
+      var deckY = pad + H * 0.24, floor = H - pad - base * 3.4;
+      var tx0 = pad + Wd * 0.05, tx1 = pad + Wd * 0.40;
+      var r = Math.min((floor - deckY) * 0.34, (tx1 - tx0) * 0.3), cy = deckY + (floor - deckY) * 0.52;
+      var pr = clamp(r * 0.14, 6, 16);                       /* the pipe's bore: a pipe is far smaller than the tank */
+      var rx0 = tx1 - r * 0.25, rx1 = tx1 + Wd * 0.11, ry0 = cy - r * 1.25, ry1 = cy + r * 1.25;
+      var gx0 = pad + Wd * 0.6, gx1 = gx0 + Wd * 0.1, gy0 = cy - r * 0.75, gy1 = cy + r * 0.75;
+      var ex0 = pad + Wd * 0.8, ex1 = pad + Wd, ey0 = cy - r * 0.95, ey1 = cy + r * 0.85;
+      var mx = tx0 + (tx1 - tx0) * 0.2, sx = tx0 + (tx1 - tx0) * 0.62, hy = pad + (deckY - pad) * 0.42;
+      var V = {}, at = {};
+      /* the hull: the deck, and the engine room's floor */
+      E('path', { d: 'M' + pad + ' ' + deckY + ' H' + (W - pad), stroke: C.navy, 'stroke-width': 3 }, svg);
+      E('path', { d: 'M' + pad + ' ' + (floor + base * 0.3) + ' H' + (W - pad), stroke: C.line, 'stroke-width': 2, 'stroke-dasharray': '8 6' }, svg);
+      function pipe(pts, col, hi, cls) {             /* a pipe seen by its navy wall, what it carries inside, streaks when it moves */
+        var g = E('g', { 'data-picture': 'pipe' }, svg), d = dPath(pts, pr * 1.2);
+        E('path', { d: d, fill: 'none', stroke: C.navy, 'stroke-width': pr + 6, 'stroke-linejoin': 'round' }, g);
+        var core = E('path', { d: d, fill: 'none', stroke: C.ghost, 'stroke-width': pr, 'stroke-linejoin': 'round' }, g);
+        var per = pr * 3, sk = E('path', { d: d, fill: 'none', stroke: hi, 'stroke-width': pr * 0.38, 'stroke-linecap': 'round', 'stroke-dasharray': (pr * 1.1).toFixed(1) + ' ' + (per - pr * 1.1).toFixed(1), 'class': cls || 'tc' }, g);
+        var a = sk.animate ? sk.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -per }], { duration: 420, iterations: Infinity }) : null;
+        if (a) a.pause();
+        return { set: function (full, moving) { core.setAttribute('stroke', full || C.ghost); sk.style.opacity = moving ? 1 : 0; if (a) { if (moving) a.play(); else a.pause(); } }, a: a };
+      }
+      function valve(x, y, col) {                    /* a valve on the line: open = filled with what flows, shut = a bar across */
+        var g = E('g', null, svg), vw = pr * 1.5, vh = pr * 1.3;
+        var body = E('path', { d: 'M' + (x - vw) + ' ' + (y - vh) + ' L' + x + ' ' + y + ' L' + (x - vw) + ' ' + (y + vh) + ' Z M' + (x + vw) + ' ' + (y - vh) + ' L' + x + ' ' + y + ' L' + (x + vw) + ' ' + (y + vh) + ' Z', fill: C.white, stroke: C.navy, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+        var bar = E('path', { d: 'M' + x + ' ' + (y - vh * 1.25) + ' V' + (y + vh * 1.25), stroke: C.warn, 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+        E('path', { d: 'M' + x + ' ' + (y - vh) + ' V' + (y - vh * 2.1) + ' M' + (x - vw * 0.7) + ' ' + (y - vh * 2.1) + ' H' + (x + vw * 0.7), stroke: C.navy, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
+        return function (open, full) { body.setAttribute('fill', open ? (full || C.white) : C.white); bar.style.opacity = open ? 0 : 1; };
+      }
+      function detector(x, y) {
+        var g = E('g', { 'data-picture': 'detector' }, svg), rr = base * 0.42;
+        E('path', { d: 'M' + x + ' ' + (y - rr * 1.6) + ' V' + (y - rr), stroke: C.navy, 'stroke-width': 3 }, g);
+        var c = E('circle', { cx: x, cy: y, r: rr, fill: C.good, stroke: C.navy, 'stroke-width': 3 }, g);
+        var halo = E('circle', { cx: x, cy: y, r: rr * 1.9, fill: 'none', stroke: C.warn, 'stroke-width': 3, opacity: 0 }, g);
+        return function (alarm) { c.setAttribute('fill', alarm ? C.warn : C.good); halo.setAttribute('opacity', alarm ? 1 : 0); };
+      }
+      function cloud(x, y, k) {                      /* leaked gas: a pale cloud with a dashed edge, never the hazard red filled */
+        var g = E('g', { 'data-may-overlap': '' }, svg), d = '';
+        [[-1, 0, 1], [-0.35, -0.55, 0.85], [0.45, -0.4, 0.9], [1, 0.05, 0.8], [0, 0.25, 1.05]].forEach(function (q) {
+          var cr = k * q[2]; d += 'M' + (x + q[0] * k - cr) + ' ' + (y + q[1] * k) + ' a' + cr + ' ' + cr + ' 0 1 0 ' + 2 * cr + ' 0 a' + cr + ' ' + cr + ' 0 1 0 ' + -2 * cr + ' 0 ';
+        });
+        E('path', { d: d, fill: C.warnWash, stroke: C.warn, 'stroke-width': 2, 'stroke-dasharray': '5 4', opacity: 0.92, 'data-low-contrast': 'a gas cloud: its dashed edge is the mark' }, g);
+        g.style.opacity = 0; return g;
+      }
+      /* the tank, cut open: shell, insulation, the liquid at its level, the vapour above */
+      var tg = E('g', { 'data-picture': 'tank' }, svg), clip = 'n2fg' + Math.random().toString(36).slice(2, 7), cp = E('clipPath', { id: clip }, E('defs', null, tg));
+      E('rect', { x: tx0, y: cy - r, width: tx1 - tx0, height: 2 * r, rx: r * 0.9 }, cp);
+      E('rect', { x: tx0 - pr * 0.9, y: cy - r - pr * 0.9, width: tx1 - tx0 + pr * 1.8, height: 2 * r + pr * 1.8, rx: r, fill: tok('--fig-insulation', '#E8C96A'), stroke: C.navy, 'stroke-width': 3 }, tg);
+      E('rect', { x: tx0, y: cy - r, width: tx1 - tx0, height: 2 * r, rx: r * 0.9, fill: C.soft }, tg);
+      var liq = E('rect', { x: tx0, y: cy - r, width: tx1 - tx0, height: 2 * r, fill: LNG, 'clip-path': 'url(#' + clip + ')', 'class': 'tb' }, tg);
+      liq.style.transformBox = 'view-box'; liq.style.transformOrigin = '0 ' + (cy + r) + 'px'; liq.style.transition = 'transform 1.2s ease';
+      E('rect', { x: tx0, y: cy - r, width: tx1 - tx0, height: 2 * r, rx: r * 0.9, fill: 'none', stroke: C.navy, 'stroke-width': 3 }, tg);
+      [tx0 + r * 0.7, tx1 - r * 0.7].forEach(function (x) { E('rect', { x: x - r * 0.18, y: cy + r + pr * 0.9, width: r * 0.36, height: floor + base * 0.3 - (cy + r + pr * 0.9), fill: C.navy }, tg); });
+      var tf = fit(nm('tank', 'LNG fuel tank'), base * 0.95, base * 0.72, (tx1 - tx0) * 0.9, 1, 800);
+      text(svg, (tx0 + tx1) / 2 - r * 0.15, cy + base * 0.35, tf.lines, tf.size, { wt: 800, halo: C.soft });
+      at.tank = [(tx0 + tx1) / 2, cy - r];
+      /* the tank connection space round the tank's end */
+      E('rect', { x: rx0, y: ry0, width: rx1 - rx0, height: ry1 - ry0, fill: 'none', stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '10 5' }, svg);
+      var cf = fit(nm('tcs', 'Tank connection space'), base * 0.8, base * 0.62, (rx1 - rx0) + Wd * 0.06, 2, 800);
+      text(svg, (rx0 + rx1) / 2, ry0 - base * 0.4 - (cf.lines.length - 1) * cf.size * 1.13, cf.lines, cf.size, { wt: 800 });
+      at.tcs = [(rx0 + rx1) / 2, ry0];
+      /* the line: tank -> tank valve -> vaporiser -> out of the space -> gas valve unit -> engine */
+      var vx = tx1 + (rx1 - tx1) * 0.32, px = tx1 + (rx1 - tx1) * 0.72, ly = cy + r * 0.55;
+      var liqLine = pipe([[tx1 - r * 0.2, ly], [px - pr * 1.8, ly]]);
+      var gasLine = pipe([[px + pr * 1.8, ly], [px + pr * 2.6, ly], [px + pr * 2.6, cy], [gx0 + (gx1 - gx0) * 0.5, cy]]);
+      var gasLine2 = pipe([[gx0 + (gx1 - gx0) * 0.5, cy], [ex0, cy]]);
+      var tankValve = valve(vx, ly);
+      /* the vaporiser: a coil the liquid boils in */
+      var vg = E('g', { 'data-picture': 'vaporiser' }, svg);
+      E('rect', { x: px - pr * 1.8, y: ly - pr * 2.2, width: pr * 3.6, height: pr * 4.4, rx: pr * 0.6, fill: C.white, stroke: C.navy, 'stroke-width': 3 }, vg);
+      E('path', { d: 'M' + (px - pr * 1.2) + ' ' + (ly - pr * 1.5) + ' q' + pr * 2.4 + ' ' + pr * 0.5 + ' 0 ' + pr * 1 + ' q' + pr * 2.4 + ' ' + pr * 0.5 + ' 0 ' + pr * 1 + ' q' + pr * 2.4 + ' ' + pr * 0.5 + ' 0 ' + pr * 1, fill: 'none', stroke: C.steel, 'stroke-width': 2.5 }, vg);
+      /* the gas valve unit: two block valves, the bleed between them */
+      E('rect', { x: gx0, y: gy0, width: gx1 - gx0, height: gy1 - gy0, rx: base * 0.3, fill: 'none', stroke: C.navy, 'stroke-width': 3 }, svg);
+      var b1 = valve(gx0 + (gx1 - gx0) * 0.27, cy), b2 = valve(gx0 + (gx1 - gx0) * 0.73, cy);
+      var gf = fit(nm('gvu', 'Gas valve unit'), base * 0.8, base * 0.62, (gx1 - gx0) + Wd * 0.08, 2, 800);
+      text(svg, (gx0 + gx1) / 2, gy1 + base * 1.15, gf.lines, gf.size, { wt: 800 });
+      V.valveState = pill(svg, (gx0 + gx1) / 2, gy1 + base * 1.3 + gf.lines.length * gf.size * 1.13 + base * 0.2, 'Open', base * 0.7, C.goodWash, C.navy);
+      at.gvu = [(gx0 + gx1) / 2, gy0];
+      /* the engine: a block with its cylinders, running or stopped */
+      var eg = E('g', { 'data-picture': 'engine' }, svg);
+      E('rect', { x: ex0, y: ey0 + (ey1 - ey0) * 0.3, width: ex1 - ex0, height: (ey1 - ey0) * 0.7, rx: base * 0.25, fill: C.steel, stroke: C.navy, 'stroke-width': 3 }, eg);
+      var heads = E('g', null, eg);
+      for (var k = 0; k < 4; k++) {
+        var cxk = ex0 + (ex1 - ex0) * (0.14 + k * 0.24);
+        E('rect', { x: cxk - (ex1 - ex0) * 0.08, y: ey0, width: (ex1 - ex0) * 0.16, height: (ey1 - ey0) * 0.32, rx: 3, fill: C.navy }, heads);
+      }
+      heads.style.transformBox = 'view-box'; heads.style.transformOrigin = ex0 + 'px ' + ey0 + 'px';
+      V.shake = heads.animate ? heads.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-' + (base * 0.12).toFixed(1) + 'px)' }, { transform: 'translateY(0)' }], { duration: 260, iterations: Infinity }) : null;
+      if (V.shake) V.shake.pause();
+      var ef = fit(nm('engine', 'Engine'), base * 0.9, base * 0.7, (ex1 - ex0) * 1.1, 2, 800);
+      text(svg, (ex0 + ex1) / 2, ey1 + base * 1.15, ef.lines, ef.size, { wt: 800 });
+      V.engineState = pill(svg, (ex0 + ex1) / 2, ey1 + base * 1.3 + ef.lines.length * ef.size * 1.13 + base * 0.2, 'Stopped', base * 0.7, C.ghost, C.navy);
+      at.engine = [(ex0 + ex1) / 2, ey0];
+      /* the vent mast, the relief line from the tank top, the bleed line from the gas valve unit */
+      var relief = null, bleed = null, puffs = null;
+      if (has('vent')) {
+        var mtop = pad + base * 0.5;
+        relief = pipe([[mx, cy - r], [mx, mtop]]);
+        bleed = pipe([[gx0 + (gx1 - gx0) * 0.5, gy0], [gx0 + (gx1 - gx0) * 0.5, hy], [mx + pr * 0.4, hy]]);
+        var rv = valve(mx, cy - r - (cy - r - deckY) * 0.5); rv(false);
+        V.relief = rv;
+        E('rect', { x: mx - pr * 1.2, y: mtop - pr * 0.6, width: pr * 2.4, height: pr * 1.2, rx: 3, fill: C.navy }, svg);
+        puffs = E('g', { 'data-may-overlap': '', 'data-picture': 'vented gas' }, svg);
+        [[0, -1.6, 1], [-1.2, -3, 1.25], [0.9, -4.4, 1.5]].forEach(function (q) { E('circle', { cx: mx + q[0] * pr, cy: mtop + q[1] * pr, r: pr * q[2], fill: C.ghost, stroke: C.line, 'stroke-width': 2 }, puffs); });
+        puffs.style.opacity = 0;
+        var mf = fit(nm('vent', 'Vent mast'), base * 0.8, base * 0.62, mx - pad - base * 0.6, 2, 800);
+        text(svg, mx - pr * 1.6 - base * 0.3, (mtop + deckY) * 0.5 - (mf.lines.length - 1) * mf.size * 0.55, mf.lines, mf.size, { wt: 800, anchor: 'end' });
+        at.vent = [mx, mtop];
+      }
+      var fillLine = null;
+      if (has('bunker')) {
+        var sw = base * 1.6, sh = base * 0.9;
+        fillLine = pipe([[sx, deckY - sh * 0.5], [sx, cy - r]]);
+        E('rect', { x: sx - sw / 2, y: deckY - sh, width: sw, height: sh, rx: 3, fill: C.white, stroke: C.navy, 'stroke-width': 3 }, svg);
+        var bf = fit(nm('bunker', 'Bunker station'), base * 0.8, base * 0.62, Wd * 0.2, 1, 800);
+        text(svg, sx + sw / 2 + base * 0.35, deckY - sh * 0.3, bf.lines, bf.size, { wt: 800, anchor: 'start' });
+        at.bunker = [sx, deckY - sh];
+      }
+      var det = {}, clouds = {};
+      if (has('detector')) {
+        det.tcs = detector(rx1 - base * 0.9, ry0 + base * 1.3);
+        det.engine = detector((gx1 + ex0) / 2, ey0 - base * 0.2);
+        at.detector = [rx1 - base * 0.9, ry0 + base * 0.6];
+      }
+      clouds.tcs = cloud(vx, ly - pr * 2.6, pr * 1.6);
+      clouds.engine = cloud((gx1 + ex0) / 2, cy - pr * 2.2, pr * 1.6);
+      var tagG = E('g', null, svg);
+      return {
+        show: function (st, fwd) {
+          tagG.innerHTML = '';
+          liq.style.transform = 'scaleY(' + st.level.toFixed(3) + ')';
+          liqLine.set(st.run || st.bleed ? LNG : null, st.run);
+          tankValve(!st.esd && st.flow === 'engine', LNG);
+          gasLine.set(st.run || st.bleed ? GAS : null, st.run);
+          b1(st.valve, GAS); b2(st.valve, GAS);
+          gasLine2.set(st.run ? GAS : null, st.run);
+          if (V.shake) { if (st.run) V.shake.play(); else V.shake.pause(); }
+          setText(V.engineState.t, st.run ? 'Running' : 'Stopped');
+          V.engineState.querySelector('rect').setAttribute('fill', st.run ? C.goodWash : C.ghost);
+          setText(V.valveState.t, st.valve ? 'Open' : 'Shut');
+          V.valveState.querySelector('rect').setAttribute('fill', st.valve ? C.goodWash : C.warnWash);
+          if (relief) { relief.set(st.vent ? GAS : null, st.vent); V.relief(st.vent, GAS); }
+          if (bleed) bleed.set(st.bleed ? GAS : null, st.bleed);
+          if (puffs) puffs.style.opacity = st.vent || st.bleed ? 1 : 0;
+          if (fillLine) fillLine.set(st.fill ? LNG : null, st.fill);
+          Object.keys(clouds).forEach(function (k) { clouds[k].style.opacity = st.leak === k ? 1 : 0; });
+          Object.keys(det).forEach(function (k) { det[k](st.leak === k); });
+          Object.keys(st.tag).forEach(function (k) {
+            if (!at[k]) return;
+            var tsz = base * 0.8, tgw = tw(st.tag[k], tsz, 800) + tsz * 1.2, ty = pad + tsz * 0.9, tx = clamp(at[k][0], tgw / 2 + 4, W - tgw / 2 - 4);
+            E('path', { d: 'M' + at[k][0].toFixed(1) + ' ' + (ty + tsz * 0.8).toFixed(1) + ' V' + at[k][1].toFixed(1), stroke: C.ring, 'stroke-width': 3, 'stroke-dasharray': '5 5' }, tagG);
+            var pg = pill(tagG, tx, ty, st.tag[k], tsz, C.amber, C.amberInk, 'tz');
+            scaleShow(pg, false); setTimeout(function () { scaleShow(pg, true); }, fwd ? 500 : 0);
+          });
+        },
+        stop: function () {
+          [liqLine, gasLine, gasLine2, relief, bleed, fillLine].forEach(function (p) { if (p && p.a) p.a.pause(); });
+          if (V.shake) V.shake.pause();
+        }
+      };
+    }
+  };
+
   SCENES.crossing = {
     check: function (s) {
       var P = [];
