@@ -3,7 +3,7 @@
 
 Used by compile_module.py: every task slide that opens a set of questions (SC1, SC2 ..., MC, FA) gets its one page -
 tasks\\sc1_<title>.html, assessment\\check.html, assessment\\final.html - with the factory's shared task engine
-(course-task-ux/assets/gb_answer.js + gb_answer.css, installed by design_system.py like gb_deck.js). A page is only its
+(course-task-ux/assets/gb_task.js + gb_task.css, installed by design_system.py like gb_deck.js). A page is only its
 questions as markup; how a trainee answers, grading, the result ring and the classroom messages are the engine's.
 
 THE BUILD SHEET, PER QUESTION (working_claude\\script\\M01.build.json "screens", keyed by the question's id)
@@ -40,7 +40,7 @@ THE BUILD SHEET, PER QUESTION (working_claude\\script\\M01.build.json "screens",
   ANSWERS THAT ARE PICTURES: "q02": {"figures": {"LNG": "assets/img/lng.jpg", "CNG": "assets/img/cng.jpg", "Coal": ...}}
   makes each answer of a choose one / choose all a tile to tap - its picture and its words; on a true-or-false question
   the claims' pictures go behind the cards. Every answer has one or the sheet is reported; the grading is unchanged.
-  THE LOOK: every question's screen is white (gb_task_look.css), one surface to a page; "q04": {"theme": "navy"} asks
+  THE LOOK: every question's screen is white (gb_task.css), one surface to a page; "q04": {"theme": "navy"} asks
   for the dark one where a photograph needs it. A screen with no picture, or with a flat
   drawing as its picture, is said at build: a task screen shows the thing it asks about (blueprints.json "tasks", L67).
   The page sets: "pass_mark": 70 at the top of the build sheet (checks; default 70), "try_tablet": true|false on the
@@ -73,11 +73,11 @@ import sys
 
 import compile_module as cm
 import content_script as cs
-import interact_pages as ip       # 2.74.0 - the interactive task types (gb_interact.js)
+import interact_pages as ip       # the GB_MECH mechanics of gb_task.js
 
 ENGINE = ("gb_task.css", "gb_task.js")                 # the one task engine (course-task-ux/assets)
 PAGE_CSS = ("gb_tokens.css", "gb_page.css", "gb_task.css")
-# the two looks of a task screen (gb_task_look.css): white, the page's one surface, and Navy for a screen whose photograph
+# the two looks of a task screen (gb_task.css): white, the page's one surface, and Navy for a screen whose photograph
 # needs the dark; a question's build sheet asks for it ("theme": "white" | "navy")
 THEMES = {"white": "th-w", "navy": "th-n"}
 BUILT = {"single_choice", "read_instrument", "multi_select", "hotspot", "spot_the_hazard",
@@ -91,13 +91,13 @@ ABOVE = {"match", "categorise", "order", "cloze", "choose_and_justify", "scenari
 BESIDE_ABOVE = ("categorise", "order", "match")      # of those, the ways of answering that lay their picture beside on landscape
 DEFAULT_PASS = 70
 # 2.46.0 (IGF M01-M03): a drawing to tap that is narrower than this (width / height) takes the screen's height with the
-# explanation beside it (gb_answer.css data-pic="side"); a list of MANY rows or more to order, build or match has its
+# explanation beside it (gb_task.css data-pic="side"); a list of MANY rows or more to order, build or match has its
 # numbered places beside the cards (data-many) - eight rows needed a scroll to reach the cards at 1280 x 800
 SIDE_AR, MANY = 1.8, 6
 # 2.138.0 - five steps to put in order already ran the bank under the Check bar at 1024 x 768 (IT course M04 check m07: the
 # tray of actions was cut, two visible, and nothing showed it scrolled): an order of ORDER_MANY steps has its bank beside
 ORDER_MANY = 5
-# 2.138.0 - a labelled drawing (with its label rows) narrower than this puts its cards in a column beside it (gb_answer.css
+# 2.138.0 - a labelled drawing (with its label rows) narrower than this puts its cards in a column beside it (gb_task.css
 # data-pic="lab"): stacked above the cards it was only (100vh - 400px) tall - small, with tiny labels and long leaders
 LAB_SIDE_AR = 1.9
 
@@ -107,9 +107,9 @@ def many(n, how="1", at=MANY):
 
 
 def ga_class(fig):
-    """the picture's frame; a figure-kit drawing is a dark screen there too (gb_answer.css .kitfig)"""
+    """the picture's frame; a figure-kit drawing is a dark screen there too (gb_task.css .kitfig)"""
     return "ga kitfig" if fig and fig.kind == "kit" else "ga"
-# the task screen's own words - the engine's are in gb_answer.js, overridden per language by GB_ANSWER_TEXT
+# the task screen's own words - the engine's are in gb_task.js, overridden per language by GB_ANSWER_TEXT
 WORDS = {"en": {
     "back": "Back", "try_title": "Try your tablet first", "try_tap": "Tap here",
     "try_1": "Tap the big blue circle.", "try_drag": "Drag me",
@@ -359,7 +359,7 @@ def pct_box(box, vb, pad=8.0, min_px=56.0, width_px=1240.0):
 
 
 BAND_PX, BOX_PX, WIDTH_PX = 64.0, 56.0, 1240.0     # a label row above and below the drawing; the box; the drawing's widest
-LAB_PX = 400.0                                       # the labelled drawing's height at 1280 x 800: 100vh - 400px (gb_answer.css .ga.lab)
+LAB_PX = 400.0                                       # the labelled drawing's height at 1280 x 800: 100vh - 400px (gb_task.css .ga.lab)
 
 
 def ppu(vb):
@@ -581,7 +581,7 @@ PLAIN_WORDS = ("title", "tag")
 
 def kit_box(p):
     """a kit part's rough box in the drawing's units - only where the engine places the tappable area before the drawn
-    part is measured (gb_answer.js placeParts replaces it with the part's own box)"""
+    part is measured (gb_task.js placeParts replaces it with the part's own box)"""
     x, y = p.get("x") or 0, p.get("y") or 0
     try:
         if p.get("w") and p.get("h"):
@@ -872,7 +872,7 @@ def q_why(q):
     # 2.74.0 - "brief": the one short reason a wrong answer is given (never the right answer); the why is for a right one
     brief = (q.get("brief") or "").strip()
     # elaborated feedback (theory-rules.json wrong_feedback): each wrong choice's own reason, shown under the answer after
-    # Check for the wrong choices the trainee made (gb_answer.js), found by the words the choice shows
+    # Check for the wrong choices the trainee made (gb_task.js), found by the words the choice shows
     each = [(w, cs.wrong_part(cs.wrong_entry(q, k, w), "feedback")) for k, w in cs.wrong_choices(q)] \
         if q.get("kind") in ("self-check", "module-check") else []
     each = [(w, f) for w, f in each if f]
@@ -1112,7 +1112,7 @@ def kit_symbol(sid, n, states, start, control=""):
 
 # 2.46.0 - a label box is as wide as its words need. The 17 % box cut off "Tank connection space" once the tick
 # appeared, and IGF M01 and M03 placed their boxes by hand. A card can be dropped in any box, so every box of a drawing
-# is as wide as its longest label needs, in at most two lines of 16 px (gb_answer.css .lbox .chip).
+# is as wide as its longest label needs, in at most two lines of 16 px (gb_task.css .lbox .chip).
 NARROW, WIDE = set("ijlt.,:;'!|()[]f ·-"), set("mwMW@%")
 CORNER_PX = 60.0                                     # the ⤢ button: 48 px, 8 px from the drawing's top right (gb_zoom.css)
 
@@ -1238,7 +1238,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         out += picture(q, b, mdir, figdir, figs, probs, where)
     if m in ("single_choice", "multi_select"):
         if m == "multi_select":
-            extra = ' data-multi="1"'          # gb_answer.js keeps every tapped option only on data-multi="1"
+            extra = ' data-multi="1"'          # gb_task.js keeps every tapped option only on data-multi="1"
         pic = picture(q, b, mdir, figdir, figs, probs, where)    # "what is this?" - a real photograph beside the choices
         if pic:
             out += pic
@@ -1255,7 +1255,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
             figs["_pic"] = True
             figs["_kit"] = figs.get("_kit") or fig.kind == "kit"
             out.append(instrument_box(fig, sid))
-            extra = ' data-pic="beside"'       # the picture beside the choices, never over four stacked ones (gb_answer.css)
+            extra = ' data-pic="beside"'       # the picture beside the choices, never over four stacked ones (gb_task.css)
         out += opt_buttons(sid, q)
     elif m in ("hotspot", "spot_the_hazard"):
         items, right = cs.answer_items(q)
@@ -1466,14 +1466,14 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         ls = cs.lines_of(q.get("answer"))
         good = [cs.unstar(x) for x in ls if cs.starred(x)]
         extra = ' data-need="slots"' + many(max(len(good), MANY if len(ls) >= 9 or len(good) + len(ls) >= 10 else 0))   # slots + cards too tall stacked: side by side (walk M03 q11/q13: 5 slots + 7 cards ran under Check)
-        if b.get("look") == "chain":                    # 2.74.0 - cause and effect: the slots joined by arrows (gb_answer.css)
+        if b.get("look") == "chain":                    # 2.74.0 - cause and effect: the slots joined by arrows (gb_task.css)
             extra += ' data-look="chain"'
         out.append('    <p class="opts-say">%s</p>' % e(w["plan_say"]))
         out += slots(len(good))
         out.append('    <div class="tray">')
         out += chips(sid, [(cs.unstar(x), 1 if cs.starred(x) else 0) for x in ls], {t: i for i, t in enumerate(good, 1)})
         out.append("    </div>")
-    elif m == "fill_matrix":                            # 2.109.0 - the palette, then the table with every cell empty (gb_answer.js mkMatrix)
+    elif m == "fill_matrix":                            # 2.109.0 - the palette, then the table with every cell empty (gb_task.js mkMatrix)
         vals, head, rows = cs.matrix_of(q)
         en = WORDS["en"]                                # English only for now: another language falls back to it
         out.append('    <p class="opts-say">%s</p>' % e(w.get("matrix_say") or en["matrix_say"]))
@@ -1587,7 +1587,7 @@ def try_screen(w):
 
 
 def group_screen(groups, w):
-    """before a set whose questions differ per group: one big button per group (gb_answer.js keeps the choice)"""
+    """before a set whose questions differ per group: one big button per group (gb_task.js keeps the choice)"""
     return "\n".join([
         '  <!-- which group: the trainee sees the questions for everyone and those of their group -->',
         '  <section class="scr th-w" id="grpScr">',
@@ -1813,7 +1813,7 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
     body += ["</body>", "</html>", ""]
     if code_l not in WORDS:                             # reported, never a silent fall-back
         probs.append("%s: the course is in %s - the task screen's own words (Check, Next, Your score ...) are not in the factory in "
-                     "that language, so they were written in English (task_pages.py WORDS, gb_answer.js)" % (code, lang))
+                     "that language, so they were written in English (task_pages.py WORDS, gb_task.js)" % (code, lang))
     return "\n".join(head + body)
 
 

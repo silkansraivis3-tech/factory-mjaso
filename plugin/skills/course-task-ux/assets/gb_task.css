@@ -150,7 +150,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .opt.missed::after{content:attr(data-miss);margin-left:auto;padding:2px 0;
   color:var(--good);font-size:16px;font-weight:700;white-space:nowrap}
 .opts-say{margin:0 auto 6px;max-width:1040px;font-size:17px;color:var(--dim-l)}
-.opts-say.do{margin-bottom:3px;font-size:16px;line-height:1.25}   /* 2.138.0 - "Drag each card ..." under a sort / order / match heading: one slim line */
+.opts-say.do{margin:0 0 8px;max-width:none;font-size:16px;line-height:1.25;position:relative;z-index:1}   /* 2.138.0 - "Drag each card ..." under a sort / order / match heading: one slim line */
 /* read the instrument: the picture above its choices */
 .instrument{max-width:1040px;margin:0 auto 10px}
 /* a real photograph's credit, as a line along the foot of the picture, as on a slide (2.49.2) - the same words the

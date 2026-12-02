@@ -23,8 +23,8 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import task_pages as tp  # noqa: E402
 
 SKILLS = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-CSS = open(os.path.join(SKILLS, "course-task-ux", "assets", "gb_answer.css"), encoding="utf-8").read()
-JS = open(os.path.join(SKILLS, "course-task-ux", "assets", "gb_answer.js"), encoding="utf-8").read()
+CSS = open(os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.css"), encoding="utf-8").read()
+JS = open(os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.js"), encoding="utf-8").read()
 ZOOM = open(os.path.join(SKILLS, "course-module-ux", "assets", "gb_zoom.js"), encoding="utf-8").read()
 
 FAILS = []

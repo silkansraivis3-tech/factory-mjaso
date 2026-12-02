@@ -1792,7 +1792,7 @@
     shown[q.mech] = true;
     later(500, function () {
       if (qs[cur] !== q || q.touched || q.done || ended) { return; }
-      if (g.type === 'lab') { return; }                  /* an interactive type shows its own way in (gb_interact.js) */
+      if (g.type === 'lab') { return; }                  /* a GB_MECH mechanic shows its own way in (part 1) */
       if (g.type === 'choose') { demoTap(neutralSpot(q.sec)); return; }
       if (g.type === 'matrix') { if (g.vals[0]) { demoTap(centre(g.vals[0])); } return; }
       if (g.type === 'dial') {

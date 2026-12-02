@@ -359,7 +359,7 @@ def generic_head(panel):
     """the stylesheets of a generic frame (no course): the tokens, the shell, the kit - and the frame's own few rules"""
     css = [os.path.join(TOKENS, x) for x in ("gb_tokens.css", "gb_shell.css", "gb_compose.css")] + [os.path.join(KIT, "kit.css")]
     if panel == "task":
-        css.insert(2, os.path.join(SKILLS, "course-task-ux", "assets", "gb_answer.css"))
+        css.insert(2, os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.css"))
     head = "".join('<link rel="stylesheet" href="%s">' % uri(x) for x in css if os.path.isfile(x))
     head += ("<style>body{margin:0;background:var(--grey)} .studio-box{margin:20px auto;display:flex}"
              " .studio-box .kit-fig{height:100%} .studio-task{max-width:1240px;margin:20px auto;padding:20px;background:var(--white)}"

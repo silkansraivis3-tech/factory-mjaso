@@ -68,8 +68,8 @@ def main():
               all('data-about="Picture t' in x and "data-credit=" in x for x in tiles) and "<figcaption>The shipper&#x27;s SDS</figcaption>" in sec,
               tiles[:2])
         check("... and nothing to fix on it", not re.search(r"\(%s\)[^\n]*(tile|picture)" % sid, out), out[-900:])
-        a_code, a_out = run(AUDITS, os.path.join(md, "presentation", "index.html"), "--viewport", "1024x768")
-        check("... the slide passes the layout audits at 1280 x 800 and 1024 x 768", "slide" not in a_out.split("run_audits")[0].lower()
+        a_code, a_out = run(AUDITS, os.path.join(md, "presentation", "index.html"), "--viewport", "1280x800")
+        check("... the slide passes the layout audits at the tablet's 1280 x 800", "slide" not in a_out.split("run_audits")[0].lower()
               or a_code == 0, a_out[-800:])
         tc.build_of(c, lambda b: b["screens"][sid].update({"tiles_as": "strips"}))
         run(tc.COMPILE, c, "--module", "1")

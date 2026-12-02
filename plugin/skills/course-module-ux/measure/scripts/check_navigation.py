@@ -72,12 +72,12 @@ def scripts_of(t: str) -> str:
 
 
 # shared engines that carry the page's way out (their Back handler calls history.back / location) - a compiled task
-# page has no inline script at all; its a.gbt-topback is wired by gb_answer.js (IGF M04 finding 6)
-SHARED_NAV_ENGINES = {"gb_answer.js", "gb_deck.js", "gb_task.js", "gb_sim.js"}
+# page has no inline script at all; its a.gbt-topback is wired by gb_task.js (IGF M04 finding 6)
+SHARED_NAV_ENGINES = {"gb_deck.js", "gb_task.js"}
 
 
 def shared_scripts_of(path: str, text: str) -> str:
-    """the text of the local scripts a page loads (<script src="../assets/gb_answer.js">), so a way out the shared
+    """the text of the local scripts a page loads (<script src="../assets/gb_task.js">), so a way out the shared
     engine provides is seen. A known engine that cannot be read from here (a page checked on its own) still counts."""
     out = []
     for src in re.findall(r"<script\b[^>]*\bsrc=[\"']([^\"']+)[\"']", text, re.I):
