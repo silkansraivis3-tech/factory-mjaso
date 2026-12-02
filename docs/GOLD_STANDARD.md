@@ -19,10 +19,10 @@ for slide). The research behind every item, with sources and effect sizes, is `d
 
 | Item | Rules (`rules.json`) | Target | Basis |
 |---|---|---|---|
-| Slide shape | `t_shape_cap` | No one shape class on more than half of a module's teaching slides (`layout-templates.json` "shapes", the same classes for every judge) | convention |
+| Slide layout | `t_shape_cap` | No one layout on more than a third of a module's teaching slides (`theory-rules.json` "variety", the same for every judge) | convention |
 | Picture share | `t_text_only_share`, `t_text_only_pair`, `t_refers_to_picture` | At least 80 % of a module's teaching slides carry a picture, figure or chart; never two text-only slides in a row; a slide whose words point at a picture has one - so the shape cap is never met by taking pictures away | evidence (multimedia principle, d about 1.35; S1) |
 | Empty space | `g_empty_slides` (scorecard only) | No teaching slide more than about 40 % empty (the last build's compose audit) | convention (S13) |
-| Neighbours | `t_shape_neighbours` | Never the same shape on two neighbouring teaching slides | convention |
+| Neighbours | `t_shape_neighbours` | Never the same layout on two neighbouring teaching slides | convention |
 | Kinds of visual | `t_visual_mix` | A module of 8+ teaching slides shows at least four kinds of visual | convention |
 | Kind and form | `t_visual_neighbours` | Never the same kind of visual in the same shape, or in the same 2D figure form, on two neighbouring slides | convention |
 | 2D figure forms | `g_figure_form_share` (scorecard only) | No one n2d form on more than about a third of a module's figures | convention |
@@ -65,14 +65,9 @@ figure form. Two rules of the family are guards, not counts: a teaching slide ke
 
 What the factory's own sets give a writer to vary with (counted from the blueprints and `media-and-tasks.json`):
 
-- **Slide shapes with a picture: 5 classes, and one of them takes 12 templates.** `words-beside-picture` is the shape of
-  content-in-parts, drill, explain-figure, long-explanation, name-parts, photo-explain, procedure, reading-with-figure,
-  scenario, true-false, worked-example and the task launch. The other picture-carrying classes have one to three
-  templates each and need a content shape of their own: `blocks-beside-picture` only three-content-blocks (three headed
-  groups), `picture-stage` only figure-stage, `pair` before-after / compare-two (two things), `picture-ground` opening /
-  photo-explain / drill (a photograph). **Missing:** a table, cards or steps layout that keeps a picture (`table`, `cards`
-  and `steps` have no picture-carrying variant, so using them counts against the text-only share), and a second
-  general-purpose picture-first layout for a plain explanation besides figure-stage.
+- **Slide layouts: twelve approved, every one but the recap carrying a picture** (`layout-templates.json` `"layouts"`):
+  photo-full, section, pins, figure-stage, steps, compare, number, table, case, band, task, recap, each with settings
+  (side, share, tone). The writer names the layout; the old twenty templates in five shape classes are retired.
 - **Ways of answering: 33 mechanics, 21 hands-on - but 11 of the hands-on ones are equipment tasks** (task_plan
   `equipment_mechanics`), planned only where a Sub-ILO is done with the hands. An office or management course has about
   ten hands-on ways (scenario, compare, predict, hotspot, label_diagram, spot_the_hazard, calculate, find_the_fault,

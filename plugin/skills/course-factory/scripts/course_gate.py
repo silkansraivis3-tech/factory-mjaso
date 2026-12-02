@@ -67,6 +67,20 @@ def is_kb(path):
         or os.path.isfile(os.path.join(path, "00_INDEX", "SOURCE_MANIFEST.json")))
 
 
+def has_sources(course):
+    """True when the course's master folder holds a file a knowledge base can be built from: then a declined
+    knowledge base does not count - no knowledge base, no script."""
+    master = workspace.master_of(course)
+    src = os.path.join(master, "source_files")
+    if not os.path.isdir(src):
+        return False
+    builder = os.path.join(os.path.dirname(HERE), "kb", "builder")
+    if builder not in sys.path:
+        sys.path.append(builder)
+    import discover
+    return bool(discover.discover(src)[0])
+
+
 def kb_decision(course):
     """{"answer": yes|built|declined, "path", "format", "reason", "decided"} - or None when no real decision is recorded.
     2.73.0: only kb_tool.py decision's record, with its date; a yes / built one names a folder that is a knowledge base."""
@@ -74,7 +88,7 @@ def kb_decision(course):
     if not isinstance(d, dict) or d.get("answer") not in ANSWERS or not d.get("decided"):
         return None
     if d["answer"] == "declined":
-        return dict(d) if (d.get("reason") or "").strip() else None
+        return dict(d) if (d.get("reason") or "").strip() and not has_sources(course) else None
     paths = d.get("path") if isinstance(d.get("path"), list) else [d.get("path")]
     return dict(d) if paths and all(is_kb(x) for x in paths) else None
 
@@ -87,11 +101,15 @@ def kb_problem(course):
     if isinstance(d, dict) and d.get("answer") in ("yes", "built") and d.get("decided"):
         return ("The knowledge-base decision names %s, which is not a knowledge base the factory can read (yet) - wait until it "
                 "is built, then record it again: %s" % (d.get("path"), cmd))
+    build = "kb_tool.py build \"%s\" --course \"%s\"" % (workspace.master_of(course), course)
+    if isinstance(d, dict) and d.get("answer") == "declined" and has_sources(course):
+        return ("The knowledge base was declined, but source_files holds files to build it from - no knowledge base, no "
+                "script. Build it (nothing is asked): " + build)
     if i.get("knowledge_base") and not isinstance(d, dict):
         return ("intake.json names a knowledge base (\"knowledge_base\"), but that is an intake field, not a decision. Record "
                 "the operator's answer: %s" % cmd)
-    return ("Nobody has decided yet whether this course gets a knowledge base. At intake: kb_tool.py find <the course "
-            "material folder>. If none is found it suggests making one - tell the operator, and record their answer: " + cmd)
+    return ("There is no knowledge base for this course yet - no knowledge base, no script. Build it from source_files "
+            "(nothing is asked; it records itself): " + build)
 
 
 def approval(arch):

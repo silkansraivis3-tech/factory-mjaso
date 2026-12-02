@@ -124,9 +124,9 @@ def test_levels():
 # ------------------------------------------------------------------ the same slides, three judges
 def section(s):
     pic = '<div class="fill fig"><img src="../assets/img/%s.jpg"></div>' % s["id"] if s["pic"] else ""
-    return ('<section class="slide" id="%s" data-script="%s" data-title="%s" data-template="%s.v1" data-variant="%s" '
+    return ('<section class="slide L-%s" id="%s" data-script="%s" data-title="%s" '
             'data-visual="%s" data-mins="2" data-active="1"><p data-script-field="text">%s</p>%s</section>') % (
-        s["id"], s["id"], s["title"], s["tid"], s["variant"], s["visual"] if s["pic"] else "none", s["text"], pic)
+        s["layout"], s["id"], s["id"], s["title"], s["visual"] if s["pic"] else "none", s["text"], pic)
 
 
 def built(root, slides, **top):
@@ -138,9 +138,9 @@ def built(root, slides, **top):
     for d in (md, sd, bd, os.path.join(c, "modules", "module02", "assets", "img")):
         os.makedirs(d)
     screens = [dict({"id": s["id"], "kind": "slide", "title": s["title"], "text": s["text"], "minutes": 2, "notes": "- Say it.",
-                     "visual_kind": s["visual"] if s["pic"] else "none", "visual": "A picture." if s["pic"] else ""})
-               for s in slides]
-    sheet = {s["id"]: dict({"template": s["tid"], "variant": s["variant"], "visual_kind": s["visual"] if s["pic"] else "none"},
+                     "layout": s["layout"], "visual_kind": s["visual"] if s["pic"] else "none",
+                     "visual": "A picture." if s["pic"] else ""}) for s in slides]
+    sheet = {s["id"]: dict({"visual_kind": s["visual"] if s["pic"] else "none"},
                            **({"figure": "assets/img/%s.jpg" % s["id"]} if s["pic"] else {})) for s in slides}
     json.dump(dict({"module": 2, "screens": screens}, **top), io.open(os.path.join(sd, "M02.json"), "w", encoding="utf-8"))
     json.dump({"module": 2, "screens": sheet}, io.open(os.path.join(sd, "M02.build.json"), "w", encoding="utf-8"))
@@ -151,24 +151,23 @@ def built(root, slides, **top):
     return c, dict({"module": 2, "screens": screens}, **top), {"screens": sheet}
 
 
-def sl(i, tid, variant, visual="schematic", pic=True, text="The pump moves the fuel to the engine.", title=None):
-    return {"id": "s%02d" % i, "tid": tid, "variant": variant, "visual": visual, "pic": pic, "text": text,
+def sl(i, layout, visual="schematic", pic=True, text="The pump moves the fuel to the engine.", title=None):
+    return {"id": "s%02d" % i, "layout": layout, "visual": visual, "pic": pic, "text": text,
             "title": title or "Fuel line part %d" % i}
 
 
 SHARED = [k for k, r in rules.CODES.items() if "script" in r["judges"] and "deck" in r["judges"]]
 CASES = {
-    "nine slides of one shape": [sl(i, "reading-with-figure", "figure-right") for i in range(1, 10)],
-    "a varied module": [sl(1, "opening", "photo", "photo", title="Fuel"), sl(2, "reading-with-figure", "figure-right"),
-                        sl(3, "key-numbers", "cards", pic=False, text="98 % | fill limit\n10 bar | pressure"),
-                        sl(4, "figure-stage", "figure-top", "chart"), sl(5, "photo-explain", "full", "photo", title="Valve"),
-                        sl(6, "procedure", "with-figure"), sl(7, "compare-two", "two-visuals", "photo", title="Two tanks"),
-                        sl(8, "reading-with-figure", "figure-left", "annotated_photo")],
-    "pictures traded for variety": [sl(i, "procedure" if i % 2 else "reference-table", "text-only", pic=False,
+    "nine slides of one layout": [sl(i, "steps") for i in range(1, 10)],
+    "a varied module": [sl(1, "section", "photo", title="Fuel"), sl(2, "steps"),
+                        sl(3, "table", pic=False, text="98 % | fill limit\n10 bar | pressure"),
+                        sl(4, "figure-stage", "chart"), sl(5, "photo-full", "photo", title="Valve"),
+                        sl(6, "steps"), sl(7, "compare", "photo", title="Two tanks"),
+                        sl(8, "pins", "annotated_photo")],
+    "pictures traded for variety": [sl(i, "steps" if i % 2 else "table", pic=False,
                                        text="1 Open.\n2 Close." if i % 2 else "a | b\nc | d") for i in range(1, 8)]
-                                   + [sl(8, "reading-with-figure", "figure-right", pic=False, text="Look at the photograph of the pump.")],
-    "one kind, two shapes, in turn": [sl(i, "reading-with-figure" if i % 2 else "figure-stage", "figure-right" if i % 2 else "figure-top")
-                                      for i in range(1, 9)],
+                                   + [sl(8, "steps", pic=False, text="Look at the photograph of the pump.")],
+    "one kind, two layouts, in turn": [sl(i, "steps" if i % 2 else "figure-stage") for i in range(1, 9)],
 }
 
 

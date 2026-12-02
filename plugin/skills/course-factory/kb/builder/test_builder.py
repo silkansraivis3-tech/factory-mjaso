@@ -517,9 +517,47 @@ def main():
     check("the unread scanned pages are listed in NEEDS_ATTENTION.md",
           os.path.isfile(na) and "scans.pdf" in io.open(na, encoding="utf-8").read())
 
+    text_formats_checks(tmp)
     # --- the model fetch, with a file:// stand-in for the network
     fetch_checks(tmp)
     return finish(tmp, started)
+
+
+def text_formats_checks(tmp):
+    """.md, .txt and .xlsx are read; every other file is listed in SKIPPED_FILES with its reason - never left out silently"""
+    src = os.path.join(tmp, "textonly", "source_files")
+    os.makedirs(src)
+    with io.open(os.path.join(src, "electrical.md"), "w", encoding="utf-8") as f:
+        f.write("# High voltage\n\nOn ships, high voltage is above 1000 V AC.\n\n## Isolation\n\nLock out, tag out, prove dead.\n\n"
+                "# Generators\n\nThe automatic voltage regulator holds the voltage under load.\n")
+    with io.open(os.path.join(src, "megger.txt"), "w", encoding="utf-8") as f:
+        f.write("Insulation resistance is measured with a megger.\n\nRead it after one minute.\n")
+    S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    zip_write(os.path.join(src, "ratings.xlsx"), {
+        "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+        "xl/workbook.xml": '<workbook %s xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                           '<sheets><sheet name="Breakers" sheetId="1" r:id="rId1"/></sheets></workbook>' % S,
+        "xl/_rels/workbook.xml.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                                      '<Relationship Id="rId1" Type="x/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        "xl/sharedStrings.xml": '<sst %s><si><t>Breaker</t></si><si><t>Rating</t></si><si><t>Air circuit breaker</t></si></sst>' % S,
+        "xl/worksheets/sheet1.xml": '<worksheet %s><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>'
+                                    '</row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>3200</v></c></row></sheetData>'
+                                    '</worksheet>' % S})
+    with io.open(os.path.join(src, "old.csv"), "w") as f:
+        f.write("a,b\n1,2\n")
+    code, out = run([BUILD, src, "--jobs", "1"], {"NOVIKONTAS_KB_CACHE": os.path.join(tmp, "cache3"), "NOVIKONTAS_OFFLINE": "1"})
+    kb = os.path.join(src, "KNOWLEDGE_BASE")
+    text = " ".join(c.get("text", "") for c in chunks_of(kb)) if code == 0 else ""
+    check(".md, .txt and .xlsx are read into searchable pieces", code == 0 and "1000 V AC" in text and "megger" in text
+          and "Air circuit breaker" in text and "3200" in text, out[-600:])
+    skipped = json.load(io.open(os.path.join(kb, "SKIPPED_FILES.json"), encoding="utf-8")).get("skipped") if code == 0 else []
+    check("every file left out is listed with its reason, in SKIPPED_FILES and in the closing lines",
+          [r["path"] for r in skipped] == ["old.csv"] and "save it as .xlsx" in skipped[0]["reason"]
+          and "Skipped: 1 file(s) - old.csv" in out, (skipped, out[-400:]))
+    os.remove(os.path.join(src, "old.csv"))
+    code, out = run([BUILD, src, "--jobs", "1"], {"NOVIKONTAS_KB_CACHE": os.path.join(tmp, "cache3"), "NOVIKONTAS_OFFLINE": "1"})
+    check("nothing skipped is said too", code == 0 and "Skipped: none" in out and "None - every file" in io.open(
+        os.path.join(kb, "SKIPPED_FILES.md"), encoding="utf-8").read(), out[-300:])
 
 
 def unfillable_table_checks():

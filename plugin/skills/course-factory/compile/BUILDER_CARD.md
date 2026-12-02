@@ -52,8 +52,8 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
 - 2D figures are words and data in the n2d starters code chose (`course-visuals/n2d/SPEC.md`), never positions.
 - Every figure spec carries `"why"` + `"why_text"` - what the figure's steps serve. When no part shows the idea, a
   `custom_figure` (an offline, self-contained file whose steps Next drives).
-- The walk review is never the builder's: the workflow's walk judge runs it. Never run `walk_review.py` - a builder's own
-  signature is refused.
+- The visual review is never the builder's: the `visual-reviewer` agent reads the sheet (`walk_review.py sheet`) and signs
+  it (`walk_review.py sign-visual`). Never run `walk_review.py` - a builder's own signature is refused.
 
 ## Reading its answer - one line per problem, with its fix and file
 The answer lists only what fails (the full log's path is its last line - open it only when a line is not enough).
@@ -86,7 +86,7 @@ Anything the table does not cover: `compile/GUIDE.md`, only the section it names
 At **PASS**, or **`FAIL MNN - course package`** with **`MODULE CLEAN`** under it (the package is judged after assembly),
 or when the build says **`STOP`** (everything it prints has failed three builds running): report it with its FAIL line and
 what is left. Do not review your own module and do
-not polish - the figure review, the walk judge and the QA agent come after you. Anything you would polish: list it.
+not polish - the figure review, the visual reviewer and the QA agent come after you. Anything you would polish: list it.
 
 ## Report (your final message)
 First line: the PASS / FAIL line build_module.py printed. Then: the full log's path, how many build_module.py runs, every

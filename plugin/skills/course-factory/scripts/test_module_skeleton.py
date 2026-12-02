@@ -247,6 +247,26 @@ def main():
         check("the module check: no family over 40 %, no two neighbours alike", max(fams.count(f) for f in fams) <= 2
               and all(a != b for a, b in zip(fams, fams[1:])), fams)
 
+        print("\n-- the plan never fails its own check: a module of theory only still meets the active share")
+        ct = course(tmp, "theoryheavy", subs, 4, 0)
+        st = ms.build(ct, 3)
+        spt = cs.split_of(st)
+        check("theory only (4 h, no practical): the skeleton meets the active share the check reads (theory-rules.json)",
+              not ms.rules.below(spt["share"], spt["target"]) and spt["total"] == st["minutes_allocated"]
+              and not any(f["rule"] == "t_active_share" for f in cs.active_findings(st)), (spt["share"], spt["target"]))
+        low = {"module": 3, "screens": [dict(id="s%02d" % i, kind="slide", sub_ilo="3.1", minutes=m, text="", to_write="Teach.")
+                                        for i, m in enumerate((6, 6, 5, 5, 4, 4), 1)]
+               + [{"id": "s07", "kind": "slide", "recap": True, "minutes": 3}, {"id": "t01", "kind": "task-slide", "opens": "MC", "minutes": 6}]}
+        before = cs.split_of(low)["share"]
+        ms.lift_active_share(low)
+        after = cs.split_of(low)
+        turned = [s["id"] for s in low["screens"] if s.get("active")]
+        check("a plan below the share is lifted: its longest plain slides become explain-then-reveal slides (same minutes, "
+              "an \"ask\" and a \"reveal\" to write), never the recap, until the check is met",
+              ms.rules.below(before, after["target"]) and not ms.rules.below(after["share"], after["target"])
+              and turned[:2] == ["s01", "s02"] and "s07" not in turned and after["total"] == 39
+              and all("ask" in s and "reveal" in s for s in low["screens"] if s.get("active")), (before, after["share"], turned))
+
         print("\n-- theory only, one Sub-ILO (1 h)")
         c1 = course(tmp, "one", [("2.1", "State the purpose of the muster list")], 1, 0, hour=45, module=2)
         s1 = ms.build(c1, 2)

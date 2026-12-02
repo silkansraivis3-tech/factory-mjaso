@@ -56,7 +56,7 @@ the task slide that opens it.
  "sources": ["IGF Code 2016 (MSC.391(95)): 6.7.1, 15.8.2"],
  "operator_facts": [{"fact": "...", "where": "s03", "said": "2026-12-01"}],
  "screens": [
-  {"id": "s01", "kind": "slide", "sub_ilo": "1.a", "title": "...", "text": "line one\nline two",
+  {"id": "s01", "kind": "slide", "sub_ilo": "1.a", "layout": "steps", "side": "right", "title": "...", "text": "line one\nline two",
    "visual_kind": "photo", "visual": "what it shows and why", "picture": {"kind": "photo", "aspect": "4:3", "shows": "..."},
    "notes": "Say: ...\nAsk: ...\nShow: ...", "src": ["IGF_Code_2016.pdf p.112"], "minutes": 4},
   {"id": "t01", "kind": "task-slide", "opens": "SC1", "title": "Self-check 1 - ...", "text": "what the task is about",
@@ -73,21 +73,41 @@ the task slide that opens it.
 - A task is never on a slide. A `task-slide` only says a task starts and what it is about; `"opens"` names the set; its
   minutes are the task's time.
 
-### Slide shapes - pick the one the information has
+### Layouts - pick the one the information has
 
-| The information | Write | |
-|---|---|---|
-| a picture to talk over | `text`: 1-4 short lines naming what to see | the default |
-| a long explanation | `"points"`: 2-6 short points on screen; `text` keeps the full words for the instructor | short points |
-| a calculation or a reading | `"active": "worked-example"`, lines `what you do \| what you get`, `"ask"` the room's turn, `"reveal"` its answer | worked example |
-| a common wrong belief | `"claim"` the belief, `"claim_is": "false"`, lines say why | true or false |
-| what to do when something happens | `"active": "scenario"`, lines the situation, `"ask"`, `"choices"` (2-4), `"why"` (one each), `"right"` | scenario |
-| a guess before the answer | `"active": "predict-then-reveal"` or `"explain-then-reveal"`, `"ask"`, `"reveal"` | predict |
-| the trainees work a model or diagram | `"active": "explore"`, the notes say what they do | explore |
-| several limits or values | 3-8 lines `value \| what it means` | key numbers |
-| two states of one thing | first line `A \| B`, then `what \| in A \| in B` | compare |
-| parts taught earlier | `"ask": "Name each number."`, the part names as lines | name the parts |
-| before the module check | `"drill"`: `quick-fire` (lines `prompt \| answer`), `say-it` or `find-it`; `"seconds"` | drill |
+Every slide names one of the twelve approved layouts with `"layout"`, and may set what it takes: `"side"` (`left` |
+`right`, where the picture stands), `"share"` (`third` | `half` | `most`, the picture's share), `"tone"` (`light` |
+`dark`). Any other name or value is refused. Neighbouring slides take different layouts - or at least another side or
+tone - and no one layout is on more than a third of the module's teaching slides.
+
+| Layout | It shows | It needs | Settings | Items | Words |
+|---|---|---|---|---|---|
+| `photo-full` | the photograph is the slide; title and a line on a block in a corner | a photo 1.3 wide or wider | side, tone | 1-3 | 28 |
+| `section` | opens the module or a part: its photo on half, or the whole ground (`most`) | a photo | side, share, tone | 1-2 | 35 |
+| `pins` | numbered pins on a photo, their names beside it, one per Next | a photo and `"spots"` | side, share, tone | 2-5 | 55 |
+| `figure-stage` | one drawing or 3D scene fills the slide, its numbered names under it | a drawing or 3D scene | tone | 2-5 | 30 |
+| `steps` | a photo or drawing beside its numbered steps or points | a picture | side, share, tone | 2-5 | 60 |
+| `compare` | two or three pictures side by side, a name and a line under each | `"tiles"` (2-3 photos) | tone | 2-3 | 45 |
+| `number` | one value to remember, very large, its picture beside it | a number with its unit in the first line | side, share, tone | 1-2 | 25 |
+| `table` | a short table (`a \| b \| c` lines) beside its picture | table lines | side, share, tone | 2-5 | 70 |
+| `case` | a claim to vote on, or a question with choices, beside its picture; the answer on the last Next | `"claim"`, `"choices"`, or `"ask"` + `"reveal"` | side, share, tone | 2-4 | 60 |
+| `band` | a panoramic photo across the slide, the stages of a sequence under it | a wide photo | tone | 3-5 | 36 |
+| `task` | a task: its code, what to do, how long, the photo of the place or the tablet | a task slide or room activity | side, share, tone | 1-5 | 60 |
+| `recap` | what to take away, numbered across the slide | `"recap": true` | tone | 3-6 | 70 |
+
+The fields a layout reads:
+
+- **Points.** Where `text` is the full sentence, put the screen words in `"points"` (2-6 short points); the screen shows
+  the points, the instructor has the text.
+- **Steps.** Lines numbered `1 ...`, `2 ...`; a calculation as lines `what you do | what you get`.
+- **Case.** A wrong belief: `"claim"`, `"claim_is": "false"`, lines say why. What to do when something happens:
+  `"active": "scenario"`, the situation as lines, `"ask"`, `"choices"` (2-4), `"why"` (one each), `"right"`. A guess or a
+  worked example: `"active": "predict-then-reveal"`, `"explain-then-reveal"` or `"worked-example"`, `"ask"`, `"reveal"`.
+- **Pins.** `"ask": "Name each number."`, the part names as lines, `"spots"` where each is on the photo.
+- **Table.** 3-8 lines `value | what it means`, or `a | b | c` rows.
+- **Drill** before the module check: `"drill"`: `quick-fire` (lines `prompt | answer`), `say-it` or `find-it`;
+  `"seconds"`.
+- **Explore.** `"active": "explore"` when the trainees work a model or diagram; the notes say what they do.
 
 A slide marked `"active"` is one where the trainees do something, and its notes say what. The recap is the slide just
 before the module check's task slide: `"recap": true`, 3-6 points `Short title - one sentence`, the module's main points
@@ -100,11 +120,26 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
 `schematic`, `cutaway`, `chart`, `comparison`, `step_animation`, `flow_animation`, `process_animation`,
 `interactive_diagram`, `model_3d`, `video_real`, `ai_illustration`, or `none` where the words read on their own).
 
-- A real photograph wherever a camera can show it - the course's own first, then the libraries, then free sources. One
-  photo shows one thing; several of a sort go in `"items"`. A photo still to take is `photo_to_take` and goes on the
-  photos-to-take list - never a stop.
-- A drawing for what a camera cannot show: an inside, a flow, a state that changes, a principle. Motion only where the
-  idea moves. 3D only where the idea is spatial (a shape, an inside, a layout in space).
+- **A camera first.** A real photograph wherever a camera can show it - the course's own, the knowledge base, the old
+  course, the libraries, then free-licensed with credit. One photo shows one thing; several of a sort go in `"items"`. A
+  photo still to take is `photo_to_take` and goes on the photos-to-take list - never a stop.
+- **A drawing for what a camera cannot show:** a flow, an inside, a state, a cause, an order, numbers. Code builds it
+  from words and data you write in its starter - never x/y or sizes:
+  - `sNN.n2d.json` (`course-visuals/n2d/SPEC.md`) for every 2D idea: forms path, zones, steps, options, amounts, layers,
+    timeline, cycle, tree, matrix, gantt, chart, screen (a real screenshot with callouts); scenes `pump_line`,
+    `fuel_gas`, `crossing`. Code picks the form from the slide's words.
+  - `sNN.kit3d.json` (`kit3d/SPEC.md`) only when the reason is spatial - where it is, what is inside, what a wall stops.
+    At least one per module where the subject allows.
+  - `sNN.kit.json` (`kit/SPEC.md`) for a ship's plant placed part by part: tanks, valves, pumps, pipes, gauges, HMI.
+- **A figure teaches a change, not a list of names.** Each step makes something happen - gas moves, a valve shuts, an
+  alarm sounds when a value crosses its limit, what stops when a part fails. A figure whose steps only light names is a
+  list: make it a path or scene with go / fail / flow / esd, or drop it. Steps walk the figure in reading order with the
+  slide's lines (step k names line k); motion only where a change is learned.
+- **Things are pictures, never named boxes.** Labels sit on the part; real proportions (a valve small, a tank big).
+  Words on a figure are short - a name 3 words at most, a tag 4; the rest goes in the notes.
+- **You never choose colours.** No hex in a spec: amber is "now", green good, red a hazard (one red); the engines take
+  every colour from the brand tokens. A spec over a form's limits is refused with the reason - change the words, never
+  shrink them.
 - `ai_illustration` sets a scene no photo shows (people at work, an incident) - never equipment a trainee must recognise.
 
 ### Activities

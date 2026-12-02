@@ -436,7 +436,7 @@ def main():
                "the recap slide has 2 point(s)")
         broken("a task page with a picture and no picture viewer", lambda b: w(os.path.join(b, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"),
                io.open(os.path.join(c, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"), encoding="utf-8").read()
-               .replace("<script src=\"../assets/gb_zoom.js\"></script>", "")), "sc1_keeping_the_cargo_liquid.html shows pictures but does not load gb_zoom.js")
+               .replace("<script src=\"../assets/gb_zoom.js\"></script>", "")), "sc1_keeping_the_cargo_liquid.html shows pictures but does not load the picture viewer (gb_deck.js)")
         ring = os.path.join(tmp, "ring_only", "modules")              # 2.38.0: the result ring is not a picture
         shutil.copytree(c, ring)
         w(os.path.join(ring, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"),
@@ -469,7 +469,7 @@ def main():
         w(os.path.join(own, "course", "modules", "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"),
           io.open(os.path.join(c, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"), encoding="utf-8").read().replace("<script src=\"../assets/gb_zoom.js\"></script>", ""))
         code, out = run(own, "--no-importer")
-        check("... and a choice covers only its own rule: the missing picture viewer is still a problem", code == 1 and "does not load gb_zoom.js" in out, out)
+        check("... and a choice covers only its own rule: the missing picture viewer is still a problem", code == 1 and "does not load the picture viewer" in out, out)
         if node:
             print("\n-- the classroom's importer itself")
             broken("a missing style the importer refuses", lambda b: os.remove(os.path.join(b, "module01", "assets", "css", "task.css")),

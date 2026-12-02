@@ -3,6 +3,16 @@
 """walk_review - "walk it like a trainee": the deck's stops and the task pages' questions looked at together, by an AI
 reviewer, before a module is done.
 
+THE VISUAL REVIEW (the default - one contact sheet a module):
+    python walk_review.py sheet <course> --module N
+    python walk_review.py sign-visual <course> --module N --review visual.json --built-by "<who built it>"
+  sheet makes the module's contact sheet (every slide at its last stop, every task page's first question and last
+  screen; twelve tiles a picture, so a slide's words stay readable) and visual_brief.md with the one-page rubric: variety, picture first, words on screen, spill, brand as notes;
+  gates 5, 6 and 7 as the only fails. sign-visual signs the reviewer's {reviewed_by, notes, fails: [{unit, gate, what}]}
+  as the walk review of every unit on the sheet, so verify, accept and reopen below work on it unchanged; the notes go to
+  working_claude/_build/MNN_visual_notes.json.
+
+THE STOP-BY-STOP WALK (a slide at a time - only when a module's sheet raised a question it cannot settle):
     python walk_review.py prepare <course> --module N [--slides s03,s07,<task page>] [--stale]
     python walk_review.py walk-tasks <course> --module N
     python walk_review.py faults  <course> --module N
@@ -78,6 +88,7 @@ import argparse
 import glob
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -792,6 +803,154 @@ def prepare(course, module, slides=None, stale_only=False):
                "walk_review: the brief for the reviewer: %s (%d batch(es) of up to %d slides)" % (path, len(batches), BATCH)] + gap
 
 
+# ------------------------------------------------------------------ the visual review: ONE contact sheet a module
+SHEET = "MODULE.png"
+VISUAL_RUBRIC = [
+    ("variety", "Neighbouring slides look different (layout, picture side, light/dark); no one layout fills the module; the "
+                "task pages do not all look like tap-an-option."),
+    ("picture first", "Most slides are led by a picture that teaches - a real photograph of the real thing, or a figure that "
+                      "shows a flow, a state or a change - not a labelled box, an icon row or decoration."),
+    ("words on screen", "A slide carries a picture and a few words (about 35); a slide that is a wall of text, or bullet "
+                        "after bullet, is a note."),
+    ("spill", "Nothing is cut, overlapping, off the edge, scrolled or too small to read; contrast is plain."),
+    ("brand", "One look across the module: the same type, colours, header and logo; no slide from another design."),
+]
+VISUAL_GATES = {
+    5: "something spills, scrolls, overlaps or is cut; text too small to read on the tablet; poor contrast",
+    6: "instructor-only matter on a trainee screen (an answer key, a note to the instructor or the builder, a file path)",
+    7: "an AI-made picture of equipment a trainee must recognise",
+}
+
+
+SHEET_TILES = 12      # tiles a sheet: at 3 columns of 600 px a slide's body text stays readable once the image is scaled
+SHEET_COLS = 3
+
+
+def module_sheet(course, module, out_path=None, width=600):
+    """-> (exit code, [lines]). The module's contact sheet: every slide at its last stop (its fullest state) and every
+    task page at its first question as asked and its last screen, in module order, each tile labelled - SHEET_TILES a
+    picture (MODULE.png, MODULE_2.png ...: a module of 23 tiles is two pictures) - plus visual_brief.md with the
+    one-page rubric. The manifest records every unit of the module as seen on these sheets, so the verdict signed from
+    them (sign-visual) covers them all."""
+    d = Deck(course, module)
+    wdir = walk_dir(course, d.module)
+    if not d.walked:
+        return 2, ["walk_review: no walk for %s in %s - run the build (or fit_gate.py --walk-dir) first" % (d.name, wdir)]
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return 2, ["walk_review: Pillow is not installed - python -m pip install pillow"]
+    old = [s for s in d.stops if d.walked_as(s) != d.now(s)]
+    if old:
+        return 2, ["walk_review: %s was walked before it changed (%s); %s" % (d.name, ", ".join(d.short(old)), BUILD_AGAIN)]
+    tiles = []                                               # (label, file)
+    for sid in [s for s in d.stops if not d.is_task(s)]:
+        tiles.append((sid, d.stops[sid][-1]["file"]))
+    for k, pid in enumerate(dict.fromkeys(d.page_of(s) for s in d.stops if d.is_task(s)), 1):
+        units = [u for u, p in d.units.items() if p == pid and u in d.stops and d.stops[u]]
+        first = next((u for u in units if not u.endswith(".result")), None)
+        if first:
+            tiles.append(("task %d q1 of %d" % (k, sum(1 for u in units if not u.endswith(".result"))), d.stops[first][0]["file"], pid))
+        if d.stops.get(pid + ".result"):
+            tiles.append(("task %d end" % k, d.stops[pid + ".result"][-1]["file"], pid))
+    tiles = [t if len(t) == 3 else t + (t[0],) for t in tiles]
+    ims = []
+    for label, f, unit in tiles:
+        p = os.path.join(wdir, f)
+        if os.path.isfile(p):
+            im = Image.open(p).convert("RGB")
+            ims.append((label, im.resize((width, max(1, round(im.height * width / float(im.width)))))))
+    if not ims:
+        return 2, ["walk_review: the walk of %s has no pictures; %s" % (d.name, BUILD_AGAIN)]
+    h = max(i.height for _, i in ims)
+    pad, band = 8, 30
+    try:
+        font = ImageFont.load_default(size=22)
+    except TypeError:
+        font = ImageFont.load_default()
+    sheet_dir = os.path.dirname(out_path) if out_path else os.path.join(wdir, "sheets")
+    os.makedirs(sheet_dir, exist_ok=True)
+    for old in glob.glob(os.path.join(sheet_dir, "MODULE*.png")):
+        os.remove(old)
+    paths = []
+    for first in range(0, len(ims), SHEET_TILES):
+        part = ims[first:first + SHEET_TILES]
+        cols = min(SHEET_COLS, len(part))
+        sheet = Image.new("RGB", (cols * (width + pad) + pad, ((len(part) + cols - 1) // cols) * (h + band + pad) + pad),
+                          (255, 255, 255))
+        dr = ImageDraw.Draw(sheet)
+        for k, (label, im) in enumerate(part):
+            x, y = pad + (k % cols) * (width + pad), pad + (k // cols) * (h + band + pad)
+            dr.rectangle([x, y, x + width - 1, y + band - 1], fill=(10, 36, 99))
+            dr.text((x + 8, y + 3), label, fill=(255, 255, 255), font=font)
+            sheet.paste(im, (x, y + band))
+            dr.rectangle([x, y + band, x + im.width - 1, y + band + im.height - 1], outline=(180, 180, 180))
+        n = len(paths) + 1
+        p = out_path if out_path and n == 1 else os.path.join(sheet_dir, SHEET if n == 1 else "MODULE_%d.png" % n)
+        sheet.save(p)
+        paths.append(p)
+    covered = [s for s in d.slides() if s in d.stops]
+    save_json(manifest_file(course, d.module), {"slides": {s: d.walked_as(s) for s in covered}, "sheet": SHEET,
+                                                "tiles": {label: unit for label, _f, unit in tiles}})
+    found = faults(course, d.module, {s for s in covered if not d.is_task(s)})
+    lines = ["# Visual review - %s" % d.name, "",
+             "%d picture(s), %d tiles: every slide at its last stop and every task page (its first question as asked, and "
+             "its last screen), labelled, in module order. Look at each picture once and judge the module as a whole:"
+             % (len(paths), len(ims)), ""] + ["- `%s`" % p for p in paths]
+    lines += ["", "## Notes (never block - say what you see, one short line each)", ""]
+    lines += ["- **%s** - %s" % r for r in VISUAL_RUBRIC]
+    lines += ["", "## Hard-gate fails (only these block the module)", ""]
+    lines += ["- gate %d: %s" % (g, w) for g, w in sorted(VISUAL_GATES.items())]
+    lines += ["", "Text size, overflow and contrast are MEASURED by the build (a module is not MODULE CLEAN while they fail). "
+              "Fail gate 5 only for what the picture plainly shows - a cut picture, an overlap, a label off the edge; text "
+              "you cannot read on the sheet is no fail, say so in the notes."]
+    if found:
+        lines += ["", "Already found by the build (do not spend a look on them):", ""] + ["- " + x for x in fault_lines(found)]
+    lines += ["", "Return ONLY this JSON (a fail names the tile's label, the gate and what is wrong):", "",
+              "    {\"reviewed_by\": \"<your name / model>\",",
+              "     \"notes\": {\"variety\": \"...\", \"picture first\": \"...\", \"words on screen\": \"...\", \"spill\": \"...\", \"brand\": \"...\"},",
+              "     \"fails\": [{\"unit\": \"s07\", \"gate\": 5, \"what\": \"the label of the pump runs off the right edge\"}]}", "",
+              "You did not build or fix this module: sign-visual refuses a builder's name.",
+              "", "Tiles: " + ", ".join("%s%s" % (label, " (%s)" % unit if unit != label else "") for label, _f, unit in tiles)]
+    path = os.path.join(wdir, "visual_brief.md")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return 0, ["walk_review: the contact sheet of %s - %d tiles on %d picture(s): %s" % (d.name, len(ims), len(paths), ", ".join(paths)),
+               "walk_review: the brief for the reviewer: %s" % path]
+
+
+def sign_visual(course, module, review_path, built_by=None):
+    """-> (exit code, [lines]). The visual reviewer's JSON ({reviewed_by, notes, fails: [{unit, gate, what}]}) signed as a
+    walk review of every unit on the module's sheet: a unit with a gate fail fails, every other passes; a fail on a task
+    page's tile fails all of that page's units. The notes go to MNN_visual_notes.json and never block."""
+    d = Deck(course, module)
+    rv = load_json(review_path)
+    if not isinstance(rv, dict) or not str(rv.get("reviewed_by") or "").strip():
+        return 2, ["walk_review: %s is not visual-review JSON ({\"reviewed_by\", \"notes\", \"fails\"})" % review_path]
+    seen = load_json(manifest_file(course, d.module), {}) or {}
+    if seen.get("sheet") != SHEET or not seen.get("slides"):
+        return 2, ["walk_review: no module sheet was made for %s - walk_review.py sheet first" % d.name]
+    units = list(seen["slides"])
+    slides = {u: {"ok": True, "fails": []} for u in units}
+    for f in rv.get("fails") or []:
+        if not isinstance(f, dict) or f.get("gate") not in VISUAL_GATES or not str(f.get("what") or "").strip():
+            return 2, ["walk_review: a fail needs \"unit\", \"gate\" (%s) and \"what\": %s" % (
+                ", ".join(str(g) for g in sorted(VISUAL_GATES)), json.dumps(f, ensure_ascii=False))]
+        raw_name = str(f.get("unit") or "").strip()
+        name = (seen.get("tiles") or {}).get(raw_name) or re.sub(r"\s*\(.*\)$", "", raw_name).strip()
+        hit = [u for u in units if u == name or d.page_of(u) == name and d.is_task(u)]
+        if not hit:
+            return 2, ["walk_review: the fail names %r, which is not a tile of the sheet" % f.get("unit")]
+        for u in hit:
+            slides[u] = {"ok": False, "fails": slides[u]["fails"] + ["gate %d: %s" % (f["gate"], f["what"].strip())]}
+    tmp = os.path.join(walk_dir(course, d.module), "visual_signed.json")
+    save_json(tmp, {"reviewed_by": rv["reviewed_by"], "built_by": rv.get("built_by"), "slides": slides})
+    save_json(os.path.join(build_dir(course), "%s_visual_notes.json" % d.name),
+              {"reviewed_by": rv["reviewed_by"], "date": date.today().isoformat(), "notes": rv.get("notes") or {},
+               "fails": rv.get("fails") or []})
+    return sign(course, d.module, tmp, built_by)
+
+
 def choices(module):
     """what the operator can do with fails left after the last round"""
     return ("accept them: walk_review.py accept <course> --module %s --by \"<operator>\" --why \"<why it can ship>\"; or have "
@@ -1050,7 +1209,8 @@ def how_run(env=None, tty=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "faults", "sign", "verify", "accept", "reopen", "walk-tasks"))
+    ap.add_argument("cmd", choices=("sheet", "sign-visual", "prepare", "faults", "sign", "verify", "accept", "reopen",
+                                    "walk-tasks"))
     ap.add_argument("course", help="the course root or its course\\ folder")
     ap.add_argument("--module", required=True)
     ap.add_argument("--slides")
@@ -1064,7 +1224,14 @@ def main(argv=None):
     slides = [x for x in (o.slides or "").split(",") if x.strip()] or None
     # the accept and the reopen are the operator's own: the factory cannot tell who runs them, so it records how
     how = how_run()
-    if o.cmd == "prepare":
+    if o.cmd == "sheet":
+        rc, lines = module_sheet(o.course, o.module)
+    elif o.cmd == "sign-visual":
+        if not o.review:
+            print("walk_review: sign-visual needs --review <visual.json>")
+            return 2
+        rc, lines = sign_visual(o.course, o.module, o.review, o.built_by)
+    elif o.cmd == "prepare":
         rc, lines = prepare(o.course, o.module, slides, o.stale)
     elif o.cmd == "walk-tasks":
         rc, said = walk_tasks(o.course, o.module)

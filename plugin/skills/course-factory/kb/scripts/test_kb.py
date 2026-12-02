@@ -403,7 +403,7 @@ def main():
         master = os.path.join(tmp, "m", "IGF basic")
         for rel in ("source_files/regulations/IGF CODE 2016.pdf", "source_files/model_course/IMO_Model_Course_7.13.pdf",
                     "source_files/Study programme 13-51-306.pdf", "source_files/equipment/gas detector.pdf",
-                    "old course/ch1.pptx", "source_files/notes.txt", "course/to_review/M01_SCRIPT.docx"):
+                    "old course/ch1.pptx", "source_files/notes.csv", "course/to_review/M01_SCRIPT.docx"):
             w(os.path.join(master, rel), "x")
         before = snapshot(os.path.join(tmp, "m"))
         code, out = run("find", master, "--json")
@@ -412,8 +412,8 @@ def main():
         check("the suggestion names the files it would be built from, sorted as the operator knows them",
               code == 1 and sg.get("files") == 5 and len(g.get("programme", [])) == 1 and len(g.get("model_course", [])) == 1
               and len(g.get("codes", [])) == 1 and len(g.get("old_course", [])) == 1 and len(g.get("other", [])) == 1, sg)
-        check("... from source_files and the old course - never the factory's own course\\ folder or a .txt",
-              not any("course" + os.sep + "to_review" in f or f.endswith(".txt") for v in g.values() for f in v)
+        check("... from source_files and the old course - never the factory's own course\\ folder or a .csv",
+              not any("course" + os.sep + "to_review" in f or f.endswith(".csv") for v in g.values() for f in v)
               and os.path.normcase(sg.get("source_root", "")) == os.path.normcase(os.path.join(master, "source_files")), sg)
         q = sg.get("question") or {}
         check("--json carries the ready pop-up question, making one first and marked Recommended",
@@ -436,7 +436,7 @@ def main():
         check("build with no builder stops (exit 3), says what the builder is, and makes nothing",
               code == 3 and "was not found" in out and snapshot(os.path.join(tmp, "m")) == before, out)
         bare = os.path.join(tmp, "bare")
-        w(os.path.join(bare, "notes.txt"), "x")
+        w(os.path.join(bare, "notes.csv"), "x")
         code, out = run("build", bare, builder=tool)
         check("build with nothing to read stops (exit 2)", code == 2 and "nothing to make a knowledge base from" in out, out)
         made = os.path.join(tmp, "made", "IGF basic")
@@ -471,14 +471,27 @@ def main():
         code, out = run("decision", master, "--yes", os.path.join(master, "source_files"))
         check("--yes refuses a folder that is not a knowledge base", code == 2 and "not a knowledge base" in out, out)
         code, out = run("decision", master, "--declined", "the programme is two pages; we read it directly")
-        intake = json.load(io.open(os.path.join(wc, "working_claude", "intake.json"), encoding="utf-8"))
-        d = intake.get("knowledge_base_decision") or {}
-        check("declined with the reason is recorded in course\\working_claude\\intake.json, and in 'asked'",
-              code == 0 and d.get("answer") == "declined" and d.get("reason", "").startswith("the programme is two pages")
-              and any(x.get("question") == "knowledge base" for x in intake.get("asked", [])), (out, intake))
+        check("declined is refused while source_files holds files to build from: no knowledge base, no script",
+              code == 2 and "built, not declined" in out and "kb_tool.py build" in out
+              and not os.path.exists(os.path.join(wc, "working_claude", "intake.json")), out)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts"))
         import course_gate
-        check("course_gate reads the decision", (course_gate.kb_decision(wc) or {}).get("answer") == "declined")
+        w(os.path.join(wc, "working_claude", "intake.json"), json.dumps({"knowledge_base_decision": {
+            "answer": "declined", "reason": "written by hand", "decided": "2026-12-02"}}))
+        check("... and course_gate does not take one written by hand either",
+              course_gate.kb_decision(wc) is None and "source_files holds files" in course_gate.kb_problem(wc))
+        bare = os.path.join(tmp, "nosources")
+        os.makedirs(os.path.join(bare, "source_files"))
+        code, out = run("decision", bare, "--declined", "the programme is two pages; we read it directly")
+        ip = next((p for p in (os.path.join(bare, "course", "working_claude", "intake.json"),
+                               os.path.join(bare, "working_claude", "intake.json")) if os.path.isfile(p)), None)
+        check("... a folder with nothing to build from may decline", ip is not None, out)
+        intake = json.load(io.open(ip, encoding="utf-8")) if ip else {}
+        d = intake.get("knowledge_base_decision") or {}
+        check("with nothing to build from, declined with the reason is recorded in course\\working_claude\\intake.json, and in 'asked'",
+              code == 0 and d.get("answer") == "declined" and d.get("reason", "").startswith("the programme is two pages")
+              and any(x.get("question") == "knowledge base" for x in intake.get("asked", [])), (out, intake))
+        check("course_gate reads the decision", (course_gate.kb_decision(os.path.dirname(os.path.dirname(ip)) if ip else bare) or {}).get("answer") == "declined")
         code, out = run("decision", master, "--built", os.path.join(course, "materials", "KNOWLEDGE_BASE"))
         d = json.load(io.open(os.path.join(wc, "working_claude", "intake.json"), encoding="utf-8")).get("knowledge_base_decision")
         check("--built records the new knowledge base with its kind", code == 0 and d["answer"] == "built"
@@ -581,8 +594,7 @@ def main():
         check("--engine factory ignores the exe even when it is there", code == 0 and "the factory's own builder" in out, out)
         shutil.rmtree(kb_eng)
         code, out = run("build", eng, script=fac, builder=exe)
-        check("auto tries the exe first when both are there", code == 0 and "the factory's own builder" not in out
-              and "fake_builder.py" in out, out)
+        check("auto tries the factory's builder first when both are there", code == 0 and "the factory's own builder" in out, out)
         shutil.rmtree(kb_eng)
         code, out = run("build", eng, script=fac)
         check("auto falls back to the factory's builder when there is no exe", code == 0 and "the factory's own builder" in out, out)
@@ -626,7 +638,7 @@ def main():
         check("the suggestion names the engine build would use (factory when only it is there)",
               sg3.get("engine") == "factory" and sg3.get("builder") == fac, sg3.get("text"))
         code, out = run("find", eng, "--json", script=fac, builder=exe)
-        check("... and the exe when both are there", (json.loads(out).get("suggestion") or {}).get("engine") == "exe", out)
+        check("... and the factory's when both are there", (json.loads(out).get("suggestion") or {}).get("engine") == "factory", out)
         saved = (kb_tool.ENGINE_ORDER, dict(os.environ))
         try:
             os.environ.update(NOVIKONTAS_KB_BUILD_SCRIPT=fac, NOVIKONTAS_KB_BUILDER=exe)
@@ -635,11 +647,29 @@ def main():
             check("ENGINE_ORDER decides which engine auto tries first", kb_tool.choose_engine(eng)[0] == "factory")
             kb_tool.ENGINE_ORDER = ("exe", "factory")
             check("... the other way round too", kb_tool.choose_engine(eng)[0] == "exe")
+            kb_tool.ENGINE_ORDER = ("factory", "exe")
         finally:
             kb_tool.ENGINE_ORDER = saved[0]
             os.environ.clear()
             os.environ.update(saved[1])
         shutil.rmtree(os.path.join(tmp, "eng")); shutil.rmtree(os.path.join(tmp, "engtool"))
+
+        print("\n-- cites: every slide's src is a passage of the knowledge base")
+        ckb = os.path.join(tmp, "citekb")
+        os.makedirs(os.path.join(ckb, "sources"))
+        w(os.path.join(ckb, "SOURCE_MANIFEST.json"), json.dumps({"sources": [
+            {"original_filename": "IGF_Code_2016.pdf", "unit_count": 200}, {"original_filename": "electrical.md", "unit_count": 4}]}))
+        sp = os.path.join(tmp, "M01.json")
+        w(sp, json.dumps({"screens": [
+            {"id": "s01", "kind": "slide", "src": ["IGF_Code_2016.pdf p.112", "electrical.md — section 3"]},
+            {"id": "s02", "kind": "slide", "src": ["IGF_Code_2016.pdf p.900", "SOLAS.pdf p.4", "the IGF Code"]},
+            {"id": "s03", "kind": "slide"}]}))
+        bad = kb_tool.cite_problems(ckb, json.load(io.open(sp, encoding="utf-8")))
+        check("a src the search printed passes; a page past the end, a file not in the KB and an unreadable src are named",
+              [(s, why.split(" ")[0]) for s, _src, why in bad] == [("s02", "IGF_Code_2016.pdf"), ("s02", "no"), ("s02", "not")], bad)
+        code, out = run("cites", ckb, "--script", sp)
+        check("cites exits 1 on them and counts the slides that cite nothing", code == 1 and "3 cited passage(s)" in out
+              and "1 of 3 slides cite nothing (s03)" in out, out)
 
         print("\n-- not a knowledge base")
         code, out = run("detect", tmp)

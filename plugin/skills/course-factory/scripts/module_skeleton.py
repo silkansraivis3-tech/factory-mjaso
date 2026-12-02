@@ -43,6 +43,7 @@ import content_script as cs  # noqa: E402
 import course_gate  # noqa: E402
 import ilo_map  # noqa: E402
 import instructor_led as il  # noqa: E402
+import rules  # noqa: E402
 import task_plan  # noqa: E402
 import workspace  # noqa: E402
 
@@ -561,12 +562,35 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     got_min = sum(cs.minutes(s) for s in screens if s.get("kind") in cs.INSTRUCTOR)
     assert got_min == alloc, (got_min, alloc)
     topic = ((prog or {}).get("topics") or {}).get(str(ilo_map.mkey(module))) or {}
-    return {"module": ilo_map.mkey(module), "title": topic.get("title") or "", "course_language": lang_name,
+    skel = {"module": ilo_map.mkey(module), "title": topic.get("title") or "", "course_language": lang_name,
             "operator_language": cinfo.get("operator_language") or "en", "status": "draft", "minutes_allocated": alloc,
             "operator_facts": [], "sources": [], **({"groups": grp} if grp else {}),
             "skeleton": {"made": date.today().isoformat(), "theory_minutes": theory, "practical_minutes": practical,
                          "blocks": [[p["sid"] for p in b] for b in blocks]},
             "screens": screens}
+    lift_active_share(skel)
+    return skel
+
+
+def lift_active_share(skel):
+    """The plan never fails its own check: while the module's active share (content_script.split_of, the number the
+    check reads from theory-rules.json split.target_active_share) is below the target, the longest plain slide becomes
+    an explain-then-reveal slide - same minutes, same picture, now with a question the trainees answer first."""
+    spec = SLIDE_FORMATS["explain-why"]
+    while True:
+        sp = cs.split_of(skel)
+        if not sp["total"] or not rules.below(sp["share"], sp["target"]):
+            return skel
+        plain = [s for s in skel["screens"] if s.get("kind") == "slide" and not s.get("active") and not s.get("recap")]
+        if not plain:
+            return skel
+        s = max(plain, key=cs.minutes)
+        s["active"] = spec["active"]
+        for fld in spec["fields"]:
+            s.setdefault(fld, "")
+        s.pop("points", None)
+        s["to_write"] = (s.get("to_write") or "") + (" Active: \"ask\" one question the trainees answer before you explain, "
+                                                     "\"reveal\" the answer in one or two lines.")
 
 
 def outline(script):

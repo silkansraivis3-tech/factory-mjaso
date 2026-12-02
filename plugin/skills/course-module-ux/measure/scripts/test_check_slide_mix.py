@@ -84,8 +84,8 @@ def main():
             by.setdefault(f["rule"], []).append(f)
         check("six of seven teaching slides of one shape under three template names: over the cap, the slide that fits an "
               "unused template named with it", [f["level"] for f in by.get("t_shape_cap", [])] == ["NOTE"]
-              and "6 of the module's 7 teaching slides have one shape - words-beside-picture" in by["t_shape_cap"][0]["detail"]
-              and "s04 fits key-numbers" in by["t_shape_cap"][0]["detail"], mf)
+              and "6 of the module's 7 teaching slides have one layout - words-beside-picture" in by["t_shape_cap"][0]["detail"]
+              and "s04 fits steps" in by["t_shape_cap"][0]["detail"], mf)
         nb = by.get("t_shape_neighbours", [{}])[0].get("detail", "")
         check("neighbours of one shape are named; the task launch between s03 and s04 parts them",
               "s01 + s02" in nb and "s03 + s04" not in nb and "s04 + s05" in nb, mf)

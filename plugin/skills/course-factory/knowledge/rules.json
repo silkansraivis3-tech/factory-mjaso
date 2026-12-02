@@ -155,10 +155,12 @@
       "max": "theory-rules.json:answer.max_words"
      }
     },
-    "v_paged_slide": {
-     "says": "A slide's words are never paged with number tabs beside its picture."
-    },
-    "b_line": {}
+    "b_line": {
+     "says": "One line on a slide beside a picture is never longer than its column holds.",
+     "limits": {
+      "most": "theory-rules.json:slide.line_max_words"
+     }
+    }
    }
   },
   "slides_vary": {
@@ -167,19 +169,19 @@
    "family": "variety",
    "codes": {
     "t_shape_cap": {
-     "says": "No one slide shape is on more than half of a module's teaching slides.",
+     "says": "No one layout is on more than a third of a module's teaching slides.",
      "judges": [
       "script",
       "deck",
       "scorecard"
      ],
      "limits": {
-      "max_share": "layout-templates.json:shapes.max_share",
-      "min_slides": "layout-templates.json:shapes.min_slides"
+      "max_share": "theory-rules.json:variety.layout_max_share",
+      "min_slides": "theory-rules.json:variety.layout_min_slides"
      }
     },
     "t_shape_neighbours": {
-     "says": "Two neighbouring teaching slides never have the same shape.",
+     "says": "Two neighbouring teaching slides never have the same layout.",
      "judges": [
       "script",
       "deck",
@@ -194,8 +196,8 @@
       "scorecard"
      ],
      "limits": {
-      "min": "layout-templates.json:shapes.kinds.kinds_min",
-      "from": "layout-templates.json:shapes.kinds.kinds_from"
+      "min": "theory-rules.json:variety.visual_kinds_min",
+      "from": "theory-rules.json:variety.visual_kinds_from"
      }
     },
     "t_visual_neighbours": {
@@ -214,8 +216,8 @@
       "scorecard"
      ],
      "limits": {
-      "max_share": "layout-templates.json:shapes.text_only_max_share",
-      "min_slides": "layout-templates.json:shapes.min_slides"
+      "max_share": "theory-rules.json:variety.text_only_max_share",
+      "min_slides": "theory-rules.json:variety.layout_min_slides"
      }
     },
     "t_text_only_pair": {
@@ -237,8 +239,14 @@
     "t_picture_removed": {
      "says": "A change never takes a teaching slide's picture away; variety is never bought by removing one."
     },
-    "t_fits_template": {
-     "says": "A plain slide whose words already have the shape of a template is built in that template."
+    "t_fits_layout": {
+     "says": "A slide with no layout named whose words already have the shape of one is given that layout."
+    },
+    "t_layout_unknown": {
+     "says": "A slide's layout is one of the approved set; the compiler refuses any other name."
+    },
+    "t_layout_setting": {
+     "says": "A layout's settings are the ones it takes, with their allowed values."
     },
     "t_opening": {
      "says": "The module's first slide is built as its opening slide."

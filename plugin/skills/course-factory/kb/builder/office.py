@@ -510,6 +510,137 @@ def read_docx(path, doc_id, store, want_tables=True, want_images=True):
     return _doc("docx", "section", units, tables, images, title, author, warnings, "zipfile-docx")
 
 
+# ------------------------------------------------------------------ plain text and Markdown
+_MD_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+
+
+def _read_words(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    for enc in ("utf-8-sig", "cp1257", "cp1251"):
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1")
+
+
+def read_text(path, doc_id, fmt):
+    """A .md or .txt file. Markdown: a unit is a section that starts at every heading of the shallowest level the file
+    uses; deeper headings stay inside it. Plain text: a unit is a run of paragraphs up to the Word section size."""
+    text = _read_words(path).replace("\r\n", "\n").replace("\r", "\n")
+    max_chars = SETTINGS["docx_max_section_chars"]
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    blocks = []
+    for p in paras:
+        lines = p.split("\n")
+        rest = []
+        for line in lines:
+            m = _MD_HEADING.match(line.strip()) if fmt == "md" else None
+            if m:
+                if rest:
+                    blocks.append((0, "\n".join(rest)))
+                    rest = []
+                blocks.append((len(m.group(1)), m.group(2).strip()))
+            else:
+                rest.append(line.rstrip())
+        if rest:
+            blocks.append((0, "\n".join(rest).strip()))
+    top = min([lvl for lvl, _ in blocks if lvl] or [0])
+    units, cur, label, size = [], [], "", 0
+
+    def flush():
+        if cur:
+            units.append(_unit(len(units) + 1, "section", cur, [[t.lstrip("# ").strip(), max(1, len(t) - len(t.lstrip("#")) - 2)]
+                                                               for t in cur if t.startswith("#")], label))
+
+    for lvl, body in blocks:
+        if lvl:
+            if lvl == top and cur:
+                flush()
+                cur, size = [], 0
+            if lvl == top or not label:
+                label = body
+            cur.append("#" * (min(lvl - top + 1, 4) + 2) + " " + body)
+        else:
+            if cur and size + len(body) > max_chars and size:
+                flush()
+                cur, size = [], 0
+                label = (label + " (continued)") if label and not label.endswith("(continued)") else label
+            cur.append(body)
+            size += len(body)
+    flush()
+    title = next((b for lvl, b in blocks if lvl == top and top), None)
+    return _doc(fmt, "section", units, [], [], title, None, [], "text-%s" % fmt)
+
+
+# ------------------------------------------------------------------ Excel
+S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+
+def _col_index(ref):
+    n = 0
+    for ch in re.match(r"[A-Z]*", ref or "").group(0):
+        n = n * 26 + ord(ch) - 64
+    return max(0, n - 1)
+
+
+def read_xlsx(path, doc_id, want_tables=True):
+    """An .xlsx workbook: a unit is a sheet, in workbook order; its filled cells become one table (and its text)."""
+    try:
+        z = zipfile.ZipFile(path)
+        book = ET.fromstring(z.read("xl/workbook.xml"))
+    except (zipfile.BadZipFile, KeyError, ET.ParseError, OSError) as e:
+        raise ValueError("the file could not be opened as an Excel workbook - it may be damaged, password protected, "
+                         "or not really an .xlsx (%s)" % e)
+    with z:
+        shared = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(S + "si"):
+                shared.append("".join(t.text or "" for t in si.iter(S + "t")))
+        rels = _rels(z, "xl/workbook.xml")
+        units, tables = [], []
+        for sh in book.iter(S + "sheet"):
+            name = sh.get("name") or "Sheet"
+            target = (rels.get(sh.get(R + "id")) or (None, None))[1]
+            if not target or target not in z.namelist():
+                continue
+            rows = []
+            for row in ET.fromstring(z.read(target)).iter(S + "row"):
+                cells = {}
+                for c in row.iter(S + "c"):
+                    kind, v = c.get("t"), c.find(S + "v")
+                    if kind == "inlineStr":
+                        val = "".join(t.text or "" for t in c.iter(S + "t"))
+                    elif v is None or v.text is None:
+                        continue
+                    elif kind == "s":
+                        val = shared[int(v.text)] if v.text.isdigit() and int(v.text) < len(shared) else ""
+                    else:
+                        val = v.text
+                    if val.strip():
+                        cells[_col_index(c.get("r"))] = val
+                if cells:
+                    rows.append([cells.get(i, "") for i in range(max(cells) + 1)])
+            if not rows:
+                continue
+            width = max(len(r) for r in rows)
+            grid = [r + [""] * (width - len(r)) for r in rows]
+            number = len(units) + 1
+            t = common.make_table(doc_id, len(tables) + 1, "sheet", number, grid, "xlsx-native", caption=name,
+                                  heading_path=[name], trusted_grid=True) if want_tables else None
+            body = "\n".join(" | ".join(c for c in row if c) for row in grid)
+            blocks = ["### " + name]
+            if t:
+                tables.append(t)
+                blocks.append(common.table_marker(t) if common.table_indexed(t) else common.table_text(t))
+            else:
+                blocks.append(body)
+            units.append(_unit(number, "sheet", blocks, [[name, 1]], name))
+        title, author = _core(z)
+    return _doc("xlsx", "sheet", units, tables, [], title, author, [], "zipfile-xlsx")
+
+
 # ------------------------------------------------------------------ picture files
 _CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 _SPLIT = re.compile(r"[\s_\-.,;:()\[\]{}]+")

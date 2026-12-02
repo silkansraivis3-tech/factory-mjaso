@@ -886,6 +886,43 @@ def walk_tasks_cli_part():
           seen == [("C:\\course", "3")] and rc == 1 and "an answer graded wrongly" in buf.getvalue(), (seen, rc, buf.getvalue()))
 
 
+def visual_part(tmp):
+    print("\n-- the visual review: ONE contact sheet a module, a one-page rubric, gate fails only")
+    course, _deck = fixture(tmp, "visual")
+    rc, lines = wr.module_sheet(course, 1)
+    sheet = os.path.join(wr.walk_dir(course, 1), "sheets", wr.SHEET)
+    from PIL import Image
+    brief = Path(wr.walk_dir(course, 1), "visual_brief.md").read_text(encoding="utf-8")
+    check("sheet makes ONE picture with a tile for every slide, and a brief with the rubric and the gates",
+          rc == 0 and os.path.isfile(sheet) and [f for f in os.listdir(os.path.dirname(sheet)) if f.endswith(".png")] == [wr.SHEET]
+          and Image.open(sheet).width > 3 * 360
+          and all(k in brief for k in ("variety", "picture first", "words on screen", "spill", "brand", "gate 5", "gate 7"))
+          and "s05" in brief, lines)
+    p = os.path.join(tmp, "visual.json")
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "notes": {"variety": "four slides in a row are text and picture"},
+                                   "fails": []}), encoding="utf-8")
+    rc, lines = wr.sign_visual(course, 1, p, BUILDER)
+    ok, kind, msg = wr.verify(course, 1)
+    notes = json.loads(Path(wr.build_dir(course), "M01_visual_notes.json").read_text(encoding="utf-8"))
+    check("a review with notes and no fail signs every slide: verify passes, the notes are kept and block nothing",
+          rc == 0 and ok and notes["notes"]["variety"].startswith("four slides"), (lines, msg))
+    course2, _ = fixture(tmp, "visual2")
+    wr.module_sheet(course2, 1)
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [{"unit": "s03", "gate": 5, "what": "the label runs off"}]}),
+                       encoding="utf-8")
+    rc, lines = wr.sign_visual(course2, 1, p, BUILDER)
+    ok, kind, msg = wr.verify(course2, 1)
+    check("a gate fail fails its slide alone, and verify names it", rc == 1 and not ok and kind == "failing" and "s03" in msg
+          and wr.open_fails(course2, 1) == ["s03 - gate 5: the label runs off"], (lines, msg))
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [{"unit": "s03", "gate": 2, "what": "too many words"}]}),
+                       encoding="utf-8")
+    check("a fail that is no visual gate (a note) is refused", wr.sign_visual(course2, 1, p, BUILDER)[0] == 2)
+    Path(p).write_text(json.dumps({"reviewed_by": BUILDER, "fails": []}), encoding="utf-8")
+    course3, _ = fixture(tmp, "visual3")
+    wr.module_sheet(course3, 1)
+    check("the builder cannot sign its own module's visual review", wr.sign_visual(course3, 1, p, BUILDER)[0] == 2)
+
+
 def main():
     try:
         import PIL  # noqa: F401
@@ -894,6 +931,7 @@ def main():
         return 0
     tmp = tempfile.mkdtemp(prefix="walk_review_")
     try:
+        visual_part(tmp)
         walk_tasks_cli_part()
         faults_part(tmp)
         course_path_part(tmp)

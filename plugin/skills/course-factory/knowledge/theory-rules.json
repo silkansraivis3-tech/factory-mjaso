@@ -1,7 +1,8 @@
 {
  "slide": {
   "target_words": 35,
-  "merge_words": 35
+  "merge_words": 35,
+  "line_max_words": 65
  },
  "points": {
   "min": 2,
@@ -191,7 +192,12 @@
   "hands_on_min_per_module": 1,
   "max_same_in_a_row": 2,
   "module_min_mechanics": 4,
-  "module_mechanics_from_questions": 8
+  "module_mechanics_from_questions": 8,
+  "layout_max_share": 0.34,
+  "layout_min_slides": 6,
+  "text_only_max_share": 0.2,
+  "visual_kinds_min": 4,
+  "visual_kinds_from": 8
  },
  "pictures": {
   "real_photo_min_share": 0.5
