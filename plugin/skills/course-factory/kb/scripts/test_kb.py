@@ -581,8 +581,7 @@ def main():
         check("--engine factory ignores the exe even when it is there", code == 0 and "the factory's own builder" in out, out)
         shutil.rmtree(kb_eng)
         code, out = run("build", eng, script=fac, builder=exe)
-        check("auto tries the exe first when both are there", code == 0 and "the factory's own builder" not in out
-              and "fake_builder.py" in out, out)
+        check("auto tries the factory's builder first when both are there", code == 0 and "the factory's own builder" in out, out)
         shutil.rmtree(kb_eng)
         code, out = run("build", eng, script=fac)
         check("auto falls back to the factory's builder when there is no exe", code == 0 and "the factory's own builder" in out, out)
@@ -626,7 +625,7 @@ def main():
         check("the suggestion names the engine build would use (factory when only it is there)",
               sg3.get("engine") == "factory" and sg3.get("builder") == fac, sg3.get("text"))
         code, out = run("find", eng, "--json", script=fac, builder=exe)
-        check("... and the exe when both are there", (json.loads(out).get("suggestion") or {}).get("engine") == "exe", out)
+        check("... and the factory's when both are there", (json.loads(out).get("suggestion") or {}).get("engine") == "factory", out)
         saved = (kb_tool.ENGINE_ORDER, dict(os.environ))
         try:
             os.environ.update(NOVIKONTAS_KB_BUILD_SCRIPT=fac, NOVIKONTAS_KB_BUILDER=exe)
@@ -635,6 +634,7 @@ def main():
             check("ENGINE_ORDER decides which engine auto tries first", kb_tool.choose_engine(eng)[0] == "factory")
             kb_tool.ENGINE_ORDER = ("exe", "factory")
             check("... the other way round too", kb_tool.choose_engine(eng)[0] == "exe")
+            kb_tool.ENGINE_ORDER = ("factory", "exe")
         finally:
             kb_tool.ENGINE_ORDER = saved[0]
             os.environ.clear()

@@ -16,6 +16,14 @@
     pedagogy_review.py task    --course <course> --module 4 --topic 4.1 --tla key-feature --how "<the task>" --fit strong
     pedagogy_review.py status  --course <course>            decided n / total, raised and kept, each keep code, each TLA
     pedagogy_review.py golden  --set <golden_set.json> [--packet <ref> | --answers <answers.json>]
+
+  the Sub-ILO proposals - a list the expert accepts or rejects; a Main ILO is never on it:
+    pedagogy_review.py proposals  --course <course>                          each proposal: programme words, new words, state
+    pedagogy_review.py accept     --course <course> --module 4 --topic 4.1 --by "<expert>"   new words into the architecture
+    pedagogy_review.py reject     --course <course> --module 4 --topic 4.1 --by "<expert>" --said "<why>"   programme words back
+    pedagogy_review.py accept-all --course <course> --ai "<session>" --for "<expert>"
+                                  the orchestrating AI accepts every open one for the expert, recorded as the AI's, and
+                                  lists them in working_claude\\AI_ACCEPTED_SUB_ILOS.md for the expert's later review
   Each answer is checked by code before it is attached to its outcome; one that fails is not saved and the failed
   check is named. A review started before 2.142.0 has no "method": it is finished by the rules it was started with
   (one level a course, no re-wording in a proposal); `draft --elevation` moves it to this method.
@@ -1014,6 +1022,151 @@ def task(course, a):
     return 0
 
 
+# ------------------------------------------------------------------ Sub-ILO proposals: the expert's list to accept or reject
+AI_LIST = "AI_ACCEPTED_SUB_ILOS.md"
+
+
+def proposals(course):
+    """[{n, id, where, now, proposed, level, why, state, by}] - every Sub-ILO the factory proposes to re-word, in syllabus
+    order. A Main ILO is never on it: its words never change. state: open, accepted, accepted-by-ai, rejected."""
+    rev, rows = _elevation(course)
+    if rev is None:
+        return None
+    out = []
+    for e in rows:
+        p = e["x"].get("proposed") or {}
+        text = (p.get("revised_outcome") or "").strip()
+        if e["r"]["main"] or p.get("decision") != "raise" or not text:
+            continue
+        verdict = p.get("verdict") or {}
+        state = verdict.get("state") or "open"
+        out.append({"n": e["n"], "id": e["r"]["id"], "where": e["where"], "now": original_of(e["r"], e["x"])[0],
+                    "proposed": text, "level": p.get("level"), "why": p.get("why") or "", "state": state,
+                    "by": verdict.get("by") or ""})
+    return out
+
+
+def _verdict(course, module, topic, state, by, said="", on_behalf=""):
+    """Write one verdict on a proposal: accepted puts the new words into the architecture (ratify), rejected puts the
+    programme's words back. Returns an error string or None."""
+    from datetime import date
+    rev, rows = _elevation(course)
+    if rev is None:
+        return rows
+    _i, e, x = _row(rev, rows, module, topic)
+    p = (x or {}).get("proposed") or {}
+    if e is None or e["r"]["main"] or p.get("decision") != "raise" or not (p.get("revised_outcome") or "").strip():
+        return "module %s, topic %s has no Sub-ILO proposal (a Main ILO never has one)" % (module, topic)
+    if state != "rejected":
+        if not ratify(course, e["n"], e["r"]["id"], p["revised_outcome"], by):
+            return "module %s, topic %s is not a Sub-ILO of the architecture" % (module, topic)
+    else:
+        restore(course, e["n"], e["r"]["id"])
+    rev, rows = _elevation(course)                      # ratify wrote the architecture; read the review again
+    _i, e, x = _row(rev, rows, module, topic)
+    v = {"state": state, "by": by.strip(), "on": date.today().isoformat()}
+    if said.strip():
+        v["said"] = said.strip()
+    if on_behalf.strip():
+        v["on_behalf_of"] = on_behalf.strip()
+    x["proposed"]["verdict"] = v
+    _save(files(course)["review"], rev)
+    return None
+
+
+def restore(course, module, sub_id):
+    """A rejected proposal: the Sub-ILO goes back to the programme's own words and the level its verb says."""
+    f = files(course)
+    arch = _load(f["arch"])
+    for am in (arch or {}).get("modules", []):
+        if str(am.get("module")) != str(module):
+            continue
+        for s in am.get("sub_ilos") or []:
+            if isinstance(s, dict) and str(s.get("id")) == str(sub_id) and s.get("status") == "re-expressed":
+                s["text"] = s.get("programme_text") or s.get("text")
+                s["status"] = "original"
+                for k in ("ratified", "bloom", "programme_text"):
+                    s.pop(k, None)
+                _save(f["arch"], arch)
+                return True
+    return False
+
+
+def write_ai_list(course):
+    """working_claude/AI_ACCEPTED_SUB_ILOS.md: every Sub-ILO the orchestrating AI accepted for the expert - what the
+    owner reviews later, and the commands to reject one."""
+    rows = [p for p in (proposals(course) or []) if p["state"] == "accepted-by-ai"]
+    path = workspace.claude_path(course, AI_LIST)
+    L = ["# Sub-ILOs the AI accepted for the expert", "",
+         "Accepted by the orchestrating AI on the expert's behalf, so the build could go on. Each is still the expert's to "
+         "reject; rejecting puts the programme's own words back:", "",
+         "    pedagogy_review.py reject --course <course> --module N --topic T --by \"<expert>\" --said \"<why>\"", ""]
+    if not rows:
+        L.append("None.")
+    for p in rows:
+        L += ["## Module %s, %s (%s)" % (p["n"], p["id"], p["by"]), "", "- Programme: %s" % p["now"],
+              "- Accepted: %s" % p["proposed"], "- Level: %s" % level(p["level"]) if isinstance(p["level"], int) else "",
+              "- Why: %s" % p["why"], ""]
+    with io.open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(x for x in L if x is not None) + "\n")
+    return path, len(rows)
+
+
+def cmd_proposals(course):
+    got = proposals(course)
+    if got is None:
+        print("Stopped - not started yet: pedagogy_review.py draft --course <course>.")
+        return 2
+    if not got:
+        print("No Sub-ILO proposals: every Sub-ILO keeps the programme's words.")
+        return 0
+    for p in got:
+        print("[%s] module %s, %s%s\n    programme: %s\n    proposed:  %s%s\n    why: %s" % (
+            p["state"], p["n"], p["id"], (" - " + p["by"]) if p["by"] else "", p["now"], p["proposed"],
+            (" (%s)" % level(p["level"])) if isinstance(p["level"], int) else "", p["why"]))
+    print("%d proposal(s), %d open." % (len(got), sum(1 for p in got if p["state"] == "open")))
+    return 0
+
+
+def cmd_verdict(course, a, state):
+    if not a.by.strip():
+        print("Stopped - who decides (--by) is needed.")
+        return 2
+    err = _verdict(course, a.module, a.topic, state, a.by, a.said or "")
+    if err:
+        print("Stopped - " + err + ".")
+        return 2
+    if os.path.isfile(workspace.claude_path(course, AI_LIST)):
+        write_ai_list(course)
+    print("%s - module %s, %s, by %s." % ("Accepted: the new words are in the architecture" if state == "accepted"
+                                          else "Rejected: the programme's words stay", a.module, a.topic, a.by.strip()))
+    return 0
+
+
+def cmd_accept_all(course, a):
+    """The orchestrating AI accepts every open proposal on the expert's behalf - only when told to (an overnight run
+    with the owner away). Each verdict names the AI and the expert; the list goes to AI_ACCEPTED_SUB_ILOS.md."""
+    if not (a.ai.strip() and a.for_expert.strip()):
+        print("Stopped - name the AI (--ai) and the expert it accepts for (--for).")
+        return 2
+    got = proposals(course)
+    if got is None:
+        print("Stopped - not started yet: pedagogy_review.py draft --course <course>.")
+        return 2
+    done = 0
+    for p in got:
+        if p["state"] != "open":
+            continue
+        err = _verdict(course, p["n"], p["id"], "accepted-by-ai", "AI (%s)" % a.ai.strip(), on_behalf=a.for_expert)
+        if err:
+            print("  not accepted - " + err)
+            continue
+        done += 1
+    path, n = write_ai_list(course)
+    print("Accepted %d proposal(s) for %s, recorded as the AI's. The expert reviews them later:\n    %s" % (done, a.for_expert.strip(), path))
+    return 0
+
+
 def status(course):
     rev, rows = _elevation(course)
     if rev is None:
@@ -1078,6 +1231,17 @@ def main(argv=None):
             s.add_argument("--how", required=True)
             s.add_argument("--fit", required=True)
             s.add_argument("--fit-note")
+    for name in ("proposals", "accept", "reject", "accept-all"):
+        s = sub.add_parser(name)
+        s.add_argument("--course", required=True)
+        if name in ("accept", "reject"):
+            s.add_argument("--module", required=True)
+            s.add_argument("--topic", required=True)
+            s.add_argument("--by", required=True)
+            s.add_argument("--said", default="")
+        if name == "accept-all":
+            s.add_argument("--ai", required=True, help="the orchestrating AI session that accepts")
+            s.add_argument("--for", dest="for_expert", required=True, help="the expert it accepts for")
     g = sub.add_parser("golden")
     g.add_argument("--set", required=True)
     g.add_argument("--packet")
@@ -1086,6 +1250,12 @@ def main(argv=None):
     if x.cmd == "golden":
         return golden(x)
     course = workspace.work_folder(x.course)
+    if x.cmd == "proposals":
+        return cmd_proposals(course)
+    if x.cmd in ("accept", "reject"):
+        return cmd_verdict(course, x, "accepted" if x.cmd == "accept" else "rejected")
+    if x.cmd == "accept-all":
+        return cmd_accept_all(course, x)
     if x.cmd == "draft":
         return draft(course, elevation=x.elevation)
     if x.cmd == "expert":

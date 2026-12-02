@@ -304,6 +304,31 @@ def main():
         check("... and the expert's rows never stop the documents", not any("2.1" in p or "1.3" in p for p in probs), probs)
         io.open(f["review"], "w", encoding="utf-8").write(json.dumps(rev, ensure_ascii=False))
 
+        print("\n-- the Sub-ILO proposals: a list the expert accepts or rejects, or the AI accepts for them")
+        cp = os.path.join(tmp, "props")
+        shutil.copytree(c, cp)
+        props = pr.proposals(cp)
+        mains = {r["id"] for m in pr.modules(pr._load(pr.files(cp)["prog"], {}) or {}, pr._load(pr.files(cp)["arch"])) for r in m["rows"] if r["main"]}
+        check("every raised Sub-ILO with new words is on the list, open, and no Main ILO is",
+              props and all(p["state"] == "open" for p in props) and not any(p["id"] in mains for p in props), props)
+        first = props[0]
+        code, out = run("accept-all", "--course", cp, "--ai", "night run", "--for", "Anna Berzina")
+        arch_subs = {s["id"]: s for m in pr._load(pr.files(cp)["arch"])["modules"] for s in m.get("sub_ilos") or [] if isinstance(s, dict)}
+        listed = io.open(pr.workspace.claude_path(cp, pr.AI_LIST), encoding="utf-8").read()
+        check("accept-all puts the new words into the architecture, signed as the AI's on the expert's behalf, and lists them",
+              code == 0 and all(p["state"] == "accepted-by-ai" for p in pr.proposals(cp))
+              and arch_subs[first["id"]]["text"] == first["proposed"] and arch_subs[first["id"]]["ratified"]["by"] == "AI (night run)"
+              and first["proposed"] in listed and "AI (night run)" in listed, out)
+        rv = pr._load(pr.files(cp)["review"])
+        v = rv["modules"][str(first["n"])]["rows"][first["id"]]["proposed"]["verdict"]
+        check("... each verdict names the AI and the expert it stood in for", v["on_behalf_of"] == "Anna Berzina" and v["state"] == "accepted-by-ai", v)
+        code, out = run("reject", "--course", cp, "--module", str(first["n"]), "--topic", first["id"], "--by", "Anna Berzina", "--said", "keep it")
+        s = {s["id"]: s for m in pr._load(pr.files(cp)["arch"])["modules"] for s in m.get("sub_ilos") or [] if isinstance(s, dict)}[first["id"]]
+        check("the expert's later reject puts the programme's words back and leaves the AI list", code == 0 and s["status"] == "original"
+              and "ratified" not in s and first["proposed"] not in io.open(pr.workspace.claude_path(cp, pr.AI_LIST), encoding="utf-8").read(), (out, s))
+        code, out = run("accept", "--course", cp, "--module", "1", "--topic", sorted(mains)[0] if mains else "1", "--by", "Anna")
+        check("a Main ILO cannot be accepted or rejected: it has no proposal", code == 2 and "no Sub-ILO proposal" in out, out)
+
         print("\n-- a review started before 2.142.0")
         old = course(tmp, "old")
         fo = pr.files(old)

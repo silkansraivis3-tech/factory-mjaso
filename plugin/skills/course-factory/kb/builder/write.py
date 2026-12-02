@@ -407,8 +407,34 @@ def write_needs_attention(kb, docs, unsupported, missing_models):
               "These files are byte-for-byte the same as another file in the folder, so they were read once.", ""]
         L += ["- `%s` - identical to `%s`" % (d["rel"], d.get("duplicate_of_path")) for d in copies[:60]] + [""]
     if unsupported:
-        L += ["## Files ignored (type not supported)", "",
-              "The builder reads PDF, Word (.docx), PowerPoint (.pptx) and picture files.", ""]
+        L += ["## Files ignored (type not supported)", "", "Every file left out, and why, is in SKIPPED_FILES.md.", ""]
         L += ["- %s" % n for n in unsupported[:60]] + [""]
     _write(path, "\n".join(L).rstrip() + "\n")
     return True
+
+
+def skipped_files(docs, unsupported):
+    """[{path, reason}] - every file in the source folder that gave the knowledge base no text of its own."""
+    import discover
+    out = [{"path": rel, "reason": discover.why_not(rel)} for rel in unsupported]
+    for d in docs:
+        if d.get("duplicate_of"):
+            out.append({"path": d["rel"], "reason": "identical to %s, which was read" % d.get("duplicate_of_path")})
+        elif d["status"] in ("failed", "empty", "duplicate"):
+            out.append({"path": d["rel"], "reason": d.get("error") or ("no readable text in it" if d["status"] == "empty"
+                                                                       else "it could not be read")})
+    return sorted(out, key=lambda x: x["path"].lower())
+
+
+def write_skipped(kb, docs, unsupported):
+    """SKIPPED_FILES.md and .json: always written, so 'nothing skipped' is said too, never left to silence."""
+    rows = skipped_files(docs, unsupported)
+    _json(os.path.join(kb, "SKIPPED_FILES.json"), {"skipped": rows})
+    L = ["# Files the knowledge base skipped", ""]
+    if not rows:
+        L.append("None - every file in the source folder was read.")
+    else:
+        L += ["%d file(s) gave the knowledge base no text of their own. Nothing in them can be cited." % len(rows), ""]
+        L += ["- `%s` - %s" % (r["path"], r["reason"]) for r in rows]
+    _write(os.path.join(kb, "SKIPPED_FILES.md"), "\n".join(L) + "\n")
+    return rows

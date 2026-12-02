@@ -686,7 +686,7 @@ def cmd_find(folder, as_json):
 
 
 # ------------------------------------------------------------------ no knowledge base: suggest one, unasked (2.42.0)
-CSP_FORMATS = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png", ".webp")
+CSP_FORMATS = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xlsx", ".md", ".txt", ".jpg", ".jpeg", ".png", ".webp")
 GROUPS = [
     ("programme", "the approved programme", re.compile(r"program|programm|програм|mācību|macibu", re.I)),
     ("model_course", "the IMO model course", re.compile(r"model[ _-]?course|\bimo\b.*\d+\.\d+|\bmc[ _-]?\d+\.\d+", re.I)),
@@ -846,8 +846,9 @@ def builder_progress(program, since):
 
 
 # Which builder makes a knowledge base. "exe" is the Course KB Builder program; "factory" is the factory's own builder
-# (kb/builder/kb_build.py, needs PyMuPDF). With --engine auto the first one in this order that is available runs.
-ENGINE_ORDER = ("exe", "factory")
+# (kb/builder/kb_build.py, needs PyMuPDF). With --engine auto the first one in this order that is available runs: the
+# factory's builder first, because it reads every format a course brings (.md, .txt, .xlsx too) and lists what it skips.
+ENGINE_ORDER = ("factory", "exe")
 FACTORY_BUILD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "builder", "kb_build.py")
 PYMUPDF_MIN = (1, 24)
 
@@ -1065,6 +1066,12 @@ def cmd_decision(course, yes, built, declined):
     if answer == "declined":
         if not value.strip():
             print("Stopped - a declined knowledge base needs the operator's reason, in their words: --declined \"<reason>\".")
+            return 2
+        master = os.path.dirname(os.path.abspath(course)) if os.path.basename(os.path.abspath(course)).lower() == "course" \
+            else os.path.abspath(course)
+        if source_files_of(master, limit=1)[0]:
+            print("Stopped - there are source files to build it from, so the knowledge base is built, not declined: no "
+                  "knowledge base, no script.\n  kb_tool.py build \"%s\" --course \"%s\"" % (master, course))
             return 2
         rec["reason"] = value.strip()
     else:
