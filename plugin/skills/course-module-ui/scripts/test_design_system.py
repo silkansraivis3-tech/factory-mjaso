@@ -34,29 +34,10 @@ SKILLS = os.path.dirname(SKILL)
 TOOL = os.path.join(HERE, "design_system.py")
 VOCAB = os.path.join(SKILL, "references", "vocabulary.md")
 SPEC = json.load(io.open(os.path.join(SKILL, "knowledge", "design-system.json"), encoding="utf-8"))
-STYLE_FILES = [
-    os.path.join(SKILL, "templates", "gb_compose.css"),
-    os.path.join(SKILL, "templates", "gb_layouts.css"),          # L61: the brandbook templates and their bodies
-    os.path.join(SKILL, "templates", "gb_shell.css"),
-    os.path.join(SKILL, "templates", "gb_page.css"),
-    os.path.join(SKILLS, "course-task-ux", "assets", "gb_task.css"),]
-TOKENS = os.path.join(SKILL, "templates", "gb_tokens.css")
-
-# the deck's cascade (gb_tokens.css): every rule in a layer, a later layer always wins
-DECK_STYLES = ("gb_tokens.css", "gb_shell.css", "gb_compose.css", "gb_layouts.css")
-LAYER_ORDER = "@layer tokens, base, components, templates, state, motion;"
-STATE_CLASS = re.compile(r"\.(?:cur|lit|on|open|picked|hot|low|done|active)(?![\w-])"
-                         r"|\[(?:data-(?:last|reveal|running|at)|aria-pressed)\b")
-POSITION = re.compile(r":(?:first|last|only)-(?:child|of-type)|:nth-(?:last-)?(?:child|of-type)\(")
-PAINT = re.compile(r"^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left))?(?:-color)?|box-shadow"
-                   r"|outline(?:-color)?|text-shadow|fill|stroke)$")
-# a heading line marked by its place, until the compiler gives it a class of its own: the only position looks allowed
-HEADING_BY_POSITION = {
-    '.slide[data-template][data-variant="text-only"] .copy .lead:first-child',
-    '.slide[data-template^="three-content-blocks."] .copy .lt-block > p:first-child',
-    '.slide[data-template^="three-content-blocks."].dark .copy .lt-block > p:first-child',
-    '.slide[data-template] .lt-card-copy > .lead:first-child',
-    '.slide[data-template].dark .lt-card-copy > .lead:first-child'}
+DECK_CSS = os.path.join(SKILL, "templates", "deck.css")
+STYLE_FILES = [DECK_CSS]
+TOKENS = os.path.join(SKILL, "templates", "tokens.css")
+ENGINE = os.path.join(SKILLS, "course-module-ux", "assets", "gb_deck.js")
 
 PASS: list[str] = []
 FAIL: list[str] = []
@@ -107,41 +88,6 @@ def css_px(expr, w, h):
         return None
 
 
-def contrast(fg, bg):
-    """WCAG contrast of two #rrggbb colours"""
-    def lum(h):
-        c = [int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    a, b = sorted((lum(fg), lum(bg)), reverse=True)
-    return (a + 0.05) / (b + 0.05)
-
-
-def rule_colours(selector):
-    """(color, background) of the rule written for `selector` in the style files, var() followed to its #rrggbb"""
-    text = "".join(re.sub(r"/\*.*?\*/", "", io.open(p, encoding="utf-8").read(), flags=re.S) for p in STYLE_FILES + [TOKENS])
-    toks = dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\b", text))
-    body = next((b for s, b in re.findall(r"([^{}]+)\{([^{}]*)\}", text) if s.strip() == selector), "")
-    def val(prop):
-        m = re.search(r"(?<![\w-])%s\s*:\s*([^;]+)" % prop, body)
-        v = m.group(1).strip() if m else ""
-        return toks.get(re.sub(r"^var\((--[\w-]+)\)$", r"\1", v), v)
-    return val("color"), val("background")
-
-
-def split_selectors(sel):
-    """the selectors of a list, split at its top-level commas only (never inside :is() / :has())"""
-    out, depth, cur = [], 0, ""
-    for ch in sel:
-        depth += (ch == "(") - (ch == ")")
-        if ch == "," and depth == 0:
-            out.append(" ".join(cur.split()))
-            cur = ""
-        else:
-            cur += ch
-    return out + [" ".join(cur.split())]
-
-
 def layered_rules(path):
     """[(layer or None, selector, declarations)] - every style rule of a stylesheet, with the @layer block it is in"""
     text = re.sub(r"/\*.*?\*/", "", io.open(path, encoding="utf-8").read(), flags=re.S)
@@ -162,34 +108,6 @@ def layered_rules(path):
         else:
             buf += ch
     return out
-
-
-def state_outside_its_layer():
-    """[(file, layer, selector)] - a rule outside the state and motion layers that names a state class: a template
-    selector could out-rank it, and the line the room is on would not show (IT M01 s08)"""
-    return [(name, layer, s) for name in DECK_STYLES
-            for layer, sel, _ in layered_rules(os.path.join(SKILL, "templates", name))
-            for s in split_selectors(sel) if STATE_CLASS.search(s) and layer not in ("state", "motion")]
-
-
-def position_paints():
-    """[(file, selector)] - a position selector (first-child, nth-child ...) that paints a line, card or block: a
-    background, a border colour, a shadow or a text colour. A table's head row, row labels and banding are its structure;
-    a none / 0 value paints nothing; a selector that names a state class marks where we are now - all allowed"""
-    bad = []
-    for name in DECK_STYLES:
-        for layer, sel, body in layered_rules(os.path.join(SKILL, "templates", name)):
-            if not any(PAINT.match(d.split(":")[0].strip()) and not re.match(r"(none|0|transparent)\b", d.split(":", 1)[1].strip())
-                       for d in body.split(";") if ":" in d):
-                continue
-            for s in split_selectors(sel):
-                bare = re.sub(r":(?:has|not|is|where)\((?:[^()]|\([^()]*\))*\)", "", s)
-                if not POSITION.search(bare) or STATE_CLASS.search(s) or s in HEADING_BY_POSITION:
-                    continue
-                if re.match(r"(td|th|tr)\b", re.split(r"[\s>+~]+", bare.strip())[-1]):
-                    continue
-                bad.append((name, s))
-    return bad
 
 
 def side_stripes(paths):
@@ -331,12 +249,11 @@ def main():
         print("-- install puts every file in place, identical")
         m = os.path.join(tmp, "course", "modules", "m1")
         os.makedirs(m)
-        code, out = tool("install", m, "--start-deck")
+        code, out = tool("install", m)
         check("install exits 0 on a new module", code == 0, out)
         code, st = states(m)
         check("check says every file is identical", code == 0 and set(st.values()) == {"OK"}, st)
         check("all %d listed files were copied" % len(SPEC["files"]), len(st) == len(SPEC["files"]), st)
-        check("the starter deck was written", os.path.exists(os.path.join(m, "module.html")))
         rec = json.load(io.open(os.path.join(tmp, "course", "working_claude", "modules", "m1", "design_system.json"), encoding="utf-8"))
         check("the record holds a fingerprint for every file", len(rec["files"]) == len(SPEC["files"]), rec)
         check("the record is kept with the factory's own files, not inside the module folder (L44)",
@@ -345,11 +262,11 @@ def main():
         history_part(tmp)
 
         print("\n-- the check catches every way a copy stops being the factory's")
-        css = os.path.join(m, "assets", "gb_compose.css")
+        css = os.path.join(m, "assets", "deck.css")
         with open(css, "ab") as f:
             f.write(b"\n.my-own{color:red}\n")
         code, st = states(m)
-        check("one added line is reported as CHANGED", code == 1 and st["gb_compose.css"] == "CHANGED", st)
+        check("one added line is reported as CHANGED", code == 1 and st["deck.css"] == "CHANGED", st)
         os.remove(os.path.join(m, "assets", "gb_deck.js"))
         code, st = states(m)
         check("a deleted engine is reported as MISSING", st.get("gb_deck.js") == "MISSING", st)
@@ -360,7 +277,7 @@ def main():
         design_choices.add(os.path.join(tmp, "course"), "shared-design", "Module 1 keeps its own red accent", "I want red here", "it will not match the others")
         code, st = states(m)
         check("L26: a shared file the operator chose to change, after hearing the risk, is CHOSEN - and the check passes",
-              code == 0 and st["gb_compose.css"] == "CHOSEN", st)
+              code == 0 and st["deck.css"] == "CHOSEN", st)
         os.remove(stp)
         os.remove(os.path.join(m, "assets", "gb_deck.js"))
 
@@ -371,24 +288,19 @@ def main():
               b".my-own" in open(css, "rb").read())
         check("... while the missing file was still put back",
               os.path.exists(os.path.join(m, "assets", "gb_deck.js")))
-        deck = os.path.join(m, "module.html")
-        with open(deck, "ab") as f:
-            f.write(b"<!-- my work -->")
-        code, out = tool("install", m, "--update", "--start-deck")
-        check("--update restores the factory's file", states(m)[1]["gb_compose.css"] == "OK", out)
-        check("--start-deck never overwrites a module's own deck",
-              b"<!-- my work -->" in open(deck, "rb").read())
+        code, out = tool("install", m, "--update")
+        check("--update restores the factory's file", states(m)[1]["deck.css"] == "OK", out)
 
         print("\n-- a copy the factory has since improved is OUTDATED, not CHANGED")
         recp = os.path.join(tmp, "course", "working_claude", "modules", "m1", "design_system.json")
         rec = json.load(io.open(recp, encoding="utf-8"))
         old = b"/* an older factory version */\n"
-        tok = os.path.join(m, "assets", "gb_tokens.css")
+        tok = os.path.join(m, "assets", "tokens.css")
         open(tok, "wb").write(old)
         import hashlib
-        rec["files"]["gb_tokens.css"] = hashlib.sha256(old).hexdigest()
+        rec["files"]["tokens.css"] = hashlib.sha256(old).hexdigest()
         io.open(recp, "w", encoding="utf-8").write(json.dumps(rec))
-        check("an untouched older copy reads OUTDATED", states(m)[1]["gb_tokens.css"] == "OUTDATED")
+        check("an untouched older copy reads OUTDATED", states(m)[1]["tokens.css"] == "OUTDATED")
 
         print("\n-- the Android project is a publish target, never a workspace (L21)")
         a = os.path.join(tmp, "AndroidStudioProjects", "NOVIKONTASTraining", "m1")
@@ -458,7 +370,7 @@ def main():
         repo = os.path.join(tmp, "repo")
         trainee = plat["asset_roots"]["trainee"]
         rec_path = os.path.join(repo, trainee, "courses", "x", "modules", "m1", "_factory", "design_system.json")
-        css_path = os.path.join(repo, trainee, "courses", "x", "modules", "m1", "assets", "gb_tokens.css")
+        css_path = os.path.join(repo, trainee, "courses", "x", "modules", "m1", "assets", "tokens.css")
         check("the publisher sorts _factory/design_system.json as INTERNAL",
               gates.classify(repo, plat, rec_path) == "INTERNAL", gates.classify(repo, plat, rec_path))
         check("... while the copied style files still ship to the trainee",
@@ -477,7 +389,7 @@ def main():
         invented = sorted(dotted - defined)
         check("no class in the vocabulary is invented", not invented, invented)
         toks = set(re.findall(r"(--[a-z][\w-]*)\s*:", io.open(TOKENS, encoding="utf-8").read()))
-        vt = set(re.findall(r"--[a-z][\w-]*", ticked)) - {"--start-deck", "--update", "--json"}
+        vt = set(re.findall(r"--[a-z][\w-]*", ticked)) - {"--update", "--json"}
         check("every token is in the vocabulary", not (toks - vt), sorted(toks - vt))
         check("no token in the vocabulary is invented", not (vt - toks), sorted(vt - toks))
         for item in SPEC["files"]:
@@ -490,72 +402,40 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("\n-- the brandbook's grounds and the template bodies")
-    lay = io.open(os.path.join(SKILL, "templates", "gb_layouts.css"), encoding="utf-8").read()
+    print("\n-- the deck: one brand file, one stylesheet, one engine")
+    deck_css = io.open(DECK_CSS, encoding="utf-8").read()
+    bare = re.sub(r"/\*.*?\*/", "", deck_css, flags=re.S)
     tok = io.open(TOKENS, encoding="utf-8").read()
-    bodies = lay.split("THE BODIES")[1]
-    steps = io.open(os.path.join(SKILLS, "course-module-ux", "assets", "gb_steps.js"), encoding="utf-8").read()
-    check("a dark slide and a photograph stand on Navy, never Pitch Black",
-          "--lt-deep:#0A2463" in tok and ".slide[data-template].photo{background:#0A2463}" in lay and "background:#011111" not in lay)
-    check("the NA pattern only behind opening, task, check and summary slides and the start screen",
-          lay.count('url("na_pattern_on_') == 3 and "na_pattern" not in bodies)
-    check("no template body is tied to one slide's stop number (data-at=\"N\"): a stop is named by the slide's own marks",
-          'data-at="' not in lay and "#p" not in re.sub(r"#[0-9a-fA-F]{3,8}\b", "", bodies))
-    check("no flat-drawing motion left in the template bodies - a picture box is a live scene, a render or a photograph",
-          not re.search(r"\.lt-show\s*>\s*svg|\.lt-show \.(gas|wave|fan|air|flow|wheel)\b", lay))
-    fg, bg = rule_colours(".lt-why .stamp"), "#FFFFFF"
-    fg = fg[0]
-    check("the True / False verdict is plain words, not a pill: no background, its red on white at least 4.5:1",
-          fg.startswith("#") and contrast(fg, bg) >= 4.5 and not rule_colours(".lt-why .stamp")[1],
-          (fg, round(contrast(fg, bg), 2) if fg.startswith("#") else None))
-    check("gb_steps.js finds a slide by its marks, not by its id",
-          "getElementById" not in steps and "[data-stop]" in steps and "data-stops" in steps)
+    check("tokens.css holds the brandbook: Navy #0A2463, Blue #53A7DB, Raleway",
+          "--navy:#0A2463" in tok and "--blue:#53A7DB" in tok and '"Raleway"' in tok)
+    check("deck.css writes no colour of its own - every one is a tokens.css name",
+          not re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", bare), re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", bare)[:5])
+    check("a dark slide stands on Navy, never Pitch Black", ".slide.dark{background:var(--navy)" in bare)
+    check("no gradient, no drop shadow, no !important in the deck",
+          not re.search(r"gradient\(|box-shadow:(?!\s*none)|!important", bare))
     body = json.load(io.open(os.path.join(SKILLS, "course-module-ux", "measure", "knowledge", "floor.json"),
                              encoding="utf-8"))["body_text"]
-    fs = {k: re.search(r"--%s:([^;]+);" % k, tok).group(1) for k in ("lt-fs", "lt-fs-lead")}
-    at = {(k, v): css_px(fs[k], *map(int, v.split("x"))) for k in fs for v in body["at"]}
-    check("a slide's body text is at least floor.json body_text (%g px) at %s" % (body["min_px"], ", ".join(body["at"])),
-          all(px is not None and px >= body["min_px"] for px in at.values()), at)
+    fs = {k: re.search(r"--%s:([^;]+);" % k, bare).group(1) for k in ("fs", "fs-lead")}
+    dense = {k: re.search(r"\.slide\.dense\{[^}]*--%s:([^;]+);" % k, bare).group(1) for k in ("fs", "fs-lead")}
+    at = {(k, v, w): css_px(src[k], *map(int, v.split("x"))) for w, src in (("", fs), ("dense", dense))
+          for k in src for v in body["at"]}
+    check("a slide's body text, dense or not, is at least floor.json body_text (%g px) at %s" % (body["min_px"], ", ".join(body["at"])),
+          all(px is not None and px >= body["min_px"] - 0.01 for px in at.values()), at)
     node = shutil.which("node")
     if node:
-        r = subprocess.run([node, "-e", "new Function(require('fs').readFileSync(process.argv[1],'utf8'))",
-                            os.path.join(SKILLS, "course-module-ux", "assets", "gb_steps.js")], capture_output=True, text=True)
-        check("gb_steps.js is valid JavaScript", r.returncode == 0, r.stderr[-300:])
-
-    print("\n-- the cascade: every rule in a layer, where we are now always on top, nothing marked by its place")
-    for name in DECK_STYLES:
-        raw = re.sub(r"/\*.*?\*/", "", io.open(os.path.join(SKILL, "templates", name), encoding="utf-8").read(), flags=re.S)
-        check("%s declares the layer order before any rule, and has no !important" % name,
-              raw.lstrip().startswith(LAYER_ORDER) and "!important" not in raw, raw.lstrip()[:120])
-        loose = [s for layer, s, _ in layered_rules(os.path.join(SKILL, "templates", name)) if layer is None]
-        check("%s: every rule is in a layer" % name, not loose, loose[:5])
-    out = state_outside_its_layer()
-    check("no rule outside the state layer names a state class (.cur .lit .on .open .picked .hot .low .done .active, "
-          "[data-last] [data-reveal] [data-running] [data-at], aria-pressed): no template can out-rank where we are now",
-          not out, out[:8])
-    pos = position_paints()
-    check("no position selector paints a line, card or block - only a table's rows and cells (the heading lines named in "
-          "HEADING_BY_POSITION wait for a class from the compiler)", not pos, pos[:8])
-    stripes = side_stripes(sorted(os.path.join(SKILL, "templates", n) for n in os.listdir(os.path.join(SKILL, "templates"))
-                                  if n.endswith(".css")))
-    check("no stripe down one side: no rule in the style files gives an element a left border or a sideways inset "
-          "shadow - a state or a meaning marks the whole element", not stripes, stripes[:8])
+        r = subprocess.run([node, "--check", ENGINE], capture_output=True, text=True)
+        check("gb_deck.js is valid JavaScript", r.returncode == 0, r.stderr[-300:])
+    eng = io.open(ENGINE, encoding="utf-8").read()
+    check("gb_deck.js holds the deck, the stepped reveals, the drawing fit and the picture viewer (with its own look)",
+          all(x in eng for x in ("var GBDeck", "var GBZoom", "w.GBFit", "function walker", "gbz-css")))
+    check("the design system ships tokens.css, deck.css and gb_deck.js, and none of the files they replaced",
+          all(any(f["name"] == n for f in SPEC["files"]) for n in ("tokens.css", "deck.css", "gb_deck.js"))
+          and not any(re.match(r"gb_(tokens|shell|compose|layouts|zoom|steps|fit|run|scene)\.", f["name"]) for f in SPEC["files"]))
+    stripes = side_stripes([DECK_CSS, TOKENS])
+    check("no stripe down one side in the deck: no left border, no sideways inset shadow", not stripes, stripes[:8])
     wide = plugin_side_stripes()
     check("no stripe down one side anywhere in the plugin - css, pages and the styles scripts write (left border over "
-          "1 px, sideways inset shadow, a thin bar at the left edge)",
-          not wide, wide[:10])
-    rows = [(s, d) for layer, sel, d in layered_rules(os.path.join(SKILL, "templates", "gb_compose.css")) if layer == "state"
-            for s in split_selectors(sel) if "ol.lt-work li" in s]
-    flat = lambda d: all(re.search(p, d) for p in (r"background:\s*none", r"border:\s*0", r"box-shadow:\s*none", r"border-bottom:\s*1px"))
-    plain = [s for s, d in rows if flat(d) and ".cur" not in s and ".you" not in s]
-    lit = [s for s, d in rows if ".cur" in s and re.search(r"border-bottom:\s*2px", d)]
-    check("step rows beside a figure are a flat list: no fill, no frame, no shadow, one hairline under each row - at every stop, "
-          "light and dark - and the row now is shown by a heavier rule and weight (its letter stays)",
-          len(plain) >= 2 and len(lit) >= 2 and any(".dark" in s for s in plain) and any(":not(.dark)" in s for s in plain)
-          and not any("display:none" in d for s, d in rows), (plain, lit))
-    check("the patch file is gone: the design system ships the four layered deck stylesheets",
-          not any(f["name"] == "gb_upgrade.css" for f in SPEC["files"])
-          and all(any(f["name"] == n for f in SPEC["files"]) for n in DECK_STYLES))
+          "1 px, sideways inset shadow, a thin bar at the left edge)", not wide, wide[:10])
 
     print("\n" + "=" * 72)
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))

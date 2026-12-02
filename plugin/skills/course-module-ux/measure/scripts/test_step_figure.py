@@ -10,7 +10,7 @@ PAGE = """<!doctype html><meta charset=utf-8><body>
 <script>
 var steps = %s, log = [];
 document.getElementById('host').__kit = { spec: { steps: steps }, n: 0, go: function (n) { this.n = n; log.push(n); }, steps: function () { return steps.length; } };
-</script><script src="file:///%s/gb_steps.js"></script>"""
+</script><script src="file:///%s/gb_deck.js"></script>"""
 
 
 def run(lines, steps, want):

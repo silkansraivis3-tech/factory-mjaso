@@ -307,11 +307,11 @@ body.dark-active #counter b{color:var(--navy)}
 
 /* ------------------------------------------------------------------ portrait / narrow: one column, picture first */
 @media (max-aspect-ratio:1/1){
-  .slide.active{overflow:auto}
-  .slide:not(.L-photo-full){display:none;grid-template-columns:1fr!important;grid-template-rows:auto!important;
-    grid-template-areas:"kick" "head" "pic" "code" "body" "foot"!important}
-  .slide.active:not(.L-photo-full){display:grid}
-  .slide .pic{margin:0 calc(-1 * var(--pad-x))!important;height:42vh}
+  /* #stage outranks every layout's own grid and picture margins */
+  #stage .slide.active{overflow:auto}
+  #stage .slide:not(.L-photo-full):not(.wide){grid-template-columns:1fr;grid-template-rows:auto;
+    grid-template-areas:"kick" "head" "pic" "code" "body" "foot"}
+  #stage .slide:not(.L-photo-full):not(.wide) .pic{margin:0 calc(-1 * var(--pad-x));padding:0;height:42vh}
   .cols{grid-template-columns:1fr}
 }
 
