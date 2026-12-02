@@ -1,8 +1,6 @@
 # Course patterns
 
-What finished courses taught the factory — one file per course, `COURSE_PATTERN_<course>.md`. **The
-file name `patterns/` next to this folder is taken by the visual engines; this folder is the other
-kind of pattern.**
+What finished courses taught the factory — one file per course, `COURSE_PATTERN_<course>.md`.
 
 A pattern is **guidance for a later course, never a rule, and never above what that course's operator
 asks for** (L32). Each one names the course, its course type, its subject and who made it, so a later

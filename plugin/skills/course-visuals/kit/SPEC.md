@@ -254,8 +254,8 @@ for its name at the grown type (1024 x 768) sends the name outside with a leader
 
 ## The seven families
 Each family is a set of parts. A figure may mix families. When a module needs a part that doesn't
-exist yet, the part is made into its family here when it will be reused; a one-off idea may be a custom figure
-(`../kit2d/SPEC.md`). Either way it passes the same checks.
+exist yet, the part is made into its family here when it will be reused; an idea, a sequence or numbers is an n2d
+figure (`../n2d/SPEC.md`). Either way it passes the same checks.
 
 | # | Family | Parts | Status | Courses it serves (IGF Basic) |
 |---|---|---|---|---|

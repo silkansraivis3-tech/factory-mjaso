@@ -2,7 +2,15 @@
    A figure never draws a named rectangle: a spec names a thing ("is": "firewall") and gets its picture.
    A thing the library does not have is made here once, then every course can name it. */
 (function () {
-  var N = '#0A2463', W = '#FFFFFF', S = '#5B6B85', G = '#DCE3EC', A = '#E9A51E', LED = '#2FD08A', RED = '#D23B2B';
+  /* brand tokens from the page, each with its own value for a picture shown alone; the rest (wood, a yellow tester, a
+     screen's glow) is the colour of the real thing */
+  var ROOT = window.getComputedStyle ? getComputedStyle(document.documentElement) : null;
+  function tok(name, dflt) {
+    var v = ROOT ? String(ROOT.getPropertyValue(name) || '').trim() : '';
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : dflt;
+  }
+  var N = tok('--navy', '#0A2463'), W = tok('--white', '#FFFFFF'), S = tok('--steel', '#415C8F'), G = tok('--line-l', '#D3DBE5'),
+    A = tok('--amber', '#E9A51E'), GOOD = tok('--good', '#12805A'), LED = tok('--good-d', '#4FD6A0'), RED = tok('--fig-hazard', tok('--warn', '#B4453A'));
 
   function pale(hex, k) {
     k = k == null ? 0.82 : k;
@@ -155,7 +163,7 @@
     attendant: function (t) { return person(t) + rect(64, 58, 12, 22, N, 3) + line('M72 58 V42', N, 3) + circ(70, 66, 2.5, LED); },
     permit: function (t, p) {
       return rect(18, 12, 64, 82, '#9A6B3C', 7) + rect(24, 22, 52, 66, W, 2) + rect(38, 6, 24, 12, N, 4) +
-        line('M32 34 h36 M32 44 h28 M32 54 h32', G, 4) + line('M44 70 l7 8 l16 -18', '#12805A', 6);
+        line('M32 34 h36 M32 44 h28 M32 54 h32', G, 4) + line('M44 70 l7 8 l16 -18', GOOD, 6);
     },
     padlock: function (t, p) {
       return line('M34 46 V32 a16 16 0 0 1 32 0 V46', N, 9) + rect(22, 44, 56, 44, t, 8) + circ(50, 62, 6, N) + rect(47, 64, 6, 12, N, 2) +
@@ -189,7 +197,7 @@
       for (var r = 0; r < 3; r++) for (var c = 0; c < 4; c++) s += rect(18 + c * 17, 42 + r * 15, 12, 10, r === 1 && c === 2 ? A : G, 2);
       return s;
     },
-    check: function () { return circ(50, 50, 42, '#12805A') + line('M30 52 l13 14 l27 -30', W, 9); },
+    check: function () { return circ(50, 50, 42, GOOD) + line('M30 52 l13 14 l27 -30', W, 9); },
     tester: function (t, p) {
       var s = rect(14, 22, 72, 56, t, 8) + rect(22, 32, 56, 20, N, 3);
       for (var i = 0; i < 8; i++) s += circ(28 + i * 6.3, 42, 2.4, i === 5 ? RED : LED);
@@ -219,7 +227,7 @@
       return s + line('M50 50 L30 34', t, 4) + circ(50, 50, 4, N);
     },
     wind: function (t, p) { return line('M8 36 H62 a12 12 0 1 0 -12 -12 M8 54 H80 a12 12 0 1 1 -12 12 M8 72 H50', t, 7); },
-    question: function (t, p) { return circ(50, 50, 42, t) + '<text x="50" y="66" text-anchor="middle" font-size="48" font-weight="800" fill="#fff">?</text>'; }
+    question: function (t, p) { return circ(50, 50, 42, t) + '<text x="50" y="66" text-anchor="middle" font-size="48" font-weight="800" fill="' + W + '">?</text>'; }
   };
 
   var ALIAS = {
