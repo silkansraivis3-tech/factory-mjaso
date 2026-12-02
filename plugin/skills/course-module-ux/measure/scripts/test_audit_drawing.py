@@ -190,6 +190,16 @@ def main():
               bool(photo("bad-photo")) and photo("bad-photo")[0]["part"] == "pic-on", ph)
         check("a photo in its own column beside the drawing, and a marker drawn on a photo, are silent",
               not photo("good-beside") and not photo("good-marker"), ph)
+        sf = page_out(exe, FIX / "drawing_svgfile.html", prof) or {}
+        sff = sf.get("findings", [])
+        on = lambda img, check_: [x for x in sff if x["svg"] == img and x["check"] == check_]
+        check("a drawing shown as an SVG file in an <img> is opened and judged: captions that run into each other",
+              bool(on("bad-captions", "text zone")) and "captions.svg" in on("bad-captions", "text zone")[0]["part"], sf)
+        check("... a label cut off at the file's right edge", bool(on("bad-cut", "cut off")), sff)
+        check("... title-block words too big for their cell, measured in the font the picture shows (not the page's "
+              "narrower web font)", bool(on("bad-cell", "text zone")), sff)
+        check("... a clean SVG file is silent, and each file counts as a drawing",
+              not [x for x in sff if x["svg"] == "good-file"] and sf.get("drawings") == 4, sf)
         sc = (page_out(exe, FIX / "deck_scroll.html", prof) or {}).get("findings", [])
         scrolls = lambda sid: [x for x in sc if x["check"] == "scrolls" and "(%s)" % sid in x["where"]]
         check("a slide whose box scrolls 8 px is reported - no scrollbar on a slide (owner, 2026-10-16)",

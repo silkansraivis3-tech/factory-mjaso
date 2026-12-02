@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120">
+  <!-- three captions under three parts, set too close: the first two run into each other -->
+  <rect x="10" y="10" width="380" height="30" fill="#EEF3F8" stroke="#0A2463"/>
+  <text x="20" y="80" font-size="18" font-family="Arial, sans-serif" fill="#0A2463">Spriegums</text>
+  <text x="95" y="80" font-size="18" font-family="Arial, sans-serif" fill="#0A2463">Strāvas stiprums</text>
+  <text x="290" y="80" font-size="18" font-family="Arial, sans-serif" fill="#0A2463">Jauda</text>
+</svg>
