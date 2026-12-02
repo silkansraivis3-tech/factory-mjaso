@@ -278,7 +278,7 @@ def kit_eval(spec, js, width=640):
     tmp = tempfile.mkdtemp(prefix="kit_eval_")
     try:
         css = "".join('<link rel="stylesheet" href="%s">' % studio.uri(os.path.join(d, n)) for d, n in
-                      ((studio.TOKENS, "gb_tokens.css"), (studio.KIT, "kit.css")) if os.path.isfile(os.path.join(d, n)))
+                      ((studio.TOKENS, "tokens.css"), (studio.KIT, "kit.css")) if os.path.isfile(os.path.join(d, n)))
         run = ("<script>setTimeout(function(){var svg=document.querySelector('svg[data-kit]'),f=svg.__kit,o;"
                "try{o=(function(f,svg){%s})(f,svg);}catch(e){o={error:String(e)};}"
                "var p=document.createElement('pre');p.id='o';p.textContent=JSON.stringify(o);document.body.appendChild(p);},500);</script>" % js)
@@ -362,9 +362,9 @@ def task_page_part():
         r, _ = studio.run(sp, panel="task", out=os.path.join(tmp, "t"))
         st = (((r or {}).get("sizes") or {}).get("1280x800") or {}).get("states") or [{}]
         text, probs = studio.summary(r, sp) if r else ("", [])
-        check("in a course: drawn on q01's real task page (its frame ~1000 px wide, not 640), and the studio finds what the "
-              "build's drawing check finds there - EMPTY",
-              r and (r.get("context") or {}).get("page") and (st[-1].get("panel") or [0])[0] > 900
+        check("in a course: drawn on q01's real task page (its frame wider than 640, held to the height that leaves room for "
+              "the verdict), and the studio finds what the build's drawing check finds there - EMPTY",
+              r and (r.get("context") or {}).get("page") and (st[-1].get("panel") or [0])[0] > 700
               and any(x[0] == "empty" for x in real.get("q01", [])) and any(p[2] == "empty" for p in probs)
               and "its real task page" in text, (st, real.get("q01"), text[-600:]))
         shot = (((r or {}).get("sizes") or {}).get("1280x800") or {}).get("shot") or ""
