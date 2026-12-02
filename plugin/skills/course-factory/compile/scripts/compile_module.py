@@ -2504,7 +2504,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
          "true_word": w.get("true"), "false_word": w.get("false"),
          "ask": cs.as_text(s.get("ask")), "reveal": s.get("reveal"), "reveal_lines": cs.lines_of(s.get("reveal")),
          "layout": b.get("layout"), "number": b.get("layout") == "number",
-         "flip": (not b.get("figure_first")) if "figure_first" in b else n % 2 == 0,
+         "flip": bool(b.get("figure_first")) if "figure_first" in b else n % 2 == 0,     # flip: the picture on the left
          "inset": inset_html(mdir, b["inset"], probs, where) if b.get("inset") else "",
          "own_class": re.sub(r"[^\w -]", "", b.get("class") or "")}
     if b.get("aside"):

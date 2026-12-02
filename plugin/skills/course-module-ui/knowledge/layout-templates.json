@@ -1,5 +1,21 @@
 {
-  "_authority": "The production contract of the layout templates (L61): every slide of every module is built in this style, with the official logo and the brandbook colours. The design is the library design/course-layout-templates/ (preview.html). Why a number is what it is: knowledge/HISTORY.md.",
+  "_authority": "\"layouts\" is the deck as it is built: compile/scripts/deck_render.py chooses one per slide from its picture (the photo's real pixel shape picks the box) and course-module-ui/templates/deck.css draws it. Every other key below describes the retired template system and is read only by content_script.py's script checks (stream A) until they move to \"layouts\".",
+  "layouts": {
+    "photo-full":   {"shows": "the photograph is the slide; title and a line on a solid Navy block in its corner", "needs": "a photo at least 1.3 wide", "words": 28},
+    "photo-side":   {"shows": "a photograph bleeds top to bottom on one side; its column width follows its shape", "needs": "a photo", "words": 60},
+    "photo-band":   {"shows": "a panoramic photograph edge to edge, the words under it", "needs": "a photo at least 2.0 wide", "words": 36},
+    "pins":         {"shows": "numbered points on a photograph, their names beside it, one per Next", "needs": "a photo and \"spots\"", "words": 55},
+    "figure-stage": {"shows": "one drawing or 3D scene across the slide, a caption row under it", "needs": "a drawing at least 1.6 wide, or a 3D scene", "words": 30},
+    "figure-side":  {"shows": "a drawing beside its steps", "needs": "a drawing", "words": 60},
+    "compare":      {"shows": "two or three pictures side by side, a name under each", "needs": "\"tiles\"", "words": 45},
+    "number":       {"shows": "one value to remember, very large, its picture beside it", "needs": "a number with its unit in the first line", "words": 25},
+    "table":        {"shows": "a table (\"a | b | c\" lines), its picture beside it", "needs": "table lines", "words": 70},
+    "case":         {"shows": "a claim to vote on or a question to the room beside its picture; the answer on the last Next", "needs": "\"claim\", \"choices\", or \"ask\" + \"reveal\"", "words": 60},
+    "section":      {"shows": "opens the module: its photograph and the title", "needs": "the first slide, a photo", "words": 35},
+    "task":         {"shows": "a task: its code, what to do, how long, the photo of the place or the tablet", "needs": "a task slide or room activity", "words": 60},
+    "recap":        {"shows": "what to take away, numbered", "needs": "\"recap\"", "words": 70},
+    "text":         {"shows": "words that stand alone - a note on the scorecard: no visual", "needs": "nothing", "words": 90}
+  },
   "version": 1,
   "rule": "Every slide the compiler builds is one of the templates below, named on the slide as data-template=\"<id>.v1\" with a supported data-variant. The compiler chooses it from the approved script and the build sheet; a build sheet may ask for a template or variant by name, and an unknown or unsuitable one is a problem with the slide's id. No slide invents its own structure or overrides the shared layout CSS (gb_layouts.css).",
   "look": {

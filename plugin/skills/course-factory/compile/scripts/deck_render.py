@@ -292,6 +292,8 @@ def render(c):
     elif layout == "table":
         if c.get("fig"):
             cls.append("with-pic")
+            if ar >= 1.25:
+                cls.append("wide-pic")
             style = "--ar:%.3f" % (ar or 1)
         body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step) + extra(c) + ["</div>"]
     elif layout == "case":

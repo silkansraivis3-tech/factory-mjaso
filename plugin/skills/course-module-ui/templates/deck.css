@@ -53,10 +53,11 @@ body.dark-active .cbtn{background:var(--white);color:var(--navy)}
 .cbtn svg{width:23px;height:23px;fill:currentColor;pointer-events:none}
 .cbtn[disabled]{opacity:.35;pointer-events:none}
 #btnNext,#btnPrev{width:64px}
-#counter{min-width:76px;text-align:center;font-size:15px;font-weight:600;color:var(--dim-l);font-variant-numeric:tabular-nums}
-body.dark-active #counter{color:var(--on-navy)}
-#counter b{color:var(--navy);font-size:18px}
-body.dark-active #counter b{color:var(--white)}
+#counter{min-width:76px;height:52px;display:flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap;border-radius:var(--r-s);text-align:center;font-size:15px;
+  font-weight:600;background:var(--navy);color:var(--on-navy);font-variant-numeric:tabular-nums}
+body.dark-active #counter{background:var(--white);color:var(--navy)}
+#counter b{color:var(--white);font-size:18px}
+body.dark-active #counter b{color:var(--navy)}
 
 #overview{position:fixed;inset:0;z-index:55;display:none;overflow:auto;padding:32px 28px;background:var(--navy);color:var(--white)}
 #overview.on{display:block}
@@ -223,9 +224,14 @@ body.dark-active #counter b{color:var(--white)}
   grid-template-areas:"kick pic" "head pic" "body pic"}
 .L-table.with-pic{--pw:min(32vw,calc(var(--ar,1) * 100vh))}
 .L-table .pic{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
+.L-table .words{justify-content:flex-start;padding-top:.3em}
+.L-table.wide-pic{grid-template-columns:minmax(0,1fr);grid-template-rows:30vh auto auto minmax(0,1fr);
+  grid-template-areas:"pic" "kick" "head" "body";padding-top:0}
+.L-table.wide-pic .pic{margin:0 calc(-1 * var(--pad-x)) .9em}
+.L-table.wide-pic .slide-kind{margin-top:0}
 .L-table h2{max-width:none}
 .tbl{width:100%;border-collapse:collapse;line-height:1.25}
-.L-table:not(.with-pic) .tbl{font-size:var(--fs-lead)}
+.L-table:not(.with-pic) .tbl,.L-table.wide-pic .tbl{font-size:var(--fs-lead)}
 .tbl th,.tbl td{text-align:left;vertical-align:top;padding:.55em 1em .55em 0;border-bottom:1px solid var(--line-l)}
 .tbl th{color:var(--steel);font-weight:800;border-bottom:var(--rule)}
 .tbl td:first-child{font-weight:700;color:var(--navy)}
@@ -285,9 +291,11 @@ body.dark-active #counter b{color:var(--white)}
 /* ---------- 13 recap: what to take away */
 .L-recap h2{max-width:none}
 .L-recap .steps{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:.9em var(--gap)}
-.L-recap .steps>li{max-width:none;padding-top:.5em;border-top:1px solid var(--line-l)}
-.L-recap .steps>li::before{font-size:1em;top:.5em}
-.L-recap .words{justify-content:flex-start;padding-top:.4em}
+.L-recap .steps{font-size:calc(var(--fs) * 1.3);gap:1.1em var(--gap);align-content:space-evenly}
+.L-recap .steps>li{max-width:none;padding-top:.7em;border-top:1px solid var(--line-l)}
+.L-recap .steps>li::before{font-size:1em;top:.7em}
+.L-recap .words{justify-content:flex-start;padding-top:.6em}
+.L-recap .words>.steps{flex:1;min-height:0}
 
 /* ---------- text: a slide whose words stand alone (a note on the scorecard: no visual) */
 .L-text .words{max-width:min(1400px,100%)}

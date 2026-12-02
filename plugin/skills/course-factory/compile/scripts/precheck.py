@@ -80,6 +80,7 @@ def check(course, module, rebuild=False):
     """(must, notes) - each a line the person reads; rebuild: a module already built - its small pictures are notes"""
     import content_script as cs
     import compile_module as cm
+    import deck_render
     m = cs.mid(module)
     p = cs.paths(course, module)["script"]
     if not os.path.isfile(p):
@@ -101,14 +102,14 @@ def check(course, module, rebuild=False):
         where = "%s (%s)" % (cs.place(script, sid), sid)
         lines = cs.lines_of(s.get("text"))
         words = cs.wc(" ".join(lines))
-        # the template and variant asked for by name
-        want = (b.get("template") or "").split(".v")[0]
-        if want and want not in cm.TEMPLATES:
-            must.append("%s: the build sheet asks for the template \"%s\" - the templates are %s (L61)"
-                        % (where, b["template"], ", ".join(sorted(cm.TEMPLATES))))
-        elif want and b.get("variant") and b["variant"] not in cm.TEMPLATES[want]["variants"]:
-            must.append("%s: the template %s has no variant \"%s\" - its variants are %s (L61)"
-                        % (where, want, b["variant"], ", ".join(cm.TEMPLATES[want]["variants"])))
+        # the layout asked for by name (deck_render.py); the old "template" is no longer read
+        want = b.get("layout") or ""
+        if want and want not in deck_render.LAYOUTS:
+            must.append("%s: the build sheet asks for the layout \"%s\" - the layouts are %s"
+                        % (where, want, ", ".join(deck_render.LAYOUTS)))
+        if b.get("template"):
+            notes.append("%s: \"template\" in the build sheet is no longer read - the compiler picks the layout from the "
+                         "picture; name one with \"layout\" only when the slide needs it" % where)
         if s.get("kind") == "slide":
             if want and forced and forced[0] == want:
                 forced[1].append(sid)
@@ -157,14 +158,14 @@ def check(course, module, rebuild=False):
         # 2.116.0 (operator, 2026-11-09): no picture quota - a slide may have no picture when its words read on their own.
         # Dense words with no picture are a note only; the "three in a row" rule is gone.
         if s.get("kind") == "slide" and not s.get("recap"):
-            if not has_pic and words > cm.DENSE_WORDS:
+            if not has_pic and words > deck_render.BUDGET["text"]:
                 notes.append("%s: %d words and no picture beside them - fine when the words read on their own; a picture only "
                              "when it teaches something (note, L61 is no requirement any more)" % (where, words))
     if forced and len(forced[1]) >= FORCED_RUN:
         runs.append(forced)
     for tid, ids in runs:
-        notes.append("the build sheet forces the template %s on %d slides in a row (%s ... %s) - the compiler chooses the template "
-                     "and varies the look of neighbouring slides itself (L62); take \"template\" out unless a slide really needs it"
+        notes.append("the build sheet forces the layout %s on %d slides in a row (%s ... %s) - the compiler picks each slide's "
+                     "layout from its picture; take \"layout\" out unless a slide really needs it"
                      % (tid, len(ids), ids[0], ids[-1]))
     soft, kept, renders, ai = [], [], [], []
     # the photographs: found large enough, or kept with a reason
