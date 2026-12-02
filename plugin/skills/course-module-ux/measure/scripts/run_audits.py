@@ -95,6 +95,12 @@ def frame_offset(exe):
         shutil.rmtree(d, ignore_errors=True)
 
 
+def budget_for(budget, slides):
+    """the virtual-time budget (it costs no real seconds) grows with the deck: a flat 240000 ms ended a 65-slide deck's
+    page before the probes finished, and the browser dumped a page with no result"""
+    return max(budget, 60000 * slides)
+
+
 def measure(exe, deck, size, budget, offset=(0, 0), only=None):
     """-> (results by probe, error text). The injected page is removed whatever happens. only = [slide index from 0, ...]:
     the whole deck is loaded, just those slides are measured (2.57.0)"""
@@ -112,6 +118,7 @@ def measure(exe, deck, size, budget, offset=(0, 0), only=None):
         # browser's whole process tree: a stalled page held a build 600-900 s and its processes outlived the kill
         n = len(only) if only is not None else len(re.findall(r'<section\b[^>]*\bclass="[^"]*\bslide\b', html))
         limit = min(900, 120 + 15 * n)
+        budget = budget_for(budget, n)
         with browser_slots.slot():
             t1 = time.time()
             # 2.71.0: a kept Chrome only when one of these flags is already running (browser_slots.run_dom reuse=False: two
