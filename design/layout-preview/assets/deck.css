@@ -302,8 +302,9 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case .band{grid-area:band;position:relative;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);column-gap:var(--gap);align-items:end;
   padding:calc(var(--pad-t) * .8) var(--pad-x) var(--pad-b);background:var(--white);color:var(--ink)}
 .L-case.dark .band{background:var(--navy);color:var(--white)}
-.L-case.solo .band{align-content:center}
+.L-case.solo .band{align-content:center;align-items:center}     /* no photograph: the band is the slide, its words centred, never pushed off the top */
 .L-case .band:has(.opts){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.L-case .band:has(.opts):has(.words .pts,.words .steps){grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}   /* points before the choices: the words take the wider column */
 .L-case .band:not(:has(.vote,.opts)){grid-template-columns:minmax(0,1fr)}
 .L-case .band>*{grid-area:auto;min-width:0}          /* the band's own two columns, not the slide's named areas */
 .L-case .words{gap:.6em;line-height:1.26}

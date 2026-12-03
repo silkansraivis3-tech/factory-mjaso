@@ -214,6 +214,10 @@ def main():
     check("a 4:3 tablet gives a most-share slide's words more room too", re.search(r"\.side\[data-share=\"most\"\]\{--pw:5[0-9]vw\}\}", css))
     check("case: a claim is the band's headline, so the title is not shown twice",
           re.search(r"\.L-case \.words:has\(\.claim\) h2\{display:none\}", css))
+    check("case: points before the choices take the wider column, and a band with no photograph is centred - PPP M06 s14 "
+          "pushed its title off the top at 1024 x 768",
+          re.search(r"\.L-case \.band:has\(\.opts\):has\(\.words \.pts,\.words \.steps\)\{grid-template-columns:minmax\(0,1\.25fr\)", css)
+          and re.search(r"\.L-case\.solo \.band\{[^}]*align-items:center", css))
     check("case: on the last Next the answers that are not right fade, on either band",
           re.search(r"\.slide\.L-case\[data-last\] \.vote button:not\(\.ok\)", css) and re.search(r"\.slide\.L-case\.dark\[data-last\] \.vote button\.ok", css))
     check("a control in a slide keeps the 44 px touch target", re.search(r"\.slide \.kit-tap\{min-height:44px\}", css))
