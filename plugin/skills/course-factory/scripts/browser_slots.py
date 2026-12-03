@@ -500,10 +500,47 @@ class _JobTimeout(Exception):
     pass
 
 
+def _usable_name(p):
+    """can this record name be used: the file exists, or it can be created. Windows keeps a name 'delete pending' while
+    a handle to a removed file is open somewhere; such a name does not exist, yet creating it is denied"""
+    if os.path.exists(p):
+        return True
+    try:
+        os.close(os.open(p, os.O_CREAT | os.O_WRONLY))
+    except OSError:
+        return False
+    try:
+        os.remove(p)
+    except OSError:
+        pass
+    return True
+
+
 def _keeper_file(slot_path, variant):
-    """the kept Chrome's record for this slot and flag set: cf_browser_slots\\chrome_slot_0[.hide-scrollbars].json"""
+    """the kept Chrome's record for this slot and flag set: cf_browser_slots\\chrome_slot_0[.hide-scrollbars].json.
+    When that name cannot be used, the same name with .1, .2 ... before the extension: the first usable one, so every
+    process arrives at the same file"""
     tag = "".join("." + v.lstrip("-") for v in variant)
-    return os.path.join(os.path.dirname(slot_path), "chrome_%s%s.json" % (os.path.basename(slot_path)[:-len(".lock")], tag))
+    base = os.path.join(os.path.dirname(slot_path), "chrome_%s%s" % (os.path.basename(slot_path)[:-len(".lock")], tag))
+    for n in range(0, 20):
+        p = base + (".%d" % n if n else "") + ".json"
+        if _usable_name(p):
+            return p
+    return base + ".json"
+
+
+def clean_tmp(max_age=3600):
+    """remove record temp files older than an hour that failed writes left in the slot folder"""
+    d = folder()
+    now = time.time()
+    for f in os.listdir(d):
+        if f.startswith("chrome_") and f.endswith(".tmp"):
+            q = os.path.join(d, f)
+            try:
+                if now - os.path.getmtime(q) > max_age:
+                    os.remove(q)
+            except OSError:
+                pass
 
 
 def _read_json(p):
@@ -518,13 +555,20 @@ def _write_json(p, rec):
     tmp = "%s.%d.tmp" % (p, os.getpid())
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(rec, f)
-    for _ in range(40):                                  # Windows: the keeper may be reading it this instant
+    try:
+        for _ in range(40):                              # Windows: the keeper may be reading it this instant
+            try:
+                os.replace(tmp, p)
+                return
+            except PermissionError:
+                time.sleep(0.025)
+        os.replace(tmp, p)
+    except BaseException:
         try:
-            os.replace(tmp, p)
-            return
-        except PermissionError:
-            time.sleep(0.025)
-    os.replace(tmp, p)
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def _retire(state_file):
@@ -560,6 +604,7 @@ def _kept(slot_path, exe, variant):
         return p, rec
     if rec or os.path.exists(p):
         _retire(p)
+    clean_tmp()
     flags = 0
     kw = {}
     if os.name == "nt":                                  # its own process group, no window: it outlives the tool that started it

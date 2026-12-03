@@ -160,6 +160,7 @@ def main():
         foreground_part(pool)
         reuse_part(pool)
         dead_keeper_part()
+        record_name_part(pool)
     finally:
         shutil.rmtree(pool, ignore_errors=True)
     print("%d failure(s)" % len(FAILS) if FAILS else "All browser-slot checks passed.")
@@ -324,6 +325,58 @@ def reuse_part(pool):
         for _, r in browser_slots.kept():
             browser_slots.kill_tree(int((r or {}).get("pid") or 0))
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def record_name_part(pool):
+    """a record name Windows keeps 'delete pending' (it does not exist, creating it is denied): the next free name is used, by
+    every process alike; a failed write leaves no temp file; old temp files are cleaned"""
+    base = os.path.join(pool, "chrome_slot_0.hide-scrollbars.json")
+    slot_path = os.path.join(pool, "slot_0.lock")
+    variant = ("--hide-scrollbars",)
+    plain = browser_slots._keeper_file(slot_path, variant)
+    check("a record name that can be created is the plain name", plain == base, plain)
+    check("... and the probe leaves no file behind", not os.path.exists(base))
+    real_open, real_replace = os.open, os.replace
+
+    def denied(path, flags, *a, **k):
+        if os.path.abspath(path) == base and flags & os.O_CREAT:
+            raise PermissionError(13, "Access is denied")
+        return real_open(path, flags, *a, **k)
+
+    def refused(src, dst):
+        raise PermissionError(13, "Access is denied")
+    browser_slots.os.open = denied
+    try:
+        name = browser_slots._keeper_file(slot_path, variant)
+        check("a name that cannot be created gives the .1 name, the same one each time",
+              name == base[:-len(".json")] + ".1.json" and browser_slots._keeper_file(slot_path, variant) == name, name)
+        browser_slots._write_json(name, {"a": 1})
+        check("... and that name keeps a record: it exists, so it stays the name", browser_slots._keeper_file(slot_path, variant) == name)
+        os.remove(name)
+    finally:
+        browser_slots.os.open = real_open
+    browser_slots.os.replace = refused
+    real_sleep = time.sleep
+    time.sleep = lambda s: None
+    try:
+        browser_slots._write_json(base, {"a": 1})
+        wrote = True
+    except OSError:
+        wrote = False
+    finally:
+        browser_slots.os.replace = real_replace
+        time.sleep = real_sleep
+    check("a write whose replace fails raises", not wrote)
+    tmp_left = [f for f in os.listdir(pool) if f.endswith(".tmp")]
+    check("... and leaves no temp file", not tmp_left, tmp_left)
+    old = os.path.join(pool, "chrome_slot_9.json.1.tmp")
+    new = os.path.join(pool, "chrome_slot_9.json.2.tmp")
+    for f in (old, new):
+        io_write(f, "{}")
+    os.utime(old, (time.time() - 7200, time.time() - 7200))
+    browser_slots.clean_tmp()
+    check("temp files older than an hour are removed, newer ones kept", not os.path.exists(old) and os.path.exists(new))
+    os.remove(new)
 
 
 def io_write(path, text):

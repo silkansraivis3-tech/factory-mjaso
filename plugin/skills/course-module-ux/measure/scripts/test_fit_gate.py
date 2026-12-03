@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import shutil
 import sys
 import tempfile
@@ -241,8 +242,88 @@ def main():
         info = page.evaluate(fit_gate.WALKINFO, "z")
         check("a slide's record gives its biggest figure as shares of the slide (x, y, w, h)", info["figbox"] == [0.5, 0.25, 0.4, 0.5], info)
         check("... and none for a slide with no figure", page.evaluate(fit_gate.WALKINFO, "y")["figbox"] is None)
+    print("-- motion off: the same final state of every step, the same findings")
+    tmp = Path(tempfile.mkdtemp(prefix="fit_motion_"))
+    try:
+        got = {}
+        for mode, extra in (("still", []), ("motion", ["--motion"])):
+            code, out = cli(str(DECK), "--viewport", "1280x800", "--states", str(tmp / (mode + ".json")), *extra)
+            got[mode] = (code, out, json.loads((tmp / (mode + ".json")).read_text(encoding="utf-8"))["1280x800"])
+        drop = lambda stop: dict(stop, kit=dict(stop["kit"], sig=0) if stop["kit"] else None,
+                                 walk=dict(stop["walk"], fig=0) if stop["walk"] else None)
+        check("measured with motion off, every stop has the state it has with the deck's motion on (%d stops)" % len(got["still"][2]),
+              len(got["still"][2]) > 5 and [drop(x) for x in got["still"][2]] == [drop(x) for x in got["motion"][2]],
+              [(a["slide"], a["step"]) for a, b in zip(got["still"][2], got["motion"][2]) if drop(a) != drop(b)])
+        check("... and the same words and the same exit", got["still"][0] == got["motion"][0] and got["still"][1] == got["motion"][1],
+              (got["still"][1], got["motion"][1]))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    with browser_slot_page(KDECK) as page:
+        quiet = page.evaluate(fit_gate.QUIET, "k1")
+        check("QUIET answers once nothing finite is running and no figure is drawing", quiet is True, quiet)
+    cache_part()
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0
+
+
+class _Store:
+    def __init__(self, clean):
+        self.clean_keys = clean
+
+    def clean(self, key, fp):
+        return key in self.clean_keys
+
+
+def cache_part():
+    """a slide walked clean and unchanged is passed over; one with a finding, one whose shared files changed, never"""
+    print("-- the cache: only what changed is walked again")
+    units = [("k%d" % i, "fp%d" % i) for i in range(3)]
+    store = _Store({"k0", "k1"})
+    check("plan_skips leaves out the slides the cache calls clean", fit_gate.plan_skips(["a", "b", "c"], units, store) == {"a", "b"})
+    check("... not when the deck's slides cannot be followed one for one (a count that differs, an empty or repeated id)",
+          fit_gate.plan_skips(["a", "b"], units, store) == set() and fit_gate.plan_skips(["a", "", "c"], units, store) == set()
+          and fit_gate.plan_skips(["a", "a", "c"], units, store) == set() and fit_gate.plan_skips(["a"], None, store) == set())
+    check("... with a walk folder, only the slides whose pictures are still there",
+          fit_gate.plan_skips(["a", "b", "c"], units, store, {"b": []}) == {"b"})
+    tmp = Path(tempfile.mkdtemp(prefix="fit_cache_"))
+    try:
+        mod = tmp / "mod"
+        (mod / "presentation").mkdir(parents=True)
+        (mod / "assets").mkdir()
+        (mod / "assets" / "shared.css").write_text("/* shared */", encoding="utf-8")
+        root = HERE.parents[2]
+        text = DECK.read_text(encoding="utf-8")
+        text = text.replace("../../../../course-module-ui/templates/", (root / "course-module-ui" / "templates").as_uri() + "/")
+        text = text.replace("../../../assets/gb_deck.js", (root / "course-module-ux" / "assets" / "gb_deck.js").as_uri())
+        text = text.replace("</head>", '<link rel="stylesheet" href="../assets/shared.css"></head>', 1)
+        page = mod / "presentation" / "index.html"
+        page.write_text(text, encoding="utf-8")
+        for png in ("four3.png", "wide.png"):
+            shutil.copy(DECK.parent / png, mod / "presentation" / png)
+        cache = tmp / "fit.json"
+        args = [str(page), "--viewport", "1280x720", "--cache", str(cache)]
+        code1, out1 = cli(*args)
+        keys = json.loads(cache.read_text(encoding="utf-8"))
+        failing = {x.split()[0] for x in out1.splitlines() if x.startswith("  f")}
+        check("the first walk records the clean slides only: not one that has a finding (%s fail)" % ",".join(sorted(failing)),
+              len(failing) >= 1 and len(keys) == 6 - len(failing) and not any(("#%d" % (int(s[1:]) - 1)) in k for s in failing for k in keys),
+              (out1, sorted(keys)))
+        code2, out2 = cli(*args)
+        check("the second walk passes the clean slides over (said) and says the same about the failing ones, same exit",
+              "unchanged since their last clean walk" in out2 and code2 == code1
+              and [x for x in out1.splitlines() if x.startswith("  f")] == [x for x in out2.splitlines() if x.startswith("  f")],
+              (out1, out2))
+        code3, out3 = cli(*args, "--full")
+        check("--full walks every slide again", "unchanged since" not in out3 and code3 == code1, out3)
+        (mod / "assets" / "shared.css").write_text("/* shared, changed */", encoding="utf-8")
+        code4, out4 = cli(*args)
+        check("a shared file of the module changed: every slide is walked again", "unchanged since" not in out4, out4)
+        page.write_text(page.read_text(encoding="utf-8").replace("One short line.", "One other short line."), encoding="utf-8")
+        code5, out5 = cli(*args)
+        check("one slide's own words changed: that slide alone is walked again (the others passed over)",
+              "%d of 6 slides unchanged" % (5 - len(failing)) in out5, out5)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":
