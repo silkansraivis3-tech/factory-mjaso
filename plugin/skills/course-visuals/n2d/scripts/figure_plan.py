@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """figure_plan.py - code chooses what a drawing slide gets, from the slide's own words, before the writer writes a figure:
-one of the 2D forms (path, zones, steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen),
+one of the 2D forms (path, zones, steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen, map),
 a named scene, a custom figure (a planned drawing no form or scene fits: the factory draws it), a real photo, the task
 screen, or no figure.
 The writer then fills in only what the chosen form asks for (SPEC.md). --init-build writes the starter it returns.
@@ -38,6 +38,9 @@ WRITES = {
              "many lines show (show) and which gap between two lines code measures (gap)",
     "screen": "the real screenshot or screen photo (img, credit) and its callouts (1-6), each where it is on the picture "
               "and a name, and for each step how many are lit (show)",
+    "map": "the map (lng_ferry) and its spots (2-8) in the order the slide names them: each a part of the map (bunker, "
+           "tank, tcs, prep, gvu, pipe, engine, vent), a name, and either a real photo from the module's assets (img, "
+           "credit, box round the part) or what the photo still to take shows (take); for each step the spot it marks",
     "scene:pump_line": "the two tanks' names and levels, the parts on the line, and for each step whether the pump runs "
                        "and the valve is open",
     "scene:crossing": "the two ships' names and which step shows the bearing, the lights, the alteration",
@@ -75,6 +78,12 @@ def _choices(s, t):
     yield (bool(re.match(r"(a )?real photograph", str(s.get("visual") or ""), re.I))
            or str(s.get("visual_kind") or "") in ("photo", "annotated_photo", "photo_to_take"), "photo",
            "The trainee must recognise real equipment: a real photograph shows it, a drawing would not.")
+    yield (bool(re.search(r"\b(lng|gas[- ]fuell?ed|fuel gas|gas valve unit|gvu|tank connection space|bunkering station|vent mast)\b", t)
+                and re.search(r"\bwhere\b[^.\n]{0,40}\b(is|are|sits?|stands?|located)\b|general arrangement|side elevation|"
+                              r"\blocation of\b", t)
+                and not re.search(r"\b(flows?|leak\w*|shut ?down|esd|bleed\w*)\b", t)), "map",
+           "Where each part sits on the ship, and how it looks: the ship drawn once as the map, each number opening the "
+           "part's real photo, or the photo still to take.")
     yield (bool(re.search(r"\b(lng|fuel gas|gas valve unit|gvu|tank connection space|vaporiser|vaporizer|gas supply)\b", t)
                 and re.search(r"\b(flow|flows|path|supply|feeds?|leak|shut ?down|esd|bleed|vent|bunker\w*)\b", t)), "scene:fuel_gas",
            "Gas fuel moving from the tank to the engine, and what stops it: the scene shows the flow and the valves, which a camera cannot.")
@@ -192,6 +201,8 @@ def starter(s, choice=None):
         spec.update(tasks=[])
     elif form == "screen":
         spec.update(img="", credit="", callouts=[])
+    elif form == "map":
+        spec.update(map="lng_ferry", spots=[])
     elif form == "scene:pump_line":
         spec.update({"from": {"name": "", "level": 0.8}, "to": {"name": "", "level": 0.2}, "parts": ["pump", "gauge", "valve"]})
     elif form == "scene:fuel_gas":

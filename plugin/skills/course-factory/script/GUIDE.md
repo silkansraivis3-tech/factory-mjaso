@@ -128,7 +128,8 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
 - **A drawing for what a camera cannot show:** a flow, an inside, a state, a cause, an order, numbers. Code builds it
   from words and data you write in its starter - never x/y or sizes:
   - `sNN.n2d.json` (`course-visuals/n2d/SPEC.md`) for every 2D idea: forms path, zones, steps, options, amounts, layers,
-    timeline, cycle, tree, matrix, gantt, chart, screen (a real screenshot with callouts); scenes `pump_line`,
+    timeline, cycle, tree, matrix, gantt, chart, screen (a real screenshot with callouts), map (where each part sits
+    on the ship, its real photo or the photo still to take beside it); scenes `pump_line`,
     `fuel_gas`, `crossing`. Code picks the form from the slide's words.
   - `sNN.kit3d.json` (`kit3d/SPEC.md`) only when the reason is spatial - where it is, what is inside, what a wall stops.
     At least one per module where the subject allows.
