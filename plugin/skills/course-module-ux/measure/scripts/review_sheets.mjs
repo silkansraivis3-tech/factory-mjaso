@@ -469,6 +469,19 @@ window.__rv = (function(){
           if (!kb) return false; kb.click();
         }
         out = true;
+      } else if (type === 'map') {
+        /* tap where it sits: a tap in the middle of the right spot's part (or of another spot's, for the wrong answer);
+           the first tap presses Check itself */
+        var li = $$('.mp-keys li', root), want = -1, other = -1;
+        li.forEach(function(x){ var s = +x.getAttribute('data-spot'); if (rightKey(x, id, txt(x))) { if (want < 0) want = s; } else if (other < 0) other = s; });
+        var spot = good ? want : other, svgM = root.querySelector('.mp-stage svg');
+        for (var wt = 0; wt < 50 && !svgM; wt++) { await sleep(40); svgM = root.querySelector('.mp-stage svg'); }
+        var partM = svgM && svgM.querySelector('.n2-map [data-spot="' + spot + '"]');
+        if (spot < 0 || !partM) return false;
+        var pr = partM.getBoundingClientRect();
+        partM.ownerSVGElement.dispatchEvent(new MouseEvent('click', {bubbles:true, clientX:pr.left + pr.width / 2, clientY:pr.top + pr.height / 2}));
+        await sleep(60);
+        out = 'checked';
       } else if (type === 'predict') {
         var w = world(root), Y = w.y || ['', '', 0, 1], pd = w.dec || 1, PK = ks(root);
         /* right: the middle of the accepted values, so a pixel either way still lands inside; wrong: the far end from them */

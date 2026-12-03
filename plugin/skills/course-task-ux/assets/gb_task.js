@@ -65,7 +65,8 @@
     t: 'True', f: 'False', flick: 'Flick the card, or tap a side', cardOf: 'Card {n} of {of}', nextCard: 'Next card',
     right: 'Right.', notRight: 'Not right.', later: 'We will check this one together in the debrief.',
     keep: 'It is right as written – keep it', review: 'Review this sentence', reviewed: '{n} of {of} reviewed',
-    sheet: 'Data sheet', sheetClose: 'Close the data sheet', handIn: 'Hand in {v}', handInEmpty: 'Hand in my answer', decimal: '.'
+    sheet: 'Data sheet', sheetClose: 'Close the data sheet', handIn: 'Hand in {v}', handInEmpty: 'Hand in my answer', decimal: '.',
+    mapTapped: 'You tapped: {name}.', mapShown: 'The right part is lit in green, with its photo.'
   };
   var LANG = {
     lv: {
@@ -351,6 +352,52 @@
       lock: function () { locked = true; },
       word: function () { return val != null ? say('handIn', { v: fmtNum(val, dec) + ' ' + unit }) : say('handInEmpty'); },
       said: function () { return { a: val != null ? fmtNum(val, dec) + ' ' + unit : '–', c: '' }; }
+    };
+  };
+
+  /* ---------------------------------------------------------------- where_it_sits: tap where the part sits on the map
+     <div class="lab gi-map" data-lab="map">
+       <div class="mp-stage" data-n2d="#n2-q12"></div> <script type="application/json" id="n2-q12">{the map, "tap": true}</script>
+       <ul class="mp-keys" hidden><li data-spot="1" data-key="gbKey(id, spot name, 1|0)">spot name</li> …</ul>
+     n2d.js draws the map with no numbers and says which spot a tap found ("n2d-pick"); the first tap is the answer and
+     presses Check. Right: the part lit and its real photo with its box, or its photo still to take. Wrong: the part tapped
+     is named and marked red; the right one is lit beside it only when the debrief rule is off. */
+  MECH.map = function (root, api) {
+    var stage = $('.mp-stage', root), items = $$('.mp-keys li', root), fb = el('div', 'gi-fb', null, root), got = 0, locked = false;
+    fb.hidden = true;                                    /* the question's own line says what to do; this one says what was tapped */
+    function name(k) { return txt(items[k - 1]); }
+    function keyOf(k) { return (items[k - 1].getAttribute('data-key') || '').toLowerCase(); }
+    function good(k) { return !!items[k - 1] && keyOf(k) === api.key(api.id, name(k), 1); }
+    function right() { var r = 0; each(items, function (li, i) { if (good(i + 1)) { r = i + 1; } }); return r; }
+    function draw(step) {
+      var fig = stage.__n2;
+      if (fig && fig.spec) { fig.spec.steps = [step]; fig.relayout(); }
+    }
+    root.addEventListener('n2d-pick', function (e) {
+      if (locked || got || !e.detail) { return; }
+      got = +e.detail.spot || 0;
+      if (!items[got - 1]) { got = 0; return; }
+      vibe(15);
+      draw({ pick: got });
+      fb.className = 'gi-fb'; fb.innerHTML = esc(say('mapTapped', { name: name(got) })); fb.hidden = false;
+      api.changed();
+      api.check();
+    }, false);
+    return {
+      answered: function () { return got > 0; },
+      touched: function () { return got > 0; },
+      right: function () { return got > 0 && good(got); },
+      /* the verdict, its reason and the debrief line are the engine's; this line only names what was tapped */
+      show: function (ok, later) {
+        if (ok) { draw({ mark: got }); fb.hidden = true; return; }
+        var r = right(), shown = !later && r;
+        draw(shown ? { miss: got, mark: r } : { miss: got });
+        fb.className = 'gi-fb no';
+        fb.innerHTML = esc(say('mapTapped', { name: name(got) }) + (shown ? ' ' + say('mapShown') : ''));
+      },
+      lock: function () { locked = true; },
+      keys: function () { return got ? [keyOf(got)] : []; },
+      said: function () { var r = right(); return { a: got ? name(got) : '–', c: r ? name(r) : '' }; }
     };
   };
 }());

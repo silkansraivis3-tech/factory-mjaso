@@ -162,6 +162,7 @@ WORDS = {"en": {
     "compare_say": "Compare the columns. Then tap the option you choose at the top of its column.",
     "tf_say": "Is each card true or false? Flick it right for true, left for false – or tap a side.",
     "critique_say": "Read each sentence. Keep it if it is right, or tap the correction that makes it right.",
+    "map_say": "Tap the part on the drawing. Your first tap is your answer.",
     "calc_say": "Work it out from what is on the screen. Give your answer in {unit}, {round}.",
     "calc_say_plain": "Work it out from what is on the screen. Give your answer {round}.",
     "round_0": "as a whole number", "round_1": "to 1 decimal place", "round_n": "to {n} decimal places",
@@ -848,7 +849,7 @@ def q_head(n, q):
 
 SAY = {"single_choice": "one_say", "read_instrument": "instrument_say", "label_diagram": "label_say",
        "choose_and_justify": "justify_say", "scenario": "scenario_say", "set_value": "dial_say", "compare": "compare_say",
-       "true_false": "tf_say", "critique": "critique_say"}
+       "true_false": "tf_say", "critique": "critique_say", "where_it_sits": "map_say"}
 # the ways of answering whose controls carry their own what-to-do line (opts-say) in question_html
 SAYS_ITSELF = {"order", "match", "categorise", "cloze", "find_the_fault", "spot_the_error", "build_the_plan", "fill_matrix",
                "panel_operate", "timeline"}
@@ -1238,6 +1239,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
     if m in ip.TYPES:                                   # 2.74.0 - true or false, a colleague, work it out, predict, explore, investigate, 3D
         lines, extra = ip.question_html(n, q, b, mdir, figdir, probs, w, shuffle, opt_buttons)
         figs["_3d"] = figs.get("_3d") or ip.needs_3d(q, b)
+        figs["_n2d"] = figs.get("_n2d") or ip.needs_n2d(q)
         out += lines + q_sure(q, w) + [q_why(q), "  </section>"]
         out[0] = out[0] % extra
         return "\n".join(out)
@@ -1731,7 +1733,8 @@ def theme_of(q, b, last, probs):
 def picture_notes(q, html_q):
     """every task screen shows the thing it asks about - a static 3D render, a photograph or a live 3D scene (blueprints.json
     "tasks", L67): a screen with no picture, or with a flat drawing as its picture, is said at build"""
-    if cs.mech(q) in ("panel_operate", "set_value", "compare") or "<canvas" in html_q or "data-3d" in html_q or "gi-frame" in html_q:
+    # tap where it sits: the map shows where, and the right tap opens the part's real photo
+    if cs.mech(q) in ("panel_operate", "set_value", "compare", "where_it_sits") or "<canvas" in html_q or "data-3d" in html_q or "gi-frame" in html_q:
         return
     if not re.search(r'class="(ga|instrument)\b|<img\b', html_q):
         cm.note_once("Note: %s (%s) has no picture - a task screen shows the thing it asks about: a static 3D render or a "
@@ -1791,8 +1794,14 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
                  '<meta name="task-roles" content="%s">' % a("|".join(n for n, _ in team_jobs(team))),
                  '<meta name="task-scope" content="%s">' % a(team.get("scope") if team.get("scope") in cs.TEAM_SCOPES else "team")]
     three = figs.get("_3d")                             # 2.74.0 - a 3D task: the factory's three.js and the 3D kit, as a 3D slide
+    n2d = figs.get("_n2d")                              # tap where it sits: its map drawn by n2d.js, as on the slide
+    for x in cm.N2D_FILES if n2d else ():
+        canon, mine = os.path.join(cm.SKILLS, "course-visuals", "n2d", x), os.path.join(mdir, "assets", x)
+        if not os.path.isfile(mine) or io.open(mine, "rb").read() != io.open(canon, "rb").read():
+            probs.append("the module's copy of %s is not the factory's current one - run course-module-ui\\scripts\\"
+                         "design_system.py install --update on the module folder" % x)
     head += ['<link rel="stylesheet" href="../assets/%s">' % x for x in PAGE_CSS[:-1] + (("kit.css",) if kit else ())
-             + (("kit3d.css",) if three else ()) + PAGE_CSS[-1:]]         # the task's own sheet last
+             + (("kit3d.css",) if three else ()) + (("n2d.css",) if n2d else ()) + PAGE_CSS[-1:]]         # the task's own sheet last
     head.append("</head>")
     groups = cs.groups_of(script) if any(cs.group_of(q) for q in qs) else {}
     first = try_screen(w) if try_tablet else intro_screen(slide, short, len(qs), pass_mark, w,
@@ -1832,6 +1841,8 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
             body.append('<script src="../%s"></script>' % cm.KIT_PARTS)
     if three:
         body += ['<script src="../%s"></script>' % cm.THREE_JS, '<script src="../assets/kit3d.js"></script>']
+    if n2d:
+        body += ['<script src="../assets/n2d-things.js"></script>', '<script src="../assets/n2d.js"></script>']
     body.append('<script src="../assets/gb_task.js"></script>')
     if pictures:                                        # the full-screen picture viewer (it brings its own look)
         body.append('<script src="../assets/gb_deck.js"></script>')

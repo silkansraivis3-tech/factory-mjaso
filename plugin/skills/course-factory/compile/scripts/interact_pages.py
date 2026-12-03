@@ -8,7 +8,9 @@ data-script-field="answer"; the right answers are keys, never words the page sho
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 
 import compile_module as cm
@@ -25,6 +27,56 @@ k = cs.gb_key
 def needs_3d(q, b):
     """no GB_MECH mechanic draws a 3D scene"""
     return False
+
+
+def needs_n2d(q):
+    """tap where it sits draws its map with n2d.js"""
+    return cs.mech(q) == "where_it_sits"
+
+
+def map_spec(b, mdir, figdir, probs, where):
+    """the map figure the build sheet names, checked as the deck checks it (n2d_check.py, and gate 7 for its photos), or None"""
+    sys.path.insert(0, os.path.join(cm.SKILLS, "course-visuals", "n2d", "scripts"))
+    import n2d_check
+    rel = (b.get("figure") or "").strip().replace("\\", "/")
+    if not rel.lower().endswith(cm.N2D_SPEC):
+        probs.append("%s: 'tap where it sits' is answered on a map figure - name its .n2d.json (form map) in the build sheet (\"figure\")" % where)
+        return None
+    body, err = cm.read_figure(mdir, rel, figdir)
+    if err:
+        probs.append("%s: its map %s %s" % (where, rel, err))
+        return None
+    try:
+        spec = json.loads(body)
+    except ValueError as x:
+        probs.append("%s: its map %s is not valid JSON - %s" % (where, rel, x))
+        return None
+    if not isinstance(spec, dict) or spec.get("form") != "map":
+        probs.append("%s: %s is not a map figure (\"form\": \"map\", course-visuals\\n2d\\SPEC.md)" % (where, rel))
+        return None
+    found = n2d_check.check(spec) + cm.map_photo_problems(spec, mdir)
+    probs += ["%s: its map %s is refused - %s" % (where, rel, p) for p in found]
+    return None if found else spec
+
+
+def map_lab(sid, part, spec, where, probs):
+    """the map drawn with no numbers, each spot keyed: tapping the part the question names is right"""
+    def norm(s):
+        return re.sub(r"\s+", " ", s).strip().lower()
+    if norm(part) not in [norm(s["name"]) for s in spec["spots"]]:
+        probs.append("%s: \"%s\" is not a spot of its map - the answer is one of: %s" % (where, part, ", ".join(s["name"] for s in spec["spots"])))
+        return []
+    # the page is one folder down from the module (tasks\, assessment\): its photos are ../assets/img/...
+    spots = [dict(s, img="../" + s["img"]) if s.get("img") else dict(s) for s in spec["spots"]]
+    data = json.dumps(dict(spec, spots=spots, steps=[{}], tap=True), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    keys = "".join('<li data-spot="%d" data-key="%s"%s>%s</li>' % (
+        i, k(sid, s["name"], 1 if norm(s["name"]) == norm(part) else 0),
+        ' data-script-field="answer"' if norm(s["name"]) == norm(part) else "", e(s["name"])) for i, s in enumerate(spec["spots"], 1))
+    return ['    <div class="lab gi-map" data-lab="map">',
+            '      <div class="mp-stage" data-n2d="#n2-%s"></div>' % a(sid),
+            '      <script type="application/json" id="n2-%s">%s</script>' % (a(sid), data),
+            '      <ul class="mp-keys" hidden>%s</ul>' % keys,
+            "    </div>"]
 
 
 def question_html(n, q, b, mdir, figdir, probs, w, shuffle, opt_buttons):
@@ -69,6 +121,9 @@ def question_html(n, q, b, mdir, figdir, probs, w, shuffle, opt_buttons):
                 "<tr>%s</tr>" % "".join('<%s data-script-field="answer">%s</%s>' % (t, e(c), t) for c in r)
                 for r, t in ((r, "th" if i == 0 else "td") for i, r in enumerate(d["rows"]))))
         out.append("    </div>")
+    elif m == "where_it_sits":
+        spec = map_spec(b, mdir, figdir, probs, where)
+        out += map_lab(sid, d["part"], spec, where, probs) if spec else []
     return out, extra
 
 
@@ -84,6 +139,8 @@ def key_lines(q, b, w):
         return ["%s → <b>%s</b>" % (e(c["text"]), e(c["opts"][c["right"]]) or "right as written") for c in d["claims"]]
     if m == "calculate":
         return ["<b>%g %s</b> ± %g, given %s" % (d["value"], e(d["unit"]), d["tol"], e(round_words(d["dec"])))]
+    if m == "where_it_sits":
+        return ["<b>%s</b> - its place on the map %s" % (e(d["part"]), e(os.path.basename(b.get("figure") or "")))]
     return []
 
 

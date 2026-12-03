@@ -935,6 +935,11 @@
    "typical": 3,
    "ceiling": 4,
    "higher": "give more data than is needed, so the trainee has to choose what applies"
+  },
+  "where_it_sits": {
+   "typical": 1,
+   "ceiling": 2,
+   "higher": "ask for the part a job needs - where you would go to close the gas supply - not the part's name"
   }
  },
  "floors": {

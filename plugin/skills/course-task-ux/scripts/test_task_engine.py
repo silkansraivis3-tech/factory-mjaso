@@ -64,8 +64,8 @@ def engine_part():
         r = subprocess.run([node, "--check", os.path.join(ASSETS, "gb_task.js")], capture_output=True, text=True)
         check("gb_task.js parses", r.returncode == 0, r.stderr)
     mech = set(re.findall(r"\bMECH\.(\w+) = function", js))
-    check("GB_MECH holds swipe, critique and calc - the mechanics interact_formats.py builds", mech == {"swipe", "critique", "calc"}
-          and set(fm.TYPES) == {"true_false", "critique", "calculate"}, mech)
+    check("GB_MECH holds swipe, critique, calc and map - the mechanics interact_formats.py builds", mech == {"swipe", "critique", "calc", "map"}
+          and set(fm.TYPES) == {"true_false", "critique", "calculate", "where_it_sits"}, mech)
     check("the set runner builds every part from its CONTROLS registry", "var CONTROLS = [" in js and "each(CONTROLS," in js)
     ds = json.load(io.open(os.path.join(rt.SKILLS, "course-module-ui", "knowledge", "design-system.json"), encoding="utf-8"))
     task_files = sorted(f["name"] for f in ds["files"] if f["from"].startswith("course-task-ux/"))
@@ -146,7 +146,11 @@ def pages_part(tmp):
     import task_variety as tv
     v = tv.from_pages(os.path.join(tmp, "course", "modules", "module01"))
     check("task_variety counts the built pages by way of answering: all seven, a team task, a simulator task",
-          not v["unused_ways"] and v["team_tasks"] == 1 and v["simulator_tasks"] == 1 and v["questions"] == 12, v)
+          not v["unused_ways"] and v["team_tasks"] == 1 and v["simulator_tasks"] == 1 and v["questions"] == 14, v)
+    q12 = section(sc1, "q12")
+    check("tap where it sits: the map drawn by n2d.js, no numbers, every spot keyed, one the script's answer",
+          'data-lab="map"' in q12 and '"tap":true' in q12 and q12.count("<li data-spot=") == 5
+          and q12.count('data-script-field="answer"') == 1 and "../assets/n2d.js" in sc1, q12[:600])
     lines = {q["id"]: ak.right_answer(q, {}, ak.WORDS["en"]) for q in qs}
     check("the answer key has the right answer of every question", all(lines.values()), [k for k, v in lines.items() if not v])
     check("... and a scenario's right action with what follows it", "the transfer stops" in " ".join(lines["q06"]), lines["q06"])

@@ -289,6 +289,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   lists the numbered names on a step that marks no spot, and shows the marked spot's photo, its number on the box.
   Per step: `"mark": k` lights spot k on the map and shows its photo; a step with no `"mark"` is the overview. A tap on
   a number or a name shows that spot until Next.
+- The same spec is the trainee task "tap where it sits" (`where_it_sits`): the build sheet names the map as the
+  question's `"figure"` and the task page draws it with `"tap": true` (added by `task_pages.py`, never written by hand) -
+  no numbers, the map alone until the right part is tapped, then its photo or "Photo to take" beside it.
 
 ## The scenes - one real system with named slots
 
