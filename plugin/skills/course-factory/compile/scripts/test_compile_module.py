@@ -310,6 +310,10 @@ def task_link_part(tmp):
     import compile_module as cm
     sc = {"module": 1, "title": "T", "screens": [{"id": "a01", "kind": "activity", "title": "Simulator run", "simulator": {"simulator": "LNG"},
                                                  "text": "Run it.\nReport.", "minutes": 10}]}
+    import task_pages as tp
+    dq = tp.team_questions({"debrief": {"questions": ["Who argued?", "What settled it?"], "minutes": 3}})
+    check("a team debrief written activity-style ({questions, minutes}) shows its questions, never the dict's keys",
+          dq == ["Who argued?", "What settled it?"] and tp.team_questions({"debrief": ["A?", "B?"]}) == ["A?", "B?"], dq)
     turns = [bool(cm.CUE_TURN.search(x)) for x in ("Groups of three or four rotate between stations.", "Rotate the model to the stern.",
                                                     "Turn it to show the tank.", "Zoom in on the valve.", "The pump starts in rotation.")]
     check("a cue asks the picture to turn only when it names the picture - groups that rotate between stations do not",
