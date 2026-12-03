@@ -78,6 +78,7 @@ def main():
           and not b.figures_only_round(["figures"], False, {}, "k1"))
     blanks_part()
     stages_part()
+    quick_part()
     retry_part()
     review_part()
     long_part()
@@ -242,7 +243,7 @@ def draft_part():
     check("the task pages are walked in a draft too (not only when the script is approved)",
           "walking = not (slots_left or o.no_walk)\n" in src, "")
     check("... and a draft is still never walked by the gate, nor passed: it stays a FAIL with the approval among its fails",
-          "skip=bool(slots_left) or o.no_walk or o.draft)" in src)
+          "skip=bool(slots_left) or o.no_walk or o.draft or o.quick)" in src)
 
 
 def pull_part():
@@ -473,6 +474,27 @@ def streak_part():
     src = io.open(os.path.join(HERE, "build_module.py"), encoding="utf-8").read()
     check("build_module.py says it on every builder's answer (the figures-only round too), never on QA's --no-fix check",
           src.count("stop_lines(") >= 3 and src.count("# 2.72.7: a check (QA's --no-fix) is no build of the builder's") == 2, "")
+
+
+def quick_part():
+    """--quick: 1280x800 only while fixing; a clean quick build is never a finished module"""
+    import io
+    import subprocess
+    check("a quick build has no second wave of sizes; a full one has", not b.later_sizes(True, False) and b.later_sizes(False, False))
+    check("--full never waits for a second wave", not b.later_sizes(False, True))
+    line = b.quick_line("M01", 120.0)
+    check("a clean quick build says what was not checked and that the module is not finished, and is no PASS line",
+          "1024x768" in line and "1280x720" in line and "NOT FINISHED" in line and not line.startswith("PASS")
+          and "full build" in line, line)
+    src = io.open(os.path.join(HERE, "build_module.py"), encoding="utf-8").read()
+    check("... it returns its own exit code (5), before any PASS, PHASE A CLEAN or walk-review line",
+          src.index("if o.quick and passed:") < src.index("if passed and slots_left:") < src.index('print("PASS %s - figures'),
+          "")
+    check("... and it is before the figure library and the clock are written",
+          src.index("if o.quick and passed:") < src.index("figure_library.save"), "")
+    p = subprocess.run([sys.executable, os.path.join(HERE, "build_module.py"), "x", "--module", "1", "--quick", "--full", "--inner"],
+                       capture_output=True, text=True, encoding="utf-8", timeout=60)
+    check("--quick with --full is refused", p.returncode == 2 and "--quick cannot be combined" in p.stderr, (p.returncode, p.stderr[-200:]))
 
 
 def stages_part():

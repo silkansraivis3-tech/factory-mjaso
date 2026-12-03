@@ -49,6 +49,8 @@ Fast to fail, narrow while iterating, whole for the verdict:
     the navigation, which read files) - they would measure a deck that is about to change. --full runs every stage anyway;
   - the audits and the fit walk run at 1280x800 first; 1024x768, 1280x720 (and any --viewport) run once 1280x800 is clean, or at
     once with --full. PASS and MODULE CLEAN still need every size;
+  - --quick: while fixing - the audits and the fit walk at 1280x800 only, and it says that 1024x768 and 1280x720 were not
+    checked. It never prints PASS, gives no walk review and no package verdict (exit 5, QUICK CLEAN); a full build finishes the module;
   - --slides s05,s08: those slides only, in seconds (the iteration path: lay them out in memory, audit them at the sizes);
   - --draft (script not approved): its approval findings and what follows (the words check, the course pages, the package) are
     expected, never counted toward SAME FINDING 3 BUILDS; the deck and the task pages are walked, so walk_review.py prepare
@@ -57,7 +59,8 @@ Fast to fail, narrow while iterating, whole for the verdict:
     nothing drawn in it - printed as WALK FAULTS, must-fix, and left out of the reviewers' brief.
 Exit 0 PASS, 1 problems to fix, 2 stopped (the compiler refused: not approved, changed by hand, design files edited),
 3 still building (run the same command with --wait), 4 PHASE A CLEAN (2.73.0: every check passed, but picture slots still
-hold --init-build's placeholders or a 3D starter - fill them from working_claude\\visuals\\MNN_VISUAL_NEEDS.md, Phase B).
+hold --init-build's placeholders or a 3D starter - fill them from working_claude\\visuals\\MNN_VISUAL_NEEDS.md, Phase B),
+5 QUICK CLEAN (--quick: 1280x800 only, never a finished module - build again without --quick for PASS).
 """
 from __future__ import annotations
 
@@ -110,6 +113,18 @@ def stops_before_checks(real, full):
     """the figures or the compile failed (real: the fails that are the build's own): nothing is measured in a browser - the
     audits and the walks would judge a deck that is about to change. --full runs every stage"""
     return bool({"figures", "compile"} & set(real)) and not full
+
+
+def quick_line(m, secs):
+    """a --quick build that found nothing: one line that cannot be taken for a finished module"""
+    return ("QUICK CLEAN %s - NOT FINISHED: figures, compile, words, navigation, audits and fit walk at 1280x800 only; 1024x768 "
+            "and 1280x720 were NOT checked, and the walk review, the verdict PASS and the package are not given. The module is "
+            "not finished until a full build (no --quick) passes (%.0f s)" % (m, secs))
+
+
+def later_sizes(quick, full):
+    """whether the other sizes' checks follow 1280x800 in this build: never in a quick build"""
+    return not quick and not full
 
 
 def gate_jobs(jobs):
@@ -826,6 +841,8 @@ def build(argv=None):
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--full", action="store_true", help="never stop early - every stage and every size at once, every run; the "
                                                         "drawing check and the audits judge every slide and page again")
+    ap.add_argument("--quick", action="store_true", help="while fixing a module: the audits and the fit walk at 1280x800 only. "
+                                                         "Never PASS - the module is not finished until a full build passes")
     ap.add_argument("--layout-round", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--wait", action="store_true", help="wait for this module's build that said STILL BUILDING and print its "
                                                         "answer (2.63.3)")
@@ -847,6 +864,8 @@ def build(argv=None):
     ap.add_argument("--no-precheck", action="store_true", help="skip the pre-check (precheck.py: missing pictures, photographs "
                                                                "under 800 px, dense text with no picture ...) - 2.65.0")
     o = ap.parse_args(argv)
+    if o.quick and (o.full or o.slides):
+        ap.error("--quick cannot be combined with --full or --slides")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     t0 = time.time()
     import workspace
@@ -1093,7 +1112,8 @@ def build(argv=None):
             ak1 = "audits 1280x800"
             jobs[ak1] = a
             jobs["fit 1280x800 (every Next)"] = fit_job(course, o.module, deck, "1280x800", o.no_walk)
-            later = lambda: every                                         # noqa: E731
+            if later_sizes(o.quick, o.full):
+                later = lambda: every                                     # noqa: E731
 
     if not o.no_course_pages and not fast:
         jobs["course pages (compile_course.py)"] = [PY, os.path.join(HERE, "compile_course.py"), course]
@@ -1213,7 +1233,7 @@ def build(argv=None):
     # changes - the builder stops at module clean and the workflow's walk judge reviews the slides. A parallel build whose
     # course package passes too (the course was assembled before) is the same builder's: it prints PASS and the same line
     passed, fails, walk_open, walk_said = walk_step(course, o.module, deck, passed, fails, parallel=o.no_course_pages,
-                                                    skip=bool(slots_left) or o.no_walk or o.draft)
+                                                    skip=bool(slots_left) or o.no_walk or o.draft or o.quick)
     secs = time.time() - t0
     needs = ""
     if slots_left or os.path.isfile(os.path.join(workspace.claude_path(course, "visuals"), "%s_VISUAL_NEEDS.json" % m)):
@@ -1232,6 +1252,16 @@ def build(argv=None):
                   % (len(filled), ", ".join("%s <- %s" % x for x in filled), secs))
             sys.stdout.flush()
             return main(list(sys.argv[1:] if argv is None else argv) + ["--auto-round"])
+    if o.quick and passed:
+        print(quick_line(m, secs))
+        if slots_left:
+            print("  %d picture slot(s) still hold Phase A's stand-ins: %s" % (len(slots_left), ", ".join("%s (%s)" % x for x in slots_left)))
+        if stages:
+            print(stage_line(stages))
+        print("Full log: %s" % log.name)
+        return 5
+    if o.quick and not passed:
+        print("QUICK build: 1280x800 only - fix these, and the module still needs a full build (no --quick) before it is finished")
     if passed and slots_left:
         print("PHASE A CLEAN %s - every check that does not depend on the pictures passed: figures, compile + drawing check, words, "
               "navigation, every question graded right and wrong, audits 1280x800 %s, course package (%.0f s)"
