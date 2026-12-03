@@ -307,6 +307,9 @@ REGRESSION = """async () => { const out = [];
     for (let n = 0; n < f.count; n++) {
       f.go(n, true); await new Promise(r => setTimeout(r, 800));
       [...host.querySelectorAll('text')].forEach(t => { if (t.textContent && +t.getAttribute('font-size') < 18 && !t.closest('.tz')) out.push('gantt ' + w + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      [...host.querySelectorAll('text')].filter(t => / wk$/.test(t.textContent)).forEach(t => { const b = box(t);
+        host.querySelectorAll('path:not([data-may-overlap])').forEach(p => { const q = box(p);
+          if (q.right > b.left - 8 && q.left < b.right + 8 && q.bottom > b.top - 8 && q.top < b.bottom + 8) out.push('gantt ' + w + ': a line runs through the zone of "' + t.textContent + '"'); }); });
     }
     host.remove(); }
   const tree = { form: 'tree', say: 'Four areas.', root: { name: 'Motor fault', is: 'engine', parts: [

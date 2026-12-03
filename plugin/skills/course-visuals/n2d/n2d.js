@@ -1993,7 +1993,8 @@
       var lbl = function (u) { return d0 ? (daily ? String(new Date(dayOf(u) * 864e5).getUTCDate()) : dateWords(dayOf(u))) : String(u + 1); };
       var step = [1, 2, 3, 5, 7, 14, 28].filter(function (k) { return k * dw >= Math.max.apply(null, [0, 1, span - 1].map(function (u) { return tw(lbl(u), hs, 700); })) + 8; })[0] || 28;
       if (daily) for (var u = 0; u < span; u++) { var wd = new Date(dayOf(u) * 864e5).getUTCDay(); if (wd === 0 || wd === 6) E('rect', { x: X(u), y: rowsY - base * 0.2, width: dw, height: rowsEnd - rowsY + base * 0.2, fill: C.soft }, gGrid); }
-      for (u = 0; u <= span; u++) if (dw >= 6 || u % step === 0) E('path', { d: 'M' + X(u).toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + rowsEnd, stroke: C.ghost, 'stroke-width': 1.5 }, gGrid);
+      // the pale unit lines run behind the bars: a bar's own label sits on one wherever the bar is an even number long
+      for (u = 0; u <= span; u++) if (dw >= 6 || u % step === 0) E('path', { d: 'M' + X(u).toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + rowsEnd, stroke: C.ghost, 'stroke-width': 1.5, 'data-may-overlap': '' }, gGrid);
       for (u = 0; u < span; u += step) {
         text(gGrid, X(u + (step === 1 ? 0.5 : 0)), rowsY - base * 0.45, lbl(u), hs, { fill: C.sub, wt: 700, anchor: step === 1 ? 'middle' : 'start' });
         if (daily && step === 1 && dw >= tw('W', hs, 700) + 4) text(gGrid, X(u + 0.5), rowsY - base * 1.45, WD[new Date(dayOf(u) * 864e5).getUTCDay()], hs, { fill: C.sub, wt: 700 });
