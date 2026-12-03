@@ -16,6 +16,11 @@ Fails on, at each step of each slide:
           data-fit="cover" is a backdrop and may be cropped; a full-bleed photograph (photo-full) is held to FULL_BLEED,
           because its box takes the screen's shape; a picture that does not load
 Sizes: 1280x800 (the tablets), 1024x768 and 1280x720 unless --viewport is given.
+Motion is off while measuring (the page asks for reduced motion; each step is measured once it is quiet): the same final
+state of every step, in well under half the time. --motion measures with the deck's own motion and waits for it.
+--cache FILE: a slide walked clean at a size, and unchanged since in everything it loads (check_cache.py's fingerprint: its
+own HTML, the module's shared files, this checker), is passed over with Next and not measured again; a slide that had a
+finding is always walked again, and --full walks every slide.
 
 It drives the Chrome or Edge already on the computer through Playwright (python -m pip install playwright - no browser
 download). Exit 0 every step fits, 1 something does not (each slide, step and size named), 2 nothing could be measured.
@@ -33,6 +38,7 @@ sys.path.insert(0, str(HERE))
 from test_audit_drawing import browser  # noqa: E402  - the one place that finds Chrome or Edge
 sys.path.insert(0, str(HERE.parents[2] / "course-factory" / "scripts"))
 import browser_slots  # noqa: E402  - one pool of hidden browsers for the whole computer
+import check_cache  # noqa: E402  - a slide walked clean is not walked again until something it loads changes
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -88,6 +94,23 @@ CURSIG = """(id) => { const s = document.getElementById(id); if (!s) { return ''
   const a = s.hasAttribute('data-stops') || s.querySelector('[data-k]') ? 'data-k' : 'data-i';    /* the slide's own stops, else its lines */
   return [].slice.call(s.querySelectorAll('.cur')).filter(x => !x.hasAttribute('data-ks')).map(x => x.getAttribute(a) != null ? a + x.getAttribute(a) : '')
     .filter(Boolean).sort().join(','); }"""
+
+
+# motion off (the page asks for reduced motion, which the deck, the kit and the 2D kit honour: no fade, no step transition, a
+# figure step drawn at once): a step is measured as soon as nothing finite is running and no figure is drawing, not after a
+# fixed wait for a fade that no longer happens
+QUIET = """(id) => new Promise(res => { let n = 0; const t0 = performance.now(); const busy = (%s);
+  const tick = () => { const run = document.getAnimations().some(a => { try { const t = a.effect && a.effect.getComputedTiming();
+      return a.playState === 'running' && t && t.endTime !== Infinity; } catch (e) { return false; } });
+    n = (run || busy(id)) ? 0 : n + 1;
+    if (n >= 3 || performance.now() - t0 > 2500) { res(n >= 3); } else { requestAnimationFrame(tick); } };
+  tick(); })""" % BUSY
+MIN_WAIT = 150
+
+
+def stop_state(page, r, cur, ks):
+    """one stop's measured state for the --states record: what the probe found, the lit lines, the figure's signature"""
+    return {"slide": r["id"], "probe": r, "cur": cur, "kit": ks, "walk": page.evaluate(WALKINFO, r["id"])}
 
 
 def walked_twice(seqs):
@@ -155,16 +178,39 @@ def save_shot(page, sid, path):
         pass
 
 
-def walk(page, deck, min_shown, shots=None, record=None):
+ACTIVE = "() => { const s = document.querySelector('.slide.active'); return s ? s.id : ''; }"
+SLIDE_IDS = "() => [...document.querySelectorAll('.slide')].map(s => s.id)"
+
+
+def plan_skips(ids, units, store, carry=None):
+    """the slide ids this walk leaves out: each was walked clean at this size and is unchanged in everything it loads
+    (check_cache's fingerprint, shared files and this checker included). units: [(cache key, fingerprint)] of the deck's
+    slides in order. carry: with a walk folder, the slides whose earlier pictures are still there (only those can be left out).
+    A deck the fingerprints cannot follow slide for slide, or with a missing or repeated id, leaves nothing out"""
+    if not units or len(ids) != len(units) or "" in ids or len(set(ids)) != len(ids):
+        return set()
+    return {sid for sid, (key, fp) in zip(ids, units) if store.clean(key, fp) and (carry is None or sid in carry)}
+
+
+def walk(page, deck, min_shown, shots=None, record=None, still=False, states_out=None, skip_for=None, ran=None):
     """[(slide id, step on that slide, kind, what)] for one deck at the page's size. shots: a folder - each stop is saved as
-    <slide>_k<step>.png there (the walk review), record: a list that gets one dict per stop"""
+    <slide>_k<step>.png there (the walk review), record: a list that gets one dict per stop. still: the page runs with motion
+    off (reduced motion is already asked of it) and each stop is measured once it is quiet. states_out: a list that gets each
+    stop's measured state (--states). skip_for(ids): the ids of slides to pass over with Next, unmeasured (still only); ran: a
+    dict that gets "ids", "skipped" and "walked" (the slides measured)"""
     found, at, states, seqs = [], {}, {}, {}
     page.goto(deck.as_uri())
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(300 if still else 600)
+    ids = page.evaluate(SLIDE_IDS) or []
+    skip = set(skip_for(ids)) if (skip_for and still) else set()
+    if ran is not None:
+        ran.update(ids=ids, skipped=skip, walked=at)
     if shots is not None:
         # a slide's stop pictures from an earlier walk go first: a slide that now has fewer stops kept its old last ones,
         # and the reviewers judged them (IGF M01 s06_k5 showed a photo the slide no longer had)
         for sid in page.evaluate("() => [...document.querySelectorAll('section.slide[id]')].map(s => s.id)") or []:
+            if sid in skip:
+                continue
             for old in Path(shots).glob("%s_k*.png" % sid):
                 try:
                     old.unlink()
@@ -173,9 +219,20 @@ def walk(page, deck, min_shown, shots=None, record=None):
     if page.locator("#startBtn").count():
         page.click("#startBtn")
     for _ in range(MAX_STEPS):
-        page.wait_for_timeout(450)
-        page.evaluate(SETTLE)
-        page.wait_for_timeout(120)
+        if skip and page.evaluate(ACTIVE) in skip:
+            nxt = page.locator("#btnNext")
+            if not nxt.count() or nxt.is_disabled():
+                break
+            nxt.click()
+            continue
+        if still:
+            page.wait_for_timeout(MIN_WAIT)
+            page.evaluate(QUIET, (page.evaluate("() => { const s = document.querySelector('.slide.active'); return s ? s.id : ''; }")))
+            page.evaluate(SETTLE)
+        else:
+            page.wait_for_timeout(450)
+            page.evaluate(SETTLE)
+            page.wait_for_timeout(120)
         r = page.evaluate("() => window.FitProbe()")
         if r and any(r[k] for k in ("cut", "spill")):
             # a step still moving (a card opening after its delay) is measured again once it has settled
@@ -184,7 +241,8 @@ def walk(page, deck, min_shown, shots=None, record=None):
             r = page.evaluate("() => window.FitProbe()")
         if r:
             step = at[r["id"]] = at.get(r["id"], 0) + 1
-            seqs.setdefault(r["id"], []).append(page.evaluate(CURSIG, r["id"]))
+            cur = page.evaluate(CURSIG, r["id"])
+            seqs.setdefault(r["id"], []).append(cur)
             if shots is not None:
                 # 2.116.1 - the walk shot waits for the figure to stop moving (PM M02 s07-s12 were shot half-drawn)
                 for _ in range(20):
@@ -202,6 +260,8 @@ def walk(page, deck, min_shown, shots=None, record=None):
                     if record is not None:  # with no picture (2.125.0), and the walk review refuses its slide
                         record.append({"slide": r["id"], "k": step, "file": "", "lost": str(err)[:160]})
             ks = page.evaluate(KITSTATE, r["id"])
+            if states_out is not None:
+                states_out.append(dict(stop_state(page, r, cur, ks), step=step))
             if ks:
                 seen = states.setdefault(r["id"], {"steps": ks["steps"], "sigs": set(), "stops": 0})
                 seen["sigs"].add(ks["sig"])
@@ -252,6 +312,19 @@ def walked_deck(deck):
         return {}
 
 
+def earlier_stops(walk_dir):
+    """{slide id: its stops in the walk folder's walk.json} for the slides whose every picture is still there"""
+    try:
+        stops = json.loads((Path(walk_dir) / "walk.json").read_text(encoding="utf-8")).get("stops") or []
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for s in stops:
+        out.setdefault(s.get("slide"), []).append(s)
+    return {sid: v for sid, v in out.items() if sid and all(x.get("file") and not x.get("lost") and (Path(walk_dir) / x["file"]).is_file()
+                                                         for x in v)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("deck")
@@ -259,6 +332,13 @@ def main(argv=None):
     ap.add_argument("--min-shown", type=float, default=0.8)
     ap.add_argument("--json")
     ap.add_argument("--walk-dir", help="2.116.0: save each stop at 1280x800 here (sNN_kK.png) with walk.json - the walk review's input")
+    ap.add_argument("--motion", action="store_true", help="leave the deck's motion on and wait for it (the page is measured with "
+                                                          "reduced motion otherwise: the same final state of every step, sooner)")
+    ap.add_argument("--states", help="write every stop's measured state here (to compare two runs)")
+    ap.add_argument("--cache", metavar="FILE", help="the slides last walked clean: a slide unchanged in everything it loads since "
+                                                    "(and walked with this checker, at this size) is passed over, not measured "
+                                                    "again; a slide with a finding is always walked again (outside the course)")
+    ap.add_argument("--full", action="store_true", help="with --cache: walk every slide again (and record the clean ones)")
     o = ap.parse_args(argv)
     deck = find_deck(o.deck)
     if not deck:
@@ -282,17 +362,46 @@ def main(argv=None):
             print("fit_gate: --viewport wants WxH, like 1280x800 - not %r" % v)
             return 2
         sizes.append((w, h))
-    res = {}
+    res, states_all, notes = {}, {}, []
+    store = check_cache.Cache(o.cache if not o.motion else None, use=not o.full)
     try:
         with browser_slots.slot(), sync_playwright() as pw:
             b = pw.chromium.launch(executable_path=exe, headless=True, args=["--allow-file-access-from-files"])
             for w, h in sizes:
-                page = b.new_page(viewport={"width": w, "height": h})
+                label = "%dx%d" % (w, h)
+                page = b.new_page(viewport={"width": w, "height": h}, reduced_motion=None if o.motion else "reduce")
                 page.add_init_script(PROBE)
                 rec = [] if (o.walk_dir and (w, h) == (1280, 800)) else None
                 made_of = walked_deck(deck) if rec is not None else {}
-                res["%dx%d" % (w, h)] = walk(page, deck, o.min_shown, o.walk_dir if rec is not None else None, rec)
+                states_all[label] = [] if o.states else None
+                units, old = None, {}
+                if store.path:
+                    salt = check_cache.salt(__file__, str(HERE / "fit_probe.js"),
+                                            extra="fit|%s|%s|%s" % (check_cache.browser_id(exe), label, o.min_shown))
+                    fps = check_cache.fingerprints(str(deck), True, salt)
+                    units = [("fit %s#%d" % (label, k), check_cache.sha(fp, label)) for k, (_, fp) in enumerate(fps)] if fps else None
+                if rec is not None and units:
+                    old = earlier_stops(o.walk_dir)
+                ran = {}
+                found = walk(page, deck, o.min_shown, o.walk_dir if rec is not None else None, rec, not o.motion, states_all[label],
+                             (lambda ids: plan_skips(ids, units, store, old if rec is not None else None)) if units else None, ran)
+                res[label] = found
+                if units and len(ran.get("ids") or []) == len(units):
+                    bad_ids = {x[0] for x in found}
+                    for k, sid in enumerate(ran["ids"]):
+                        if sid in ran["skipped"] or sid not in ran["walked"]:
+                            continue
+                        if sid in bad_ids:
+                            store.bad(units[k][0])
+                        else:
+                            store.ok(*units[k])
+                    if ran["skipped"]:
+                        notes.append("%s  %d of %d slides unchanged since their last clean walk - passed over, not measured again"
+                                     % (label, len(ran["skipped"]), len(units)))
                 if rec is not None:
+                    if ran.get("skipped"):                  # a passed-over slide keeps the stops (and pictures) of its last walk
+                        rec[:] = [s for sid in ran["ids"] for s in (old.get(sid, []) if sid in ran["skipped"]
+                                                                    else [x for x in rec if x["slide"] == sid])]
                     Path(o.walk_dir).mkdir(parents=True, exist_ok=True)
                     (Path(o.walk_dir) / "walk.json").write_text(
                         json.dumps(dict({"viewport": "1280x800", "stops": rec}, **made_of), indent=1, ensure_ascii=False),
@@ -302,6 +411,11 @@ def main(argv=None):
     except Exception as err:                                # the browser did not start or the page did not answer
         print("fit_gate: could not measure %s - %s" % (deck, str(err).splitlines()[0] if str(err) else type(err).__name__))
         return 2
+    store.save()
+    for x in notes:
+        print(x)
+    if o.states:
+        Path(o.states).write_text(json.dumps(states_all, indent=0, sort_keys=True, ensure_ascii=False, default=str), encoding="utf-8")
     if o.json:
         Path(o.json).write_text(json.dumps({k: [list(x) for x in v] for k, v in res.items()}, indent=1), encoding="utf-8")
     bad = 0
