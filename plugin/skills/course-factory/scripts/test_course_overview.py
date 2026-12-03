@@ -124,6 +124,11 @@ def main():
         check("said at compile time, and the package check says the overview lists none",
               any("programme document was not found" in p for p in probs) and any("lists no programme document" in p for p in co.package_problems(os.path.join(c3, "modules"))), probs)
 
+        named = [m.group(1) for m in co.SOURCE_DOC.finditer(
+            "source_files/01-course-outline.md and source_files/02-ilo-mapping.md (draft 1); source_files/Plan.pdf")]
+        check("a programme written in Markdown is a programme document too",
+              named == ["01-course-outline.md", "02-ilo-mapping.md", "Plan.pdf"], named)
+
         print("\n-- a very old course: no programme.json, or no topics")
         for name, prog in (("none", None), ("empty", {"topics": {}, "main_ilos": {}})):
             c4 = course(os.path.join(tmp, "e_" + name), prog)
