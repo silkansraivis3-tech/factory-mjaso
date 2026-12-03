@@ -294,13 +294,12 @@ body.dark-active #counter b{color:var(--navy)}
 
 /* ---------- 9 case: the headline band - the photograph is the ground of the slide; a band across its full width carries
    the claim (or the question) and, beside it, the room's answers; on the last Next the right one fills green and the
-   answer shows. A white band (light) or a Navy band (dark); data-share: how much of the height the photograph keeps. */
-.L-case{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--ph,40vh),1fr) auto;grid-template-areas:"pic" "band"}
-.L-case[data-share="third"]{--ph:26vh}
-.L-case[data-share="half"]{--ph:40vh}
-.L-case[data-share="most"]{--ph:52vh}
+   answer shows. A white band (light) or a Navy band (dark). The photograph fills the whole slide and the band lies over
+   its lower part, so a tall band never squeezes it to a strip. */
+.L-case{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pic" "band"}
+.L-case>.pic{grid-row:1 / -1}
 .L-case.solo{grid-template-rows:minmax(0,1fr);grid-template-areas:"band"}
-.L-case .band{grid-area:band;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);column-gap:var(--gap);align-items:end;
+.L-case .band{grid-area:band;position:relative;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);column-gap:var(--gap);align-items:end;
   padding:calc(var(--pad-t) * .8) var(--pad-x) var(--pad-b);background:var(--white);color:var(--ink)}
 .L-case.dark .band{background:var(--navy);color:var(--white)}
 .L-case.solo .band{align-content:center}

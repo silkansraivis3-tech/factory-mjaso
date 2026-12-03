@@ -163,12 +163,12 @@ def samples():
 
     S.append(("case", "The headline band: the photograph is the ground; a band across the full width carries the claim or the question, the room's answers beside it; on the last Next the right one fills green and the answer shows.",
               "the room decides before it is told: true or false, or 2-4 choices",
-              [("ca-a", "half · dark · claim, answer shown", section("ca-a", "case", '<div class="pic photo">%s</div><div class="words">%s<p class="claim">A methanol-fuelled ship cannot meet the IGF Code.</p><div class="answer"><p><b>False</b> - an alternative design shows it meets the same goals.</p></div></div><div class="vote"><button type="button">True</button><button type="button" class="ok">False</button></div>'
+              [("ca-a", "dark · claim, answer shown", section("ca-a", "case", '<div class="pic photo">%s</div><div class="words">%s<p class="claim">A methanol-fuelled ship cannot meet the IGF Code.</p><div class="answer"><p><b>False</b> - an alternative design shows it meets the same goals.</p></div></div><div class="vote"><button type="button">True</button><button type="button" class="ok">False</button></div>'
                                                                  % (img("landegode_lng_ferry.jpg", "An LNG-fuelled ferry at sea", "64% 50%"), head("True or false?", "M01 · 3", "How the Code is built")),
-                                                                 share="half", dark=True, items=2, extra_attr=" data-last")),
-               ("ca-b", "half · light · 3 choices, B picked", section("ca-b", "case", '<div class="pic photo">%s</div><div class="words">%s<p class="ask">Gas alarm in the fuel preparation room. What first?</p></div><div class="opts"><button type="button" class="opt">Open the door to see</button><button type="button" class="opt picked">Stay out, raise the alarm, report</button><button type="button" class="opt">Reset the alarm and watch it</button></div>'
+                                                                 dark=True, items=2, extra_attr=" data-last")),
+               ("ca-b", "light · 3 choices, B picked", section("ca-b", "case", '<div class="pic photo">%s</div><div class="words">%s<p class="ask">Gas alarm in the fuel preparation room. What first?</p></div><div class="opts"><button type="button" class="opt">Open the door to see</button><button type="button" class="opt picked">Stay out, raise the alarm, report</button><button type="button" class="opt">Reset the alarm and watch it</button></div>'
                                                                      % (img("gas_leak_drill_cutter.jpg", "A fire team in breathing apparatus during a gas leak drill", "50% 38%"), head("What would you do?", "M04 · 2", "Alarm in the fuel preparation room")),
-                                                                     share="half", items=3))]))
+                                                                     items=3))]))
 
     band4 = ["Safety zone set, checklist signed", "Hose connected and earthed", "Transfer, watched at both ends", "Hose purged and disconnected"]
     S.append(("band", "A panoramic photograph across the slide; the stages of a sequence in a row under it.",

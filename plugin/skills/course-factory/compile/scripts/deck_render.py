@@ -27,7 +27,7 @@ MAX_SHARE = 1 / 3.0                                      # no layout on more tha
 SLIDE_WORDS = 35                                         # words on screen a slide carries; past it a note
 PIN_EDGE = 3.0                                           # a pin stays at least this many % inside the photograph's edge
 SIDE_LAYOUTS = ("section", "pins", "steps", "table", "task")           # a picture column beside the words
-SHARE_LAYOUTS = SIDE_LAYOUTS + ("number", "case")                      # number: the block's width; case: the photo's
+SHARE_LAYOUTS = SIDE_LAYOUTS + ("number",)                             # number: the block's width
 
 WIDE = 1.3          # a photograph at least this wide takes most of a side
 FULL = (1.32, 1.8)  # a photograph 4:3 to 16:9 fills the slide in photo-full: 3/4 of it shows on every screen (fit_gate)
