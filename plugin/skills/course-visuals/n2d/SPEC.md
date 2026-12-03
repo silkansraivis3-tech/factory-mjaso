@@ -246,7 +246,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   has its own colour and dash, named in the legend; `"short"` is a one-word name for the measured gap.
   `"limit": {"value", "name"}` draws a limit line.
 - Per step: `"show": k` shows the first k lines. `"upto": x` draws them on to x. `"gap": [a, b, x]` measures a minus
-  b at x and writes it, for example "EV − AC = −10 k€". `"tag"` adds a few words.
+  b at x and writes it, for example "EV − AC = −10 k€". `"tag"` adds a few words. A line once drawn to a point stays
+  drawn there, and a step that repeats the one before (same `"show"`, same `"upto"`, no `"gap"`, no `"tag"`) draws the line
+  it is on to its end - so every stop changes the picture. The limit's name stands past the line's right end.
 
 ### screen - a real screenshot or screen photo, its parts numbered and lit one by one
 

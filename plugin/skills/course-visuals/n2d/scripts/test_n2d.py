@@ -282,6 +282,31 @@ REGRESSION = """async () => { const out = [];
     }
     host.remove();
   }
+  const chart = { form: 'chart', say: 'Tuning settles the loop.', x: { name: 'Time', unit: 's' }, y: { name: 'Process value', unit: '%' }, limit: { value: 60, name: 'Set point' },
+    series: [{ id: 'bef', name: 'Before tuning', pts: [[0, 50], [10, 70], [20, 50], [30, 70], [40, 50], [50, 70], [60, 50]] }, { id: 'aft', name: 'After tuning', pts: [[0, 50], [10, 64], [20, 58], [30, 60.5], [40, 60], [50, 60], [60, 60]] }],
+    steps: [{ line: 1, show: 1, upto: 30 }, { line: 2, show: 1 }, { line: 3, show: 2, upto: 30 }, { line: 4, show: 2 }] };
+  { const [f, host] = mk(chart, 900, 560), seen = [];
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true); await new Promise(r => setTimeout(r, 1800));
+      [...host.querySelectorAll('text')].forEach(t => { if (+t.getAttribute('font-size') < 18 && !t.closest('.tz')) out.push('chart: "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      const sig = [...host.querySelectorAll('clipPath rect')].map(r => Math.round(+r.getAttribute('width'))).join(',') + '|' + [...host.querySelectorAll('svg > g.tc')].map(g => g.style.opacity).join(',');
+      if (seen.includes(sig)) out.push('chart: stop ' + (n + 1) + ' looks the same as an earlier stop');
+      seen.push(sig);
+    }
+    const lim = [...host.querySelectorAll('text')].find(t => t.textContent === 'Set point'), lb = lim && box(lim);
+    host.querySelectorAll('svg > g.tc path').forEach(p => { for (let d = 0; d < p.getTotalLength(); d += 3) { const q = p.getPointAtLength(d), m = p.getScreenCTM();
+      const x = q.x * m.a + m.e, y = q.y * m.d + m.f; if (lb && x > lb.left && x < lb.right && y > lb.top && y < lb.bottom) { out.push('chart: the limit name is over a line'); break; } } });
+    host.remove(); }
+  const tree = { form: 'tree', say: 'Four areas.', root: { name: 'Motor fault', is: 'engine', parts: [
+    { id: 'su', name: 'Mains', is: 'socket', parts: [{ name: 'Voltages' }, { name: 'Unbalance' }] }, { id: 'st', name: 'Starter', is: 'controller', parts: [{ name: 'Contacts' }] }, { id: 'mo', name: 'Motor', is: 'tester', parts: [{ name: 'Winding' }] }] },
+    steps: [{ line: 1, show: 2, mark: 'su' }, { line: 2, mark: 'st' }, { line: 3, show: 3, mark: 'mo' }] };
+  { const [f, host] = mk(tree, 1000, 600);
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true); await new Promise(r => setTimeout(r, 800));
+      host.querySelectorAll('rect.tc').forEach(r => { if (!(parseFloat(getComputedStyle(r).strokeWidth) > 0)) return; const rb = box(r);
+        [...host.querySelectorAll('g.tr text')].forEach(t => { const b = box(t); if (b.width && b.left > rb.left - 2 && b.right < rb.right + 2 && b.top > rb.top - 2 && b.bottom < rb.bottom + 2 && Math.min(b.left - rb.left, rb.right - b.right, b.top - rb.top, rb.bottom - b.bottom) < 8) out.push('tree: "' + t.textContent + '" touches the ring that marks it'); }); });
+    }
+    host.remove(); }
   const stepsSpec = { form: 'steps', say: 'Five steps.', steps: [1, 2, 3, 4, 5].map(i => ({ is: 'valve', do: 'Open valve ' + i })) };
   for (const [w, h] of [[900, 640], [520, 440], [420, 400]]) {
     const [f, host] = mk(stepsSpec, w, h); f.go(0, true);
