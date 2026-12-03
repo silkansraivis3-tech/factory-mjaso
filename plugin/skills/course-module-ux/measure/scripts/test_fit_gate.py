@@ -8,7 +8,7 @@ Pinned, on fixtures/deck_fit.html:
     reveal that every audit passed because none pressed Next;
   * a slide that fits at every step is not named (f1);
   * a wide picture cropped into a square box fails; the same picture as a backdrop (data-fit="cover") does not (f3);
-  * a 4:3 photograph in a 16:9 box fails (f4) but passes full-bleed in photo-full; a panorama there does not (f5);
+  * at 1280x720 a 4:3 photograph in a 16:9 box fails (f4) but passes full-bleed (f5); a panorama full-bleed does not (f6);
   * no deck -> exit 2; the exit is 1 when something does not fit.
 Skips, and says so, when Playwright or Chrome/Edge is not installed.
 """
@@ -128,14 +128,15 @@ def main():
     f3 = [x for x in lines if x.strip().startswith("f3 ")]
     check("a wide picture cropped into a square box fails (f3)", any("picture" in x and "wide.png shows" in x for x in f3), out)
     check("... the same picture as a backdrop (data-fit=\"cover\") is allowed", len([x for x in f3 if "wide.png shows" in x]) == 1, out)
-    check("a 4:3 photograph in a 16:9 box fails: it shows 75 % of itself (f4)",
-          any(x.strip().startswith("f4 ") and "four3.png shows 75 %" in x for x in lines), out)
-    f5 = [x for x in lines if x.strip().startswith("f5 ")]
-    check("... full-bleed (photo-full: its box takes the screen's shape, PPP M04 s09 at 1280x720) it is allowed (f5)",
-          not any("four3.png" in x for x in f5), out)
-    check("... but a panorama full-bleed is not, and the gate says what shape a full-bleed photograph is",
-          any("wide.png shows" in x and "4:3 to 16:9" in x for x in f5), out)
     check("the deck is not changed", DECK.read_bytes() == before)
+    print("-- a full-bleed photograph, at 1280x720")
+    code, out = cli(str(DECK), "--viewport", "1280x720")
+    at = lambda sid: [x for x in out.splitlines() if x.strip().startswith(sid + " ")]
+    check("a 4:3 photograph in a 16:9 box fails: it shows 75 % of itself (f4)", any("four3.png shows 75 %" in x for x in at("f4")), out)
+    check("... full-bleed (its box is the whole slide, of the screen's shape: PPP M04 s09, M07 s03 and s09) it is allowed (f5)",
+          not at("f5"), out)
+    check("... but a panorama full-bleed is not, and the gate says what shape a full-bleed photograph is (f6)",
+          any("wide.png shows" in x and "4:3 to 16:9" in x for x in at("f6")), out)
     print("-- a drawing that never changes, and lines walked twice (2.115.0)")
     check("dead_figures: a figure with steps that drew the same at every stop is named",
           [x[0] for x in fit_gate.dead_figures({"a": {"steps": 3, "sigs": {"x"}, "stops": 5}})] == ["a"])

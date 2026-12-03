@@ -11,6 +11,7 @@
   .pic{width:240px;height:240px}
   .pic img{width:100%;height:100%;object-fit:cover;display:block}
   .pic.wide169{width:320px;height:180px}
+  .pic.bleed{position:fixed;left:0;top:0;width:100vw;height:100vh}
 </style>
 </head>
 <body>
@@ -20,7 +21,8 @@
          Only a walk that presses Next sees it.
      f3: a wide picture cropped into a square box (fails), and the same picture as a backdrop, data-fit="cover" (allowed).
      f4: a 4:3 photograph in a 16:9 box shows 75 % of itself (fails).
-     f5: the same photograph full-bleed (photo-full, whose box takes the screen's shape) is allowed; a panorama there is not. -->
+     f5: the same photograph full-bleed (its box is the whole slide, so it takes the screen's shape) is allowed at 1280x720;
+     f6: a panorama full-bleed is not. -->
 <div id="landing"><button id="startBtn" type="button">Start</button></div>
 <div id="progress"></div>
 <div id="blockTag"></div>
@@ -55,11 +57,11 @@
   <section class="slide" id="f4" data-title="A 4:3 photograph in a 16:9 box, not full-bleed">
     <div class="slide-body"><div class="pic wide169"><img src="four3.png" alt="a 4:3 photograph in a 16:9 box"></div></div>
   </section>
-  <section class="slide L-photo-full" id="f5" data-title="Full-bleed photographs">
-    <div class="slide-body" style="display:flex;gap:20px">
-      <div class="pic wide169"><img src="four3.png" alt="a 4:3 photograph full-bleed at 1280x720"></div>
-      <div class="pic wide169"><img src="wide.png" alt="a panorama full-bleed"></div>
-    </div>
+  <section class="slide" id="f5" data-title="A 4:3 photograph full-bleed">
+    <div class="pic bleed"><img src="four3.png" alt="a 4:3 photograph full-bleed"></div>
+  </section>
+  <section class="slide" id="f6" data-title="A panorama full-bleed">
+    <div class="pic bleed"><img src="wide.png" alt="a panorama full-bleed"></div>
   </section>
 </main>
 <script src="../../../assets/gb_deck.js"></script>
