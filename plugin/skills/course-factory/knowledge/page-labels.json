@@ -394,6 +394,7 @@
   "s_values": "The values to choose from",
   "fmt_cloze": "the sentence, each gap as [right* | wrong | wrong].",
   "fmt_hotspot": "one area per line; mark the right one(s) with *.",
+  "fmt_where_it_sits": "one line: the part's name, as the map figure names it.",
   "fmt_label_diagram": "one label per line - each a part the drawing shows.",
   "fmt_spot_the_hazard": "one area of the scene per line; mark the real hazards with *.",
   "fmt_set_value": "one line: value unit ± tolerance, range low to high (e.g. -42 °C ± 2, range -60 to 20).",

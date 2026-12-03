@@ -24,6 +24,8 @@ Checks, runnable individually with --only:
               see §11.1. SVG font-size and em/%/calc/var are deferred to the
               probe rather than guessed.
   kbd         SKILL.md §5  — a page with text fields loads the escape engine.
+  map         tap where it sits — every spot has a real photo or a "take" line
+              (gate 7), and every spot its key (gate 6).
 
 Exit codes, so this can gate a build:
 
@@ -41,6 +43,7 @@ Stdlib only, Python 3.8+. No network.
 """
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -52,7 +55,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 FLOOR_TEXT_PX = 12.5
 FLOOR_TAP_PX = 44.0
 
-CHECKS = ("syntax", "deadmarkup", "numbers", "floor", "kbd", "states")
+CHECKS = ("syntax", "deadmarkup", "numbers", "floor", "kbd", "states", "map")
 
 # Identifiers that read as "a number a RECORD SHEET might ask for".
 #
@@ -686,6 +689,47 @@ def check_states(html_files, ctx):
     return findings, None
 
 
+# ---------------------------------------------------------------------- check: map
+
+MAP_LAB = re.compile(r'<div class="lab gi-map" data-lab="map">(.*?)</ul>\s*</div>', re.S)
+IMAGE = re.compile(r"\.(jpe?g|png|webp)$", re.I)
+
+
+def check_map(html_files, _ctx):
+    """tap where it sits: every spot of the map opens a real photo (with its credit and its box) or says the photo still to
+    take - never a generated picture, never nothing (gate 7) - and every spot carries its key, one of them the right one"""
+    findings = []
+    for page in html_files:
+        html = read(page)
+        for m in MAP_LAB.finditer(html):
+            ln, body = line_of(html, m.start()), m.group(1)
+            sm = re.search(r'<script type="application/json"[^>]*>(.*?)</script>', body, re.S)
+            try:
+                spec = json.loads(sm.group(1).replace("<\\/", "</")) if sm else None
+            except ValueError:
+                spec = None
+            if not isinstance(spec, dict) or not spec.get("tap"):
+                findings.append((page, ln, "a map task with no map: its <script type=\"application/json\"> spec is missing, "
+                                           "not JSON, or not drawn for tapping (\"tap\": true)"))
+                continue
+            spots = spec.get("spots") or []
+            for i, k in enumerate(spots, 1):
+                name = k.get("name") or "spot %d" % i
+                if k.get("img"):
+                    if not IMAGE.search(str(k["img"])) or not k.get("credit") or len(k.get("box") or []) != 4:
+                        findings.append((page, ln, '%s: its photo needs a .jpg/.png/.webp "img", a "credit" and a "box" round the part' % name))
+                elif not str(k.get("take") or "").strip():
+                    findings.append((page, ln, "%s has no real photo and no \"take\" line - a right tap would open nothing; give it "
+                                               "its real photo or write what the photo still to take shows (gate 7)" % name))
+            keyed = re.findall(r'<li data-spot="(\d+)" data-key="[0-9a-f]+"', body)
+            if sorted(int(x) for x in keyed) != list(range(1, len(spots) + 1)):
+                findings.append((page, ln, "the map has %d spots but %d keyed ones - every spot carries its key (gradeable, gate 6)"
+                                 % (len(spots), len(keyed))))
+            if len(re.findall(r'data-script-field="answer"', body)) != 1:
+                findings.append((page, ln, "a map task asks for one part: exactly one keyed spot is the script's answer"))
+    return findings, None
+
+
 RUNNERS = {
     "syntax": check_syntax,
     "deadmarkup": check_deadmarkup,
@@ -693,6 +737,7 @@ RUNNERS = {
     "floor": check_floor,
     "kbd": check_kbd,
     "states": check_states,
+    "map": check_map,
 }
 
 

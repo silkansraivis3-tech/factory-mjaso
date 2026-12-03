@@ -56,14 +56,22 @@ def build(out, fixture=FIXTURE):
     r = subprocess.run([sys.executable, os.path.join(SKILLS, "course-module-ui", "scripts", "design_system.py"), "install", md],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     probs = [] if r.returncode == 0 else ["design_system.py install: " + r.stdout[-400:]]
-    for name in fx.get("photo_meta") or {}:
-        shutil.copyfile(os.path.join(os.path.dirname(fixture), name), os.path.join(md, "assets", "img", name))
+    meta = {}
+    for name, rec in (fx.get("photo_meta") or {}).items():       # "_file": a photo kept elsewhere in the plugin
+        rec = dict(rec)
+        shutil.copyfile(os.path.normpath(os.path.join(os.path.dirname(fixture), rec.pop("_file", name))),
+                        os.path.join(md, "assets", "img", name))
+        meta[name] = rec
     io.open(os.path.join(md, "assets", "img", "_photo_meta.json"), "w", encoding="utf-8").write(
-        json.dumps(fx.get("photo_meta") or {}, ensure_ascii=False, indent=1))
+        json.dumps(meta, ensure_ascii=False, indent=1))
+    figdir = os.path.join(course, "working_claude", "figures", "M01")
+    os.makedirs(figdir)
+    for name, spec in (fx.get("figures") or {}).items():           # figure specs the build sheet names
+        io.open(os.path.join(figdir, name), "w", encoding="utf-8").write(json.dumps(spec, ensure_ascii=False, indent=1))
     for q in sc["screens"]:
         if q.get("kind") in cs.TASKS:
             probs += ["script: " + x for x in cs.read_answer(q)[0]]
-    pages, p2, _ = tp.compile_tasks(sc, fx.get("build") or {}, md, os.path.join(course, "working_claude", "figures", "M01"), "render", True)
+    pages, p2, _ = tp.compile_tasks(sc, fx.get("build") or {}, md, figdir, "render", True)
     probs += p2
     sp = []
     pages.update(st.module_pages(sc, md, course, "render", True, sp))

@@ -101,8 +101,42 @@ def states_tests():
     check("... but the same name set by a page's own script is still judged", code == 1 and "gbz-answer" in out, out)
 
 
+def map_page(spots, keyed=None):
+    """the `map` check on a page with one tap-where-it-sits question over `spots`"""
+    import json
+    keys = "".join('<li data-spot="%d" data-key="1a2b3c4d"%s>%s</li>' % (i, ' data-script-field="answer"' if i == 1 else "", s["name"])
+                   for i, s in enumerate(spots, 1) if keyed is None or i in keyed)
+    lab = ('<div class="lab gi-map" data-lab="map"><div class="mp-stage" data-n2d="#n2-q01"></div>'
+           '<script type="application/json" id="n2-q01">%s</script><ul class="mp-keys" hidden>%s</ul>\n</div>'
+           % (json.dumps({"form": "map", "map": "lng_ferry", "spots": spots, "steps": [{}], "tap": True}), keys))
+    tmp = tempfile.mkdtemp(prefix="ctp_")
+    try:
+        p = os.path.join(tmp, "page.html")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(STATE_PAGE % ("", lab))
+        r = subprocess.run([sys.executable, CHECK, p, "--only", "map"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        return r.returncode, r.stdout + r.stderr
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def map_tests():
+    photo = {"at": "tank", "name": "LNG fuel tank", "img": "../assets/img/tank.jpg", "credit": "A. Author, CC BY 4.0", "box": [0.1, 0.1, 0.5, 0.9]}
+    take = {"at": "gvu", "name": "Gas valve unit", "take": "The enclosure door and its signs"}
+    code, out = map_page([photo, take])
+    check("tap where it sits: a spot with its real photo and one with its take line pass", code == 0, out)
+    code, out = map_page([photo, {"at": "gvu", "name": "Gas valve unit"}])
+    check("... a spot with no photo and no take line is a finding (gate 7)", code == 1 and "Gas valve unit has no real photo and no" in out, out)
+    code, out = map_page([dict(photo, credit=""), take])
+    check("... a photo without its credit is a finding", code == 1 and "credit" in out, out)
+    code, out = map_page([photo, take], keyed={1})
+    check("... a spot without its key is a finding (gate 6)", code == 1 and "keyed" in out, out)
+
+
 def main():
     states_tests()
+    map_tests()
     code, out = sweep("")
     check("a figure-kit spec named by data-kit=\"#id\" is read", "kit-q10-1" not in out, out)
     check("the ids of a drawing placed by the compiler (svg.taskfig) are not judged on the task page",

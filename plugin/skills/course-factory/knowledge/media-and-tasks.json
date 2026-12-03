@@ -400,6 +400,12 @@
    "lv": "Aprēķini - nolasi, sameklē, aprēķini",
    "ru": "Рассчитай - сними показание, найди данные, посчитай",
    "answer": "first line: value unit ± tolerance - the decimals written are the rounding the trainee is told; lines starting ! are what a device shows; lines starting # the data sheet (cells split by |, the first # line the header)"
+  },
+  "where_it_sits": {
+   "family": "locate",
+   "hands_on": true,
+   "en": "Tap where it sits on the map, then see its real photo",
+   "answer": "one line: the part's name as a spot of the map figure names it; the build sheet's \"figure\" is that map (.n2d.json, form map) - a right tap opens the part's real photo, or its photo still to take"
   }
  },
  "answer_kinds": {
@@ -407,7 +413,7 @@
   "tap_option": {"en": "Tap an option", "mechanics": ["single_choice", "multi_select", "cloze", "true_false", "read_instrument", "critique"]},
   "drag": {"en": "Drag cards into place", "mechanics": ["order", "match", "categorise", "label_diagram", "timeline"]},
   "set_value": {"en": "Type or set a value", "mechanics": ["calculate", "set_value"]},
-  "tap_picture": {"en": "Tap the picture or document", "mechanics": ["hotspot", "spot_the_hazard", "spot_the_error"]},
+  "tap_picture": {"en": "Tap the picture or document", "mechanics": ["hotspot", "spot_the_hazard", "spot_the_error", "where_it_sits"]},
   "operate": {"en": "Operate equipment", "mechanics": ["panel_operate"]},
   "build": {"en": "Build a plan or a table", "mechanics": ["build_the_plan", "fill_matrix"]},
   "decide": {"en": "Decide and see what follows", "mechanics": ["scenario", "choose_and_justify", "compare", "find_the_fault"]}

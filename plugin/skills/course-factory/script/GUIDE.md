@@ -164,7 +164,7 @@ format. By family:
 | choose | single_choice, multi_select, cloze, true_false |
 | decide | choose_and_justify, scenario, compare, predict |
 | arrange | order, match, categorise, timeline |
-| locate | hotspot, label_diagram, spot_the_hazard, inspect_round, take_apart, deck_round, dress_for_job, lay_out |
+| locate | hotspot, label_diagram, spot_the_hazard, where_it_sits, inspect_round, take_apart, deck_round, dress_for_job, lay_out |
 | operate | read_instrument, set_value, panel_operate, calculate, line_up, test_atmosphere |
 | investigate | find_the_fault, spot_the_error, critique, explore, investigate |
 | build | build_the_plan, fill_matrix |

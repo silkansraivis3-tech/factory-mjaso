@@ -48,7 +48,7 @@ mechanic name. Seven ways, each mechanic in exactly one:
 | Tap an option | single_choice, multi_select, cloze, true_false, read_instrument, critique |
 | Drag cards into place | order, match, categorise, label_diagram, timeline |
 | Type or set a value | calculate (the page's own keypad), set_value (a dial) |
-| Tap the picture or document | hotspot, spot_the_hazard (on a real photograph), spot_the_error (a real document) |
+| Tap the picture or document | hotspot, spot_the_hazard (on a real photograph), spot_the_error (a real document), where_it_sits (on an n2d map; the right tap opens the part's real photo) |
 | Operate equipment | panel_operate; a simulator task |
 | Build a plan or a table | build_the_plan, fill_matrix |
 | Decide and see what follows | scenario (with consequences), choose_and_justify, compare, find_the_fault |

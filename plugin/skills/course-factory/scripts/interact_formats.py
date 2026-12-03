@@ -14,6 +14,8 @@ Every format is the operator's plain text in the Word review file, one line per 
                                                           tolerance's and the value's decimals are the rounding asked for
                      ! what the device shows              one line each (a display, a gauge, a label)
                      # cell | cell | cell                 the data sheet, the first # line its header
+    where_it_sits    part name                            one line: a spot's "name" on the map figure the build sheet
+                                                          names ("figure": a map .n2d.json); the trainee taps where it sits
 """
 from __future__ import annotations
 
@@ -21,9 +23,9 @@ import base64
 import json
 import re
 
-TYPES = ("true_false", "critique", "calculate")
+TYPES = ("true_false", "critique", "calculate", "where_it_sits")
 FRAMED = ()                                             # no mechanic is a page of its own any more
-USES = {"true_false": {"answer"}, "critique": {"answer"}, "calculate": {"answer"}}
+USES = {"true_false": {"answer"}, "critique": {"answer"}, "calculate": {"answer"}, "where_it_sits": {"answer"}}
 NUM = r"-?\d+(?:[.,]\d+)?"
 
 
@@ -132,3 +134,11 @@ def _calculate(sid, ls, q, probs):
     dec = max(decimals(m.group(1)), decimals(m.group(3)))
     items = reads + [c for r in rows for c in r]
     return probs, {"value": v, "unit": unit, "tol": tol, "dec": dec, "reads": reads, "rows": rows}, ["%s %s" % (m.group(1), unit)], [], items
+
+
+def _where_it_sits(sid, ls, q, probs):
+    if len(ls) != 1:
+        probs.append("%s: 'tap where it sits' names one part, as its map figure names it (a spot's \"name\"), on one line" % sid)
+        return probs, {}, [], [], []
+    part = unstar(ls[0])
+    return probs, {"part": part}, [part], [], [part]

@@ -2367,20 +2367,30 @@
       });
       return P;
     },
-    state: function (s, n) { var x = s.steps[n] || {}; return { mark: x.mark != null ? x.mark - 1 : null }; },
+    state: function (s, n) {
+      var x = s.steps[n] || {};
+      function at(k) { return x[k] != null ? x[k] - 1 : null; }
+      return { mark: at('mark'), miss: at('miss'), pick: at('pick') };
+    },
+    /* "tap": true - the trainee's task (task_pages.py, gb_task.js "map"): no numbers, the map alone until the right part is
+       found; a tap on a part says which spot it is (the event "n2d-pick" on the figure) and the task, which holds the keys,
+       sets the one step's "mark" (right: lit, its photo beside), "miss" (the wrong part tapped) or "pick" (a blind final) */
     build: function (cx, s) {
       var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, M = MAPS[s.map], K = s.spots, n = K.length, V = M.view;
       var pad = base * 0.8, gap = base * 0.8, z = Math.round(base * 1.2), lw = Math.max(1.6, base * 0.075), vw = V[2] - V[0], vh = V[3] - V[1];
+      var tap = !!s.tap, alone = tap && (s.steps[0] || {}).mark == null;
+      /* the panel's words: as the deck sizes them; on a task (a tablet held close) never under 22 px */
+      function sz(f) { return tap ? Math.max(22, Math.max(base, 27.5) * f) : base * f; }
       K.forEach(function (k) {
         if (k.img && !RATIO[k.img]) { var im = new Image(); RATIO[k.img] = 4 / 3; im.onload = function () { RATIO[k.img] = im.naturalWidth / im.naturalHeight || 4 / 3; cx.relayout(); }; im.src = k.img; }
       });
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       // the map first: the drawing as large as its share of the box lets it, its numbers above and under it; the panel
       // (the names on arrival, then the marked spot's photo) beside it in a wide box, under it in a tall one
-      var ups = K.some(function (k) { return M.slots[k.at].up; }), topH = ups ? z + base * 0.7 : 0, botH = base * 1.0 + z;
-      var wide = W / H >= 1.45, iw = W - 2 * pad, ih = H - 2 * pad, mw = wide ? iw * 0.62 : iw, mh = wide ? ih : ih * 0.5;
+      var ups = !tap && K.some(function (k) { return M.slots[k.at].up; }), topH = ups ? z + base * 0.7 : 0, botH = tap ? 0 : base * 1.0 + z;
+      var wide = W / H >= 1.45, iw = W - 2 * pad, ih = H - 2 * pad, mw = wide && !alone ? iw * (tap ? 0.5 : 0.62) : iw, mh = wide || alone ? ih : ih * 0.5;
       var sc = Math.min(mw / vw, (mh - topH - botH) / vh), used = topH + vh * sc + botH;
-      var L = { x: pad, w: mw, sc: sc, dh: vh * sc, y: pad + (wide ? (ih - used) / 2 : 0) }, P;
+      var L = { x: pad, w: mw, sc: sc, dh: vh * sc, y: pad + (wide || alone ? (ih - used) / 2 : 0) }, P;
       L.ox = pad + (mw - vw * sc) / 2 - V[0] * sc; L.oy = L.y + topH - V[1] * sc;
       P = wide ? { x: pad + mw + gap, y: pad, w: iw - mw - gap, h: ih, side: true } : { x: pad, y: L.y + used + gap, w: iw, h: ih - used - gap, side: false };
       function at(q) { return [L.ox + q[0] * L.sc, L.oy + q[1] * L.sc]; }
@@ -2413,7 +2423,7 @@
       });
       row(top, L.y); row(bot, dBot + base * 1.0);
       var gNums = E('g', null, svg), gPanel = E('g', null, svg);
-      KV.forEach(function (v) {
+      if (!tap) KV.forEach(function (v) {
         var d = v.up ? 'M' + v.ax + ' ' + v.ay + ' L' + v.x + ' ' + (v.y + z) : 'M' + v.ax + ' ' + v.ay + ' V' + (v.y - base * 0.45) + ' L' + v.x + ' ' + v.y;
         v.lead = E('path', { d: d, stroke: C.navy, 'stroke-width': Math.max(1.4, lw * 0.8), fill: 'none' }, v.g);
         v.dot = E('circle', { cx: v.ax, cy: v.ay, r: Math.max(3, base * 0.16), fill: C.navy }, v.g);
@@ -2448,16 +2458,18 @@
           var b = k.box, bx = ix + b[0] * iw, by = iy + b[1] * ih, bw = (b[2] - b[0]) * iw, bh = (b[3] - b[1]) * ih, q = Math.min(z, bw, bh);
           E('rect', { x: bx, y: by, width: bw, height: bh, fill: 'none', stroke: C.white, 'stroke-width': base * 0.36 }, gPanel);
           E('rect', { x: bx, y: by, width: bw, height: bh, fill: 'none', stroke: C.ring, 'stroke-width': base * 0.18 }, gPanel);
-          E('rect', { x: bx, y: by, width: q, height: q, fill: C.ring }, gPanel);
-          text(gPanel, bx + q / 2, by + q / 2 + q * 0.3, String(num), q * 0.78, { fill: C.white, wt: 900, halo: false });
+          if (num) {
+            E('rect', { x: bx, y: by, width: q, height: q, fill: C.ring }, gPanel);
+            text(gPanel, bx + q / 2, by + q / 2 + q * 0.3, String(num), q * 0.78, { fill: C.white, wt: 900, halo: false });
+          }
         }
         return { x: ix, y: iy, w: iw, h: ih };
       }
       function toTake(k, x, y, w, h) {
         E('rect', { x: x, y: y, width: w, height: h, fill: C.soft }, gPanel);
         E('rect', { x: x + 8, y: y + 8, width: w - 16, height: h - 16, fill: 'none', stroke: C.line, 'stroke-width': 2, 'stroke-dasharray': '10 8' }, gPanel);
-        var iw = w - base * 2, f1 = fit('Photo to take', base * 0.95, base * 0.8, iw, 1, 800), f2 = fit(k.take, base * 0.8, base * 0.7, iw, 4, 600);
-        var f3 = fit('The map shows where it is.', base * 0.7, base * 0.6, iw, 2, 600), th = f1.size * 1.6 + f2.lines.length * f2.size * 1.13;
+        var iw = w - base * 2, f1 = fit('Photo to take', sz(0.95), sz(0.8), iw, 1, 800), f2 = fit(k.take, sz(0.8), sz(0.7), iw, 4, 600);
+        var f3 = fit('The map shows where it is.', sz(0.7), sz(0.6), iw, 2, 600), th = f1.size * 1.6 + f2.lines.length * f2.size * 1.13;
         var third = th + f3.size * 0.6 + f3.lines.length * f3.size * 1.13 <= h - base * 1.4;     /* the reminder only where it fits */
         if (third) th += f3.size * 0.6 + f3.lines.length * f3.size * 1.13;
         var ty = y + Math.max(base * 0.7, (h - th) / 2) + f1.size * 0.8;
@@ -2471,18 +2483,18 @@
       function words(k, num, x, y, w) {
         var dz = base * 1.1, nx = x;
         if (num) { E('rect', { x: x, y: y, width: dz, height: dz, fill: C.ring }, gPanel); text(gPanel, x + dz / 2, y + dz / 2 + dz * 0.3, String(num), dz * 0.78, { fill: C.white, wt: 900, halo: false }); nx = x + dz + base * 0.4; }
-        var fn = fit(k.name || '', base, base * 0.8, x + w - nx, 2, 800), yy = y + dz / 2 + fn.size * 0.36;
+        var fn = fit(k.name || '', sz(1), sz(0.8), x + w - nx, 2, 800), yy = y + (tap ? Math.max(dz / 2, fn.size * 0.6) : dz / 2) + fn.size * 0.36;
         if (k.name) text(gPanel, nx, yy, fn.lines, fn.size, { anchor: 'start', fill: C.navy, wt: 800, halo: false });
         yy += (fn.lines.length - 1) * fn.size * 1.13;
-        if (k.note) { var fo = fit(k.note, base * 0.8, base * 0.7, w, 2, 600); yy += fo.size * 1.5; text(gPanel, x, yy, fo.lines, fo.size, { anchor: 'start', fill: C.sub, wt: 600, halo: false }); yy += (fo.lines.length - 1) * fo.size * 1.13; }
-        if (k.credit) { var fc = fit(k.credit, base * 0.6, base * 0.5, w, 2, 600); yy += fc.size * 1.6; text(gPanel, x, yy, fc.lines, fc.size, { anchor: 'start', fill: C.sub, wt: 600, halo: false }); }
+        if (k.note) { var fo = fit(k.note, sz(0.8), sz(0.7), w, 2, 600); yy += fo.size * 1.5; text(gPanel, x, yy, fo.lines, fo.size, { anchor: 'start', fill: C.sub, wt: 600, halo: false }); yy += (fo.lines.length - 1) * fo.size * 1.13; }
+        if (k.credit) { var fc = fit(k.credit, sz(0.6), sz(0.5), w, 3, 600); yy += fc.size * 1.6; text(gPanel, x, yy, fc.lines, fc.size, { anchor: 'start', fill: C.sub, wt: 600, halo: false }); }
       }
       var capH = base * 5.2;
       function panel(i) {
         gPanel.innerHTML = '';
-        if (i == null) { names(); return; }
-        var k = K[i], num = i + 1;
-        if (P.side) {
+        if (i == null) { if (!tap) names(); return; }
+        var k = K[i], num = tap ? null : i + 1;
+        if (P.side && !(tap && P.w > P.h * 1.3)) {          /* a task's wide, low panel: the photo, the words beside it */
           var ph = Math.min(P.h - capH, P.w * 0.75), r = k.img ? photo(k, num, P.x, P.y, P.w, ph) : toTake(k, P.x, P.y, P.w, ph);
           words(k, num, P.x, r.y + r.h + base * 0.6, P.w);
         } else {
@@ -2491,13 +2503,15 @@
         }
       }
       var cur = null;
-      function paint(m) {
+      function paint(st) {
+        var m = st.mark, still = m == null && st.miss == null;
         cur = m;
         KV.forEach(function (v, i) {
-          // the marked part amber, the others stepped back to the drawing's grey (still 3 : 1, never faded out)
-          var on = m === i, col = on ? C.ring : m == null ? C.navy : C.line;
-          v.sq.setAttribute('fill', col); v.dot.setAttribute('fill', col);
-          v.lead.setAttribute('stroke', col);
+          // the marked part amber (green when a task's tap found it), a wrong tap red, a blind final's tap blue; the others
+          // stepped back to the drawing's grey (still 3 : 1, never faded out)
+          var on = m === i || st.miss === i || st.pick === i;
+          var col = m === i ? (tap ? C.good : C.ring) : st.miss === i ? C.warn : st.pick === i ? C.steel : still ? C.navy : C.line;
+          if (v.sq) { v.sq.setAttribute('fill', col); v.dot.setAttribute('fill', col); v.lead.setAttribute('stroke', col); }
           [].forEach.call(v.part.querySelectorAll('path, rect, circle'), function (e) {
             if (e.__w === undefined) e.__w = +e.getAttribute('stroke-width') || lw;
             e.setAttribute('stroke', col); e.setAttribute('stroke-width', on ? e.__w * 2 : e.__w);
@@ -2505,9 +2519,29 @@
         });
         panel(m);
       }
+      /* a task's tap: the spot whose part is nearest, within half a 56 px target of its outline */
+      function nearest(e) {
+        var p = svg.createSVGPoint(), best = null, bd = 28;
+        p.x = e.clientX; p.y = e.clientY; p = p.matrixTransform(svg.getScreenCTM().inverse());
+        KV.forEach(function (v, i) {
+          var b = v.part.getBBox(), x0 = L.ox + b.x * L.sc, y0 = L.oy + b.y * L.sc, x1 = x0 + b.width * L.sc, y1 = y0 + b.height * L.sc;
+          var d = Math.sqrt(Math.pow(Math.max(x0 - p.x, 0, p.x - x1), 2) + Math.pow(Math.max(y0 - p.y, 0, p.y - y1), 2));
+          if (d < bd || (d === 0 && bd === 0 && (x1 - x0) * (y1 - y0) < best.area)) { bd = d; best = { i: i, area: (x1 - x0) * (y1 - y0) }; }
+        });
+        return best ? best.i : null;
+      }
+      if (tap) svg.style.cursor = 'pointer';
       /* a tap on a number or a name shows that spot now; the deck's Next still walks the steps */
-      svg.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-spot]'); if (t) paint(+t.getAttribute('data-spot') - 1 === cur ? null : +t.getAttribute('data-spot') - 1); });
-      return { show: function (st) { paint(st.mark); }, stop: function () {} };
+      svg.addEventListener('click', function (e) {
+        if (tap) {
+          var k = nearest(e);
+          if (k != null) svg.dispatchEvent(new CustomEvent('n2d-pick', { bubbles: true, detail: { spot: k + 1, name: K[k].name } }));
+          return;
+        }
+        var t = e.target.closest && e.target.closest('[data-spot]');
+        if (t) paint({ mark: +t.getAttribute('data-spot') - 1 === cur ? null : +t.getAttribute('data-spot') - 1 });
+      });
+      return { show: function (st) { paint(st); }, stop: function () {} };
     }
   };
 
