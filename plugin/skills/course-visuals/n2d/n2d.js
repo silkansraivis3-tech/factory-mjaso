@@ -1980,7 +1980,7 @@
       s.steps.forEach(function (x) { if (x.delay) { Object.keys(x.delay).forEach(function (k) { acc[k] = (acc[k] || 0) + x.delay[k]; }); span = Math.max(span, schedule(s, acc)._end); } });
       span = Math.max(1, span);
       var d0 = s.start ? when(s.start) : null; if (d0 && !d0.date) d0 = null;
-      var hs = base * 0.72, nameW = Math.min(W * 0.3, Math.max.apply(null, T.map(function (t) { return tw(t.name, base * 0.9, 800); })) + base * 1.1);
+      var hs = Math.max(18, base * 0.72), nameW = Math.min(W * 0.3, Math.max.apply(null, T.map(function (t) { return tw(t.name, base * 0.9, 800); })) + base * 1.1);
       // a milestone's diamond and the arrow into its side stay inside the box
       var gx0 = pad + nameW, gx1 = W - pad - (T.some(function (t) { return t.milestone; }) ? base * 2.2 : base * 0.3), dw = (gx1 - gx0) / span;
       var topY = pad, daily = d0 && !week, hh = daily ? base * 2.3 : base * 1.5, rowsY = topY + hh, endRoom = base * 2.3;
@@ -2014,10 +2014,10 @@
         else { v.bar = E('rect', { y: y - bh / 2, height: bh, rx: Math.min(6, bh * 0.2), fill: carry, 'class': 'tc' }, v.g); v.txt = text(v.g, 0, y + hs * 0.36, '', hs, { fill: C.white, wt: 800, halo: false }); }
         v.ring = E('rect', { y: y - bh / 2 - 6, height: bh + 12, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
       });
-      var endG = E('g', { 'class': 'tc' }, gTop), endLine = E('path', { stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, endG), endT = text(endG, 0, rowsEnd + base * 1.35, '', base * 0.82, { fill: C.navy, wt: 800 });
+      var endG = E('g', { 'class': 'tc' }, gTop), endLine = E('path', { stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, endG), endT = text(endG, 0, rowsEnd + base * 1.35, '', Math.max(18, base * 0.82), { fill: C.navy, wt: 800 });
       var legend = E('g', { 'class': 'tc' }, gTop);
       E('rect', { x: pad, y: rowsEnd + base * 0.75, width: base * 0.9, height: base * 0.6, rx: 3, fill: C.warn }, legend);
-      text(legend, pad + base * 1.2, rowsEnd + base * 1.3, 'Critical path', base * 0.72, { anchor: 'start', fill: C.warn, wt: 800 });
+      text(legend, pad + base * 1.2, rowsEnd + base * 1.3, 'Critical path', Math.max(18, base * 0.72), { anchor: 'start', fill: C.warn, wt: 800 });
       var cur = null, run = null, timers = [];
       function place(geo, st) {
         T.forEach(function (t, i) {

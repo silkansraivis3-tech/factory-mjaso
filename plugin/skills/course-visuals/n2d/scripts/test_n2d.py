@@ -297,6 +297,18 @@ REGRESSION = """async () => { const out = [];
     host.querySelectorAll('svg > g.tc path').forEach(p => { for (let d = 0; d < p.getTotalLength(); d += 3) { const q = p.getPointAtLength(d), m = p.getScreenCTM();
       const x = q.x * m.a + m.e, y = q.y * m.d + m.f; if (lb && x > lb.left && x < lb.right && y > lb.top && y < lb.bottom) { out.push('chart: the limit name is over a line'); break; } } });
     host.remove(); }
+  const gantt = { form: 'gantt', say: 'The plan on a calendar.', unit: 'week',
+    tasks: [{ id: 'ins', name: 'Insulation tests', days: 2 }, { id: 'cb', name: 'Breaker protection test', days: 3 },
+      { id: 'haz', name: 'Hazardous-area check', days: 1, after: 'ins' }, { id: 'rec', name: 'Records file updated', days: 1, after: ['cb', 'haz'] },
+      { id: 'sv', name: 'Survey', milestone: true, after: 'rec' }],
+    steps: [{ line: 1, upto: 2 }, { line: 2, upto: 4 }, { line: 3, upto: 5 }, { line: 4, critical: true }] };
+  for (const [w, h] of [[640, 340], [1100, 420]]) {
+    const [f, host] = mk(gantt, w, h);
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true); await new Promise(r => setTimeout(r, 800));
+      [...host.querySelectorAll('text')].forEach(t => { if (t.textContent && +t.getAttribute('font-size') < 18 && !t.closest('.tz')) out.push('gantt ' + w + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+    }
+    host.remove(); }
   const tree = { form: 'tree', say: 'Four areas.', root: { name: 'Motor fault', is: 'engine', parts: [
     { id: 'su', name: 'Mains', is: 'socket', parts: [{ name: 'Voltages' }, { name: 'Unbalance' }] }, { id: 'st', name: 'Starter', is: 'controller', parts: [{ name: 'Contacts' }] }, { id: 'mo', name: 'Motor', is: 'tester', parts: [{ name: 'Winding' }] }] },
     steps: [{ line: 1, show: 2, mark: 'su' }, { line: 2, mark: 'st' }, { line: 3, show: 3, mark: 'mo' }] };
