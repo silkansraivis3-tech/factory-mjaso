@@ -82,7 +82,9 @@ window.FitProbe = function () {
                    box: Math.round(bw) + "x" + Math.round(bh), part: +part.toFixed(2), stretch: +stretch.toFixed(2),
                    seen: +boxSeen.toFixed(2), by: boxSeen < 0.97 ? v.by : "",
                    /* 2.137.4: a photo zoomed in on a part (.lt-zoom, a transform) is cropped by its frame on purpose */
-                   backdrop: !!im.closest('[data-fit="cover"], .lt-ba, .photo-strip') || zoomed(im), zoomed: zoomed(im) });
+                   backdrop: !!im.closest('[data-fit="cover"], .lt-ba, .photo-strip') || zoomed(im), zoomed: zoomed(im),
+                   /* a photograph whose box is the whole slide (photo-full, number, a section's "most") takes the screen's shape */
+                   full: bw >= Math.min(sr.width, vw) - 2 && bh >= Math.min(sr.height, vh) - 2 });
   }
   return out;
 };

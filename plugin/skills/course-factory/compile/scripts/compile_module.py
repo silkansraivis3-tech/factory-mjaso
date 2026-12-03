@@ -674,6 +674,8 @@ def n2d_built(section, s, probs, where):
     # the stops the slide walks by itself before its figure: data-stops, or the marked stops a template draws (data-k)
     stops = re.search(r'<section\b[^>]*\bdata-stops="(\d+)"', section)
     own = int(stops.group(1)) if stops else max([int(k) + 1 for k in re.findall(r'\bdata-k="(\d+)"', section)] or [0])
+    if not stops and built:
+        own = 0          # the slide's numbered lines are its stops and the figure follows them; the template's own marks (a claim, then its answer) are not one step each
     probs += ["%s: its 2D figure and its words do not agree - %s (course-visuals\\n2d\\SPEC.md)" % (where, x)
               for x in n2d_check.agree(spec, built, own or None)]
 

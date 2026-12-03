@@ -51,7 +51,7 @@ VERSION = 1
 # the importer copies a path with one of them in it to the trainees (TRAINEE_PATH below, package-core.mjs line 177)
 FOLDERS = {"programme": "programme", "project": "project-work", "plan": "course-plan", "day-sheets": "day-sheets"}
 TRAINEE_PATH = re.compile(r"(^|/)(tasks|handout|documents|assets|assessment)/", re.I)
-SOURCE_DOC = re.compile(r"source_files[/\\]([^/\\()\[\]\n;,]+?\.(?:docx?|pdf))", re.I)
+SOURCE_DOC = re.compile(r"source_files[/\\]([^/\\()\[\]\n;,]+?\.(?:docx?|pdf|md))", re.I)
 HOURS = ("theory", "practical", "total")
 
 
@@ -94,7 +94,7 @@ def short(title, limit=90):
 
 
 def programme_documents(course, arch, prog):
-    """[path] of the programme files that exist: every source_files\\<name>.docx|doc|pdf that architecture.json
+    """[path] of the programme files that exist: every source_files\\<name>.docx|doc|pdf|md that architecture.json
     course.programme_file or programme.json source names (free text - revision 2 and revision 3 may both be in it)"""
     text = " ".join(str(x) for x in ((arch.get("course") or {}).get("programme_file"), prog.get("source")) if x)
     folders = []

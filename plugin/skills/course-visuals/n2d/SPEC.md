@@ -73,7 +73,8 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 - Per step: `"go"` sends something along a chain (or a list of chains) and the links light up. `"fail"`: a thing stops,
   and code marks everything it feeds. `"cut"`: a link breaks, and code marks every thing that can no longer reach the
   end. `"wrong"`: a link that should not exist, drawn red. `"bug"`: malware travels a chain and marks what it reaches.
-  `"mark"` rings a thing. `"clear": true` starts a new story on the same drawing.
+  `"mark"` rings a thing. `"clear": true` starts a new story on the same drawing. The thing a `"go"` arrives at is
+  ringed, so every step that sends something shows a new place.
 - Layout: things in columns by their order; a long chain folds into two rows; a link that skips a column is routed
   clear of the thing between. Links that arrive at the same side of a thing join before it: one line on from the
   join and one arrowhead, its point on the thing's circle. A cut's ✖ sits on its own link, as near the middle as it
@@ -246,7 +247,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   has its own colour and dash, named in the legend; `"short"` is a one-word name for the measured gap.
   `"limit": {"value", "name"}` draws a limit line.
 - Per step: `"show": k` shows the first k lines. `"upto": x` draws them on to x. `"gap": [a, b, x]` measures a minus
-  b at x and writes it, for example "EV − AC = −10 k€". `"tag"` adds a few words.
+  b at x and writes it, for example "EV − AC = −10 k€". `"tag"` adds a few words. A line once drawn to a point stays
+  drawn there, and a step that repeats the one before (same `"show"`, same `"upto"`, no `"gap"`, no `"tag"`) draws the line
+  it is on to its end - so every stop changes the picture. The limit's name stands past the line's right end.
 
 ### screen - a real screenshot or screen photo, its parts numbered and lit one by one
 

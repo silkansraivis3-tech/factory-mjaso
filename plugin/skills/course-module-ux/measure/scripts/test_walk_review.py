@@ -588,6 +588,10 @@ def tasks_part(tmp):
     check("task pages: every page of tasks\\ is one, never an answer key - each with its own fingerprint",
           list(pages) == ["check", "self_check_1"] and pages["check"]["file"] == "tasks/check.html"
           and pages["check"]["fingerprint"] and pages["check"]["fingerprint"] != pages["self_check_1"]["fingerprint"], pages)
+    Path(mdir, "tasks", "sim1_tune_the_loop.html").write_text("<html><body id=simBrief>sim</body></html>", encoding="utf-8")
+    check("task pages: a simulator task (sim1_*.html) is no task page of the walk - review_sheets.mjs never photographs it",
+          list(wr.task_pages(mdir)) == ["check", "self_check_1"])
+    Path(mdir, "tasks", "sim1_tune_the_loop.html").unlink()
     check("... named by its id, its file or the file's name; a slide is no task page",
           wr.page_named(pages, "check") == "check" and wr.page_named(pages, "tasks/check.html") == "check"
           and wr.page_named(pages, "tasks\\self_check_1.html") == "self_check_1" and wr.page_named(pages, "check.html") == "check"

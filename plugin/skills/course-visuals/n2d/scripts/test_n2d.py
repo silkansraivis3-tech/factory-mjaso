@@ -282,6 +282,46 @@ REGRESSION = """async () => { const out = [];
     }
     host.remove();
   }
+  const chart = { form: 'chart', say: 'Tuning settles the loop.', x: { name: 'Time', unit: 's' }, y: { name: 'Process value', unit: '%' }, limit: { value: 60, name: 'Set point' },
+    series: [{ id: 'bef', name: 'Before tuning', pts: [[0, 50], [10, 70], [20, 50], [30, 70], [40, 50], [50, 70], [60, 50]] }, { id: 'aft', name: 'After tuning', pts: [[0, 50], [10, 64], [20, 58], [30, 60.5], [40, 60], [50, 60], [60, 60]] }],
+    steps: [{ line: 1, show: 1, upto: 30 }, { line: 2, show: 1 }, { line: 3, show: 2, upto: 30 }, { line: 4, show: 2 }] };
+  { const [f, host] = mk(chart, 900, 560), seen = [];
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true); await new Promise(r => setTimeout(r, 1800));
+      [...host.querySelectorAll('text')].forEach(t => { if (+t.getAttribute('font-size') < 18 && !t.closest('.tz')) out.push('chart: "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      const sig = [...host.querySelectorAll('clipPath rect')].map(r => Math.round(+r.getAttribute('width'))).join(',') + '|' + [...host.querySelectorAll('svg > g.tc')].map(g => g.style.opacity).join(',');
+      if (seen.includes(sig)) out.push('chart: stop ' + (n + 1) + ' looks the same as an earlier stop');
+      seen.push(sig);
+    }
+    const lim = [...host.querySelectorAll('text')].find(t => t.textContent === 'Set point'), lb = lim && box(lim);
+    host.querySelectorAll('svg > g.tc path').forEach(p => { for (let d = 0; d < p.getTotalLength(); d += 3) { const q = p.getPointAtLength(d), m = p.getScreenCTM();
+      const x = q.x * m.a + m.e, y = q.y * m.d + m.f; if (lb && x > lb.left && x < lb.right && y > lb.top && y < lb.bottom) { out.push('chart: the limit name is over a line'); break; } } });
+    host.remove(); }
+  const gantt = { form: 'gantt', say: 'The plan on a calendar.', unit: 'week',
+    tasks: [{ id: 'ins', name: 'Insulation tests', days: 2 }, { id: 'cb', name: 'Breaker protection test', days: 3 },
+      { id: 'haz', name: 'Hazardous-area check', days: 1, after: 'ins' }, { id: 'rec', name: 'Records file updated', days: 1, after: ['cb', 'haz'] },
+      { id: 'sv', name: 'Survey', milestone: true, after: 'rec' }],
+    steps: [{ line: 1, upto: 2 }, { line: 2, upto: 4 }, { line: 3, upto: 5 }, { line: 4, critical: true }] };
+  for (const [w, h] of [[640, 340], [1100, 420]]) {
+    const [f, host] = mk(gantt, w, h);
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true); await new Promise(r => setTimeout(r, 800));
+      [...host.querySelectorAll('text')].forEach(t => { if (t.textContent && +t.getAttribute('font-size') < 18 && !t.closest('.tz')) out.push('gantt ' + w + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      [...host.querySelectorAll('text')].filter(t => / wk$/.test(t.textContent)).forEach(t => { const b = box(t);
+        host.querySelectorAll('path:not([data-may-overlap])').forEach(p => { const q = box(p);
+          if (q.right > b.left - 8 && q.left < b.right + 8 && q.bottom > b.top - 8 && q.top < b.bottom + 8) out.push('gantt ' + w + ': a line runs through the zone of "' + t.textContent + '"'); }); });
+    }
+    host.remove(); }
+  const tree = { form: 'tree', say: 'Four areas.', root: { name: 'Motor fault', is: 'engine', parts: [
+    { id: 'su', name: 'Mains', is: 'socket', parts: [{ name: 'Voltages' }, { name: 'Unbalance' }] }, { id: 'st', name: 'Starter', is: 'controller', parts: [{ name: 'Contacts' }] }, { id: 'mo', name: 'Motor', is: 'tester', parts: [{ name: 'Winding' }] }] },
+    steps: [{ line: 1, show: 2, mark: 'su' }, { line: 2, mark: 'st' }, { line: 3, show: 3, mark: 'mo' }] };
+  { const [f, host] = mk(tree, 1000, 600);
+    for (let n = 0; n < f.count; n++) {
+      f.go(n, true); await new Promise(r => setTimeout(r, 800));
+      host.querySelectorAll('rect.tc').forEach(r => { if (!(parseFloat(getComputedStyle(r).strokeWidth) > 0)) return; const rb = box(r);
+        [...host.querySelectorAll('g.tr text')].forEach(t => { const b = box(t); if (b.width && b.left > rb.left - 2 && b.right < rb.right + 2 && b.top > rb.top - 2 && b.bottom < rb.bottom + 2 && Math.min(b.left - rb.left, rb.right - b.right, b.top - rb.top, rb.bottom - b.bottom) < 8) out.push('tree: "' + t.textContent + '" touches the ring that marks it'); }); });
+    }
+    host.remove(); }
   const stepsSpec = { form: 'steps', say: 'Five steps.', steps: [1, 2, 3, 4, 5].map(i => ({ is: 'valve', do: 'Open valve ' + i })) };
   for (const [w, h] of [[900, 640], [520, 440], [420, 400]]) {
     const [f, host] = mk(stepsSpec, w, h); f.go(0, true);
@@ -299,9 +339,58 @@ REGRESSION = """async () => { const out = [];
         if (Math.hypot(nx - cx, ny - cy) < r0 + 2) out.push('cycle ' + w + ': "' + t.textContent + '" touches a ring'); }); });
     host.remove();
   }
+  { const dark = document.createElement('div'); dark.style.cssText = 'background:#0a2463;padding:0'; document.body.appendChild(dark);
+    const host = document.createElement('div'); host.style.cssText = 'position:relative;width:500px;height:300px'; dark.appendChild(host);
+    N2D.mount(host, cycle);
+    const first = host.querySelector('svg').firstChild;
+    if (!(first && first.tagName === 'rect' && first.getAttribute('fill').toLowerCase() === '#ffffff')) out.push('a figure on a dark ground brings no light panel');
+    const lit = document.createElement('div'); lit.style.cssText = 'background:#fff'; document.body.appendChild(lit);
+    const h2 = document.createElement('div'); h2.style.cssText = 'position:relative;width:500px;height:300px'; lit.appendChild(h2); N2D.mount(h2, cycle);
+    if (h2.querySelector('svg').firstChild.tagName === 'rect' && h2.querySelector('svg').firstChild.getAttribute('fill') === '#FFFFFF') out.push('a figure on a light ground got a panel it does not need');
+    dark.remove(); lit.remove(); }
+  { const fail = { form: 'path', say: 'A fault.', things: [{ id: 'a', is: 'controller', name: 'CPU' }, { id: 'b', is: 'controller', name: 'Card' }], links: ['a>b'], steps: [{ go: 'a>b' }, { fail: 'b' }] };
+    const [f, host] = mk(fail, 500, 300); f.go(1, true);
+    const gs = [...host.querySelectorAll('g.tc')];
+    if (!gs.some(g => g.style.filter === 'grayscale(1)')) out.push('a failed thing is not greyed');
+    if (gs.some(g => g.style.filter === 'grayscale(1)' && g.style.opacity !== '' && +g.style.opacity < 1)) out.push('a failed thing is faded instead of greyed at full strength');
+    host.remove(); }
+  const lumOf = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  { const [f, host] = mk(cycle, 620, 420); f.go(0, true);
+    host.querySelectorAll('path.td').forEach(p => { const c = p.getAttribute('stroke'); if (/^#[0-9a-f]{6}$/i.test(c) && (lumOf('#66768F') + 0.05) / (lumOf(c) + 0.05) < 3) out.push('cycle: lit line ' + c + ' is under 3 : 1 on its track'); });
+    host.remove(); }
+  const loop = { form: 'path', say: 'A loop.', things: [['ps', 'socket', '24 V supply'], ['cb', 'cable', 'Field cable'], ['tr', 'sensor', 'Transmitter'], ['ic', 'controller', 'Input card'], ['hm', 'screen', 'HMI']].map(a => ({ id: a[0], is: a[1], name: a[2] })),
+    links: ['ps>cb>tr>ic>hm'], steps: [{ go: 'ps>cb', tag: { cb: 'Measure 24 V' } }, { go: 'tr>ic>hm', tag: { ic: 'Simulate 4, 20 mA' } }] };
+  const lim = { form: 'amounts', say: 'Years fall.', x: { name: 'Year' }, y: { name: 'Resistance', unit: 'MOhm' }, limit: { value: 5, name: 'Limit of 5 MOhm' },
+    series: [{ name: 'Fan', pts: [[2023, 90], [2024, 75], [2025, 55], [2026, 25]] }], steps: [{ upto: 2023 }, { upto: 2026, span: [2025, 2026], tag: 'Still above' }] };
+  for (const [name, spec, sizes] of [['path', loop, [[313, 226], [400, 291], [313, 291]]], ['amounts', lim, [[400, 291], [313, 291], [460, 300]]]]) {
+    for (const [w, h] of sizes) {
+      const [f, host] = mk(spec, w, h);
+      for (let n = 0; n < f.count; n++) {
+        f.go(n, true); await new Promise(r => setTimeout(r, 450));
+        N2D.audit(f).forEach(x => out.push(name + ' ' + w + 'x' + h + ' step ' + (n + 1) + ': ' + x));
+        [...host.querySelectorAll('text')].forEach(t => { if (t.textContent.trim() && !t.closest('.n2-pic') && +t.getAttribute('font-size') < 18) out.push(name + ' ' + w + 'x' + h + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+      }
+      host.remove();
+    }
+  }
+  { const chain = { form: 'path', say: 'A chain.', things: [['a', 'sensor', 'Sensor'], ['b', 'controller', 'Controller'], ['c', 'valve', 'Valve']].map(a => ({ id: a[0], is: a[1], name: a[2] })),
+      links: ['a>b>c'], steps: [{ go: 'a>b' }, { go: 'b>c' }] };
+    const [f, host] = mk(chain, 480, 300);
+    const rings = n => { f.go(n, true); return [...host.querySelectorAll('circle')].map(c => c.getAttribute('stroke-width')).join(','); };
+    const r0 = rings(0), r1 = rings(1);
+    if (r0 === r1) out.push('a path step that sends along a link shows nothing new: the thing it reaches is not ringed');
+    host.remove(); }
+  { const host = document.createElement('div'); host.style.cssText = 'position:relative;width:600px;height:300px'; document.body.appendChild(host);
+    const sec = document.createElement('section'); sec.style.cssText = 'position:relative;width:600px;height:300px'; document.body.appendChild(sec); sec.appendChild(host); host.remove(); sec.appendChild(host);
+    const cap = document.createElement('div'); cap.className = 'cap'; cap.style.cssText = 'position:absolute;left:0;top:60px;width:200px;height:180px;z-index:2'; sec.appendChild(cap);
+    const tl = { form: 'timeline', unit: 'min', say: 'A gap.', events: [{ id: 'a', at: '0', is: 'detector', name: 'Alarm' }, { id: 'b', at: '10', is: 'cable', name: 'Fire' }], steps: [{ upto: 1 }, { upto: 2, gap: ['a', 'b'] }] };
+    const f = N2D.mount(host, tl); f.go(1, true);
+    const inner = host.querySelector('svg svg'), c = cap.getBoundingClientRect();
+    if (!inner || inner.getBoundingClientRect().left < c.right) out.push('a figure under a caption card is not kept clear of it');
+    sec.remove(); }
   return out; }"""
 
-AUDIT = """async () => { const out = []; const F = window.__demos.figs();
+AUDIT ="""async () => { const out = []; const F = window.__demos.figs();
   for (let i = 0; i < F.length; i++) { const f = F[i];
     for (let n = 0; n < f.count; n++) { f.go(n, true); await new Promise(r => setTimeout(r, 40));
       N2D.audit(f).forEach(x => out.push(window.N2D_DEMOS[i].title + ' step ' + (n + 1) + ': ' + x)); } }

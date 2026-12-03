@@ -97,6 +97,9 @@ SIDE_AR, MANY = 1.8, 6
 # 2.138.0 - five steps to put in order already ran the bank under the Check bar at 1024 x 768 (IT course M04 check m07: the
 # tray of actions was cut, two visible, and nothing showed it scrolled): an order of ORDER_MANY steps has its bank beside
 ORDER_MANY = 5
+# five pairs to match are as tall as five steps to order: the names stacked over the cards ran 1088 px at 1024 x 768 and the
+# cards went down behind the Check bar (PPP M04 sc3 q1), so a match of MATCH_MANY pairs has its cards beside the names
+MATCH_MANY = 5
 # 2.138.0 - a labelled drawing (with its label rows) narrower than this puts its cards in a column beside it (gb_task.css
 # data-pic="lab"): stacked above the cards it was only (100vh - 400px) tall - small, with tiny labels and long leaders
 LAB_SIDE_AR = 1.9
@@ -1345,7 +1348,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         out.append("    </div>")
     elif m == "match":
         pairs = [[x.strip() for x in ln.split("=", 1)] for ln in cs.lines_of(q.get("answer")) if "=" in ln]
-        extra = many(len(pairs))
+        extra = many(len(pairs), at=MATCH_MANY)
         out.append('    <p class="opts-say do">%s</p>' % e(w.get("match_say") or en["match_say"]))
         out.append('    <div class="rows">')
         for left, _ in pairs:
@@ -1633,6 +1636,14 @@ def team_jobs(team):
     return [(r.partition(":")[0].strip(), r.partition(":")[2].strip()) for r in cs.team_roles(team)]
 
 
+def team_questions(team):
+    """the team's debrief questions: a list, or an activity-style {"questions": [...], "minutes": n} written in its place"""
+    d = (team or {}).get("debrief") or []
+    if isinstance(d, dict):
+        d = d.get("questions") or []
+    return [str(x).strip() for x in d if str(x).strip()]
+
+
 def team_screen(slide, title, team, w):
     """before a team task's first question: what the task is, and every role with what it does - the member's own one
     is marked by the engine when the classroom says who has which role"""
@@ -1646,13 +1657,13 @@ def team_screen(slide, title, team, w):
                      ['    <p class="phead">%s</p>' % e(w["team_roles"]), '    <p class="opts-say">%s</p>' % e(w.get("team_tap") or WORDS["en"]["team_tap"]),
                       '    <ul class="roles">'] + roles + ["    </ul>"] +
                      (['    <p class="phead">%s</p>' % e(w["team_debrief"]), '    <ol class="debrief-ahead">'] +
-                      ['      <li data-script-field="debrief">%s</li>' % e(x) for x in team.get("debrief") or []] + ["    </ol>"]
-                      if team.get("debrief") else []) + ["    </div>", "  </section>"])
+                      ['      <li data-script-field="debrief">%s</li>' % e(x) for x in team_questions(team)] + ["    </ol>"]
+                      if team_questions(team) else []) + ["    </div>", "  </section>"])
 
 
 def team_debrief(team, w):
     """the team's debrief questions under the result: 2-4 questions the team agrees an answer to before the class debrief"""
-    qs = [str(x).strip() for x in (team.get("debrief") or []) if str(x).strip()]
+    qs = team_questions(team)
     if not qs:
         return ""
     return "\n".join(['      <div class="debrief">', '        <h2>%s</h2>' % e(w["team_debrief"]),
@@ -1788,7 +1799,7 @@ def page_html(script, slide, code, qs, build, mdir, figdir, version, approved, f
                                                           counts_by_group(qs, groups) if groups else None) if is_check else ""
     if team and cs.team_roles(team):                    # a team task opens on its roles (in place of trying the tablet)
         first = team_screen(slide, short, team, w)
-    if team and not 2 <= len([x for x in team.get("debrief") or [] if str(x).strip()]) <= 4:      # notes: a team task still builds
+    if team and not 2 <= len(team_questions(team)) <= 4:      # notes: a team task still builds
         cm.note_once("Note: %s - a team task ends with the team's debrief: \"team\": {\"debrief\": [2 to 4 questions]}" % code)
     if team and any(not d for _, d in team_jobs(team)):
         cm.note_once("Note: %s - every team role says what it does: \"roles\": [\"Leader: keeps the time and hands in\", ...]" % code)

@@ -258,15 +258,18 @@ def _id(name):
     return re.sub(r"[^\w-]+", "_", str(name), flags=re.ASCII)
 
 
+SIM_PAGE = re.compile(r"sim\d+_", re.I)   # a simulator task: no questions to answer; review_sheets.mjs skips it too
+
+
 def task_pages(folder):
     """{page id: {"file": "tasks/x.html", "fingerprint": ...}} - every task page of a module folder as it is now: tasks\\
-    and assessment\\, never an answer key (the pages review_sheets.mjs answers). The fingerprint is check_cache.py's for a
+    and assessment\\, never an answer key or a simulator task (the pages review_sheets.mjs answers). The fingerprint is check_cache.py's for a
     page: the page and every file it loads"""
     cc, out = _check_cache(), {}
     for sub in ("tasks", "assessment"):
         for p in sorted(glob.glob(os.path.join(folder or "", sub, "*.html"))):
             base = os.path.basename(p)
-            if "answer_key" in base.lower():
+            if "answer_key" in base.lower() or SIM_PAGE.match(base):
                 continue
             pid = _id(os.path.splitext(base)[0])
             fp = cc.fingerprints(p, False, SALT)

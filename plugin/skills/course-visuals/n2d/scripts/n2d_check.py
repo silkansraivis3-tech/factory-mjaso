@@ -813,7 +813,8 @@ def agree(spec, built, stops=None):
       - a step's line is not one of the built slide's lines
       - the steps light fewer lines than the slide has stops (a line no step names is a stop where the figure stands still),
         or, when the template walks its own stops (data-stops), another number of steps than stops
-      - the thing a step marks or tags shares no word (stem) with the line it lights"""
+      - the thing a step marks or tags shares no word (stem) with the line it lights - on a slide of one line only the first
+        step is held to it"""
     P = []
     if not isinstance(spec, dict):
         return P
@@ -826,6 +827,8 @@ def agree(spec, built, stops=None):
         off += [(i, ln) for ln in L if ln not in built]
         lit |= {ln for ln in L if ln in built}
         names, words = marked_words(spec, x, nodes)
+        if n == 1 and i > 1:                 # a one-line slide: its later steps walk the figure while the one line stays lit, so they name what the line does not
+            continue
         if L and all(ln in built for ln in L) and words:
             line_words = set()
             for ln in L:

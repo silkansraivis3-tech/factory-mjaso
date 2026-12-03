@@ -128,6 +128,9 @@ def main():
         ra.measure = lambda exe, deck, size, budget, offset=(0, 0): (None, "boom")
         code, out = cli(str(STEPS))
         check("a page that gave no result is exit 2, not a pass", code == 2 and "NOT MEASURED" in out, out)
+        check("the virtual-time budget grows with the deck: 65 slides get more than the flat 240000 ms that gave no result",
+              ra.budget_for(240000, 65) >= 3900000 and ra.budget_for(240000, 5) == 300000 and ra.budget_for(9000000, 5) == 9000000,
+              (ra.budget_for(240000, 65), ra.budget_for(240000, 5)))
         ra.browser = lambda: None
         code, out = cli(str(STEPS))
         check("no Chrome or Edge: exit 2 and it says nothing was measured", code == 2 and "nothing measured" in out, out)

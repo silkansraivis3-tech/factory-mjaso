@@ -49,6 +49,7 @@
     return out;
   }
   function fit(s, size, minSize, maxW, maxLines, wt) {
+    minSize = Math.max(minSize, 18); size = Math.max(size, minSize);
     for (var z = size; z >= minSize; z -= 0.5) {
       var L = wrap(s, z, maxW, wt);
       if (L.length <= maxLines && L.every(function (l) { return tw(l, z, wt) <= maxW; })) return { lines: L, size: z };
@@ -66,6 +67,7 @@
   }
   function setText(t, s) { var ts = t.querySelector('tspan'); if (ts) ts.textContent = s; else t.textContent = s; }
   function pill(p, x, y, s, size, bg, fg, cls) {
+    size = Math.max(size, 18);
     var w = tw(s, size, 800) + size * 1.2, h = size * 1.6;
     var pos = E('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' }, p);
     var g = E('g', { 'class': cls || '', 'data-may-overlap': '' }, pos);     /* a pill's words sit on the pill by design */
@@ -225,7 +227,7 @@
       return P;
     },
     state: function (s, n) {
-      var st = { lit: {}, fail: {}, cut: {}, wrong: {}, shown: {}, mark: {}, tag: {}, inf: {}, go: null, bug: null };
+      var st = { lit: {}, fail: {}, cut: {}, wrong: {}, shown: {}, mark: {}, at: {}, tag: {}, inf: {}, go: null, bug: null };
       (s.things || []).forEach(function (t) { if (!t.hidden) st.shown[t.id] = 1; });
       for (var i = 0; i <= n && i < s.steps.length; i++) {
         var x = s.steps[i];
@@ -238,6 +240,7 @@
         if (x.bug) chainIds(x.bug).forEach(function (id) { st.inf[id] = 1; });
         if (i === n) {
           st.go = x.go ? [].concat(x.go) : null; st.bug = x.bug || null; st.tag = x.tag || {};
+          if (x.go) [].concat(x.go).forEach(function (c) { var q = chainIds(c); st.at[q[q.length - 1]] = 1; });     /* where the step's send arrives */
           if (x.mark) [].concat(x.mark).forEach(function (id) { st.mark[id] = 1; });
         }
       }
@@ -271,10 +274,11 @@
       });
       var hasDown = Object.keys(down).length > 0;
       if (hasDown) nR = Math.max(nR, 2);
-      var pad = base * 0.9, lab = base * 2.5, tagRoom = base * 1.6;
-      function sizeFor(nc, nr) { var cw = (W - 2 * pad) / nc, ch = (H - 2 * pad - tagRoom) / nr; return { cw: cw, ch: ch, g: Math.min(cw * 0.64, ch - lab - base * 0.4, H * 0.36, 190) }; }
+      var pad = base * 0.9, lab = th.some(function (t) { return /\s/.test(t.name || ''); }) ? base * 3.05 : base * 2.5, tagRoom = base * 1.6;
+      function sizeFor(nc, nr) { var cw = (W - 2 * pad) / nc, ch = (H - 2 * pad - tagRoom) / nr; return { cw: cw, ch: ch, g: Math.min(cw * 0.64, (ch - lab - base * 0.4) / (nr > 1 ? 1.3 : 1), H * 0.36, 190) }; }
+      var crowded = function (cw) { var wd = cols.map(function (cc) { return Math.max.apply(null, cc.map(function (id) { var f = fit(byId[id].name || '', base, 18, cw * 0.9, 2, 800); return Math.max.apply(null, f.lines.map(function (q) { return tw(q, f.size, 800); })); })); }); return wd.some(function (w, i2) { return i2 && (w + wd[i2 - 1]) / 2 > cw - 4; }); };
       var one = sizeFor(nC, nR), use = one, snake = false, k = nC;
-      if (nR === 1 && nC >= 5) { k = Math.ceil(nC / 2); var two = sizeFor(k, 2); if (two.g > one.g * 1.2) { use = two; snake = true; } }
+      if (nR === 1 && nC >= 5) { k = Math.ceil(nC / 2); var two = sizeFor(k, 2); if (two.g > one.g * 1.2 || (crowded(one.cw) && two.cw > one.cw)) { use = two; snake = true; } }
       var g = Math.max(use.g, base * 2), pos = {};
       cols.forEach(function (cc, ci) {
         cc.forEach(function (id, j) {
@@ -295,7 +299,7 @@
       L.forEach(function (l) {
         var a = pos[l.a], b = pos[l.b], pts;
         if (snake && a.row === 0 && b.row === 1) {
-          var yA = a.y + g / 2 + lab * 0.92, yM = (yA + b.y - r) / 2;
+          var yA = a.y + g / 2 + lab * 0.8, yM = (yA + b.y - r) / 2;
           pts = [[a.x, yA], [a.x, yM], [b.x, yM], [b.x, b.y - stop]];
         } else if (Math.abs(b.y - a.y) > g * 0.3 && b.x - a.x > g) {
           // the turn runs down the gap between two columns, clear of every name: names stay within their column
@@ -360,15 +364,15 @@
         v.disc = E('circle', { r: r, fill: pale(tn, 0.86), 'class': 'tc' }, v.inner);
         if (t.is === 'decision') {
           v.pic = E('g', { 'class': 'tc' }, v.inner);
-          var q = g * 0.46;
+          var q = g * 0.54;
           E('path', { d: 'M0 ' + (-q) + ' L' + q + ' 0 L0 ' + q + ' L' + (-q) + ' 0 Z', fill: tn, stroke: C.white, 'stroke-width': ew }, v.pic);
-          text(v.pic, 0, g * 0.15, '?', g * 0.42, { fill: C.white, wt: 900, halo: false });
+          text(v.pic, 0, g * 0.11, '?', g * 0.32, { fill: C.white, wt: 900, halo: false });
         } else { v.pic = E('g', { 'class': 'tc' }, v.inner); picture(v.pic, t.is, tn, g * 0.86); }
         var f = fit(t.name || '', base, base * 0.82, Math.min(use.cw * 0.86, g * 2.2), 2, 800);
-        text(v.inner, 0, r + f.size * 1.05, f.lines, f.size, { fill: C.ink, wt: 800 });
+        text(v.inner, 0, r + ew * 1.5 + f.size * 0.95, f.lines, f.size, { fill: C.ink, wt: 800 });      /* below the ring's outer edge */
         var br = Math.max(base * 0.66, g * 0.15);
         v.b = { alarm: badge(v.inner, r * 0.92, -r * 0.3, br, 'alarm'), fail: badge(v.inner, r * 0.92, -r * 0.3, br, 'fail'), bug: badge(v.inner, -r * 0.92, -r * 0.3, br, 'bug') };
-        v.p = p; v.labH = f.lines.length * f.size * 1.13 + base * 0.3; v.labW = Math.max.apply(null, f.lines.map(function (l) { return tw(l, f.size, 800); }));
+        v.p = p; v.labH = f.lines.length * f.size * 1.13 + base * 0.3 + ew * 1.5; v.labW = Math.max.apply(null, f.lines.map(function (l) { return tw(l, f.size, 800); }));
         TV[t.id] = v;
       });
       // a tag goes where it covers no thing, no name and no other tag: above, beside, then under the name
@@ -414,6 +418,16 @@
           if (!occ.some(function (o) { return hits(rc, o); })) { best = [cx2, cy2, rc]; break; }
           if (!best) best = [cx2, cy2, rc];
         }
+        if (occ.some(function (o) { return hits(best[2], o); })) {       /* none of the usual places is free: the free place nearest the thing */
+          var near = null;
+          for (var sy = h / 2 + 2; sy <= H - h / 2 - 2; sy += 6) for (var sx = w / 2 + 4; sx <= W - w / 2 - 4; sx += 6) {
+            var rs = { x0: sx - w / 2, y0: sy - h / 2, x1: sx + w / 2, y1: sy + h / 2 };
+            if (occ.some(function (o) { return hits(rs, o); })) continue;
+            var dd = Math.hypot(sx - p.x, sy - p.y);
+            if (!near || dd < near[3]) near = [sx, sy, rs, dd];
+          }
+          if (near) best = near;
+        }
         taken.push(best[2]);
         return best;
       }
@@ -456,9 +470,9 @@
           ids.forEach(function (id) {
             var v = TV[id], on = !!st.shown[id], f = !!st.fail[id], ls = !!lost[id] && !f, inf = !!st.inf[id];
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
-            v.pic.style.opacity = f ? 0.55 : 1;     /* a failed thing greys out, still seen 3 : 1 */
+            v.pic.style.filter = f ? 'grayscale(1)' : 'none';     /* a failed thing greys out; its drawing keeps full strength, so it is still seen 3 : 1 */
             v.disc.setAttribute('fill', f ? C.ghost : inf ? C.warnWash : ls ? C.amberWash : pale(v.tone, 0.86));
-            ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
+            ring(v.ring, st.mark[id] ? ew * 1.2 : st.at[id] ? ew * 0.9 : 0);      /* a step always shows something new: the thing it reaches is ringed */
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
           });
           L.forEach(function (l) {
@@ -487,7 +501,7 @@
           var taken = [];
           Object.keys(st.tag).forEach(function (id) {
             var v = TV[id]; if (!v) return;
-            var at = placeTag(id, st.tag[id], base * 0.86, taken);
+            var at = placeTag(id, st.tag[id], Math.max(18, base * 0.86), taken);
             var pg = pill(gtag, at[0], at[1], st.tag[id], base * 0.86, C.amber, C.amberInk, 'tz');
             scaleShow(pg, false); tags.push(pg);
             setTimeout(function () { scaleShow(pg, true); }, fwd ? 350 : 0);
@@ -792,19 +806,20 @@
       X.lo = Math.min.apply(null, xs); X.hi = Math.max.apply(null, xs);
       var pad = base * 0.8, tick = Math.max(18, base * 0.82), dec = s.y && s.y.decimals || 0;
       var yl = Math.max.apply(null, Y.ticks.map(function (v) { return tw(v.toFixed(dec), tick, 700); }));
-      var spanRoom = s.steps.some(function (x) { return x.span; }) ? tw('−00 ' + ((s.y && s.y.unit) || '') + ' in 00 ' + ((s.x && s.x.unit) || ''), base * 1.15, 900) + base * 1.2 : base * 0.6;
+      var twoLines = W < 460, spanRoom = s.steps.some(function (x) { return x.span; }) ? (twoLines ? Math.max(tw('−00 ' + ((s.y && s.y.unit) || ''), base * 1.15, 900), tw('in 00 ' + ((s.x && s.x.unit) || ''), base * 1.15, 900)) : tw('−00 ' + ((s.y && s.y.unit) || '') + ' in 00 ' + ((s.x && s.x.unit) || ''), base * 1.15, 900)) + base * 1.2 : base * 0.6;
       var top = pad + base * 4.1, left = pad + yl + base * 1.3, right = W - pad - spanRoom, bottom = H - pad - base * 2.5;
       function px(x) { return left + (x - X.lo) / (X.hi - X.lo) * (right - left); }
       function py(y) { return bottom - (y - Y.lo) / (Y.hi - Y.lo) * (bottom - top); }
       var gGrid = E('g', null, svg);
       fills(gGrid, pad, pad, W - 2 * pad, H - 2 * pad);
       var pillUp = false, lsz = Math.max(18, base * 0.8), lw = s.limit ? tw(s.limit.name, lsz, 800) : 0, ly0 = s.limit ? py(s.limit.value) : 0, ltop = ly0 - base * 0.7 - lsz, lbot = ly0 - base * 0.3;
-      Y.ticks.forEach(function (v) { if (!s.limit || py(v) < ltop - 4 || py(v) > lbot + 4) E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 1.0, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
+      var gridP = [];
+      Y.ticks.forEach(function (v) { gridP.push([py(v), E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid)]); text(gGrid, left - base * 1.0, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
       var xt = nice(X.lo, X.hi, 6, wx).ticks.filter(function (v) { return v >= X.lo && v <= X.hi; }), xEnd = -1e9;
       xt = xt.filter(function (v) { var w = tw(String(v), tick, 700), x0 = px(v) - w / 2; if (x0 < xEnd + tick * 0.6) return false; xEnd = px(v) + w / 2; return true; });
       xt.forEach(function (v) { text(gGrid, px(v), bottom + tick * 1.35, String(v), tick, { fill: C.sub, wt: 700 }); });
       E('path', { d: 'M' + left + ' ' + top + ' V' + bottom + ' H' + right, stroke: C.navy, 'stroke-width': 3, fill: 'none' }, gGrid);
-      if (s.x && s.x.name) text(gGrid, (left + right) / 2, H - pad, s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : ''), Math.max(18, base * 0.82), { fill: C.sub, wt: 700 });
+      var xnTxt = s.x && s.x.name ? s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : '') : '', xnSz = Math.max(18, base * 0.82), xn = xnTxt ? text(gGrid, (left + right) / 2, H - pad, xnTxt, xnSz, { fill: C.sub, wt: 700 }) : null;
       if (s.limit) {
         E('path', { d: 'M' + left + ' ' + py(s.limit.value).toFixed(1) + ' H' + right, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, gGrid);
         var tagHit = function (x0, x1) {
@@ -812,7 +827,7 @@
             if (!st.tag || st.upto == null) return false;
             var p = S[0].pts, yy = p[p.length - 1][1];
             for (var i = 1; i < p.length; i++) if (st.upto <= p[i][0]) { yy = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (st.upto - p[i - 1][0]) / (p[i][0] - p[i - 1][0] || 1); break; }
-            var gw = tw(st.tag, base * 0.86, 800) + base * 1.1, gx = clamp(px(st.upto) - gw * 0.35, left + gw / 2, W - pad - gw / 2), gy = pillUp ? Math.max(py(yy) - base * 1.8, top + base * 0.9) : Math.min(py(yy) + base * 1.8, bottom - base * 0.9);
+            var gw = tw(st.tag, Math.max(18, base * 0.86), 800) + base * 1.1, gx = clamp(px(st.upto) - (st.span ? gw * 0.5 + base * 0.4 : gw * 0.35), left + gw / 2, W - pad - gw / 2), gy = pillUp ? Math.max(py(yy) - base * 1.8, top + base * 0.9) : Math.min(py(yy) + base * 1.8, bottom - base * 0.9);
             return gx + gw / 2 > x0 - 8 && gx - gw / 2 < x1 + 8 && gy + base * 0.9 > ltop - 4 && gy - base * 0.9 < lbot + 4;
           });
         };
@@ -826,10 +841,20 @@
             return false;
           });
         };
-        var rightFree = function () { return !onLine(right - lw, right); }, leftFree = function () { return !onLine(left + base * 0.4, left + base * 0.4 + lw); };
+        var room = right - left - base * 0.8 >= lw;
+        var rightFree = function () { return room && !onLine(right - lw, right); }, leftFree = function () { return room && !onLine(left + base * 0.4, left + base * 0.4 + lw); };
         if (!rightFree() && !leftFree()) { pillUp = true; if (!rightFree() && !leftFree()) pillUp = false; }
-        var atRight = rightFree() || !leftFree();
-        text(gGrid, atRight ? right : left + base * 0.4, ly0 - base * 0.7, s.limit.name, lsz, { anchor: atRight ? 'end' : 'start', fill: C.warn, wt: 800 });
+        if (rightFree() || leftFree()) {
+          var atRight = rightFree();
+          gridP.forEach(function (g) { if (g[0] > ltop - 4 && g[0] < lbot + 4) g[1].remove(); });
+          text(gGrid, atRight ? right : left + base * 0.4, ly0 - base * 0.7, s.limit.name, lsz, { anchor: atRight ? 'end' : 'start', fill: C.warn, wt: 800 });
+        } else {
+          /* no free place on the plot: the limit is named on the axis line below, in its own colour */
+          var lgx = W - pad, lgy = H - pad;
+          E('path', { d: 'M' + (lgx - lw - base * 2.1) + ' ' + (lgy - lsz * 0.3) + ' h' + base * 1.6, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '6 5' }, gGrid);
+          text(gGrid, lgx, lgy, s.limit.name, lsz, { anchor: 'end', fill: C.warn, wt: 800 });
+          if (xn && (left + right) / 2 + tw(xnTxt, xnSz, 700) / 2 > lgx - lw - base * 2.3) { xn.setAttribute('x', pad); xn.setAttribute('text-anchor', 'start'); xn.firstChild.setAttribute('x', pad); }
+        }
       }
       var clipId = 'n2c' + Math.random().toString(36).slice(2, 8), defs = E('defs', null, svg), cp = E('clipPath', { id: clipId }, defs);
       var clipR = E('rect', { x: 0, y: 0, width: px(X.hi) + base, height: H }, cp);
@@ -845,12 +870,13 @@
       if (s.scale) {
         var B = s.scale.bands, sx0 = Math.max(W * 0.36, pad + tw('0000 hPa', base * 1.75, 900) + base), sx1 = W - pad, sy = pad + base * 1.45, sh = base * 1.45, segW = (sx1 - sx0) / B.length;
         sc = { g: E('g', null, svg), x0: sx0, segW: segW, B: B };
-        text(sc.g, sx0, pad + base * 0.6, s.scale.name, base * 0.75, { anchor: 'start', fill: C.sub, wt: 700 });
+        text(sc.g, sx0, pad + base * 0.6, s.scale.name, Math.max(18, base * 0.75), { anchor: 'start', fill: C.sub, wt: 700 });
         var cols = [C.good, tok('--fig-scale-2', '#8DB33A'), C.amber, TONES.orange, C.warn];
+        if (B.some(function (b) { return wrap(b.name, 18, segW - 8, 800).length > 1; })) sh = base * 2.3;
         B.forEach(function (b, i) {
           E('rect', { x: sx0 + i * segW + 1, y: sy, width: segW - 2, height: sh, rx: 4, fill: b.tone ? tone(b.tone) : cols[Math.round(i * (cols.length - 1) / Math.max(1, B.length - 1))] }, sc.g);
-          var f = fit(b.name, base * 0.85, base * 0.62, segW - 8, 1, 800);
-          text(sc.g, sx0 + (i + 0.5) * segW, sy + sh / 2 + f.size * 0.36, f.lines, f.size, { fill: inkOn(b.tone ? tone(b.tone) : cols[Math.round(i * (cols.length - 1) / Math.max(1, B.length - 1))]), wt: 800, halo: false });
+          var f = fit(b.name, base * 0.85, base * 0.62, segW - 8, sh > base * 2 ? 2 : 1, 800);
+          text(sc.g, sx0 + (i + 0.5) * segW, sy + sh / 2 - (f.lines.length - 1) * f.size * 0.565 + f.size * 0.36, f.lines, f.size, { fill: inkOn(b.tone ? tone(b.tone) : cols[Math.round(i * (cols.length - 1) / Math.max(1, B.length - 1))]), wt: 800, halo: false });
         });
         sc.ptr = E('path', { d: 'M0 0 l-' + base * 0.5 + ' -' + base * 0.7 + ' h' + base + ' z', fill: C.navy, transform: 'translate(' + sx0 + ' ' + sy + ')' }, sc.g);
         sc.sy = sy; sc.g.style.opacity = 0.35; sc.g.setAttribute('class', 'tc');
@@ -868,6 +894,7 @@
           var from = cur == null ? st.upto : cur;
           cur = st.upto;
           run = tween(fwd && from < st.upto ? 1600 : 0, function (k) { place(from + (st.upto - from) * ease(k)); }, function () {
+            var spanBox = null;
             if (st.span) {
               var a = st.span[0], b = st.span[1], ya = yAt(a), yb = yAt(b), d = yb - ya;
               var g2 = E('g', { 'class': 'tz' }, gSpan);
@@ -875,8 +902,9 @@
               E('path', { d: 'M' + px(b) + ' ' + py(ya) + ' V' + (py(yb) + (d < 0 ? -base * 0.5 : base * 0.5)), stroke: C.warn, 'stroke-width': base * 0.28, 'stroke-linecap': 'round' }, g2);
               var ah = base * 0.6, yy = py(yb), dir = d < 0 ? 1 : -1;
               E('path', { d: 'M' + (px(b) - ah) + ' ' + (yy - dir * ah * 1.1) + ' L' + px(b) + ' ' + yy + ' L' + (px(b) + ah) + ' ' + (yy - dir * ah * 1.1) + ' Z', fill: C.warn }, g2);
-              var lbl = (d > 0 ? '+' : '−') + Math.abs(d).toFixed(dec) + unit + ' in ' + (b - a) + (s.x && s.x.unit ? ' ' + s.x.unit : '');
-              text(g2, px(b) + base * 0.7, (py(ya) + py(yb)) / 2 + base * 0.4, lbl, base * 1.15, { anchor: 'start', fill: C.warn, wt: 900 });
+              var lb1 = (d > 0 ? '+' : '−') + Math.abs(d).toFixed(dec) + unit, lb2 = 'in ' + (b - a) + (s.x && s.x.unit ? ' ' + s.x.unit : ''), lbl = twoLines ? [lb1, lb2] : [lb1 + ' ' + lb2];
+              text(g2, px(b) + base * 0.7, (py(ya) + py(yb)) / 2 + base * 0.4 - (lbl.length - 1) * base * 0.55, lbl, base * 1.15, { anchor: 'start', fill: C.warn, wt: 900 });
+              spanBox = { x0: px(b) + base * 0.7, x1: px(b) + base * 0.7 + Math.max.apply(null, lbl.map(function (l) { return tw(l, base * 1.15, 900); })), y0: (py(ya) + py(yb)) / 2 + base * 0.4 - (lbl.length - 1) * base * 0.55 - base * 1.15, y1: (py(ya) + py(yb)) / 2 + base * 0.4 + (lbl.length - 1) * base * 0.6 + base * 0.3 };
               scaleShow(g2, false); setTimeout(function () { scaleShow(g2, true); }, 30);
               if (sc) {
                 var m = Math.abs(d), idx = 0; while (idx < sc.B.length - 1 && m > sc.B[idx].to) idx++;
@@ -886,8 +914,13 @@
               }
             } else if (sc) sc.g.style.opacity = 0.35;
             if (st.tag) {
-              var tgw = tw(st.tag, base * 0.86, 800) + base * 1.1, ty0 = py(yAt(st.upto));
-              var pg = pill(gSpan, clamp(px(st.upto) - tgw * 0.35, left + tgw / 2, W - pad - tgw / 2), pillUp ? Math.max(ty0 - base * 1.8, top + base * 0.9) : Math.min(ty0 + base * 1.8, bottom - base * 0.9), st.tag, base * 0.86, C.amber, C.amberInk, 'tz');
+              var tgw = tw(st.tag, Math.max(18, base * 0.86), 800) + base * 1.1, ty0 = py(yAt(st.upto));
+              var tgx = Math.min(W - pad - tgw / 2, clamp(px(st.upto) - (st.span ? tgw * 0.5 + base * 0.4 : tgw * 0.35), left + tgw / 2, W - pad - tgw / 2)), tgy = [Math.min(ty0 + base * 1.8, bottom - base * 0.9), Math.max(ty0 - base * 1.8, top + base * 0.9)];
+              if (pillUp) tgy.reverse();
+              var tgh = Math.max(18, base * 0.86) * 0.8, clear = function (y) { return !spanBox || tgx + tgw / 2 < spanBox.x0 - 6 || tgx - tgw / 2 > spanBox.x1 + 6 || y + tgh < spanBox.y0 - 4 || y - tgh > spanBox.y1 + 4; };
+              tgy.push(top + base * 0.9, (top + bottom) / 2);
+              var pick = tgy.filter(clear)[0];
+              var pg = pill(gSpan, tgx, pick == null ? tgy[0] : pick, st.tag, base * 0.86, C.amber, C.amberInk, 'tz');
               scaleShow(pg, false); setTimeout(function () { scaleShow(pg, true); }, 30);
             }
           });
@@ -1349,7 +1382,19 @@
       }
     }, function () { tk.style.transition = 'opacity .6s'; tk.style.opacity = 0; }));
   }
+  /* a colour darkened until it stands out 3 : 1 from the colour it is laid on (a lit line over its own track) */
+  function against(h, ground) {
+    function lum(n) { return [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+    var n = parseInt(String(h).slice(1), 16), g = lum(parseInt(String(ground).slice(1), 16)), k = 1;
+    if (isNaN(n) || String(h)[0] !== '#' || h.length !== 7) return h;
+    for (var i = 0; i < 12; i++, k -= 0.08) {
+      var m = (Math.round((n >> 16) * k) << 16) | (Math.round(((n >> 8) & 255) * k) << 8) | Math.round((n & 255) * k);
+      if ((g + 0.05) / (lum(m) + 0.05) >= 3.2) return '#' + ('000000' + m.toString(16)).slice(-6);
+    }
+    return h;
+  }
   function litLine(p, pts, ew, col) {
+    col = against(col, C.line);
     var len = plen(pts), dd = dPath(pts, 0);
     var v = { pts: pts, len: len };
     v.base = E('path', { d: dd, fill: 'none', stroke: C.line, 'stroke-width': ew, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p);
@@ -1420,7 +1465,7 @@
             if (on) { v.g.style.opacity = 1; v.g.style.transform = 'translateY(0px)'; }
             else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(base * 1.5) + 'px)'; });
             v.band.setAttribute('fill', f ? C.ghost : lost ? C.amberWash : pale(v.tone, 0.86));
-            if (v.pic) v.pic.style.opacity = f ? 0.55 : 1;
+            if (v.pic) v.pic.style.filter = f ? 'grayscale(1)' : 'none';
             ring(v.ring, on && st.mark[q.id] ? 6 : 0);
             scaleShow(v.b.fail, on && f); scaleShow(v.b.alarm, on && lost);
             fade(v.stripe, false);
@@ -1699,7 +1744,7 @@
       var rnx = root.nd.is ? rx + gR / 2 + base * 0.5 : W / 2 - rW / 2;
       midText(rv.g, rnx, ry, rf, { anchor: 'start', fill: C.navy, wt: 900 });
       rv.box = root.nd.is ? { x0: rx - gR / 2, y0: ry - gR / 2, x1: rnx + rW, y1: ry + gR / 2 } : midBox(rnx, ry, rf, 'start');
-      rv.ring = E('rect', { x: rv.box.x0 - 8, y: rv.box.y0 - 6, width: rv.box.x1 - rv.box.x0 + 16, height: rv.box.y1 - rv.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
+      rv.ring = E('rect', { x: rv.box.x0 - 12, y: rv.box.y0 - 10, width: rv.box.x1 - rv.box.x0 + 24, height: rv.box.y1 - rv.box.y0 + 20, rx: base * 0.5, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
       rv.sumAt = [rnx + rW + base * 0.6, ry];
       // the parts: a row of pictures (or named cards) on a bus line under the whole
       var busY = pad + gR + base * 0.6, anyPic = top.some(function (o) { return o.nd.is; });
@@ -1723,7 +1768,7 @@
           var c = chip(v.g, x, y1, o.nd.name, base * 0.95, colW * 0.92, tn, C.white);
           v.box = box(x, y1, c.w, c.h);
         }
-        v.ring = E('rect', { x: v.box.x0 - 6, y: v.box.y0 - 6, width: v.box.x1 - v.box.x0 + 12, height: v.box.y1 - v.box.y0 + 12, rx: base * 0.5, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
+        v.ring = E('rect', { x: v.box.x0 - 12, y: v.box.y0 - 12, width: v.box.x1 - v.box.x0 + 24, height: v.box.y1 - v.box.y0 + 24, rx: base * 0.6, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
         v.sumAt = [x, sumY];
         if (!o.kids.length && o.nd.value != null) text(v.g, x, sumY + base * 0.3, amount(o.nd.value), base * 0.85, { fill: C.sub, wt: 800 });
         // its own parts: cards down a spine on the left of the column
@@ -1935,7 +1980,7 @@
       s.steps.forEach(function (x) { if (x.delay) { Object.keys(x.delay).forEach(function (k) { acc[k] = (acc[k] || 0) + x.delay[k]; }); span = Math.max(span, schedule(s, acc)._end); } });
       span = Math.max(1, span);
       var d0 = s.start ? when(s.start) : null; if (d0 && !d0.date) d0 = null;
-      var hs = base * 0.72, nameW = Math.min(W * 0.3, Math.max.apply(null, T.map(function (t) { return tw(t.name, base * 0.9, 800); })) + base * 1.1);
+      var hs = Math.max(18, base * 0.72), nameW = Math.min(W * 0.3, Math.max.apply(null, T.map(function (t) { return tw(t.name, base * 0.9, 800); })) + base * 1.1);
       // a milestone's diamond and the arrow into its side stay inside the box
       var gx0 = pad + nameW, gx1 = W - pad - (T.some(function (t) { return t.milestone; }) ? base * 2.2 : base * 0.3), dw = (gx1 - gx0) / span;
       var topY = pad, daily = d0 && !week, hh = daily ? base * 2.3 : base * 1.5, rowsY = topY + hh, endRoom = base * 2.3;
@@ -1948,7 +1993,8 @@
       var lbl = function (u) { return d0 ? (daily ? String(new Date(dayOf(u) * 864e5).getUTCDate()) : dateWords(dayOf(u))) : String(u + 1); };
       var step = [1, 2, 3, 5, 7, 14, 28].filter(function (k) { return k * dw >= Math.max.apply(null, [0, 1, span - 1].map(function (u) { return tw(lbl(u), hs, 700); })) + 8; })[0] || 28;
       if (daily) for (var u = 0; u < span; u++) { var wd = new Date(dayOf(u) * 864e5).getUTCDay(); if (wd === 0 || wd === 6) E('rect', { x: X(u), y: rowsY - base * 0.2, width: dw, height: rowsEnd - rowsY + base * 0.2, fill: C.soft }, gGrid); }
-      for (u = 0; u <= span; u++) if (dw >= 6 || u % step === 0) E('path', { d: 'M' + X(u).toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + rowsEnd, stroke: C.ghost, 'stroke-width': 1.5 }, gGrid);
+      // the pale unit lines run behind the bars: a bar's own label sits on one wherever the bar is an even number long
+      for (u = 0; u <= span; u++) if (dw >= 6 || u % step === 0) E('path', { d: 'M' + X(u).toFixed(1) + ' ' + (rowsY - base * 0.2) + ' V' + rowsEnd, stroke: C.ghost, 'stroke-width': 1.5, 'data-may-overlap': '' }, gGrid);
       for (u = 0; u < span; u += step) {
         text(gGrid, X(u + (step === 1 ? 0.5 : 0)), rowsY - base * 0.45, lbl(u), hs, { fill: C.sub, wt: 700, anchor: step === 1 ? 'middle' : 'start' });
         if (daily && step === 1 && dw >= tw('W', hs, 700) + 4) text(gGrid, X(u + 0.5), rowsY - base * 1.45, WD[new Date(dayOf(u) * 864e5).getUTCDay()], hs, { fill: C.sub, wt: 700 });
@@ -1969,10 +2015,10 @@
         else { v.bar = E('rect', { y: y - bh / 2, height: bh, rx: Math.min(6, bh * 0.2), fill: carry, 'class': 'tc' }, v.g); v.txt = text(v.g, 0, y + hs * 0.36, '', hs, { fill: C.white, wt: 800, halo: false }); }
         v.ring = E('rect', { y: y - bh / 2 - 6, height: bh + 12, rx: base * 0.4, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, gTop);
       });
-      var endG = E('g', { 'class': 'tc' }, gTop), endLine = E('path', { stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, endG), endT = text(endG, 0, rowsEnd + base * 1.35, '', base * 0.82, { fill: C.navy, wt: 800 });
+      var endG = E('g', { 'class': 'tc' }, gTop), endLine = E('path', { stroke: C.navy, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, endG), endT = text(endG, 0, rowsEnd + base * 1.35, '', Math.max(18, base * 0.82), { fill: C.navy, wt: 800 });
       var legend = E('g', { 'class': 'tc' }, gTop);
       E('rect', { x: pad, y: rowsEnd + base * 0.75, width: base * 0.9, height: base * 0.6, rx: 3, fill: C.warn }, legend);
-      text(legend, pad + base * 1.2, rowsEnd + base * 1.3, 'Critical path', base * 0.72, { anchor: 'start', fill: C.warn, wt: 800 });
+      text(legend, pad + base * 1.2, rowsEnd + base * 1.3, 'Critical path', Math.max(18, base * 0.72), { anchor: 'start', fill: C.warn, wt: 800 });
       var cur = null, run = null, timers = [];
       function place(geo, st) {
         T.forEach(function (t, i) {
@@ -2074,8 +2120,19 @@
     },
     state: function (s, n) {
       var xs = []; s.series.forEach(function (q) { q.pts.forEach(function (p) { xs.push(p[0]); }); });
-      var st = { show: count(s, 'show', s.series.length), upto: Math.max.apply(null, xs), gap: null, tag: null };
-      for (var i = 0; i <= n && i < s.steps.length; i++) { var x = s.steps[i]; if (x.show != null) st.show = x.show; if (x.upto != null) st.upto = x.upto; if (i === n) { st.gap = x.gap || null; st.tag = x.tag || null; } }
+      var st = { show: count(s, 'show', s.series.length), upto: Math.max.apply(null, xs), gap: null, tag: null, rev: [] };
+      for (var i = 0; i <= n && i < s.steps.length; i++) {
+        var x = s.steps[i], sh = x.show != null ? x.show : st.show, up = x.upto != null ? x.upto : st.upto;
+        // a step that repeats the one before runs the line it is on to its end, so every stop shows something new
+        if (i > 0 && sh === st.show && up === st.upto && !x.gap && !x.tag) {
+          var cs = s.series[Math.max(0, Math.min(sh, s.series.length) - 1)], ce = Math.max.apply(null, cs.pts.map(function (p) { return p[0]; }));
+          if (up < ce) up = ce;
+        }
+        st.show = sh; st.upto = up;
+        for (var k = 0; k < sh && k < s.series.length; k++) st.rev[k] = Math.max(st.rev[k] == null ? -1e9 : st.rev[k], up);
+        if (i === n) { st.gap = x.gap || null; st.tag = x.tag || null; }
+      }
+      if (!s.steps.length || n < 0) for (var k2 = 0; k2 < st.show && k2 < s.series.length; k2++) st.rev[k2] = st.upto;
       return st;
     },
     build: function (cx, s) {
@@ -2085,27 +2142,30 @@
       var X0 = Math.min.apply(null, xs), X1 = Math.max.apply(null, xs), Y = nice(Math.min.apply(null, ys), Math.max.apply(null, ys), 5, whole(ys)), tick = Math.max(18, base * 0.8);
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       // the legend: each line's colour and dash with its name, in rows across the top
+      var f8 = Math.max(18, base * 0.8), f78 = Math.max(18, base * 0.78);
       var gLeg = E('g', null, svg), lx = pad, ly = pad + base * 0.7, sw = base * 1.6, LG = [], occ = [];
       S.forEach(function (q, i) {
-        var nm = q.name, w = sw + base * 0.35 + tw(nm, base * 0.8, 800);
+        var nm = q.name, w = sw + base * 0.35 + tw(nm, f8, 800);
         if (lx + w > W - pad && lx > pad) { lx = pad; ly += base * 1.35; }
         var g = E('g', { 'class': 'tc' }, gLeg), col = tone(q.tone || LINE_TONES[i]);
         E('path', { d: 'M' + lx + ' ' + (ly - base * 0.28) + ' h' + sw, stroke: col, 'stroke-width': Math.max(4, base * 0.2), 'stroke-dasharray': DASH[i], 'stroke-linecap': 'butt' }, g);
-        text(g, lx + sw + base * 0.35, ly, nm, base * 0.8, { anchor: 'start', wt: 800 });
+        text(g, lx + sw + base * 0.35, ly, nm, f8, { anchor: 'start', wt: 800 });
         occ.push({ x0: lx, y0: ly - base * 0.8, x1: lx + w, y1: ly + base * 0.3 });
         LG.push(g); lx += w + base * 0.9;
       });
       var yl = Math.max.apply(null, Y.ticks.map(function (v) { return tw(v.toFixed(dec), tick, 700); }));
-      var top = ly + base * 2.0, left = pad + yl + base * 0.6, right = W - pad - base * 1.3, bottom = H - pad - base * 2.5;
+      // the limit's name stands past the line's right end, where no measured line runs; a long name goes on the line
+      var lim0 = s.limit ? tw(s.limit.name, f78, 800) : 0, outside = s.limit && lim0 < W * 0.2;
+      var top = ly + base * 2.0, left = pad + yl + base * 0.9, right = W - pad - (outside ? lim0 + base * 0.7 : base * 1.3), bottom = H - pad - base * 2.5;
       function px(x) { return left + (x - X0) / (X1 - X0 || 1) * (right - left); }
       function py(y) { return bottom - (y - Y.lo) / (Y.hi - Y.lo || 1) * (bottom - top); }
       var gGrid = E('g', null, svg);
-      if (s.y && s.y.name) { text(gGrid, pad, ly + base * 1.3, s.y.name + (s.y.unit ? ' (' + s.y.unit + ')' : ''), base * 0.78, { anchor: 'start', fill: C.sub }); occ.push(textBox(pad, ly + base * 1.3, [s.y.name + (s.y.unit ? ' (' + s.y.unit + ')' : '')], base * 0.78, 'start')); }
-      Y.ticks.forEach(function (v) { E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 0.4, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
+      if (s.y && s.y.name) { text(gGrid, pad, ly + base * 1.3, s.y.name + (s.y.unit ? ' (' + s.y.unit + ')' : ''), f78, { anchor: 'start', fill: C.sub }); occ.push(textBox(pad, ly + base * 1.3, [s.y.name + (s.y.unit ? ' (' + s.y.unit + ')' : '')], f78, 'start')); }
+      Y.ticks.forEach(function (v) { E('path', { d: 'M' + left + ' ' + py(v).toFixed(1) + ' H' + right, stroke: C.ghost, 'stroke-width': 2 }, gGrid); text(gGrid, left - base * 0.65, py(v) + tick * 0.35, v.toFixed(dec), tick, { anchor: 'end', fill: C.sub, wt: 700 }); });
       var cEnd = -1e9;
       nice(X0, X1, 6, whole(xs)).ticks.filter(function (v) { return v >= X0 && v <= X1; }).filter(function (v) { var w = tw(String(v), tick, 700), x0 = px(v) - w / 2; if (x0 < cEnd + tick * 0.6) return false; cEnd = px(v) + w / 2; return true; }).forEach(function (v) { text(gGrid, px(v), bottom + tick * 1.35, String(v), tick, { fill: C.sub, wt: 700 }); });
       E('path', { d: 'M' + left + ' ' + top + ' V' + bottom + ' H' + right, stroke: C.navy, 'stroke-width': 3, fill: 'none' }, gGrid);
-      if (s.x && s.x.name) text(gGrid, (left + right) / 2, H - pad, s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : ''), base * 0.8, { fill: C.sub, wt: 700 });
+      if (s.x && s.x.name) text(gGrid, (left + right) / 2, H - pad, s.x.name + (s.x.unit ? ' (' + s.x.unit + ')' : ''), f8, { fill: C.sub, wt: 700 });
       occ.push({ x0: left - yl - base, y0: top - base, x1: left, y1: bottom + base * 0.5 }, { x0: left, y0: bottom, x1: right, y1: H - pad });
       // each line, sampled: words placed later (the limit's name, a measured gap, a note) never lie on a line
       var trace = [];
@@ -2118,17 +2178,18 @@
       if (s.limit) {
         var ly2 = py(s.limit.value);
         E('path', { d: 'M' + left + ' ' + ly2.toFixed(1) + ' H' + right, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, gGrid);
-        var lw2 = tw(s.limit.name, base * 0.78, 800), lh2 = base * 0.95;
-        var lat = placeBox([[right - lw2 / 2, ly2 - base * 0.7], [left + lw2 / 2 + base * 0.5, ly2 - base * 0.7], [right - lw2 / 2, ly2 + base * 0.75], [left + lw2 / 2 + base * 0.5, ly2 + base * 0.75],
+        var lw2 = tw(s.limit.name, f78, 800), lh2 = Math.max(base * 0.95, f78 * 1.2);
+        var lat = outside ? [right + base * 0.4 + lw2 / 2, ly2, box(right + base * 0.4 + lw2 / 2, ly2 - base * 0.3, lw2, lh2)] : placeBox([[right - lw2 / 2, ly2 - base * 0.7], [left + lw2 / 2 + base * 0.5, ly2 - base * 0.7], [right - lw2 / 2, ly2 + base * 0.75], [left + lw2 / 2 + base * 0.5, ly2 + base * 0.75],
           [(left + right) / 2, ly2 - base * 0.7]], lw2, lh2, trace.concat(occ), W, H);
-        text(gGrid, lat[0], lat[1] + base * 0.3, s.limit.name, base * 0.78, { fill: C.warn, wt: 800 });
+        text(gGrid, lat[0], lat[1] + base * 0.3, s.limit.name, f78, { fill: C.warn, wt: 800 });
         occ.push(lat[2]);
       }
       occ = occ.concat(trace);
-      var clipId = 'n2c' + Math.random().toString(36).slice(2, 8), cp = E('clipPath', { id: clipId }, E('defs', null, svg));
-      var clipR = E('rect', { x: 0, y: 0, width: px(X1) + base, height: H }, cp), gS = E('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+      var clipId = 'n2c' + Math.random().toString(36).slice(2, 8), defs = E('defs', null, svg), clipR = [];
       var SV = S.map(function (q, i) {
-        var col = tone(q.tone || LINE_TONES[i]), g = E('g', { 'class': 'tc' }, gS);
+        var col = tone(q.tone || LINE_TONES[i]), cp = E('clipPath', { id: clipId + i }, defs);
+        clipR.push(E('rect', { x: 0, y: 0, width: px(X1) + base, height: H }, cp));
+        var g = E('g', { 'class': 'tc', 'clip-path': 'url(#' + clipId + i + ')' }, svg);
         E('path', { d: dPath(q.pts.map(function (p) { return [px(p[0]), py(p[1])]; }), 0), fill: 'none', stroke: col, 'stroke-width': Math.max(5, base * 0.22), 'stroke-dasharray': DASH[i], 'stroke-linejoin': 'round', 'stroke-linecap': DASH[i] === 'none' ? 'round' : 'butt' }, g);
         q.pts.forEach(function (p) { E('circle', { cx: px(p[0]), cy: py(p[1]), r: Math.max(3.5, base * 0.17), fill: col, stroke: C.white, 'stroke-width': 1.5 }, g); });
         return { g: g, col: col };
@@ -2138,8 +2199,9 @@
         show: function (st, fwd) {
           if (run) run.stop(); timers.forEach(clearTimeout); timers = []; gGap.innerHTML = '';
           S.forEach(function (q, i) { var on = i < st.show; if (on) SV[i].g.style.opacity = 1; else hideNow(SV[i].g); LG[i].style.opacity = on ? 1 : 0.35; });
-          var from = cur == null || !fwd ? st.upto : cur; cur = st.upto;
-          run = tween(fwd && from < st.upto ? 1500 : 0, function (k) { clipR.setAttribute('width', Math.max(0, px(from + (st.upto - from) * ease(k)) + base * 0.3).toFixed(1)); }, function () {
+          var to = S.map(function (q, i) { return st.rev[i] == null ? st.upto : st.rev[i]; }), from = S.map(function (q, i) { return cur == null || !fwd ? to[i] : Math.min(cur[i], to[i]); }), moves = to.some(function (v, i) { return from[i] < v; });
+          cur = to;
+          run = tween(fwd && moves ? 1500 : 0, function (k) { clipR.forEach(function (r, i) { r.setAttribute('width', Math.max(0, px(from[i] + (to[i] - from[i]) * ease(k)) + base * 0.3).toFixed(1)); }); }, function () {
             var taken = occ.slice(), byId = {};
             S.forEach(function (q, i) { byId[q.id] = i; });
             if (st.gap) {
@@ -2266,21 +2328,47 @@
   }
 
   var figures = [];
+  function darkGround(host) {
+    for (var e = host; e && e.nodeType === 1; e = e.parentNode) {
+      var m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[, /]+([\d.]+))?/.exec(getComputedStyle(e).backgroundColor || '');
+      if (m && (m[4] === undefined || +m[4] > 0.5)) { var L = [m[1], m[2], m[3]].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2] < 0.2; }
+    }
+    return false;
+  }
+  /* what lies over the figure's panel in a deck - a caption card on one side, the deck's buttons at the bottom - as the room
+     the figure leaves: {l, r, b} in px */
+  function covered(host, W, H) {
+    var out = { l: 0, r: 0, b: 0 }, hr = host.getBoundingClientRect(), slide = host.closest ? host.closest('section, .slide') : null, gap = 12;
+    if (!hr.width || !hr.height) return out;
+    function over(r) { var w = Math.min(hr.right, r.right) - Math.max(hr.left, r.left), h = Math.min(hr.bottom, r.bottom) - Math.max(hr.top, r.top); return w > 4 && h > 4; }
+    if (slide) [].forEach.call(slide.querySelectorAll('.cap'), function (c) {
+      var r = c.getBoundingClientRect(); if (!over(r) || r.height < hr.height * 0.15) return;
+      if ((r.left + r.right) / 2 < (hr.left + hr.right) / 2) out.l = Math.max(out.l, Math.ceil(r.right - hr.left + gap)); else out.r = Math.max(out.r, Math.ceil(hr.right - r.left + gap));
+    });
+    var ch = document.getElementById('chrome');
+    if (ch && getComputedStyle(ch).display !== 'none') { var cr = ch.getBoundingClientRect(); if (over(cr)) out.b = Math.max(0, Math.ceil(hr.bottom - cr.top + gap)); }
+    if (out.l + out.r > W * 0.7 || out.b > H * 0.3) return { l: 0, r: 0, b: 0 };
+    return out;
+  }
   function mount(host, spec) {
     var f = formOf(spec);
     if (!f) throw new Error('no form "' + spec.form + (spec.scene ? ':' + spec.scene : '') + '"');
-    var fig = { n: 0, spec: spec, count: (spec.steps || []).length, host: host }, view = null, lastW = 0, lastH = 0;
+    var fig = { n: 0, spec: spec, count: (spec.steps || []).length, host: host }, view = null, lastW = 0, lastH = 0, lastKey = '';
     figures.push(fig);
     host.classList.add('n2');
     function build() {
       var W = Math.round(host.clientWidth), H = Math.round(host.clientHeight);
       if (W < 40 || H < 40) return;
-      if (W === lastW && H === lastH && view) return;
-      lastW = W; lastH = H;
+      var ins = covered(host, W, H), key = W + 'x' + H + ':' + ins.l + ',' + ins.r + ',' + ins.b;
+      if (key === lastKey && view) return;
+      lastKey = key; lastW = W; lastH = H;
       if (view && view.stop) view.stop();
       host.innerHTML = '';
       var svg = E('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': spec.say || '' });
       host.appendChild(svg);
+      if (darkGround(host)) E('rect', { x: 0, y: 0, width: W, height: H, rx: Math.min(18, H * 0.04), fill: C.white, 'data-no-contain': '', 'aria-hidden': 'true' }, svg);   /* the colours are made for a light ground: on a dark slide the figure brings its own */
+      var w2 = W - ins.l - ins.r, h2 = H - ins.b;
+      if (ins.l || ins.r || ins.b) { svg = E('svg', { x: ins.l, y: 0, width: w2, height: h2, viewBox: '0 0 ' + w2 + ' ' + h2 }, svg); W = w2; H = h2; }      /* the figure lives in the part of its panel that nothing lies over */
       view = f.build({ W: W, H: H, base: typeSize(W, H), svg: svg, relayout: function () { fig.relayout(); } }, spec);
       view.show(f.state(spec, fig.n), false);
     }
@@ -2293,7 +2381,7 @@
     };
     fig.next = function () { if (fig.n < fig.count - 1) { fig.go(fig.n + 1); return true; } return false; };
     fig.prev = function () { if (fig.n > 0) { fig.go(fig.n - 1); return true; } return false; };
-    fig.relayout = function () { lastW = 0; build(); };
+    fig.relayout = function () { lastW = 0; lastKey = ''; build(); };
     fig.idle = function () { return running === 0 && performance.now() >= settleAt; };
     if (window.ResizeObserver) new ResizeObserver(function () { build(); }).observe(host);
     build();

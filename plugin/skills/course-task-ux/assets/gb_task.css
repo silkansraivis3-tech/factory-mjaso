@@ -219,6 +219,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   /* 2.63.2: the empty bank's words span its two columns; once checked and empty it is gone (out-ranking the display
      above) and the places take the whole width instead of leaving the right half blank */
   .scr[data-many] .tray::before{grid-column:1/-1}
+  /* match cards are whole sentences: one column, or each card is a tall narrow block that runs under the Check bar */
+  .scr[data-many="1"][data-mech="match"].on>.tray{grid-template-columns:1fr}
   .scr[data-many="1"].on>.tray.spent,.scr[data-many] .part.lay>.tray.spent{display:none}
   .scr[data-many="1"].on:has(>.tray.spent)>.rows,.scr[data-many] .part.lay:has(>.tray.spent)>.rows{grid-column:1/-1}
   /* the verdict and its explanation run the full width under the places and the cards - in the narrow right column a long
