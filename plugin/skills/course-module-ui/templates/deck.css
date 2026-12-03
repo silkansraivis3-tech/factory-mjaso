@@ -299,6 +299,9 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pic" "band"}
 .L-case>.pic{grid-row:1 / -1}
 .L-case.solo{grid-template-rows:minmax(0,1fr);grid-template-areas:"band"}
+/* a drawing is never covered: it stands whole on the left and the band becomes a full-height column beside it */
+.L-case:has(>.pic:not(.photo)){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"pic band"}
+.L-case>.pic:not(.photo){grid-row:auto;margin:var(--pad-t) 0 var(--pad-b) var(--pad-x)}
 .L-case .band{grid-area:band;position:relative;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);column-gap:var(--gap);align-items:end;
   padding:calc(var(--pad-t) * .8) var(--pad-x) var(--pad-b);background:var(--white);color:var(--ink)}
 .L-case.dark .band{background:var(--navy);color:var(--white)}
@@ -306,6 +309,8 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case .band:has(.opts){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
 .L-case .band:has(.opts):has(.words .pts,.words .steps){grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}   /* points before the choices: the words take the wider column */
 .L-case .band:not(:has(.vote,.opts)){grid-template-columns:minmax(0,1fr)}
+.L-case:has(>.pic:not(.photo)) .band,.L-case:has(>.pic:not(.photo)) .band:has(.opts),
+.L-case:has(>.pic:not(.photo)) .band:has(.opts):has(.words .pts,.words .steps){grid-template-columns:minmax(0,1fr);align-content:center;align-items:start;row-gap:var(--gap)}
 .L-case .band>*{grid-area:auto;min-width:0}          /* the band's own two columns, not the slide's named areas */
 .L-case .words{gap:.6em;line-height:1.26}
 .L-case h2{font-size:calc(var(--fs-h) * .9);margin-bottom:.3em}

@@ -218,6 +218,9 @@ def main():
           "pushed its title off the top at 1024 x 768",
           re.search(r"\.L-case \.band:has\(\.opts\):has\(\.words \.pts,\.words \.steps\)\{grid-template-columns:minmax\(0,1\.25fr\)", css)
           and re.search(r"\.L-case\.solo \.band\{[^}]*align-items:center", css))
+    check("case: a drawing is never under the band - it stands on the left, the band a column beside it (PPP M02 s06, "
+          "M03 s32: the band hid the chart and the board drawing)",
+          re.search(r"\.L-case:has\(>\.pic:not\(\.photo\)\)\{grid-template-columns:[^}]*grid-template-areas:\"pic band\"", css))
     check("case: on the last Next the answers that are not right fade, on either band",
           re.search(r"\.slide\.L-case\[data-last\] \.vote button:not\(\.ok\)", css) and re.search(r"\.slide\.L-case\.dark\[data-last\] \.vote button\.ok", css))
     check("a control in a slide keeps the 44 px touch target", re.search(r"\.slide \.kit-tap\{min-height:44px\}", css))
