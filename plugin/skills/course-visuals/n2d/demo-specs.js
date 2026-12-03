@@ -1420,5 +1420,38 @@ window.N2D_DEMOS = [
     {"line": 4, "show": 4, "tag": "Stand-by"}
    ]
   }
+ },
+ {
+  "topic": "Gas as fuel - map",
+  "title": "Where the LNG fuel system sits",
+  "lines": [
+   "An LNG-fuelled ferry: none of its fuel system shows from outside.",
+   "The bunkering station: LNG comes on board here.",
+   "The LNG fuel tank stores the fuel as a cold liquid.",
+   "The gas valve unit holds the last valves before the engine.",
+   "The vent mast takes relief valve gas high above the deck."
+  ],
+  "spec": {
+   "form": "map",
+   "map": "lng_ferry",
+   "say": "An LNG-fuelled ferry: where each part of its fuel system sits, and what each looks like.",
+   "spots": [
+    {"at": "bunker", "name": "Bunkering station", "note": "Road tanker, quay side", "img": "demo-img/bergensfjord_lng_truck_bunkering.jpg", "credit": "Tholme, CC BY-SA 4.0, Wikimedia Commons", "box": [0.558, 0.531, 0.842, 0.816]},
+    {"at": "tank", "name": "LNG fuel tank", "note": "On the open deck", "img": "demo-img/viking_grace_lng_fuel_tanks.jpg", "credit": "Falk2, CC BY-SA 4.0, Wikimedia Commons", "box": [0.125, 0.188, 0.483, 0.963]},
+    {"at": "tcs", "name": "Tank connection space", "take": "Its door and signs, then the tank end with its valves"},
+    {"at": "prep", "name": "Fuel preparation room", "take": "The vaporiser and the heater, with their pipe labels"},
+    {"at": "gvu", "name": "Gas valve unit", "take": "The enclosure door and its signs, then the valves inside"},
+    {"at": "pipe", "name": "Double-walled pipe", "take": "A run of it in the engine room, with its label"},
+    {"at": "engine", "name": "Dual-fuel engine", "take": "The engine from the walkway, the gas pipe coming in"},
+    {"at": "vent", "name": "Vent mast", "take": "The mast from the weather deck, the deck in the frame"}
+   ],
+   "steps": [
+    {"line": 1},
+    {"line": 2, "mark": 1},
+    {"line": 3, "mark": 2},
+    {"line": 4, "mark": 5},
+    {"line": 5, "mark": 8}
+   ]
+  }
  }
 ];

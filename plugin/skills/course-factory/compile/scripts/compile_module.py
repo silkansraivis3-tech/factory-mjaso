@@ -587,7 +587,48 @@ KIT2D_GONE = ("%s: %s is an old 2D kit figure, and that kit is gone - convert it
               "course-visuals\\n2d\\scripts\\kit2d_to_n2d.py %s, finish what its \"_todo\" lists, and name the .n2d.json in the build sheet")
 
 
-def n2d_figure(text, s, probs, where, figdir):
+def map_photo_problems(spec, mdir):
+    """gate 7 for a map figure: every photo it shows is in the module's assets with its record, and no record says the
+    picture was generated - a part the trainee must recognise is a real photograph or the photo still to take"""
+    sys.path.insert(0, os.path.join(SKILLS, "course-visuals", "n2d", "scripts"))
+    import n2d_check
+    shots = n2d_check.map_photos(spec)
+    if not shots or not mdir:
+        return []
+    mp = os.path.join(mdir, "assets", "img", "_photo_meta.json")
+    try:
+        meta = json.load(io.open(mp, encoding="utf-8")) if os.path.isfile(mp) else {}
+    except ValueError:
+        meta = {}
+    out = []
+    for name, img in shots:
+        rec = meta.get(os.path.basename(img))
+        if not os.path.isfile(os.path.join(mdir, img.replace("/", os.sep))):
+            out.append('%s: its photo %s is not in the module - put it in assets\\img\\ with its record, or write what to '
+                       'take ("take")' % (name, img))
+        elif not isinstance(rec, dict):
+            out.append("%s: its photo %s has no record in assets\\img\\_photo_meta.json - every picture carries where it "
+                       "is from and its licence" % (name, img))
+        elif rec.get("generated_by") or rec.get("ai_generated") or "generated" in str(rec.get("origin") or "").lower():
+            out.append('%s: its photo %s was generated - a part the trainee must recognise is a real photograph (gate 7); '
+                       'until one is found, write what to take ("take")' % (name, img))
+    return out
+
+
+def map_takes(fig):
+    """[(spot name, what the photo shows)] for the photos a built map figure still waits for"""
+    sys.path.insert(0, os.path.join(SKILLS, "course-visuals", "n2d", "scripts"))
+    import n2d_check
+    out = []
+    for m in JSON_DATA.finditer(fig or ""):
+        try:
+            out += n2d_check.map_to_take(json.loads(m.group(1).replace("<\\/", "</")))
+        except ValueError:
+            continue
+    return out
+
+
+def n2d_figure(text, s, probs, where, figdir, mdir=None):
     """a 2D figure written as words and data (course-visuals/n2d, SPEC.md): the module's systems ("world") joined in, the
     spec checked against its form's capacity (n2d_check.py: refused with the reason, never shrunk), then into the page as
     it is - n2d.js lays it out in its box and the deck's Next walks its steps"""
@@ -604,6 +645,7 @@ def n2d_figure(text, s, probs, where, figdir):
     worlds = n2d_check.load_worlds(figdir) if figdir else {}
     n_lines = len(cs.lines_of(s.get("text")) or []) or None
     found = n2d_check.check(spec, worlds, n_lines)
+    found += map_photo_problems(spec, mdir)
     probs += ["%s: its 2D figure is refused - %s (course-visuals\\n2d\\SPEC.md); the build stops until it is fixed, the "
               "figure is never left out" % (where, p) for p in found]
     if found:
@@ -747,7 +789,7 @@ def figure_html(mdir, figdir, s, b, probs, where):
     if cs.flat_3d(s, b, body):                         # 2.49.7 (IGF M01 s05): a 3D slide is never quietly built in 2D
         probs.append(FLAT_3D % (where, s.get("visual_kind"), rel))
     if rel.lower().endswith(N2D_SPEC):                # its form is its reason: no separate why to declare
-        return n2d_figure(body, s, probs, where, figdir), "", False
+        return n2d_figure(body, s, probs, where, figdir, mdir), "", False
     if rel.lower().endswith(KIT2D_SPEC):
         probs.append(KIT2D_GONE % (where, rel, rel))
         return "", "", False
@@ -1665,11 +1707,12 @@ def write_to_take(course, script, notes):
     p = workspace.claude_path(course, TO_TAKE)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     m = cs.mid(script.get("module"))
-    head = ("# Pictures still missing - found or generated, never taken\n\n"
-            "Every real thing a drawing names that has no picture yet (L57). Nobody is asked to take a photo (owner, 2026-10-28):\n"
-            "the course's own pictures first (reused, enlarged), else a photorealistic generated one. The `## Mnn` sections are\n"
-            "written by compile_module.py on every build - add the picture with its `shows` in `_photo_meta.json` and build\n"
-            "again. Notes of your own go under `## Notes`, which is never touched.\n")
+    head = ("# Real photographs still missing\n\n"
+            "Every real thing a figure shows that has no real photograph yet, and what the photo should show. Equipment a\n"
+            "trainee must recognise is never a generated picture (gate 7): a map figure shows \"Photo to take\" in its place\n"
+            "until the photo is found or taken. The `## Mnn` sections are written by compile_module.py on every build - add the\n"
+            "picture with its record in `_photo_meta.json`, name it in the figure, and build again. Notes of your own go under\n"
+            "`## Notes`, which is never touched.\n")
     text = io.open(p, encoding="utf-8").read() if os.path.isfile(p) else head + "\n## Notes\n"
     rows = ["- " + r for r in by_thing(notes)] or ["- every drawn thing has its photograph"]
     sec = "## %s · %s\n\n%s\n" % (m, script.get("title") or "", "\n".join(rows))
@@ -2405,6 +2448,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     field = "points" if s.get("points") else "text"
     lines = cs.lines_of(s.get(field))
     fig, credit, is_photo = figure_html(mdir, figdir, s, b, probs, where)
+    if notes is not None:                              # a map figure's photos still to take go on PHOTOS_TO_TAKE.md
+        notes += [(where, None, "%s - %s" % (name, take)) for name, take in map_takes(fig)]
     tiles = tiles_list(mdir, b, probs, where) if b.get("tiles") and not b.get("figure") else []
     if tiles:
         fig, is_photo = "", False

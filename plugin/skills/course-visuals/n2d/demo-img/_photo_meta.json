@@ -10,5 +10,29 @@
   "source": "https://commons.wikimedia.org/wiki/File:Cap_San_Diego_Br%C3%BCcke_Radar_ECDIS.jpg",
   "license": "CC BY-SA 4.0",
   "author": "Michael Krahe"
+ },
+ "bergensfjord_lng_truck_bunkering.jpg": {
+  "title": "Bergensfjord bunkering LNG from a road tanker",
+  "description": "the ferry Bergensfjord alongside in Arsvågen, an LNG road tanker on the quay and the hose to the ship",
+  "used_in": "n2d demos.html, the map form (bunkering station)",
+  "width": 1200,
+  "height": 900,
+  "rights_state": "ATTRIBUTION_REQUIRED",
+  "credit": "Tholme, CC BY-SA 4.0, Wikimedia Commons",
+  "source": "https://commons.wikimedia.org/wiki/File:MF_Bergensfjord_filling_LNG_in_Arsv%C3%A5gen.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Tholme"
+ },
+ "viking_grace_lng_fuel_tanks.jpg": {
+  "title": "LNG fuel tanks on Viking Grace",
+  "description": "two white cylindrical LNG fuel tanks on the open aft deck of the ferry Viking Grace",
+  "used_in": "n2d demos.html, the map form (LNG fuel tank)",
+  "width": 1200,
+  "height": 800,
+  "rights_state": "ATTRIBUTION_REQUIRED",
+  "credit": "Falk2, CC BY-SA 4.0, Wikimedia Commons",
+  "source": "https://commons.wikimedia.org/wiki/File:C01_227_MFS_Wiking_Grace,_Fl%C3%BCssiggaskessel.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Falk2"
  }
 }
