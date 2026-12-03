@@ -17,9 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 THINGS = json.load(io.open(os.path.join(HERE, "..", "things.json"), encoding="utf-8"))
 LIMIT = {"name": 3, "chars": 24, "tag": 4, "act": 4, "read": 14, "words": 2}
-FORMS = ("path", "zones", "steps", "options", "amounts", "layers", "timeline", "cycle", "tree", "matrix", "gantt", "chart", "screen",
-         "map")
-MAPS = {"lng_ferry": ("bunker", "tank", "tcs", "prep", "gvu", "pipe", "engine", "vent")}
+FORMS = ("path", "zones", "steps", "options", "amounts", "layers", "timeline", "cycle", "tree", "matrix", "gantt", "chart", "screen")
 SCENES = {"pump_line": ("filter", "pump", "gauge", "valve"), "crossing": (),
           "fuel_gas": ("bunker", "tank", "tcs", "gvu", "engine", "vent", "detector")}
 WORLDS_FILE = "worlds.n2d.json"
@@ -498,61 +496,6 @@ def check_screen(spec):
     return P
 
 
-def check_map(spec):
-    P, K, seen = [], spec.get("spots") or [], set()
-    slots = MAPS.get(spec.get("map"))
-    if not slots:
-        return ['"map": one of %s - a ship the kit lacks is drawn once in n2d.js' % ", ".join(MAPS)]
-    if not 2 <= len(K) <= 8:
-        P.append("%d spots; a map has 2 to 8" % len(K))
-    for i, k in enumerate(K, 1):
-        w = "spot %d" % i
-        if k.get("at") not in slots:
-            P.append('%s: "at" is a part of the map - %s' % (w, ", ".join(slots)))
-        elif k["at"] in seen:
-            P.append('%s: "%s" has a number already; one number a place' % (w, k["at"]))
-        else:
-            seen.add(k["at"])
-        if not k.get("name"):
-            P.append('%s: "name" - what the trainee calls it' % w)
-        _name(P, w, k.get("name"))
-        _name(P, w + " note", k.get("note"), LIMIT["tag"])
-        if bool(k.get("img")) == bool(k.get("take")):
-            P.append('%s: a real photo ("img" with its "credit" and "box") or the photo still to take ("take"), one of them' % w)
-        if k.get("img"):
-            if not IMAGE.search(str(k["img"])):
-                P.append('%s: "img" is a real photograph, a .jpg, .png or .webp in the module\'s assets' % w)
-            if not k.get("credit") or len(str(k["credit"])) > 70:
-                P.append('%s: "credit": the photo\'s credit line in 70 characters or less' % w)
-            b = k.get("box")
-            if not (isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in b)
-                    and b[0] < b[2] and b[1] < b[3]):
-                P.append('%s: "box" is [left, top, right, bottom] round the part on the photo, each 0 to 1' % w)
-        if k.get("take") and nwords(k["take"]) > LIMIT["read"]:
-            P.append('%s: "take" is %d words; at most %d - what the photo shows' % (w, nwords(k["take"]), LIMIT["read"]))
-    for i, x in enumerate(spec.get("steps") or [], 1):
-        m = x.get("mark")
-        if m is not None and not (isinstance(m, int) and 1 <= m <= len(K)):
-            P.append("step %d mark: a spot number, 1 to %d" % (i, len(K)))
-        if x.get("tag"):
-            P.append('step %d "tag": a map says it in the spot\'s "note"' % i)
-    return P
-
-
-def map_photos(spec):
-    """-> [(spot name, img)] the real photographs a map shows"""
-    if not isinstance(spec, dict) or spec.get("form") != "map":
-        return []
-    return [(k.get("name") or "", k["img"]) for k in spec.get("spots") or [] if isinstance(k, dict) and k.get("img")]
-
-
-def map_to_take(spec):
-    """-> [(spot name, what the photo shows)] the photographs a map still waits for (PHOTOS_TO_TAKE.md)"""
-    if not isinstance(spec, dict) or spec.get("form") != "map":
-        return []
-    return [(k.get("name") or "", k["take"]) for k in spec.get("spots") or [] if isinstance(k, dict) and k.get("take")]
-
-
 def check_scene(spec):
     P, name = [], spec.get("scene")
     if name not in SCENES:
@@ -622,7 +565,7 @@ def check_lines(steps, first=True):
 ORDER_WORDS = {"path": "from the start of the path to its end", "zones": "left to right", "layers": "from the bottom up",
                "timeline": "in time order", "cycle": "stage by stage round the loop", "tree": "the whole, then each part left to right",
                "matrix": "row by row, top to bottom, left to right", "gantt": "task by task, top to bottom",
-               "screen": "callout by callout", "map": "spot by spot, in number order", "chart": "left to right along time", "amounts": "left to right along time",
+               "screen": "callout by callout", "chart": "left to right along time", "amounts": "left to right along time",
                "options": "quality by quality", "scene": "in the scene's order"}
 
 
@@ -692,8 +635,6 @@ def _focus(spec):
         return f, ()
     if form == "screen":
         return (lambda x: [((x["mark"],), "callout %d" % x["mark"])] if isinstance(x.get("mark"), int) else []), ("show",)
-    if form == "map":
-        return (lambda x: [((x["mark"],), "spot %d" % x["mark"])] if isinstance(x.get("mark"), int) else []), ()
     if form == "chart":
         return (lambda x: [((x["gap"][2],), "the gap at %s" % x["gap"][2])] if isinstance(x.get("gap"), list) and len(x["gap"]) == 3 else []), ("show", "upto")
     if form == "amounts":
@@ -775,7 +716,7 @@ def check(spec, worlds=None, n_lines=None):
     P += {"path": check_path, "zones": check_zones, "steps": check_steps, "options": check_options,
           "amounts": check_amounts, "layers": check_layers, "timeline": check_timeline, "cycle": check_cycle,
           "tree": check_tree, "matrix": check_matrix, "gantt": check_gantt, "chart": check_chart,
-          "screen": check_screen, "map": check_map, "scene": check_scene}[form](spec)
+          "screen": check_screen, "scene": check_scene}[form](spec)
     if spec.get("order") is not None and not shuffled(spec):
         return P + ['"order": "shuffled" is the one order a figure declares - for a slide whose lines the trainees put in order']
     if shuffled(spec):
@@ -860,10 +801,6 @@ def marked_words(spec, step, nodes=None):
             words += nodes.get(str(k), []) + [str(v)]
     elif isinstance(tag, str):
         words.append(tag)
-    K = spec.get("spots") or []
-    if spec.get("form") == "map" and isinstance(step.get("mark"), int) and 1 <= step["mark"] <= len(K):
-        names.append(str(K[step["mark"] - 1].get("name") or step["mark"]))    # a spot is named by its number
-        words += [str(K[step["mark"] - 1].get(k) or "") for k in ("name", "note")]
     if spec.get("form") == "steps":                      # a procedure step is a picture and its action
         words += [str(step.get(k) or "") for k in ("is", "do", "read")]
     return names, words

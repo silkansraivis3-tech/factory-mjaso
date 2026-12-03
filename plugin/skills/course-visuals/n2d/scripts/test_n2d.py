@@ -103,24 +103,6 @@ def test_checks():
     refused("7 callouts refused", {"form": "screen", "img": "assets/img/x.jpg", "callouts": co}, "1 to 6")
     refused("two callouts on one spot refused", {"form": "screen", "img": "assets/img/x.jpg", "callouts": [co[0], dict(co[1], at=[0.14, 0.52])]}, "one spot")
     refused("a screen with no picture refused", {"form": "screen", "callouts": co[:2]}, '"img"')
-    # the map: a ship drawn once, each numbered spot a real photo with its box, or the photo still to take - never neither
-    sp = [{"at": "bunker", "name": "Bunkering station", "img": "assets/img/b.jpg", "credit": "A, CC BY 4.0", "box": [0.1, 0.1, 0.5, 0.5]},
-          {"at": "gvu", "name": "Gas valve unit", "take": "The enclosure door and its signs"}]
-    mp = {"form": "map", "map": "lng_ferry", "say": "x.", "spots": sp, "steps": [{"line": 1}, {"line": 2, "mark": 1}, {"line": 3, "mark": 2}]}
-    check("a map with a photo and a photo to take passes", not n2d_check.check(mp), n2d_check.check(mp))
-    refused("an unknown map refused", dict(mp, map="tanker"), '"map": one of lng_ferry')
-    refused("a spot with neither photo nor photo to take refused", dict(mp, spots=[sp[0], {"at": "gvu", "name": "Gas valve unit"}]), "one of them")
-    refused("a spot with both refused", dict(mp, spots=[sp[0], dict(sp[1], img="assets/img/g.jpg", credit="B", box=[0, 0, 1, 1])]), "one of them")
-    refused("a photo with no box on its part refused", dict(mp, spots=[dict(sp[0], box=None), sp[1]]), '"box"')
-    refused("a photo with no credit refused", dict(mp, spots=[dict(sp[0], credit=""), sp[1]]), '"credit"')
-    refused("two numbers on one part refused", dict(mp, spots=[sp[0], dict(sp[1], at="bunker")]), "one number a place")
-    refused("a part the map lacks refused", dict(mp, spots=[sp[0], dict(sp[1], at="bridge")]), '"at" is a part of the map')
-    refused("a photo to take in more than 14 words refused", dict(mp, spots=[sp[0], dict(sp[1], take=" ".join(["word"] * 15))]), "at most 14")
-    refused("spots walked backwards refused", dict(mp, steps=[{"line": 1, "mark": 2}, {"line": 2, "mark": 1}]), "in number order")
-    refused("a step tag refused (the spot's note says it)", dict(mp, steps=[{"line": 1}, {"line": 2, "mark": 1, "tag": "Here"}]), '"tag"')
-    check("the map's photos and photos to take are listed for the build",
-          n2d_check.map_photos(mp) == [("Bunkering station", "assets/img/b.jpg")]
-          and n2d_check.map_to_take(mp) == [("Gas valve unit", "The enclosure door and its signs")])
     # the steps walk the figure in its reading order, and light the slide's lines in their order
     net = {"form": "path", "things": [{"id": "pc", "is": "pc", "name": "Office PC"}, {"id": "fw", "is": "firewall", "name": "Firewall"},
            {"id": "v", "is": "vsat", "name": "Link to shore"}], "links": ["pc>fw>v"]}
@@ -253,8 +235,6 @@ def test_plan():
         ({"title": "The refit schedule", "text": "Each task has a duration.\nThe critical path decides the end date."}, "gantt"),
         ({"title": "Earned value", "text": "Planned value, earned value and actual cost compared week by week."}, "chart"),
         ({"title": "The ECDIS screen", "text": "The chart, the own ship and the alarm panel.", "visual": "A screenshot of the ECDIS with its parts numbered."}, "screen"),
-        ({"title": "Where the LNG fuel system sits", "text": "The tank connection space is at the end of the tank.\nThe gas valve unit is outside the engine room."}, "map"),
-        ({"title": "Gas to the engine", "text": "LNG flows from the tank to the vaporiser.\nThe gas valve unit shuts it off."}, "scene:fuel_gas"),
     ]
     hull = {"id": "s05", "title": "The hull's double bottom", "text": "The inner bottom sits above the outer one.\nThe space between holds ballast water.",
             "visual_kind": "cutaway", "visual": "A cutaway of the double bottom. Water between the two skins."}

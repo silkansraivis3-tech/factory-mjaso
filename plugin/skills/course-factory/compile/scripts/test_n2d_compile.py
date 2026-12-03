@@ -37,42 +37,6 @@ WORLDS = {"engine": {"things": [{"id": "s", "is": "sensor", "name": "Sensor"}, {
                                 {"id": "o", "is": "office", "name": "Office ashore"}], "links": ["s>a>o"]}}
 
 
-MAP_SLIDE = {"id": "s04", "kind": "slide", "title": "Where the fuel system sits", "visual_kind": "schematic",
-             "text": "The bunkering station: LNG comes on board.\nThe gas valve unit: the last valves before the engine."}
-
-
-def test_map():
-    """a map figure: its photos are real ones from the module's assets with their records (gate 7), and the photos it
-    still waits for go on PHOTOS_TO_TAKE.md"""
-    mdir = tempfile.mkdtemp(prefix="map_")
-    os.makedirs(os.path.join(mdir, "assets", "img"))
-    for f in ("bunker.jpg", "gvu_ai.jpg"):
-        io.open(os.path.join(mdir, "assets", "img", f), "wb").write(b"jpg")
-    io.open(os.path.join(mdir, "assets", "img", "_photo_meta.json"), "w", encoding="utf-8").write(json.dumps(
-        {"bunker.jpg": {"credit": "Tholme, CC BY-SA 4.0", "license": "CC BY-SA 4.0"},
-         "gvu_ai.jpg": {"credit": "generated", "generated_by": "nano-banana"}}))
-    photo = {"at": "bunker", "name": "Bunkering station", "img": "assets/img/bunker.jpg", "credit": "Tholme, CC BY-SA 4.0",
-             "box": [0.5, 0.5, 0.8, 0.8]}
-    take = {"at": "gvu", "name": "Gas valve unit", "take": "The enclosure door and its signs"}
-    spec = {"form": "map", "map": "lng_ferry", "say": "Where the fuel system sits.", "spots": [photo, take],
-            "steps": [{"line": 1, "mark": 1}, {"line": 2, "mark": 2}]}
-    probs = []
-    page = cm.n2d_figure(json.dumps(spec), MAP_SLIDE, probs, "M01 s04", None, mdir)
-    check("a map with a real photo and a photo to take builds", not probs and 'data-n2d="#n2-s04"' in page, probs)
-    check("... and its photo to take is listed for PHOTOS_TO_TAKE.md",
-          cm.map_takes(page) == [("Gas valve unit", "The enclosure door and its signs")], cm.map_takes(page))
-    probs = []
-    ai = dict(take, img="assets/img/gvu_ai.jpg", credit="generated", box=[0, 0, 1, 1])
-    ai.pop("take")
-    cm.n2d_figure(json.dumps(dict(spec, spots=[photo, ai])), MAP_SLIDE, probs, "M01 s04", None, mdir)
-    check("a generated picture of a part is refused (gate 7), saying to write what to take",
-          any("generated" in p and "gate 7" in p and '"take"' in p for p in probs), probs)
-    probs = []
-    gone = dict(photo, img="assets/img/nowhere.jpg")
-    cm.n2d_figure(json.dumps(dict(spec, spots=[gone, take])), MAP_SLIDE, probs, "M01 s04", None, mdir)
-    check("a photo that is not in the module is refused", any("not in the module" in p for p in probs), probs)
-
-
 def main():
     figdir = tempfile.mkdtemp(prefix="n2d_")
     io.open(os.path.join(figdir, "worlds.n2d.json"), "w", encoding="utf-8").write(json.dumps(WORLDS))
@@ -101,7 +65,6 @@ def main():
     probs = []
     cm.n2d_figure(json.dumps(dict(SPEC, _todo="things")), SLIDE, probs, "M03 s14", figdir)
     check("a starter not yet written fails", any("still the starter" in p for p in probs), probs)
-    test_map()
 
     out, entry = {}, {}
     cm.n2d_starter(SLIDE, entry, figdir, out)

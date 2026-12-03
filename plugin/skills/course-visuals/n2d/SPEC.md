@@ -12,7 +12,7 @@ Plant and equipment schematics placed part by part (tanks, valves, pumps, pipes)
 ## Who decides what
 
 1. **Code picks the figure** from the slide's own words (`scripts/figure_plan.py`, run by `--init-build`). The result
-   is one of the fourteen forms below, a named scene, a real photo, the task screen, or no figure. The build sheet's `"_brief"`
+   is one of the thirteen forms below, a named scene, a real photo, the task screen, or no figure. The build sheet's `"_brief"`
    says which one and why. A starter `sNN.n2d.json` is written with one step a line and `"_todo"` naming what to fill in.
 2. **The writer fills in** the starter: the things, their names, and what each step does. Delete `"_todo"` when done.
 3. **The check refuses** what a form cannot hold (`scripts/n2d_check.py`, run by the compile). It gives the reason, for
@@ -266,29 +266,6 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   `"box"` [left, top, right, bottom] outlines the part when it is lit.
 - The numbers sit on the picture and the names in a list beside it (under it in a tall box). Per step: `"show": k`
   shows the first k callouts and lights the k-th; `"mark": k` lights callout k. `"tag"` puts a note by the lit one.
-
-### map - where each part sits on the ship, and its real photo beside it
-
-```json
-{"form": "map", "map": "lng_ferry", "say": "Where each part of the LNG fuel system sits, and what it looks like.",
- "spots": [{"at": "bunker", "name": "Bunkering station", "note": "Road tanker, quay side", "img": "assets/img/m01_bunkering.jpg",
-            "credit": "Tholme, CC BY-SA 4.0, Wikimedia Commons", "box": [0.56, 0.53, 0.84, 0.82]},
-           {"at": "gvu", "name": "Gas valve unit", "take": "The enclosure door and its signs, then the valves inside"}],
- "steps": [{"line": 1}, {"line": 2, "mark": 1}, {"line": 3, "mark": 2}]}
-```
-
-- The ship is drawn once in the kit as a side elevation, the map of where things are: `"map": "lng_ferry"` (parts
-  `bunker`, `tank`, `tcs`, `prep`, `gvu`, `pipe`, `engine`, `vent`). A ship the kit lacks is drawn once in `n2d.js`
-  (`MAPS`) and every course can then use it.
-- 2 to 8 `"spots"`, numbered in their order: `"at"` the part of the map, a `"name"`, an optional `"note"` of up to 4
-  words, and **either** a real photo of that part (`"img"` in the module's assets with its record, `"credit"`, and `"box"`
-  [left, top, right, bottom] round the part, 0 to 1) **or** `"take"`: what the photo still to take shows, up to 14 words.
-  A spot with no real photo shows "Photo to take" in the photo's place, never a generated picture (gate 7); the build
-  refuses a photo whose record says it was generated, and lists every `"take"` in `PHOTOS_TO_TAKE.md`.
-- The map takes the room first, its numbers on lines to their parts; the panel beside it (under it in a tall box)
-  lists the numbered names on a step that marks no spot, and shows the marked spot's photo, its number on the box.
-  Per step: `"mark": k` lights spot k on the map and shows its photo; a step with no `"mark"` is the overview. A tap on
-  a number or a name shows that spot until Next.
 
 ## The scenes - one real system with named slots
 

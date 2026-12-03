@@ -216,7 +216,7 @@ ideas and space, and the figure kit draws plant:
 
 | Engine | Draws | Spec |
 |---|---|---|
-| **n2d** (`n2d/`) | every 2D idea: a path things travel, zones and walls, a procedure, options, measured amounts, layers, a timeline, a cycle, a tree, a matrix, a gantt, a chart, a real screenshot with callouts, a ship map whose numbers open each part's real photo, the pump-line and fuel-gas scenes | `sNN.n2d.json`, words and data only |
+| **n2d** (`n2d/`) | every 2D idea: a path things travel, zones and walls, a procedure, options, measured amounts, layers, a timeline, a cycle, a tree, a matrix, a gantt, a chart, a real screenshot with callouts, the pump-line and fuel-gas scenes | `sNN.n2d.json`, words and data only |
 | **kit3d** (`kit3d/`) | what is spatial: where a thing is, what is inside it, what a wall stops in 3D - the studio look with cutaways, flow along the pipes and numbered stops | `sNN.kit3d.json`, parts in metres |
 | **figure kit** (`kit/`) | a ship's plant placed part by part - tanks, valves, pumps, pipes that carry flow, gauges and HMI screens the trainee reads | `sNN.kit.json` |
 
@@ -235,8 +235,7 @@ come with it; never a hand-written three.js file per slide. **A 2D figure is an 
 (`n2d/SPEC.md`; see `n2d/demos.html`): words and data only - real things (pictures from the library, never named
 boxes), how they connect, and what each step does - and code lays it out in its box. Code picks the form from the
 slide's words (`n2d/scripts/figure_plan.py`): a path, zones, steps, options, amounts, layers, timeline, cycle,
-tree, matrix, gantt, chart, screen (a real screenshot with numbered callouts), map (a ship drawn once as the map, each
-number opening its part's real photo or the photo still to take) or a scene (pump line, crossing), or
+tree, matrix, gantt, chart, screen (a real screenshot with numbered callouts) or a scene (pump line, crossing), or
 else a photo, the task screen or no figure. A spec over its form's capacity is refused, never shrunk. An old
 `.kit2d.json` figure is converted once (`n2d/scripts/kit2d_to_n2d.py`). **Kit first, custom allowed:** when no form,
 scene or part shows the idea well, a custom figure - a self-contained offline `.html` / `.svg`

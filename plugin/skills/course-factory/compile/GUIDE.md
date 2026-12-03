@@ -289,7 +289,7 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   and never a question to the operator. The course's own small pictures are reused, enlarged by the build (Real-ESRGAN).
 - **A 2D figure - written as words and data (n2d, 2.146.0).** Code picks what a chart, comparison, animation or
   interactive-diagram slide gets (`course-visuals\n2d\scripts\figure_plan.py`, run by `--init-build`). The result is a path, zones,
-  steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen (2.147.0), map or a named scene, or
+  steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen (2.147.0) or a named scene, or
   else a real photo, the task screen or no figure, and the build sheet's
   `"_brief"` says which and why. For a figure it writes the starter `working_claude\figures\MNN\sNN.n2d.json`, with one
   step a line and `"_todo"` naming what to fill in: the things (pictures from the library), their short names, and what
