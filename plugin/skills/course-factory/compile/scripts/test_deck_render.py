@@ -181,7 +181,14 @@ def main():
     check("number: the photo is the ground, the value on a block over it (no picture column)",
           '<div class="cap">' in out and ' side' not in tag(out).split('"')[1] and 'data-share="third"' in tag(out), out[:300])
     out, _, _ = dr.render(slide(layout="case", fig=IMG, is_photo=True, aspect=1.3, claim="A claim.", claim_is=True, lines=few))
-    check("case: a document sheet with its photo clipped to it", '<div class="doc">' in out and out.index('<div class="doc">') < out.index('class="pic'), out[:300])
+    check("case: the photo is the ground, the claim on a band under it with the vote beside it",
+          '<div class="band">' in out and out.index('class="pic') < out.index('<div class="band">') < out.index('class="claim"') < out.index('class="vote"')
+          and out.index('class="vote"') > out.index("</div>", out.index('class="claim"')), out[:600])
+    out, _, _ = dr.render(slide(layout="case", fig=IMG, is_photo=True, aspect=1.3, options=["One", "Two", "Three"], correct=1, lines=few))
+    check("case: the choices sit beside the words on the band, the right one marked", len(re.findall(r'class="opt[ "]', out)) == 3 and 'class="opt ok"' in out
+          and out.index('class="words"') < out.index('class="opts"'), out[:600])
+    out, _, _ = dr.render(slide(layout="case", claim="A claim.", claim_is=False, lines=few))
+    check("case without a picture: the band is the whole slide", ' solo' in tag(out) and 'class="pic' not in out, out[:300])
     out, _, _ = dr.render(slide(layout="compare", tiles=[TILE, TILE], lines=lines("One", "Two")))
     check("compare: each picture's name and line on a block (.lab) over it", out.count('<div class="lab">') == 2, out)
     check("on the tablet the small kicker line is dropped (it would fall under 22 px)",
@@ -205,8 +212,10 @@ def main():
     check("a 4:3 tablet gives the words more room on a half-and-half slide",
           re.search(r"max-aspect-ratio:7/5\)[^{]*\{\.side\[data-share=\"half\"\]\{--pw:4[0-9]vw\}", css))
     check("a 4:3 tablet gives a most-share slide's words more room too", re.search(r"\.side\[data-share=\"most\"\]\{--pw:5[0-9]vw\}\}", css))
-    check("case: the title is a step smaller than a plain slide's, so the sheet holds the reasons",
-          re.search(r"\.L-case \.doc h2\{font-size:calc\(var\(--fs-h\) \* \.8\)", css))
+    check("case: a claim is the band's headline, so the title is not shown twice",
+          re.search(r"\.L-case \.words:has\(\.claim\) h2\{display:none\}", css))
+    check("case: on the last Next the answers that are not right fade, on either band",
+          re.search(r"\.slide\.L-case\[data-last\] \.vote button:not\(\.ok\)", css) and re.search(r"\.slide\.L-case\.dark\[data-last\] \.vote button\.ok", css))
     check("a control in a slide keeps the 44 px touch target", re.search(r"\.slide \.kit-tap\{min-height:44px\}", css))
     check("table: the rows are at the body size (22 px floor), not larger", re.search(r"\.tbl\{[^}]*font-size:1em", css))
 

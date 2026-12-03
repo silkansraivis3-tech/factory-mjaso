@@ -149,7 +149,7 @@ def settled(c, layout):
     side = c.get("side") if c.get("side") in SIDES else ("left" if c.get("n", 1) % 2 == 0 else "right")
     share = c.get("share") if c.get("share") in SHARES else (
         "third" if layout in ("table", "task") and ar < 1.1 else "most" if ar >= WIDE and layout not in ("table", "task") else "half")
-    tone = c.get("tone") if c.get("tone") in TONES else ("dark" if layout == "photo-full" else "light")
+    tone = c.get("tone") if c.get("tone") in TONES else ("dark" if layout in ("photo-full", "case") else "light")
     return side, share, tone
 
 
@@ -268,7 +268,7 @@ def render(c):
         notes.append("%d words on screen - a slide carries about %d; the rest goes to the instructor's notes" % (words, SLIDE_WORDS))
     has_pic = bool(c.get("fig")) or (lay == "task" and (c.get("task") or {}).get("pic"))
     cls = ["side" if has_pic and lay in SIDE_LAYOUTS else "", "dark" if tone == "dark" else "", "dense" if dense else ""]
-    data = {"side": side if has_pic and lay not in ("figure-stage", "compare", "band") else None,
+    data = {"side": side if has_pic and lay not in ("figure-stage", "compare", "band", "case") else None,
             "share": share if has_pic and lay in SHARE_LAYOUTS else None}
     style = None
     body = []
@@ -338,10 +338,11 @@ def render(c):
             q = ['<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (len(lines), e(c["ask"]))] + answer_block(c, len(lines) + 1)
         body = head(c) + [pic(c), '<div class="words">'] + table_block(lines, field, step or bool(q)) + q + extra(c) + ["</div>"]
     elif lay == "case":
-        # a case is a document laid on the slide: its photograph clipped to the sheet, the question, the room's answer
+        # a case is the headline band: the photograph as the ground, the claim or question across the band, the room's answers beside it
         if not c.get("fig"):
             cls.append("solo")
-        body = ['<div class="doc">'] + head(c) + [pic(c), '<div class="words">'] + case_words(c, lines, field) + ["</div>", "</div>"]
+        words, room = case_words(c, lines, field)
+        body = [pic(c), '<div class="band">', '<div class="words">'] + head(c) + words + ["</div>"] + room + ["</div>"]
     elif lay == "band":
         style = "--n:%d" % max(1, min(len(lines), 5))
         body = head(c) + [pic(c), '<div class="words">'] + ['<ol class="steps">'] + items(lines, field, step=step) + ["</ol>"] + ["</div>"]
@@ -378,40 +379,41 @@ def render(c):
 
 
 def case_words(c, lines, field):
+    """-> ([the band's words], [the room's answers beside them])"""
     out = []
     if c.get("claim"):
         out.append('<p class="claim" data-script-field="claim" data-k="0">%s</p>' % e(c["claim"]))
         if c.get("ask"):
             out.append('<p class="ask" data-script-field="ask" data-k="0">%s</p>' % e(c["ask"]))
         ok = c.get("claim_is")
-        out.append('<div class="vote" data-script-ignore><button type="button" data-v="t"%s>%s</button>'
-                   '<button type="button" data-v="f"%s>%s</button></div>'
-                   % (' class="ok"' if ok is True else "", e(c.get("true_word") or "True"),
-                      ' class="ok"' if ok is False else "", e(c.get("false_word") or "False")))
+        room = ['<div class="vote" data-script-ignore><button type="button" data-v="t"%s>%s</button>'
+                '<button type="button" data-v="f"%s>%s</button></div>'
+                % (' class="ok"' if ok is True else "", e(c.get("true_word") or "True"),
+                   ' class="ok"' if ok is False else "", e(c.get("false_word") or "False"))]
         if lines:
             out += ['<div class="answer reveal" data-k="1">'] + items(lines, field, "p", step=False) + ["</div>"]
-        return out
+        return out, room
     if c.get("options"):
         if lines:
             out += words_block(lines, field, False, lead=False)
         if c.get("ask"):
             out.append('<p class="ask" data-script-field="ask">%s</p>' % e(c["ask"]))
-        out.append('<div class="opts" data-k="0">%s</div>' % "".join(
+        room = ['<div class="opts" data-k="0">%s</div>' % "".join(
             '<button type="button" class="opt%s" data-script-field="choices" data-i="%d" data-correct="%s">%s</button>'
             % (" ok" if j == c.get("correct") else "", j, "true" if j == c.get("correct") else "false", e(o))
-            for j, o in enumerate(c["options"])))
+            for j, o in enumerate(c["options"]))]
         why = c.get("why_lines") or []
         if why:
             out += ['<div class="answer reveal" data-k="1">'] + [
                 '<p data-script-field="why" data-i="%d">%s</p>' % (j, e(x)) for j, x in enumerate(why)] + ["</div>"]
         else:
             out += answer_block(c, 1)
-        return out
+        return out, room
     out += words_block(lines, field, True, lead=False)
     k = len(lines)
     out.append('<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (k, e(c.get("ask"))))
     out += answer_block(c, k + 1)
-    return out
+    return out, []
 
 
 def variety(seq):

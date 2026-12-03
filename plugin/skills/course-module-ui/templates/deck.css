@@ -292,44 +292,41 @@ body.dark-active #counter b{color:var(--navy)}
 .dark .tbl td:first-child{color:var(--white)}
 .tbl .lt-sep{display:none}
 
-/* ---------- 9 case: a document on the slide - the scenario sheet, its photograph clipped to it, the room's choice and,
-   on the last Next, the answer. The ground is grey (light) or Navy (dark); the sheet is always paper-white. */
-.L-case{background:var(--grey);display:none;place-items:center;padding:var(--pad-t) var(--pad-x) var(--pad-b)}
-.L-case.active{display:grid}
-.L-case.dark{background:var(--navy)}
-.L-case .doc{width:min(1500px,100%);max-height:100%;min-height:0;overflow:hidden;display:grid;column-gap:var(--gap);
-  grid-template-columns:minmax(0,1fr) var(--dw,34%);grid-template-rows:auto auto minmax(0,1fr);
-  grid-template-areas:"kick pic" "head pic" "body pic";padding:clamp(24px,3.6vmin,52px) clamp(28px,3.4vw,60px);
-  background:var(--white);color:var(--ink);border-top:10px solid var(--navy)}
-.L-case.dark .doc{border-top-color:var(--blue)}
-.L-case[data-side="left"] .doc{grid-template-columns:var(--dw,34%) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
-.L-case[data-share="third"]{--dw:30%}
-.L-case[data-share="half"]{--dw:40%}
-.L-case[data-share="most"]{--dw:48%}
-.L-case.solo .doc{grid-template-columns:1fr;grid-template-areas:"kick" "head" "body"}
-.L-case .doc .pic{align-self:start;aspect-ratio:4/3;border:1px solid var(--line-l)}
-.L-case .doc h2,.L-case.dark .doc h2{color:var(--navy)}
-.L-case.dark .slide-kind{color:var(--steel)}
-.L-case.dark .slide-kind b{color:var(--navy)}
-.L-case .words{gap:.6em}
-.L-case .doc{padding:clamp(18px,2.6vmin,40px) clamp(28px,3.4vw,60px)}
-.L-case .doc h2{font-size:calc(var(--fs-h) * .8);margin-bottom:.35em}
-.L-case .words{line-height:1.26}
-.L-case .answer{padding-top:.4em}
+/* ---------- 9 case: the headline band - the photograph is the ground of the slide; a band across its full width carries
+   the claim (or the question) and, beside it, the room's answers; on the last Next the right one fills green and the
+   answer shows. A white band (light) or a Navy band (dark); data-share: how much of the height the photograph keeps. */
+.L-case{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--ph,40vh),1fr) auto;grid-template-areas:"pic" "band"}
+.L-case[data-share="third"]{--ph:26vh}
+.L-case[data-share="half"]{--ph:40vh}
+.L-case[data-share="most"]{--ph:52vh}
+.L-case.solo{grid-template-rows:minmax(0,1fr);grid-template-areas:"band"}
+.L-case .band{grid-area:band;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);column-gap:var(--gap);align-items:end;
+  padding:calc(var(--pad-t) * .8) var(--pad-x) var(--pad-b);background:var(--white);color:var(--ink)}
+.L-case.dark .band{background:var(--navy);color:var(--white)}
+.L-case.solo .band{align-content:center}
+.L-case .band:has(.opts){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.L-case .band:not(:has(.vote,.opts)){grid-template-columns:minmax(0,1fr)}
+.L-case .band>*{grid-area:auto;min-width:0}          /* the band's own two columns, not the slide's named areas */
+.L-case .words{gap:.6em;line-height:1.26}
+.L-case h2{font-size:calc(var(--fs-h) * .9);margin-bottom:.3em}
+.L-case .words:has(.claim) h2{display:none}          /* the claim is the headline; the title still names the slide in the overview */
+.L-case .claim{margin:0;font-size:var(--fs-h);line-height:1.08;font-weight:800;color:var(--navy);max-width:20ch;text-wrap:balance}
+.L-case.dark .claim{color:var(--white)}
+.L-case .ask{font-size:var(--fs-lead);font-weight:700;color:var(--steel)}
+.L-case.dark .ask{color:var(--on-navy)}
+.L-case .answer{border-top:0;padding-top:.2em;font-size:var(--fs-lead);font-weight:600;color:var(--amber-ink);max-width:32ch}
 .L-case .answer p{margin:0 0 .2em}
-.L-case .opts{gap:8px}
-.L-case .opt{min-height:48px;padding:.2em 1em}
-/* the sheet is white on either ground: its words keep the light-ground colours */
-.L-case.dark .doc .claim,.L-case.dark .doc .lead,.L-case.dark .doc .words b{color:var(--navy)}
-.L-case.dark .doc .ask{color:var(--steel)}
-.L-case.dark .doc .vote button,.L-case.dark .doc .opt{border-color:var(--navy);color:var(--navy)}
-.L-case.dark .doc .vote button.picked,.L-case.dark .doc .opt.picked{background:var(--navy);color:var(--white)}
-.L-case.dark .doc .pts>li::before{background:var(--steel)}
-.L-case.dark .doc .steps>li::before{color:var(--steel)}
-.L-case .claim{margin:0;font-size:calc(var(--fs-lead) * 1.2);line-height:1.2;font-weight:700;color:var(--navy);max-width:26ch}
-.dark.L-case .claim{color:var(--white)}
-.L-case .ask{font-weight:700;color:var(--steel)}
-.dark.L-case .ask{color:var(--on-navy)}
+.L-case.dark .answer,.L-case.dark .answer b{color:var(--amber)}
+.L-case .vote,.L-case .opts{display:grid;gap:12px;align-content:end;max-width:none;counter-reset:opt}
+.L-case .vote button,.L-case .opt{width:100%;min-height:72px;border-radius:0;font-size:var(--fs-lead);display:flex;align-items:center;gap:.8em}
+.L-case .opt{min-height:64px;font-size:var(--fs);font-weight:700}
+.L-case .opt::before{counter-increment:opt;content:counter(opt,upper-alpha);font-weight:800;font-size:1.3em;color:var(--blue)}
+.L-case.dark .vote button.picked,.L-case.dark .opt.picked{background:var(--white);color:var(--navy)}
+.L-case .opt.picked::before{color:inherit}
+.slide.L-case[data-last] .vote button:not(.ok),.slide.L-case[data-last] .opt:not(.ok){border-color:var(--line-l);background:none;color:var(--dim-l)}
+.slide.L-case.dark[data-last] .vote button:not(.ok),.slide.L-case.dark[data-last] .opt:not(.ok){border-color:var(--line-d);color:var(--on-navy)}
+.slide.L-case.dark[data-last] .vote button.ok,.slide.L-case.dark[data-last] .opt.ok{background:var(--good-d);border-color:var(--good-d);color:var(--navy)}
+.slide.L-case[data-last] .opt.ok::before{color:inherit}
 .vote,.opts{display:flex;gap:12px;flex-wrap:wrap}
 .opts{flex-direction:column;align-items:stretch;max-width:34em}
 .vote button,.opt{min-height:56px;min-width:150px;padding:.4em 1.1em;border:2px solid var(--navy);border-radius:var(--r-s);background:transparent;

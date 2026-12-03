@@ -40,7 +40,7 @@ The task, simulator and figure files in the list (`gb_task.css`, `gb_task.js`, `
 | `.L-compare` | the slide split into two or three photographs edge to edge (`.cols`, each a `.col`), each one's `h3` and line on a block (`.lab`) at its foot | "tiles" |
 | `.L-number` | the photograph as ground, one value very large (`.big`) on a solid block (`.cap`) over it; data-side the block's side, data-share its width | a number with its unit in the first line |
 | `.L-table` | a short table (`.tbl`, from "a \| b \| c" lines) beside its picture | table lines |
-| `.L-case` | a document on the slide (`.doc`, a white sheet on grey or Navy) with its photograph clipped to it: a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`); the `.answer` on the last Next | "claim", "choices", or "ask" + "reveal" |
+| `.L-case` | the headline band: the photograph is the ground, a `.band` across the full width (white, or Navy when dark) carries a claim to vote on (`.claim`, `.vote` buttons, the right one `.ok`) or a question (`.ask`, `.opts` / `.opt`, lettered A, B, C), the answers beside the words; on the last Next the right one fills green, the others fade, and the `.answer` shows | "claim", "choices", or "ask" + "reveal" |
 | `.L-band` | a panoramic photograph across the slide, the stages of a sequence in a row (`.steps`) under it | a wide photograph |
 | `.L-task` | a task: its `.code`, title, `.meta` (how long, how many questions, alone or in teams), what to do, the photo or the `.tablet`; `.act-now` is the classroom app's hook | a task slide or room activity |
 | `.L-recap` | what to take away, numbered `.steps` across the slide, each over the question it answers (`.asks`) | "recap" (and "asks") |

@@ -1,0 +1,142 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case candidates - one slide</title><link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/deck.css">
+<style>
+body{background:var(--grey)}
+.slide .claim{margin:0;font-weight:800;color:var(--navy);text-wrap:balance}
+.slide .ans{margin:0;font-weight:600}
+.slide .ans b{font-weight:800}
+.slide button{font-family:var(--font);cursor:pointer;border-radius:0}
+
+/* ---------- A  Verdict: the photograph is half the slide; the claim is the headline; the vote is the floor of the slide */
+.CA{grid-template-columns:var(--pw,46%) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;
+  grid-template-areas:"pic kick" "pic head" "pic body" "pic vote";padding-left:0;padding-top:var(--pad-t);padding-bottom:0}
+.CA[data-side="right"]{grid-template-columns:minmax(0,1fr) var(--pw,46%);grid-template-areas:"kick pic" "head pic" "body pic" "vote pic";
+  padding-left:var(--pad-x);padding-right:0}
+.CA .pic{grid-area:pic;margin:calc(var(--pad-t) * -1) 0 0;min-height:0}
+.CA.choices .pic{margin-bottom:calc(var(--pad-b) * -1)}
+.CA .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.CA h2{font-size:calc(var(--fs-h) * .62);color:var(--steel);margin:.2em 0 .6em}
+.CA .words{gap:.7em}
+.CA .claim{font-size:var(--fs-h);line-height:1.08;max-width:18ch}
+.CA .claim q{quotes:none}
+.CA .claim::before{content:"\201C";display:block;height:.42em;font-size:2.1em;line-height:.9;color:var(--blue)}
+.CA .ans{font-size:var(--fs-lead);color:var(--good);max-width:30ch}
+.CA .vote{grid-area:vote;display:grid;grid-template-columns:repeat(var(--n,2),1fr);margin:0 calc(var(--pad-x) * -1) 0 0;
+  border-top:2px solid var(--navy);height:calc(var(--pad-b) + 15vh)}
+.CA[data-side="right"] .vote{margin:0 0 0 calc(var(--pad-x) * -1)}
+.CA .vote button{border:0;border-right:2px solid var(--navy);background:var(--white);color:var(--navy);text-align:left;
+  padding:.35em var(--pad-x) var(--pad-b) var(--pad-x);font-size:var(--fs-h);font-weight:800;display:flex;align-items:flex-start;gap:.4em}
+.CA .vote button:last-child{border-right:0}
+.CA .vote button small{font-size:var(--fs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:.55em}
+.CA .vote button.picked{background:var(--navy);color:var(--white)}
+.CA .vote button.right{background:var(--good);color:var(--white)}
+.CA .vote button.out{color:var(--line-l)}
+.CA .list{grid-area:body;align-self:end;margin:0 calc(var(--pad-x) * -1) 0 0;padding:0;list-style:none;border-top:2px solid var(--navy)}
+.CA .list button{width:100%;display:grid;grid-template-columns:auto 1fr;align-items:baseline;border:0;border-bottom:1px solid var(--line-l);
+  background:none;color:var(--ink);text-align:left;padding:.5em var(--pad-x);font-size:var(--fs-lead);font-weight:600;min-height:64px;column-gap:.6em}
+.CA .list button i{font-style:normal;font-weight:800;color:var(--blue);font-size:1.3em;line-height:1}
+.CA[data-side="right"] .list{margin:0 0 0 calc(var(--pad-x) * -1)}
+.CA .list button.picked{background:var(--navy);color:var(--white)}
+.CA .list button.picked i{color:var(--blue)}
+.CA.choices{grid-template-rows:auto auto auto 1fr;grid-template-areas:"pic kick" "pic head" "pic claim" "pic body";padding-bottom:var(--pad-b)}
+.CA.choices[data-side="right"]{grid-template-areas:"kick pic" "head pic" "claim pic" "body pic"}
+.CA.choices .claim{grid-area:claim;font-size:calc(var(--fs-h) * .86)}
+.CA.choices .claim::before{display:none}
+
+/* ---------- B  Headline band: the photograph is the ground; a Navy band across the full width carries claim and vote */
+.CB{padding:0;grid-template-columns:1fr;grid-template-rows:1fr auto;grid-template-areas:"pic" "band";background:var(--navy)}
+.CB .pic{grid-area:pic;min-height:0;margin:0}
+.CB .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.CB .band{grid-area:band;background:var(--navy);color:var(--white);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,var(--vw,34%));
+  column-gap:var(--gap);padding:calc(var(--pad-t) * .8) var(--pad-x) var(--pad-b)}
+.CB .slide-kind{grid-area:auto;color:var(--on-navy)}
+.CB .slide-kind b{color:var(--blue)}
+.CB h2{display:none}
+.CB .claim{color:var(--white);font-size:var(--fs-h);line-height:1.08;max-width:20ch}
+.CB .ans{margin-top:.6em;font-size:var(--fs-lead);color:var(--amber);max-width:32ch}
+.CB .ans b{color:var(--amber)}
+.CB .vote{display:grid;gap:12px;align-content:end}
+.CB .vote button{min-height:72px;border:2px solid var(--white);background:none;color:var(--white);font-size:var(--fs-lead);font-weight:800;
+  text-align:left;padding:.3em .8em;display:flex;justify-content:space-between;align-items:center}
+.CB .vote button span{font-size:var(--fs);font-weight:600;color:var(--on-navy)}
+.CB .vote button.picked{background:var(--white);color:var(--navy)}
+.CB .vote button.picked span{color:var(--steel)}
+.CB .vote button.right{background:var(--good-d);border-color:var(--good-d);color:var(--navy)}
+.CB .vote button.right span{color:var(--navy)}
+.CB .vote button.out{border-color:var(--line-d);color:var(--on-navy)}
+.CB.choices{grid-template-rows:minmax(0,1.1fr) auto}
+#b2 .pic img{object-position:50% 38%}
+.CB.choices .band{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.CB.choices .claim{font-size:calc(var(--fs-h) * .9)}
+.CB.choices .vote button{font-size:var(--fs);font-weight:700;min-height:64px;justify-content:flex-start;gap:.8em}
+.CB.choices .vote button i{font-style:normal;font-weight:800;color:var(--blue);font-size:1.3em}
+.CB.choices .vote button.picked i{color:var(--navy)}
+
+/* ---------- C  Room poll: the question on top beside its photograph; the answers are the lower half, one column each */
+#a1{--pw:52%}#a1 .pic img{object-position:62% 50%!important}
+.CC{grid-template-columns:minmax(0,1fr) var(--pw,38%);grid-template-rows:auto auto 1fr auto;
+  grid-template-areas:"kick pic" "head pic" "claim pic" "poll poll";padding-bottom:0;column-gap:var(--gap)}
+.CC .pic{grid-area:pic;margin:0 calc(var(--pad-x) * -1) 0 0;margin-top:calc(var(--pad-t) * -1);margin-bottom:calc(var(--gap) * -1);min-height:0}
+#c1 .pic img{object-position:60% 50%!important}
+.CC .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.CC h2{font-size:calc(var(--fs-h) * .62);color:var(--steel);margin:0 0 .5em}
+.CC .claim{grid-area:claim;font-size:var(--fs-h);line-height:1.08;max-width:22ch;align-self:start}
+.CC .poll{grid-area:poll;display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:0;margin:var(--gap) calc(var(--pad-x) * -1) 0;
+  height:calc(var(--pad-b) + 24vh);border-top:2px solid var(--navy)}
+.CC .poll button{border:0;border-right:2px solid var(--navy);background:var(--white);color:var(--navy);text-align:left;display:flex;flex-direction:column;
+  justify-content:flex-start;padding:.3em var(--pad-x) var(--pad-b);font-size:var(--fs-lead);font-weight:700;line-height:1.2}
+.CC .poll button:last-child{border-right:0}
+.CC .poll button i{font-style:normal;font-weight:800;font-size:calc(var(--fs-big) * .5);line-height:1;color:var(--blue);margin-bottom:.12em}
+.CC .poll button.picked{background:var(--navy);color:var(--white)}
+.CC .poll button.right{background:var(--good);color:var(--white)}
+.CC .poll button.right i,.CC .poll button.picked i{color:var(--white)}
+.CC .poll button.out{color:var(--dim-l);background:var(--paper)}
+.CC .poll button.out i{color:var(--line-l)}
+.CC .ans{grid-area:claim;align-self:end;font-size:var(--fs-lead);color:var(--good);max-width:30ch}
+</style></head><body><main id="stage">
+
+<section id="a1" class="slide CA" data-side="left">
+<div class="pic photo"><img src="img/landegode_lng_ferry.jpg" alt="An LNG-fuelled ferry at sea" style="object-position:64% 50%"></div>
+<p class="slide-kind"><b>True or false?</b> · M01 · 3</p><h2>How the Code is built</h2>
+<div class="words"><p class="claim">A methanol-fuelled ship cannot meet the IGF Code.</p><p class="ans"><b>False</b> - an alternative design shows it meets the same goals.</p></div>
+<div class="vote"><button type="button" class="out">True</button><button type="button" class="right">False <small>right</small></button></div>
+</section>
+
+<section id="a2" class="slide CA choices" data-side="right">
+<div class="pic photo"><img src="img/gas_leak_drill_cutter.jpg" alt="A fire team in breathing apparatus during a gas leak drill"></div>
+<p class="slide-kind"><b>What would you do?</b> · M04 · 2</p><h2>Alarm in the fuel preparation room</h2>
+<p class="claim">Gas alarm in the fuel preparation room. What first?</p>
+<ol class="list"><li><button type="button"><i>A</i>Open the door to see</button></li><li><button type="button" class="picked"><i>B</i>Stay out, raise the alarm, report</button></li><li><button type="button"><i>C</i>Reset the alarm and watch it</button></li></ol>
+</section>
+
+<section id="b1" class="slide CB">
+<div class="pic photo"><img src="img/landegode_lng_ferry.jpg" alt="An LNG-fuelled ferry at sea" style="object-position:64% 50%"></div>
+<div class="band"><div><p class="slide-kind"><b>True or false?</b> · M01 · 3</p><h2>How the Code is built</h2><p class="claim">A methanol-fuelled ship cannot meet the IGF Code.</p><p class="ans"><b>False</b> - an alternative design shows it meets the same goals.</p></div>
+<div class="vote"><button type="button" class="out">True</button><button type="button" class="right">False <span>right</span></button></div></div>
+</section>
+
+<section id="b2" class="slide CB choices">
+<div class="pic photo"><img src="img/gas_leak_drill_cutter.jpg" alt="A fire team in breathing apparatus during a gas leak drill"></div>
+<div class="band"><div><p class="slide-kind"><b>What would you do?</b> · M04 · 2</p><h2>Alarm in the fuel preparation room</h2><p class="claim">Gas alarm in the fuel preparation room. What first?</p></div>
+<div class="vote"><button type="button"><i>A</i>Open the door to see</button><button type="button" class="picked"><i>B</i>Stay out, raise the alarm, report</button><button type="button"><i>C</i>Reset the alarm and watch it</button></div></div>
+</section>
+
+<section id="c1" class="slide CC" style="--n:2">
+<div class="pic photo"><img src="img/landegode_lng_ferry.jpg" alt="An LNG-fuelled ferry at sea" style="object-position:64% 50%"></div>
+<p class="slide-kind"><b>True or false?</b> · M01 · 3</p><h2>How the Code is built</h2>
+<p class="claim">A methanol-fuelled ship cannot meet the IGF Code.</p><p class="ans"><b>False</b> - an alternative design shows it meets the same goals.</p>
+<div class="poll"><button type="button" class="out"><i>T</i>True</button><button type="button" class="right"><i>F</i>False - right</button></div>
+</section>
+
+<section id="c2" class="slide CC" style="--n:3">
+<div class="pic photo"><img src="img/gas_leak_drill_cutter.jpg" alt="A fire team in breathing apparatus during a gas leak drill"></div>
+<p class="slide-kind"><b>What would you do?</b> · M04 · 2</p><h2>Alarm in the fuel preparation room</h2>
+<p class="claim">Gas alarm in the fuel preparation room. What first?</p>
+<div class="poll"><button type="button"><i>A</i>Open the door to see</button><button type="button" class="picked"><i>B</i>Stay out, raise the alarm, report</button><button type="button"><i>C</i>Reset the alarm and watch it</button></div>
+</section>
+
+</main><script>
+function show(){var id=(location.hash||"").slice(1),s=document.getElementById(id)||document.querySelector(".slide");
+document.querySelectorAll(".slide").forEach(function(x){x.classList.toggle("active",x===s)});}
+addEventListener("hashchange",show);show();
+</script></body></html>

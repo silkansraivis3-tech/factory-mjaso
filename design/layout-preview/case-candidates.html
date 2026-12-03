@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case layout candidates</title><link rel="stylesheet" href="assets/tokens.css"><style>
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.45}
+header{background:var(--navy);color:var(--white);padding:40px 48px 32px}
+header h1{margin:0 0 .3em;font-size:44px;font-weight:800;letter-spacing:-.01em}
+header p{margin:0;max-width:1100px;color:var(--on-navy)}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 48px;background:var(--white);border-bottom:1px solid var(--line-l)}
+.bar button{min-height:44px;padding:0 18px;border:2px solid var(--navy);border-radius:var(--r-s);background:var(--white);color:var(--navy);font:700 15px var(--font);cursor:pointer}
+.bar button.on{background:var(--navy);color:var(--white)}
+.layout{padding:40px 48px 8px;border-bottom:1px solid var(--line-l)}
+.layout h2{margin:0;font-size:30px;font-weight:800;color:var(--navy)}
+.layout h2 span{color:var(--blue);margin-right:.4em}
+.layout .what{margin:.3em 0 18px;max-width:1000px}
+.row{display:flex;gap:28px;flex-wrap:wrap;padding-bottom:32px}
+figure{margin:0}
+.frame{position:relative;overflow:hidden;border:1px solid var(--line-l);background:var(--white)}
+.frame iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+figcaption{margin-top:8px;font-weight:700;color:var(--navy)}
+figcaption a{margin-left:10px;font-weight:600;color:var(--steel)}
+</style></head><body>
+<header><h1>Case - three new directions</h1><p>The case slide asks the room to decide before it is told: true or false, or 2-4 choices. The old look (a white sheet on grey with the photograph clipped to it) is replaced by one of these. Each is shown twice: a claim with the answer revealed, and three choices with the room's pick. Pick one - or say what to take from each - and it is wired into deck.css and deck_render.py.</p></header>
+<div class="bar"><button data-s="desk" onclick="size('desk')">1920 x 1080</button><button data-s="tab" onclick="size('tab')">Tablet 1280 x 800</button><button onclick="wide(600)">Small</button><button onclick="wide(900)">Large</button></div>
+<section class="layout"><h2><span>A</span>Verdict</h2><p class="what">The photograph takes half the slide, edge to edge. The claim is the headline, under a large quotation mark. The vote is the floor of the slide: True and False as two wide blocks; the right one turns green on the answer, the other fades. Choices become lettered rows across the words' side.</p><div class="row">
+<figure><div class="frame"><iframe src="case-slides.html#a1" title="A claim"></iframe></div><figcaption>claim, answer shown<a href="case-slides.html#a1" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="case-slides.html#a2" title="A choices"></iframe></div><figcaption>3 choices, B picked<a href="case-slides.html#a2" target="_blank">open</a></figcaption></figure></div></section>
+<section class="layout"><h2><span>B</span>Headline band</h2><p class="what">The photograph is the ground of the whole slide. A Navy band across the full width carries the claim in white, with the answers stacked beside it as outlined buttons; the pick fills white, the right answer fills green.</p><div class="row">
+<figure><div class="frame"><iframe src="case-slides.html#b1" title="B claim"></iframe></div><figcaption>claim, answer shown<a href="case-slides.html#b1" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="case-slides.html#b2" title="B choices"></iframe></div><figcaption>3 choices, B picked<a href="case-slides.html#b2" target="_blank">open</a></figcaption></figure></div></section>
+<section class="layout"><h2><span>C</span>Room poll</h2><p class="what">The question sits on top beside its photograph. The answers are the lower half of the slide, one column each, every one with a very large letter - easy to call out from the back of the room ("B!"). The pick fills Navy; the right one fills green.</p><div class="row">
+<figure><div class="frame"><iframe src="case-slides.html#c1" title="C claim"></iframe></div><figcaption>claim, answer shown<a href="case-slides.html#c1" target="_blank">open</a></figcaption></figure>
+<figure><div class="frame"><iframe src="case-slides.html#c2" title="C choices"></iframe></div><figcaption>3 choices, B picked<a href="case-slides.html#c2" target="_blank">open</a></figcaption></figure></div></section>
+<script>
+var SIZES={desk:[1920,1080],tab:[1280,800]},W=600,cur="desk";
+function size(k){cur=k;var s=SIZES[k],sc=W/s[0];document.querySelectorAll(".frame").forEach(function(f){
+f.style.width=W+"px";f.style.height=Math.round(s[1]*sc)+"px";var i=f.querySelector("iframe");i.style.width=s[0]+"px";i.style.height=s[1]+"px";i.style.transform="scale("+sc+")";});
+document.querySelectorAll(".bar button[data-s]").forEach(function(b){b.classList.toggle("on",b.dataset.s===k)});}
+function wide(n){W=n;size(cur);}
+size("desk");
+</script></body></html>
