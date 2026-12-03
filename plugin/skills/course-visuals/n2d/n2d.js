@@ -227,7 +227,7 @@
       return P;
     },
     state: function (s, n) {
-      var st = { lit: {}, fail: {}, cut: {}, wrong: {}, shown: {}, mark: {}, tag: {}, inf: {}, go: null, bug: null };
+      var st = { lit: {}, fail: {}, cut: {}, wrong: {}, shown: {}, mark: {}, at: {}, tag: {}, inf: {}, go: null, bug: null };
       (s.things || []).forEach(function (t) { if (!t.hidden) st.shown[t.id] = 1; });
       for (var i = 0; i <= n && i < s.steps.length; i++) {
         var x = s.steps[i];
@@ -240,6 +240,7 @@
         if (x.bug) chainIds(x.bug).forEach(function (id) { st.inf[id] = 1; });
         if (i === n) {
           st.go = x.go ? [].concat(x.go) : null; st.bug = x.bug || null; st.tag = x.tag || {};
+          if (x.go) [].concat(x.go).forEach(function (c) { var q = chainIds(c); st.at[q[q.length - 1]] = 1; });     /* where the step's send arrives */
           if (x.mark) [].concat(x.mark).forEach(function (id) { st.mark[id] = 1; });
         }
       }
@@ -363,15 +364,15 @@
         v.disc = E('circle', { r: r, fill: pale(tn, 0.86), 'class': 'tc' }, v.inner);
         if (t.is === 'decision') {
           v.pic = E('g', { 'class': 'tc' }, v.inner);
-          var q = g * 0.46;
+          var q = g * 0.54;
           E('path', { d: 'M0 ' + (-q) + ' L' + q + ' 0 L0 ' + q + ' L' + (-q) + ' 0 Z', fill: tn, stroke: C.white, 'stroke-width': ew }, v.pic);
-          text(v.pic, 0, g * 0.15, '?', g * 0.42, { fill: C.white, wt: 900, halo: false });
+          text(v.pic, 0, g * 0.11, '?', g * 0.32, { fill: C.white, wt: 900, halo: false });
         } else { v.pic = E('g', { 'class': 'tc' }, v.inner); picture(v.pic, t.is, tn, g * 0.86); }
         var f = fit(t.name || '', base, base * 0.82, Math.min(use.cw * 0.86, g * 2.2), 2, 800);
-        text(v.inner, 0, r + f.size * 1.05, f.lines, f.size, { fill: C.ink, wt: 800 });
+        text(v.inner, 0, r + ew * 1.5 + f.size * 0.95, f.lines, f.size, { fill: C.ink, wt: 800 });      /* below the ring's outer edge */
         var br = Math.max(base * 0.66, g * 0.15);
         v.b = { alarm: badge(v.inner, r * 0.92, -r * 0.3, br, 'alarm'), fail: badge(v.inner, r * 0.92, -r * 0.3, br, 'fail'), bug: badge(v.inner, -r * 0.92, -r * 0.3, br, 'bug') };
-        v.p = p; v.labH = f.lines.length * f.size * 1.13 + base * 0.3; v.labW = Math.max.apply(null, f.lines.map(function (l) { return tw(l, f.size, 800); }));
+        v.p = p; v.labH = f.lines.length * f.size * 1.13 + base * 0.3 + ew * 1.5; v.labW = Math.max.apply(null, f.lines.map(function (l) { return tw(l, f.size, 800); }));
         TV[t.id] = v;
       });
       // a tag goes where it covers no thing, no name and no other tag: above, beside, then under the name
@@ -471,7 +472,7 @@
             v.inner.style.opacity = on ? 1 : 0; v.inner.style.transform = on ? 'scale(1)' : 'scale(.55)';
             v.pic.style.filter = f ? 'grayscale(1)' : 'none';     /* a failed thing greys out; its drawing keeps full strength, so it is still seen 3 : 1 */
             v.disc.setAttribute('fill', f ? C.ghost : inf ? C.warnWash : ls ? C.amberWash : pale(v.tone, 0.86));
-            ring(v.ring, st.mark[id] ? ew * 1.2 : 0);
+            ring(v.ring, st.mark[id] ? ew * 1.2 : st.at[id] ? ew * 0.9 : 0);      /* a step always shows something new: the thing it reaches is ringed */
             scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
           });
           L.forEach(function (l) {
@@ -2333,22 +2334,40 @@
     }
     return false;
   }
+  /* what lies over the figure's panel in a deck - a caption card on one side, the deck's buttons at the bottom - as the room
+     the figure leaves: {l, r, b} in px */
+  function covered(host, W, H) {
+    var out = { l: 0, r: 0, b: 0 }, hr = host.getBoundingClientRect(), slide = host.closest ? host.closest('section, .slide') : null, gap = 12;
+    if (!hr.width || !hr.height) return out;
+    function over(r) { var w = Math.min(hr.right, r.right) - Math.max(hr.left, r.left), h = Math.min(hr.bottom, r.bottom) - Math.max(hr.top, r.top); return w > 4 && h > 4; }
+    if (slide) [].forEach.call(slide.querySelectorAll('.cap'), function (c) {
+      var r = c.getBoundingClientRect(); if (!over(r) || r.height < hr.height * 0.15) return;
+      if ((r.left + r.right) / 2 < (hr.left + hr.right) / 2) out.l = Math.max(out.l, Math.ceil(r.right - hr.left + gap)); else out.r = Math.max(out.r, Math.ceil(hr.right - r.left + gap));
+    });
+    var ch = document.getElementById('chrome');
+    if (ch && getComputedStyle(ch).display !== 'none') { var cr = ch.getBoundingClientRect(); if (over(cr)) out.b = Math.max(0, Math.ceil(hr.bottom - cr.top + gap)); }
+    if (out.l + out.r > W * 0.7 || out.b > H * 0.3) return { l: 0, r: 0, b: 0 };
+    return out;
+  }
   function mount(host, spec) {
     var f = formOf(spec);
     if (!f) throw new Error('no form "' + spec.form + (spec.scene ? ':' + spec.scene : '') + '"');
-    var fig = { n: 0, spec: spec, count: (spec.steps || []).length, host: host }, view = null, lastW = 0, lastH = 0;
+    var fig = { n: 0, spec: spec, count: (spec.steps || []).length, host: host }, view = null, lastW = 0, lastH = 0, lastKey = '';
     figures.push(fig);
     host.classList.add('n2');
     function build() {
       var W = Math.round(host.clientWidth), H = Math.round(host.clientHeight);
       if (W < 40 || H < 40) return;
-      if (W === lastW && H === lastH && view) return;
-      lastW = W; lastH = H;
+      var ins = covered(host, W, H), key = W + 'x' + H + ':' + ins.l + ',' + ins.r + ',' + ins.b;
+      if (key === lastKey && view) return;
+      lastKey = key; lastW = W; lastH = H;
       if (view && view.stop) view.stop();
       host.innerHTML = '';
       var svg = E('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': spec.say || '' });
       host.appendChild(svg);
       if (darkGround(host)) E('rect', { x: 0, y: 0, width: W, height: H, rx: Math.min(18, H * 0.04), fill: C.white, 'data-no-contain': '', 'aria-hidden': 'true' }, svg);   /* the colours are made for a light ground: on a dark slide the figure brings its own */
+      var w2 = W - ins.l - ins.r, h2 = H - ins.b;
+      if (ins.l || ins.r || ins.b) { svg = E('svg', { x: ins.l, y: 0, width: w2, height: h2, viewBox: '0 0 ' + w2 + ' ' + h2 }, svg); W = w2; H = h2; }      /* the figure lives in the part of its panel that nothing lies over */
       view = f.build({ W: W, H: H, base: typeSize(W, H), svg: svg, relayout: function () { fig.relayout(); } }, spec);
       view.show(f.state(spec, fig.n), false);
     }
@@ -2361,7 +2380,7 @@
     };
     fig.next = function () { if (fig.n < fig.count - 1) { fig.go(fig.n + 1); return true; } return false; };
     fig.prev = function () { if (fig.n > 0) { fig.go(fig.n - 1); return true; } return false; };
-    fig.relayout = function () { lastW = 0; build(); };
+    fig.relayout = function () { lastW = 0; lastKey = ''; build(); };
     fig.idle = function () { return running === 0 && performance.now() >= settleAt; };
     if (window.ResizeObserver) new ResizeObserver(function () { build(); }).observe(host);
     build();

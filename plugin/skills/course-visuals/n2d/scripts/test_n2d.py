@@ -358,6 +358,21 @@ REGRESSION = """async () => { const out = [];
       host.remove();
     }
   }
+  { const chain = { form: 'path', say: 'A chain.', things: [['a', 'sensor', 'Sensor'], ['b', 'controller', 'Controller'], ['c', 'valve', 'Valve']].map(a => ({ id: a[0], is: a[1], name: a[2] })),
+      links: ['a>b>c'], steps: [{ go: 'a>b' }, { go: 'b>c' }] };
+    const [f, host] = mk(chain, 480, 300);
+    const rings = n => { f.go(n, true); return [...host.querySelectorAll('circle')].map(c => c.getAttribute('stroke-width')).join(','); };
+    const r0 = rings(0), r1 = rings(1);
+    if (r0 === r1) out.push('a path step that sends along a link shows nothing new: the thing it reaches is not ringed');
+    host.remove(); }
+  { const host = document.createElement('div'); host.style.cssText = 'position:relative;width:600px;height:300px'; document.body.appendChild(host);
+    const sec = document.createElement('section'); sec.style.cssText = 'position:relative;width:600px;height:300px'; document.body.appendChild(sec); sec.appendChild(host); host.remove(); sec.appendChild(host);
+    const cap = document.createElement('div'); cap.className = 'cap'; cap.style.cssText = 'position:absolute;left:0;top:60px;width:200px;height:180px;z-index:2'; sec.appendChild(cap);
+    const tl = { form: 'timeline', unit: 'min', say: 'A gap.', events: [{ id: 'a', at: '0', is: 'detector', name: 'Alarm' }, { id: 'b', at: '10', is: 'cable', name: 'Fire' }], steps: [{ upto: 1 }, { upto: 2, gap: ['a', 'b'] }] };
+    const f = N2D.mount(host, tl); f.go(1, true);
+    const inner = host.querySelector('svg svg'), c = cap.getBoundingClientRect();
+    if (!inner || inner.getBoundingClientRect().left < c.right) out.push('a figure under a caption card is not kept clear of it');
+    sec.remove(); }
   return out; }"""
 
 AUDIT ="""async () => { const out = []; const F = window.__demos.figs();

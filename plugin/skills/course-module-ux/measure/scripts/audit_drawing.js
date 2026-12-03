@@ -735,7 +735,8 @@
              h: hb.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
       name = "the figure's panel";
     } else {
-      var sb = svg.getBoundingClientRect();
+      /* an n2d figure that keeps clear of a caption card or the deck's buttons draws in a nested svg: that is its frame */
+      var nest = svg.querySelector ? svg.querySelector(":scope > svg") : null, sb = (nest || svg).getBoundingClientRect();
       fr = { x: sb.left, y: sb.top, w: sb.width, h: sb.height };
       name = "the drawing's box";
     }

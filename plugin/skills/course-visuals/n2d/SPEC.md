@@ -73,7 +73,8 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 - Per step: `"go"` sends something along a chain (or a list of chains) and the links light up. `"fail"`: a thing stops,
   and code marks everything it feeds. `"cut"`: a link breaks, and code marks every thing that can no longer reach the
   end. `"wrong"`: a link that should not exist, drawn red. `"bug"`: malware travels a chain and marks what it reaches.
-  `"mark"` rings a thing. `"clear": true` starts a new story on the same drawing.
+  `"mark"` rings a thing. `"clear": true` starts a new story on the same drawing. The thing a `"go"` arrives at is
+  ringed, so every step that sends something shows a new place.
 - Layout: things in columns by their order; a long chain folds into two rows; a link that skips a column is routed
   clear of the thing between. Links that arrive at the same side of a thing join before it: one line on from the
   join and one arrowhead, its point on the thing's circle. A cut's ✖ sits on its own link, as near the middle as it
