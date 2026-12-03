@@ -663,6 +663,11 @@ def walk_part():
         check("... the other sizes save none, and --no-walk keeps the fit walk from writing the walk pictures (the workflow's QA "
               "check runs beside the walk judge)", "--walk-dir" not in b.fit_job(course, 1, deck, "1024x768")
               and "--walk-dir" not in b.fit_job(course, 1, deck, "1280x800", True))
+        cj = b.fit_job(course, 1, deck, "1280x800", False, "logs/M01_fit_1280x800_clean.json")
+        check("the fit walk is given its cache (one file a size) and --full when the build is --full; the walk folder stays last",
+              cj[cj.index("--cache") + 1].endswith("M01_fit_1280x800_clean.json") and "--full" not in cj and cj[-2] == "--walk-dir"
+              and "--full" in b.fit_job(course, 1, deck, "1280x800", False, "c.json", True)
+              and "--cache" not in b.fit_job(course, 1, deck, "1280x800"), cj)
         wdir = walk_review.walk_dir(course, 1)
         job = b.task_job("m", wdir, "logs")
         check("the task pages' job walks them into the module's walk folder, beside the deck's stops",

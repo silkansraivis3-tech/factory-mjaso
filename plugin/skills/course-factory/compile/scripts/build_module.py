@@ -1104,14 +1104,15 @@ def build(argv=None):
         # 1280x800 first (the tablets' own size): the other sizes run once it is clean, or at once with --full - the
         # same fault at three sizes is one fault to fix, and a build that fails at 1280x800 stops there
         every = {ak2: a + sum((["--viewport", v] for v in sizes), [])}
-        every.update({"fit %s (every Next)" % v: fit_job(course, o.module, deck, v, o.no_walk) for v in sizes})
+        fit = lambda v: fit_job(course, o.module, deck, v, o.no_walk, os.path.join(logdir, "%s_fit_%s_clean.json" % (m, v)), o.full)  # noqa: E731
+        every.update({"fit %s (every Next)" % v: fit(v) for v in sizes})
         if o.full:
             jobs.update(every)
-            jobs["fit 1280x800 (every Next)"] = fit_job(course, o.module, deck, "1280x800", o.no_walk)
+            jobs["fit 1280x800 (every Next)"] = fit("1280x800")
         else:
             ak1 = "audits 1280x800"
             jobs[ak1] = a
-            jobs["fit 1280x800 (every Next)"] = fit_job(course, o.module, deck, "1280x800", o.no_walk)
+            jobs["fit 1280x800 (every Next)"] = fit("1280x800")
             if later_sizes(o.quick, o.full):
                 later = lambda: every                                     # noqa: E731
 
@@ -1330,10 +1331,12 @@ def task_job(mdir, walk_dir, logdir):
             "--walk-dir=" + walk_dir if walk_dir else "--grade-only"]
 
 
-def fit_job(course, module, deck, viewport, no_walk=False):
+def fit_job(course, module, deck, viewport, no_walk=False, cache=None, full=False):
     """the fit walk of one size -> its command. At 1280x800 it also saves every stop for the walk review, in the folder
-    walk_review.py reads (the final assessment's is FINAL) - unless --no-walk"""
+    walk_review.py reads (the final assessment's is FINAL) - unless --no-walk. cache: the file of the slides last walked clean
+    (one per size: the sizes run side by side); a slide unchanged since is passed over. full: every slide is walked again"""
     return [PY, os.path.join(MEASURE, "fit_gate.py"), deck, "--viewport", viewport] + (
+        ["--cache", cache] + (["--full"] if full else []) if cache else []) + (
         ["--walk-dir", walk_review_py().walk_dir(course, module)] if viewport == "1280x800" and not no_walk else [])
 
 
