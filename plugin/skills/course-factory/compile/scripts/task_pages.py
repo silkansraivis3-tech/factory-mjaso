@@ -97,6 +97,9 @@ SIDE_AR, MANY = 1.8, 6
 # 2.138.0 - five steps to put in order already ran the bank under the Check bar at 1024 x 768 (IT course M04 check m07: the
 # tray of actions was cut, two visible, and nothing showed it scrolled): an order of ORDER_MANY steps has its bank beside
 ORDER_MANY = 5
+# five pairs to match are as tall as five steps to order: the names stacked over the cards ran 1088 px at 1024 x 768 and the
+# cards went down behind the Check bar (PPP M04 sc3 q1), so a match of MATCH_MANY pairs has its cards beside the names
+MATCH_MANY = 5
 # 2.138.0 - a labelled drawing (with its label rows) narrower than this puts its cards in a column beside it (gb_task.css
 # data-pic="lab"): stacked above the cards it was only (100vh - 400px) tall - small, with tiny labels and long leaders
 LAB_SIDE_AR = 1.9
@@ -1345,7 +1348,7 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
         out.append("    </div>")
     elif m == "match":
         pairs = [[x.strip() for x in ln.split("=", 1)] for ln in cs.lines_of(q.get("answer")) if "=" in ln]
-        extra = many(len(pairs))
+        extra = many(len(pairs), at=MATCH_MANY)
         out.append('    <p class="opts-say do">%s</p>' % e(w.get("match_say") or en["match_say"]))
         out.append('    <div class="rows">')
         for left, _ in pairs:

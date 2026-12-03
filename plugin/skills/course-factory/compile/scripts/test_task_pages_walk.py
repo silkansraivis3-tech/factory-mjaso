@@ -54,7 +54,8 @@ check("a card's key is made from the words it shows",
 # the bank beside five steps
 check("five steps in order: the bank beside", tp.many(5, at=tp.ORDER_MANY) == ' data-many="1"')
 check("four steps in order: the bank below", tp.many(4, at=tp.ORDER_MANY) == "")
-check("five cards to match: unchanged (six or more)", tp.many(5) == "")
+check("five pairs to match: the cards beside the names", tp.many(5, at=tp.MATCH_MANY) == ' data-many="1"')
+check("four pairs to match: the cards below", tp.many(4, at=tp.MATCH_MANY) == "")
 
 # the line that says to drag
 for k in ("order_say", "sort_say", "match_say"):
@@ -98,6 +99,8 @@ check("CSS: the line spans the picture's layouts (tap the picture, label the dra
 check("CSS: the lines are shorter once checked", ".checked .doc .opt{min-height:42px" in CSS)
 check("CSS: a drawing that is not wide has its cards beside it", '.scr[data-pic="lab"]' in CSS and tp.LAB_SIDE_AR > 1)
 check("CSS: the label box stays visible on the Navy screens", ".th-n .ga .lbox.zone{" in CSS)
+check("CSS: a long match has its cards in one column beside the names",
+      '.scr[data-many="1"][data-mech="match"].on>.tray{grid-template-columns:1fr}' in CSS)
 check("JS: the verdict scroll keeps the heading in sight", "from = hd;" in JS)
 check("zoom: the button never goes onto the question line", "qh.getBoundingClientRect()" in ZOOM)
 
