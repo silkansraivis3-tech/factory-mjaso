@@ -119,6 +119,9 @@ def main():
     out, lay, notes = pick(fig=IMG, is_photo=True, aspect=1.6, lines=lines("Two tanks on the open deck"))
     check("no choice: a wide photo with few words is photo-full, and the compile says no layout was chosen",
           lay == "photo-full" and any("no layout chosen" in x for x in notes), (lay, notes))
+    check("... a 4:3 or a 16:9 photo is photo-full; a 1.9:1 or a 1.3:1 one is not (the fit gate's full-bleed 4:3 to 16:9)",
+          [pick(fig=IMG, is_photo=True, aspect=a, lines=lines("Two tanks on the open deck"))[1] == "photo-full"
+           for a in (4 / 3, 16 / 9, 1.9, 1.3)] == [True, True, False, False])
     check("... a panorama with a sequence is a band", pick(fig=IMG, is_photo=True, aspect=2.6, lines=lines("Hose on", "Transfer"))[1] == "band")
     check("... a photo with spots is pins", pick(fig=IMG, is_photo=True, aspect=1.5, spots={1: (10, 20)}, lines=few)[1] == "pins")
     check("... a wide drawing is figure-stage", pick(fig=SVG, fig_ar=2.0, lines=lines("The fuel's path"))[1] == "figure-stage")

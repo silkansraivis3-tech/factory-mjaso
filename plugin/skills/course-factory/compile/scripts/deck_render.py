@@ -29,7 +29,8 @@ PIN_EDGE = 3.0                                           # a pin stays at least 
 SIDE_LAYOUTS = ("section", "pins", "steps", "table", "task")           # a picture column beside the words
 SHARE_LAYOUTS = SIDE_LAYOUTS + ("number", "case")                      # number: the block's width; case: the photo's
 
-WIDE = 1.3          # a photograph at least this wide fills the slide in photo-full
+WIDE = 1.3          # a photograph at least this wide takes most of a side
+FULL = (1.32, 1.8)  # a photograph 4:3 to 16:9 fills the slide in photo-full: 3/4 of it shows on every screen (fit_gate)
 PANORAMA = 2.0      # and this wide runs as a band
 STAGE_AR = 1.6      # a drawing this wide goes across the slide
 
@@ -135,7 +136,7 @@ def pick(c):
         return "number"
     if photo and ar >= PANORAMA and words <= BUDGET["band"]:
         return "band"
-    if photo and ar >= WIDE and words <= BUDGET["photo-full"]:
+    if photo and FULL[0] <= ar <= FULL[1] and words <= BUDGET["photo-full"]:
         return "photo-full"
     if fig and not photo and (c.get("is_3d") or ((c.get("fig_ar") or 1.4) >= STAGE_AR and words <= BUDGET["figure-stage"])):
         return "figure-stage"

@@ -13,7 +13,8 @@ Fails on, at each step of each slide:
   cut     words cut off by the box that holds them, or by the screen (more than 8 px)
   spill   a card, a line or a picture past the edge of the slide
   picture shown in part - less than --min-shown of it (0.8) - or stretched, or its box cut; a picture inside
-          data-fit="cover" is a backdrop and may be cropped; a picture that does not load
+          data-fit="cover" is a backdrop and may be cropped; a full-bleed photograph (photo-full) is held to FULL_BLEED,
+          because its box takes the screen's shape; a picture that does not load
 Sizes: 1280x800 (the tablets), 1024x768 and 1280x720 unless --viewport is given.
 
 It drives the Chrome or Edge already on the computer through Playwright (python -m pip install playwright - no browser
@@ -37,6 +38,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 SIZES = ("1280x800", "1024x768", "1280x720")
 MAX_STEPS = 3000
+# a photo-full photograph fills a box of the screen's own shape, 4:3 to 16:9, so no one crop shows 80 % of itself on every
+# screen; any photograph from 4:3 to 16:9 shows at least 3/4 of itself on each of them, and that is what it must show
+FULL_BLEED = 0.74
 PROBE = (HERE / "fit_probe.js").read_text(encoding="utf-8")
 SETTLE = """() => { for (const a of document.getAnimations()) { try { const t = a.effect && a.effect.getComputedTiming();
   if (t && t.endTime !== Infinity) a.finish(); } catch (e) {} } }"""
@@ -209,9 +213,10 @@ def walk(page, deck, min_shown, shots=None, record=None):
             for f in r["pic"]:
                 if f.get("broken"):
                     found.append((r["id"], step, "picture", "%s does not load" % f["src"]))
-                elif not f["backdrop"] and f["part"] < min_shown:
-                    found.append((r["id"], step, "picture", "%s shows %d %% of itself (%s picture in a %s box, %s)"
-                                  % (f["src"], round(f["part"] * 100), f["natural"], f["box"], f["fit"])))
+                elif not f["backdrop"] and f["part"] < (min(min_shown, FULL_BLEED) if f.get("full") else min_shown):
+                    found.append((r["id"], step, "picture", "%s shows %d %% of itself (%s picture in a %s box, %s)%s"
+                                  % (f["src"], round(f["part"] * 100), f["natural"], f["box"], f["fit"],
+                                     " - a full-bleed photograph is 4:3 to 16:9" if f.get("full") else "")))
                 elif f["stretch"] > 1.1:
                     found.append((r["id"], step, "picture", "%s stretched x%.2f" % (f["src"], f["stretch"])))
                 elif f["seen"] < 0.9 and not f.get("zoomed"):   # 2.137.4: a photo zoomed in on a part is cropped on purpose
