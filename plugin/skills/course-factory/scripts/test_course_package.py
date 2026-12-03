@@ -470,6 +470,23 @@ def main():
           io.open(os.path.join(c, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html"), encoding="utf-8").read().replace("<script src=\"../assets/gb_zoom.js\"></script>", ""))
         code, out = run(own, "--no-importer")
         check("... and a choice covers only its own rule: the missing picture viewer is still a problem", code == 1 and "does not load the picture viewer" in out, out)
+
+        print("\n-- every module draws with the factory's current shared files")
+        aged = os.path.join(tmp, "aged")
+        shutil.copytree(master, aged)
+        sys.path.insert(0, os.path.join(SKILLS, "course-module-ui", "scripts"))
+        import design_system as ds
+        m1 = os.path.join(aged, "course", "modules", "module01")
+        old = os.path.join(m1, "assets", "n2d.js")
+        w(old, "/* an older n2d, as the factory installed it */\nvar N2D = 1;\n")
+        rec = ds.record_path(m1, ds.load_list())
+        w(rec, json.dumps({"files": {"n2d.js": ds.sha(old)}}))
+        code, out = run(aged, "--no-importer")
+        check("caught: a module that kept an older factory n2d.js (PPP M01, M03, M05 drew labels through a step's ring)",
+              code == 1 and "module01 carries an older factory version of n2d.js" in out, out[-600:])
+        w(old, "/* an older n2d, as the factory installed it */\nvar N2D = 1;\nvar mine = 2;\n")
+        code, out = run(aged, "--no-importer")
+        check("... a hand edit (no factory version) is not this problem", "older factory version" not in out, out[-600:])
         if node:
             print("\n-- the classroom's importer itself")
             broken("a missing style the importer refuses", lambda b: os.remove(os.path.join(b, "module01", "assets", "css", "task.css")),

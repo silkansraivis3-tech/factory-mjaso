@@ -46,6 +46,7 @@ WHAT IT CHECKS - the course folder is course\\modules\\ (L44, L45)
     assessment variant (FA, FB) must be a Check slide that opens a graded page in assessment/
   the person's design choices (L26, design_choices.py): a rule the operator chose against, after hearing the risk,
     is reported as their choice - a note, never a problem
+  the shared files: no module carries an older factory version of a file design_system.py installs
   then the importer itself (needs Node): its errors are problems, its warnings notes
 Exit 0 when the classroom will take it as it is, 1 when anything must be fixed, 2 on bad input. Read only.
 """
@@ -71,6 +72,8 @@ import workspace  # noqa: E402
 import design_choices  # noqa: E402  - the operator's design choices are theirs, not problems (L26, 2.30.0)
 import classroom_files  # noqa: E402  - the instructor-only classroom\ folder (prepare.json, forms\) the tablet app reads on publish
 import course_overview  # noqa: E402  - _course_shell\overview.json and materials\, the course's whole picture for LND (2.138.0)
+sys.path.insert(0, os.path.join(SKILLS, "course-module-ui", "scripts"))
+import design_system  # noqa: E402  - a module's shared files against the factory's own
 
 CONTRACT = json.load(io.open(os.path.join(os.path.dirname(HERE), "knowledge", "classroom-system.json"), encoding="utf-8"))
 LIM = CONTRACT["limits"]
@@ -326,6 +329,13 @@ def check(folder):
     probs += classroom_files.folder_problems(folder, mods)
     # 2.138.0 - every compiled course carries its overview for LND (programme outline with hours, ILOs, the programme document)
     probs += course_overview.package_problems(folder)
+    # a module whose shared files are an older version of the factory's own draws differently from the modules built
+    # after it: one course, two looks (PPP: three modules kept an n2d.js whose labels ran through a step's ring)
+    for d in mods:
+        old = [r["file"] for r in design_system.states(os.path.join(folder, d)) if r["state"] == "OUTDATED"]
+        if old:
+            probs.append("%s carries an older factory version of %s - build it again (or design_system.py install %s --update), "
+                         "then review the screens that changed" % (d, ", ".join(old), d))
     mp = os.path.join(folder, "_course_shell", "course_map.js")
     if os.path.isfile(mp):
         m = re.search(r"window\.COURSE_MAP\s*=\s*(\[[\s\S]*\])\s*;?\s*$", read(mp))
