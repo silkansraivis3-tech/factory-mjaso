@@ -838,6 +838,16 @@ def v2520_part(tmp):
     check("5: a layout that is not approved is refused, and the slide is drawn in an approved one",
           any("hexagon-grid" in x and "not an approved layout" in x for x in pr) and 'data-layout="hexagon-grid"' not in un
           and re.search(r'data-layout="(%s)"' % "|".join(cm.deck_render.LAYOUTS), un), (pr, un[:200]))
+    pr = []
+    mg = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2,
+                                  "layer": "management"}, 2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", pr)
+    op = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2,
+                                  "layer": "operational"}, 2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", pr)
+    bad = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2,
+                                   "layer": "advanced"}, 2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", pr)
+    check("5: a slide's layer is on its section (data-layer); a management slide's kicker says so; another layer name is refused",
+          'data-layer="management"' in mg and "Theory · Management</b>" in mg and 'data-layer="operational"' in op
+          and "Management" not in op and "data-layer" not in bad and any('"layer": "advanced"' in x for x in pr), (pr, mg[:400]))
 
     # 2 - only what is shown ships, "used_in" from the real references
     img = os.path.join(md, "assets", "img")

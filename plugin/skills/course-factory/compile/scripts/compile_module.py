@@ -2373,6 +2373,24 @@ def enlarge_photos(mdir, keep_dir, rels, notes):
     return done
 
 
+LAYERS = {"operational": "", "management": "Management"}     # a deck in two layers: the slide's kicker names the second
+
+
+def layer_of(s):
+    """the slide's layer ("operational" | "management"), "" when the script names none"""
+    return str(s.get("layer") or "").strip().lower()
+
+
+def layer_problems(s, where):
+    v = layer_of(s)
+    return [] if not v or v in LAYERS else ['%s: "layer": "%s" - a slide\'s layer is "operational" or "management"' % (where, s.get("layer"))]
+
+
+def layer_label(label, s):
+    word = LAYERS.get(layer_of(s))
+    return "%s · %s" % (label, word) if word else label
+
+
 def task_html(script, s, b, base, m, mdir, probs, where):
     """a task slide (a set the tablets open) or a room activity, as the task layout"""
     kind, lines = s["kind"], cs.lines_of(s.get("text"))
@@ -2415,7 +2433,7 @@ def task_html(script, s, b, base, m, mdir, probs, where):
     tablet = False
     if not pic and kind == "task-slide" and os.path.isfile(os.path.join(mdir, "assets", TABLET_PIC)):
         pic, tablet = '<img src="../assets/%s" alt="">' % TABLET_PIC, True
-    c = {"attrs": d, "title": title, "label": d["data-kind"], "place": "%s · %s" % (m, code) if opens else m,
+    c = {"attrs": d, "title": title, "label": layer_label(d["data-kind"], s), "place": "%s · %s" % (m, code) if opens else m,
          "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind, "n": 1,
          "task": {"code": code, "code_shown": opens, "meta": meta, "before": cs.lines_of(s.get("before")), "pic": pic,
                   "tablet": tablet}}
@@ -2438,7 +2456,9 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     sid, kind = s["id"], s["kind"]
     where = "%s (%s)" % (cs.place(script, sid), sid)
     base = {"id": sid, "data-script": sid, "data-track": "theory", "data-mins": ("%g" % cs.minutes(s)) if cs.minutes(s) else "",
-            "data-active": active_mins(s), "data-foot": foot, "data-cue": (s.get("notes") or "").strip()}
+            "data-active": active_mins(s), "data-foot": foot, "data-cue": (s.get("notes") or "").strip(),
+            "data-layer": layer_of(s) if layer_of(s) in LAYERS else ""}
+    probs += layer_problems(s, where)
     act = kind == "activity" and bool(b.get("figure"))
     if kind in ("task-slide", "activity") and not act:
         out, layout, note = task_html(script, s, b, base, m, mdir, probs, where)
@@ -2491,6 +2511,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             ttl = s.get("title") or ""
             d["data-task-href"] = task_href(code, ttl.split(" - ", 1)[1] if " - " in ttl else ttl, mdir, script)
         label = "Task"
+    label = layer_label(label, s)
     w = words_of(script)
     claim_is = s.get("claim_is")
     if isinstance(claim_is, str):
