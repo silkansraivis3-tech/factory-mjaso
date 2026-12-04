@@ -8,7 +8,12 @@ THE VISUAL REVIEW (the default - one contact sheet a module):
     python walk_review.py sign-visual <course> --module N --review visual.json --built-by "<who built it>"
   sheet makes the module's contact sheet (every slide at its last stop, every task page's first question and last
   screen; twelve tiles a picture, so a slide's words stay readable) and visual_brief.md with the one-page rubric: variety, picture first, words on screen, spill, brand as notes;
-  gates 5, 6 and 7 as the only fails. sign-visual signs the reviewer's {reviewed_by, notes, fails: [{unit, gate, what}]}
+  gates 5 and 6 as the only fails. A module with AI pictures (a record with generated: true) has them marked on the sheet
+  ("AI picture - human check") and listed in the brief; neither sign-visual nor verify passes it until a person who did not
+  build, fix or review it has looked and recorded it:
+    python walk_review.py ai-check <course> --module N --by "<name>" [--built-by "<who built it>"]
+  (MNN_ai_check.json: the name, the date, how it was run, and each picture's hash - a changed picture needs a new look).
+  sign-visual signs the reviewer's {reviewed_by, notes, fails: [{unit, gate, what}]}
   as the walk review of every unit on the sheet, so verify, accept and reopen below work on it unchanged; the notes go to
   working_claude/_build/MNN_visual_notes.json.
 
@@ -821,7 +826,6 @@ VISUAL_RUBRIC = [
 VISUAL_GATES = {
     5: "something spills, scrolls, overlaps or is cut; text too small to read on the tablet; poor contrast",
     6: "instructor-only matter on a trainee screen (an answer key, a note to the instructor or the builder, a file path)",
-    7: "an AI-made picture of equipment a trainee must recognise",
 }
 
 
@@ -834,6 +838,85 @@ def result_tile_file(stops):
     picture scrolled to the screen's end is the way onward, and as a tile it shows the score ring cut off by the header"""
     top = [s for s in stops if "the end of the last screen" not in (s.get("state") or "")]
     return (top or stops)[-1]["file"]
+
+
+AI_MARK = "AI picture - human check"
+
+
+def _is_ai(rec):
+    """a picture record that says an image model made it (compile_module.is_generated's test)"""
+    return isinstance(rec, dict) and (rec.get("generated") is True or str(rec.get("source") or "").upper() == "GENERATED"
+                                      or bool(rec.get("generated_by") or rec.get("ai_generated")))
+
+
+def ai_pictures(course, module):
+    """{picture file: [units that show it]} - the module's generated pictures (assets\\img\\_photo_meta.json), and the slides
+    and task pages whose markup names each one. A picture no unit names is listed with no unit"""
+    folder = module_dir(course, module)
+    meta = load_json(os.path.join(folder or "", "assets", "img", "_photo_meta.json"), {}) or {}
+    names = sorted(n for n, r in meta.items() if _is_ai(r))
+    out = {n: [] for n in names}
+    if not names:
+        return out
+    deck = deck_file(course, module)
+    text = open(deck, encoding="utf-8", errors="replace").read() if deck else ""
+    for s, e in _check_cache().slide_spans(text):
+        m = re.search(r'\bid="([^"]+)"', text[s:text.find(">", s) + 1])
+        for n in names:
+            if m and n in text[s:e]:
+                out[n].append(m.group(1))
+    for pid, page in task_pages(folder).items():
+        body = open(os.path.join(folder, page["file"]), encoding="utf-8", errors="replace").read()
+        for n in names:
+            if n in body:
+                out[n].append(pid)
+    return out
+
+
+def ai_check_file(course, module):
+    return os.path.join(build_dir(course), "%s_ai_check.json" % mid(canon(course, module)))
+
+
+def _picture_sha(course, module, name):
+    p = os.path.join(module_dir(course, module) or "", "assets", "img", name)
+    try:
+        with open(p, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def ai_unchecked(course, module):
+    """the module's AI pictures no person has checked as they are now (none checked, or the picture changed since)"""
+    done = (load_json(ai_check_file(course, module), {}) or {}).get("pictures") or {}
+    return [n for n in ai_pictures(course, module) if not done.get(n) or done[n] != _picture_sha(course, module, n)]
+
+
+def ai_check(course, module, by, built_by=None, how=""):
+    """-> (exit code, [lines]). A person looks at the module's AI pictures and records it: who, when, how the command ran,
+    and each picture's hash (a changed picture needs a new look). A name that built, fixed or reviewed the module is
+    refused, as sign-visual refuses a builder"""
+    d = Deck(course, module)
+    if not who(by):
+        return 2, ["walk_review: say who looked at the AI pictures - ai-check --by \"<name>\""]
+    pics = ai_pictures(course, module)
+    if not pics:
+        return 2, ["walk_review: %s has no AI picture to check" % d.name]
+    rv = d.review
+    names = _names(rv.get("builders"), rv.get("built_by"), rv.get("reviewed_by"), built_by,
+                   [v.get("reviewed_by") for v in (rv.get("slides") or {}).values()],
+                   (load_json(os.path.join(walk_dir(course, module), "visual_signed.json"), {}) or {}).get("reviewed_by"))
+    own = [n for n in names if same(by, n)]
+    if own:
+        return 2, ["walk_review: \"%s\" built, fixed or reviewed %s (\"%s\") - the check of an AI picture is a person's own, "
+                   "never the builder's or the reviewer's" % (by, d.name, own[0])]
+    if sorted((load_json(manifest_file(course, module), {}) or {}).get("ai") or []) != sorted(pics):
+        return 2, ["walk_review: the contact sheet of %s does not mark these AI pictures (%s) - walk_review.py sheet first, "
+                   "look at the marked tiles, then ai-check" % (d.name, ", ".join(pics))]
+    save_json(ai_check_file(course, module), dict({"by": str(by).strip(), "date": date.today().isoformat(),
+                                                   "pictures": {n: _picture_sha(course, module, n) for n in pics}},
+                                                  **({"how": how} if how else {})))
+    return 0, ["walk_review: %s - %s checked %d AI picture(s) (%s)" % (d.name, str(by).strip(), len(pics), ", ".join(pics))]
 
 
 def module_sheet(course, module, out_path=None, width=600):
@@ -864,12 +947,14 @@ def module_sheet(course, module, out_path=None, width=600):
         if d.stops.get(pid + ".result"):
             tiles.append(("task %d end" % k, result_tile_file(d.stops[pid + ".result"]), pid))
     tiles = [t if len(t) == 3 else t + (t[0],) for t in tiles]
+    ai = ai_pictures(course, d.module)
+    marked = {u for units in ai.values() for u in units}
     ims = []
     for label, f, unit in tiles:
         p = os.path.join(wdir, f)
         if os.path.isfile(p):
             im = Image.open(p).convert("RGB")
-            ims.append((label, im.resize((width, max(1, round(im.height * width / float(im.width)))))))
+            ims.append((label + (" · " + AI_MARK if unit in marked else ""), im.resize((width, max(1, round(im.height * width / float(im.width)))))))
     if not ims:
         return 2, ["walk_review: the walk of %s has no pictures; %s" % (d.name, BUILD_AGAIN)]
     h = max(i.height for _, i in ims)
@@ -901,7 +986,7 @@ def module_sheet(course, module, out_path=None, width=600):
         paths.append(p)
     covered = [s for s in d.slides() if s in d.stops]
     save_json(manifest_file(course, d.module), {"slides": {s: d.walked_as(s) for s in covered}, "sheet": SHEET,
-                                                "tiles": {label: unit for label, _f, unit in tiles}})
+                                                "tiles": {label: unit for label, _f, unit in tiles}, "ai": sorted(ai)})
     found = faults(course, d.module, {s for s in covered if not d.is_task(s)})
     lines = ["# Visual review - %s" % d.name, "",
              "%d picture(s), %d tiles: every slide at its last stop and every task page (its first question as asked, and "
@@ -916,6 +1001,11 @@ def module_sheet(course, module, out_path=None, width=600):
               "you cannot read on the sheet is no fail, say so in the notes."]
     if found:
         lines += ["", "Already found by the build (do not spend a look on them):", ""] + ["- " + x for x in fault_lines(found)]
+    if ai:
+        lines += ["", "## AI pictures - a person checks them (the tiles are marked \"%s\")" % AI_MARK, ""]
+        lines += ["- `%s` - %s" % (n, ", ".join(u) or "no slide or task page names it") for n, u in ai.items()]
+        lines += ["", "The module is not signed off until a person who did not build, fix or review it looks at them: "
+                  "walk_review.py ai-check <course> --module %s --by \"<name>\"" % d.module]
     lines += ["", "Return ONLY this JSON (a fail names the tile's label, the gate and what is wrong):", "",
               "    {\"reviewed_by\": \"<your name / model>\",",
               "     \"notes\": {\"variety\": \"...\", \"picture first\": \"...\", \"words on screen\": \"...\", \"spill\": \"...\", \"brand\": \"...\"},",
@@ -958,7 +1048,12 @@ def sign_visual(course, module, review_path, built_by=None):
     save_json(os.path.join(build_dir(course), "%s_visual_notes.json" % d.name),
               {"reviewed_by": rv["reviewed_by"], "date": date.today().isoformat(), "notes": rv.get("notes") or {},
                "fails": rv.get("fails") or []})
-    return sign(course, d.module, tmp, built_by)
+    rc, lines = sign(course, d.module, tmp, built_by)
+    pending = ai_unchecked(course, d.module)
+    if pending:
+        lines = lines + ["walk_review: NOT DONE - %s: %s not checked by a person; ai-check <course> --module %s --by \"<name>\"" % (
+            d.name, ", ".join(pending), d.module)]
+    return (rc or 1 if pending else rc), lines
 
 
 def choices(module):
@@ -1125,6 +1220,11 @@ def verify(course, module, slides=None):
             d.name, ", ".join(bad), "; ".join(got[bad[0]].get("fails") or ["not ok"])[:160], max(1, int(d.review.get("rounds", 1))), MAX_ROUNDS,
             ", no third: the operator accepts what is left or reopens it (walk_review.py accept / reopen)" if last
             else ": fix them, build, and one more review of what changed")
+    pending = ai_unchecked(course, module)
+    if pending:
+        return False, "ai_unchecked", ("AI picture(s) of %s not checked by a person: %s - walk_review.py ai-check <course> "
+                                       "--module %s --by \"<name>\" (a name that did not build, fix or review it)" % (
+                                           d.name, ", ".join(pending), d.module))
     let = sorted({(got[s].get("accepted") or {}).get("by", "?") for s in judged if got[s].get("accepted")})
     n = [s for s in judged if got[s].get("accepted")]
     return True, "", "walk review passed for %s (%s, %s%s)" % (
@@ -1219,7 +1319,7 @@ def how_run(env=None, tty=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=("sheet", "sign-visual", "prepare", "faults", "sign", "verify", "accept", "reopen",
+    ap.add_argument("cmd", choices=("sheet", "sign-visual", "ai-check", "prepare", "faults", "sign", "verify", "accept", "reopen",
                                     "walk-tasks"))
     ap.add_argument("course", help="the course root or its course\\ folder")
     ap.add_argument("--module", required=True)
@@ -1241,6 +1341,8 @@ def main(argv=None):
             print("walk_review: sign-visual needs --review <visual.json>")
             return 2
         rc, lines = sign_visual(o.course, o.module, o.review, o.built_by)
+    elif o.cmd == "ai-check":
+        rc, lines = ai_check(o.course, o.module, o.by, o.built_by, how)
     elif o.cmd == "prepare":
         rc, lines = prepare(o.course, o.module, slides, o.stale)
     elif o.cmd == "walk-tasks":

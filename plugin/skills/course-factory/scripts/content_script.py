@@ -2239,13 +2239,7 @@ def media_check(script):
                         "\"why\": %r is not one of %s" % (s["why"], ", ".join(figure_why.WHYS)) if s["why"] not in figure_why.WHYS
                         else "\"spatial\" on a slide whose visual is a flat idea (\"%s\")" % flat_word(s)))
             if MEDIA["visual_kinds"][k]["made_by"] == "nano_banana":
-                said = "%s %s" % (s.get("visual") or "", (s.get("picture") or {}).get("shows") or "")
-                named = [w for w in F["equipment_words"] if re.search(r"(?i)\b%ss?\b" % re.escape(w), said)]
-                if named:                          # gate 7: equipment a trainee must recognise is never generated
-                    add(s["id"], "visual_kind", RULED, "v_generated_equipment", kind=kind_label(k, lang),
-                        things=", ".join(named[:4]))
-                else:
-                    add(s["id"], "visual_kind", RULED, "v_generated", kind=kind_label(k, lang))
+                add(s["id"], "visual_kind", RULED, "v_generated", kind=kind_label(k, lang))
     final = str(script.get("module")).lower() == "final"
     if not final and slides:
         # the kinds of visual are counted once, by t_visual_mix (mix_findings); motion is asked slide by slide (v_why)

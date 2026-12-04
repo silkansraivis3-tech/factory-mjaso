@@ -125,9 +125,10 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
 `schematic`, `cutaway`, `chart`, `comparison`, `step_animation`, `flow_animation`, `process_animation`,
 `interactive_diagram`, `model_3d`, `video_real`, `ai_illustration`, or `none` where the words read on their own).
 
-- **A camera first.** A real photograph wherever a camera can show it - the course's own, the knowledge base, the old
-  course, the libraries, then free-licensed with credit. One photo shows one thing; several of a sort go in `"items"`. A
-  photo still to take is `photo_to_take` and goes on the photos-to-take list - never a stop.
+- **A camera first.** The order for every slot: a real photo from the web (any licence, credited in the full-screen
+  view) - the course's own, the knowledge base, the old course and the libraries first; then a generated picture (a
+  person checks it); then a 2D / 3D figure; only then a photo to take at Novikontas. One photo shows one thing; several
+  of a sort go in `"items"`. A photo still to take is `photo_to_take` and goes on the photos-to-take list - never a stop.
 - **A drawing for what a camera cannot show:** a flow, an inside, a state, a cause, an order, numbers. Code builds it
   from words and data you write in its starter - never x/y or sizes:
   - `sNN.n2d.json` (`course-visuals/n2d/SPEC.md`) for every 2D idea: forms path, zones, steps, options, amounts, layers,
@@ -146,7 +147,8 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
 - **You never choose colours.** No hex in a spec: amber is "now", green good, red a hazard (one red); the engines take
   every colour from the brand tokens. A spec over a form's limits is refused with the reason - change the words, never
   shrink them.
-- `ai_illustration` sets a scene no photo shows (people at work, an incident) - never equipment a trainee must recognise.
+- `ai_illustration` is a generated picture, for anything no web photo gives - a scene or equipment; a person checks it
+  before the module is signed.
 
 ### Activities
 

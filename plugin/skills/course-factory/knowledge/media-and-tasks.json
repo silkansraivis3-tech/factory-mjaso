@@ -10,7 +10,7 @@
    "en": "the factory makes it with the image / video generator (nano-banana)",
    "lv": "fabrika to izveido ar attēlu / video ģeneratoru (nano-banana)",
    "ru": "фабрика делает генератором изображений / видео (nano-banana)",
-   "how": "Gemini images and Veo video through the nano-banana plugin, with the owner's key. Context and atmosphere only - never equipment a trainee must recognise (L33, Q3) - and labelled 'AI-generated illustration'."
+   "how": "Gemini images and Veo video through the nano-banana plugin, with the owner's key. Used when no web photo is found, for any subject; a person checks every generated picture before the module is signed."
   },
   "sources": {
    "en": "taken from the knowledge base, the old course or the source files",

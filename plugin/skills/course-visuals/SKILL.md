@@ -82,8 +82,9 @@ one image is missing, and a missing image is never closed by inventing a schemat
 **Picture consent (L47).** In a course build the operator's one yes at Stage 2 sets the picture budget (count and
 euros) and covers paid generation inside it; the free Gemini-app route (`gemini-browser`) needs no yes per picture.
 Outside a course build, the person describes each paid picture and says yes to it. The count and cost are reported
-every time; nothing is generated past the budget without a new yes. Equipment a trainee must recognise is a real
-photograph or a drawing, never a generated picture; a generated picture sets a scene only. A real photo still missing
+every time; nothing is generated past the budget without a new yes. The picture order for every slot: a real photo from
+the web (any licence, credited in the lightbox), then a generated picture (any subject - a person checks it), then a 2D /
+3D figure, and only then a photo to take. A real photo still missing
 is listed in `PHOTOS_TO_TAKE.md` - a list, never a stop and never a question to the operator.
 
 ---
@@ -178,8 +179,9 @@ generic HTML, which is where the card grids come from.
 > **L33:** every picture in the course's **knowledge base and old course is usable as it
 > is** (`OWNER_CLEARED`) - including textbook and publisher figures and the old decks' pictures
 > (`course-factory/scripts/old_course.py images`). When a slide needs a picture neither has, the factory **must search
-> the internet and download it** into the course folder; a free-licensed picture is downloaded with its record and
-> listed in the module's report - only an unclear licence or a paid source is asked about. An unclear licence on a
+> the internet and download it** into the course folder; a web photo of any licence is downloaded with its record
+> (title, author or owner, source page, licence or "© owner"), listed in the module's report and credited in the full-screen
+> view - only an unclear licence or a paid source is asked about. An unclear licence on a
 > download goes on the owner's licence list; it no longer blocks the build.
 
 > **Source-book figures:** a figure of a book, guideline or
@@ -280,7 +282,7 @@ Two escalations, and neither is silent:
 MARPOL, ISM, pedagogy, brand) — `scripts/subject_library.py ensure` names them at intake. Search
 order: subject library → common → the course's knowledge base → the internet. The resolver searches
 them by description and rights-gates them: only ship states go on the tablets, and an AI picture is
-never the picture of equipment a trainee must recognise. A value is quoted only with its source; a
+allowed once a person has checked it. A value is quoted only with its source; a
 CONFLICT row is not settled; an INSTRUCTOR_ONLY document never goes to trainees. Every finding is
 **saved back** (`subject_library.py contribute --course "<course>" ...` picks the library itself), and
 the report says so — `source/GUIDE.md` §Level 2 and §Saving back. No library = skipped, never a failure.

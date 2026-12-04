@@ -66,7 +66,7 @@ back. For more than pictures — facts, terms, reference PDFs and their distribu
 INSTRUCTOR_ONLY document never goes to trainees. Then
 `${CLAUDE_PLUGIN_ROOT}/resources/`. Reuse only if it is both technically correct and pedagogically
 right for this need; a library picture goes into the module with the library's `use_asset.py`.
-Never offer a library AI picture as the picture of equipment a trainee must recognise.
+A library AI picture may be offered after the real photos; say it is AI, so a person checks it.
 
 **4 · Level 3, INTERNET** — only after 1 and 2 have actually been searched.
 Authority order: manufacturer → official organisation or regulator → original manual or standard →
@@ -104,10 +104,10 @@ assumption. An uncleared publisher figure has blocked a whole course in this sys
 the errors a generator is likely to make with this subject. A brief missing that field is not a
 brief.
 
-Two hard stops on generation: never for **safety-critical equipment a learner must recognise in
-real life**, and never **in place of a structured technical schematic**. Equipment a trainee must recognise is a
-real photograph or a drawing, never a generated picture; a generated picture sets a scene only. In either case say
-so and recommend the real photograph or the authored diagram instead.
+The picture order for every slot (owner, 2026-12-04): a real photo from the web, any licence, credited in the
+lightbox; if none, a generated picture (any subject, equipment too - a person checks it before the module is signed);
+if that cannot be made, a 2D / 3D figure; only then a photo to take at Novikontas. One hard stop on generation: never
+**in place of a structured technical schematic** - recommend the authored diagram instead.
 
 ## Verification, before you recommend anything
 

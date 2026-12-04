@@ -20,7 +20,7 @@ the findings.
 | 4 | **Every Sub-ILO is taught and assessed, and a tested answer is taught before its task** - on a slide, in the instructor's notes or in a worked example before it. | `content_script.py check` (`t_not_taught`, ILO coverage), the `task-readiness` agent |
 | 5 | **Nothing spills, scrolls or overlaps; text is at least 22 px on the tablet; contrast is at least 4.5:1.** | the deck audits (`course-module-ux/measure`), `t_overfull` |
 | 6 | **Every task is gradeable and has its answer key; nothing instructor-only reaches a trainee.** | `check_task_pages.py`, `check_course_package.py`, `check_slide_text.py` |
-| 7 | **No AI image of equipment a trainee must recognise.** Such equipment is a real photograph or a drawing. | `content_script.py check` (`v_generated`), `check_assets.py` |
+| 7 | **Every AI picture is checked by a person before the module is signed.** AI is allowed for any picture; the picture order is a web photo (credited in the lightbox), a generated picture, a 2D / 3D figure, then a photo to take at Novikontas. | `walk_review.py` (`ai-check`, `sign-visual`, `verify`) |
 | 8 | **The LND package check passes.** | `check_course_package.py` |
 
 ## Principles

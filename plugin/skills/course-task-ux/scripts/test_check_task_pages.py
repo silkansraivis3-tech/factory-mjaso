@@ -127,7 +127,7 @@ def map_tests():
     code, out = map_page([photo, take])
     check("tap where it sits: a spot with its real photo and one with its take line pass", code == 0, out)
     code, out = map_page([photo, {"at": "gvu", "name": "Gas valve unit"}])
-    check("... a spot with no photo and no take line is a finding (gate 7)", code == 1 and "Gas valve unit has no real photo and no" in out, out)
+    check("... a spot with no photo and no take line is a finding", code == 1 and "Gas valve unit has no real photo and no" in out, out)
     code, out = map_page([dict(photo, credit=""), take])
     check("... a photo without its credit is a finding", code == 1 and "credit" in out, out)
     code, out = map_page([photo, take], keyed={1})

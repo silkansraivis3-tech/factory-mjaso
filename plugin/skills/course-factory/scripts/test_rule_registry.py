@@ -40,9 +40,9 @@ def test_registry():
     check("every rule has its statement, its severity and its codes", not bad, bad)
     check("the registry holds the eight gates", sorted(reg["gates"]) == [str(i) for i in range(1, 9)], sorted(reg["gates"]))
     must = sorted(k for k, r in R.items() if r["severity"] == "must-fix")
-    check("a rule is must-fix exactly when it is a gate - one rule a gate, gates 1-7 (8 is the package check)",
+    check("a rule is must-fix exactly when it is a gate - one rule a gate, gates 1-6 (7 is the human check of an AI picture, 8 the package check)",
           must == sorted(k for k, r in R.items() if r.get("gate"))
-          and sorted(r["gate"] for r in R.values() if r.get("gate")) == list(range(1, 8)), must)
+          and sorted(r["gate"] for r in R.values() if r.get("gate")) == list(range(1, 7)), must)
     nums = [(k, n, ref) for k, e in C.items() for n, ref in (e.get("limits") or {}).items()
             if not (isinstance(ref, str) and ref.split(":")[0] in ("theory-rules.json", "layout-templates.json"))]
     check("every number a code names lives in the one numbers file (theory-rules.json; the layouts' own in "
@@ -112,8 +112,8 @@ def test_levels():
          "notes": "n", "minutes": 2}]})
     eq = [(f["rule"], f["level"]) for f in gen("The relief valve on the manifold") if f["rule"].startswith("v_generated")]
     scene = [(f["rule"], f["level"]) for f in gen("The crew at work on deck at night") if f["rule"].startswith("v_generated")]
-    check("gate 7: a generated picture of equipment is a must-fix; a generated scene is a note",
-          eq == [("v_generated_equipment", "FAIL")] and scene == [("v_generated", "NOTE")], (eq, scene))
+    check("a generated picture of equipment no longer fails the script: it is a note, like a generated scene",
+          eq == [("v_generated", "NOTE")] and scene == [("v_generated", "NOTE")], (eq, scene))
     nogate = cs.picture_findings({"module": 1, "screens": [
         {"id": "s01", "kind": "slide", "title": "T", "text": "x", "notes": "n", "minutes": 2, "visual_kind": "photo",
          "visual": "a pump", "picture": {"kind": "poster", "aspect": "4:3", "shows": "a pump"}}]})

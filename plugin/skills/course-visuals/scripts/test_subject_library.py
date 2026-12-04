@@ -131,7 +131,7 @@ def main() -> int:
               "use_asset.py" in r["usable"][0]["use"] and "detector_photo" in r["usable"][0]["use"])
         r = SL.pictures("portable gas detector", libs, allow_ai=True, ship_states=ships)
         check("--allow-ai offers it, still marked as AI",
-              any(c["library_id"] == "detector_render_ai" and c["ai_generated"] and "never equipment" in c["why"]
+              any(c["library_id"] == "detector_render_ai" and c["ai_generated"] and "person checks it" in c["why"]
                   for c in r["usable"]), r["usable"])
         r = SL.pictures("gas detector", SL.locate(cfg=nowhere, env={SL.ENV_ALL: old}), ship_states=ships)
         check("an older find.py without --only still answers", len(r["usable"]) == 1, r)

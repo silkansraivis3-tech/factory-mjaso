@@ -6,7 +6,7 @@
   "4": "Every Sub-ILO is taught and assessed; a tested answer is taught before its task (a slide, its notes or a worked example).",
   "5": "Nothing spills, scrolls or overlaps; text at least 22 px on the tablet; contrast 4.5:1.",
   "6": "Every task is gradeable and has its answer key; nothing instructor-only reaches a trainee.",
-  "7": "No AI image of equipment a trainee must recognise.",
+  "7": "Every AI picture is checked by a person before the module is signed (walk_review.py ai-check).",
   "8": "The LND package check passes."
  },
  "rules": {
@@ -115,16 +115,6 @@
     },
     "p_final_not_graded": {},
     "p_module_check_graded": {}
-   }
-  },
-  "no_ai_equipment": {
-   "says": "No generated picture of equipment a trainee must recognise.",
-   "severity": "must-fix",
-   "gate": 7,
-   "codes": {
-    "v_generated_equipment": {
-     "says": "A generated picture never shows equipment a trainee must recognise."
-    }
    }
   },
   "slide_words": {
@@ -294,7 +284,7 @@
      "says": "A planned picture says what it shows, and why."
     },
     "v_generated": {
-     "says": "A generated picture is for context only, never equipment a trainee must recognise."
+     "says": "A generated picture is allowed for anything; a person checks it before the module is signed."
     },
     "v_few_photos": {
      "says": "At least half of a module's teaching slides show a real photograph.",
