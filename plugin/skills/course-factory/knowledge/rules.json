@@ -16,6 +16,18 @@
    "gate": 1,
    "codes": {
     "p_hours": {},
+    "t_practical_over": {
+     "says": "A module's practical minutes (its activity screens) are the programme's practical time for it, no more.",
+     "judges": [
+      "script"
+     ]
+    },
+    "t_practical_short": {
+     "says": "A module's practical minutes (its activity screens) are the programme's practical time for it, no fewer.",
+     "judges": [
+      "script"
+     ]
+    },
     "p_total_row": {},
     "p_module_not_topic": {},
     "p_one_topic": {},

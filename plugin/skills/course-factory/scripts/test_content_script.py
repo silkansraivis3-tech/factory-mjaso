@@ -378,6 +378,35 @@ def readiness_part():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def hours_part():
+    """the programme's split: a module's activity minutes are the programme's practical time, to the minute"""
+    print("\n-- practical minutes against the programme (3 h practical of 45 min = 135 min)")
+    tmp = tempfile.mkdtemp(prefix="cs_hours_")
+    try:
+        c = new_course(tmp, "c", gate=False)
+        io.open(os.path.join(c, "working_claude", "programme.json"), "w", encoding="utf-8").write(json.dumps(
+            {"academic_hour_min": 45, "topics": {"1": {"title": "M1", "theory": 2, "practical": 3}}}))
+        make = lambda *mins: {"module": 1, "screens": [
+            {"id": "a%d" % i, "kind": "activity", "title": "Run %d" % i, "minutes": m} for i, m in enumerate(mins, 1)]
+            + [{"id": "s01", "kind": "slide", "minutes": 30}]}
+        over = cs.hours_findings(c, make(100, 80, 79))                     # M06: 259 against 135
+        check("activities over the programme's practical time: a must-fix with both numbers, the difference and the activities",
+              len(over) == 1 and over[0]["level"] == cs.FAIL and over[0]["rule"] == "t_practical_over"
+              and "259 min" in over[0]["detail"] and "135 min of practical" in over[0]["detail"]
+              and "Move or shorten 124 min" in over[0]["detail"] and "(100 min)" in over[0]["detail"]
+              and "worked example" in over[0]["detail"], over)
+        short = cs.hours_findings(c, make(60, 60))
+        check("activities short of it: a must-fix naming the minutes to add",
+              len(short) == 1 and short[0]["level"] == cs.FAIL and short[0]["rule"] == "t_practical_short"
+              and "Add 15 min" in short[0]["detail"], short)
+        check("activities exactly the programme's practical time: nothing", not cs.hours_findings(c, make(75, 60)))
+        check("a module the programme has no hours for is not judged", not cs.hours_findings(c, dict(make(10), module=9)))
+        check("the check is part of all_findings, so render and approve stop on it",
+              any(f["rule"] == "t_practical_over" for f in cs.all_findings(make(200), c)))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def skeleton_part():
     """a skeleton's empty word fields (module_skeleton.py): one must-fix that lists them, the checks that read them wait"""
     print("\n-- a skeleton's words to write: one must-fix, the checks that read the words wait for them")
@@ -1823,6 +1852,7 @@ def main():
     readiness_part()
     expert_change_part()
     skeleton_part()
+    hours_part()
     print("\n" + "=" * 72)
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:

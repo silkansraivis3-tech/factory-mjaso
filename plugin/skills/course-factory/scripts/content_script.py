@@ -2315,6 +2315,40 @@ def photo_task_findings(script):
     return found
 
 
+def programme_minutes(course, module):
+    """(theory, practical) minutes of the module from programme.json - its topic's hours times academic_hour_min - or None
+    where the programme has no hours for it"""
+    path = workspace.claude_path(course, "programme.json") if course else ""
+    if not path or not os.path.isfile(path):
+        return None
+    prog = load(path)
+    hour = (prog or {}).get("academic_hour_min")
+    topic = ((prog or {}).get("topics") or {}).get(str(ilo_map.mkey(module)))
+    if not hour or not isinstance(topic, dict):
+        return None
+    h = lambda k: float(topic.get(k) or 0)
+    return int(round(h("theory") * hour)), int(round(h("practical") * hour))
+
+
+@gated
+def hours_findings(course, script):
+    """the programme's split holds: the module's practical minutes (its activity screens) are the programme's practical
+    time, its theory minutes (slides and task slides, active slides among them) the theory time. More hands-on work goes
+    in the theory time as an active slide, a demonstration or a worked example."""
+    mm = programme_minutes(course, script.get("module"))
+    if not mm:
+        return []
+    want = mm[1]
+    sc = [s for s in script.get("screens", []) if s.get("kind") in INSTRUCTOR]
+    acts = [s for s in sc if s.get("kind") == "activity"]
+    got = sum(minutes(s) for s in acts)
+    if abs(got - want) <= 0.5:
+        return []
+    kw = {"got": "%g" % got, "want": "%g" % want, "theory": "%g" % mm[0], "diff": "%g" % abs(got - want),
+          "ids": ", ".join("%s (%g min)" % (place(script, s["id"]), minutes(s)) for s in acts) or "none"}
+    return [finding(script, None, "minutes", RULED, "t_practical_over" if got > want else "t_practical_short", **kw)]
+
+
 @gated
 def active_findings(script):
     """t_active_share - trainees do something for at least two-thirds of the module's minutes (the gold standard's one
@@ -3103,7 +3137,7 @@ def all_findings(script, course=None):
     return th + media_findings(script) + text_findings(script) + ilo_findings(course, script) + ship_findings(course, script) \
         + old_course_findings(course, script) + fact_findings(course, script) + proof_findings(course, script) \
         + activity_findings(course, script) + readiness_findings(course, script) + assessment_findings(course, script) \
-        + active_findings(script)
+        + hours_findings(course, script) + active_findings(script)
 
 
 # ------------------------------------------------------------------ varied practical-activity formats (2.128.0, L68)
@@ -4487,6 +4521,7 @@ def print_findings(course, script, probs):
                         ("The pictures-and-tasks check", media_findings(script)),
                         ("The text check", text_findings(script)), ("The ILO map and sources check", ilo_findings(course, script)),
                         ("The ship profile check (STANDARDS.md)", ship_findings(course, script)),
+                        ("The hours check (practical against the programme)", hours_findings(course, script)),
                         ("The class-time check (active share)", active_findings(script))):
         found = [f for f in found if not (wait and f.get("rule") in WAIT_FOR_WORDS)]
         if found:

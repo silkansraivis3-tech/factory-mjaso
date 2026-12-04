@@ -150,6 +150,8 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
 
 ### Activities
 
+The activities' minutes add up to the programme's practical time for the module, no more and no fewer; more hands-on work goes in the theory time as a demonstration or a worked example (a slide marked active).
+
 An `activity` screen is a practical in class: `"format"` (from the plan - a case dilemma, scenario-run with `"events"`,
 demonstration, planted-defect, closed-loop, challenge-response, ...), `"roles"`, `"safety"`, `"observe"`, `"minutes"`, and
 `"debrief": {"questions": ["...", "..."], "minutes": 10}` - 2-4 questions inside the activity's minutes. Vary the formats
