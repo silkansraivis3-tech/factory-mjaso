@@ -36,6 +36,6 @@ python tools/build_library.py
 
 - **The course keeps its own copy** - `use_asset.py` copies the file and its provenance into the module.
 - **No picture without provenance**, and only cleared rights states go on the tablets.
-- **Real photos first** - never an AI image of equipment a trainee must recognise.
+- **Real photos first** (web, any licence, credited), then a generated picture, then a 2D / 3D figure, then a photo to take; a person checks every AI picture.
 - **Facts are cited**; a CONFLICT is decided by the owners, never picked on a slide.
 - **INSTRUCTOR_ONLY documents never go to trainees.**

@@ -541,8 +541,8 @@ def write_index(cfg, topics, assets, sources, problems, docs=()):
         Ck.append("")
     ai = [a for a in assets if a["ai_generated"]]
     Ck += ["", f"## AI-generated pictures ({len(ai)})", "",
-           "Rule: never an AI image of equipment a trainee must recognise - replace with a real photo "
-           "(Novikontas or credited free licence) where the picture shows real equipment.", ""]
+           "Rule: a real photo (web, credited) comes first; an AI picture is allowed, and a person checks it "
+           "before the module is signed.", ""]
     Ck += [f"- `{a['id']}` - {', '.join(a['courses'])} - {text_of(a['description'])[:110]}" for a in ai]
     nover = [a for a in assets if not a["visually_verified"]]
     Ck += ["", f"## Not visually verified ({len(nover)})", ""] + [f"- `{a['id']}`" for a in nover]

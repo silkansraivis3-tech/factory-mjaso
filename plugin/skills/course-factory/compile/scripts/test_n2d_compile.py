@@ -42,7 +42,7 @@ MAP_SLIDE = {"id": "s04", "kind": "slide", "title": "Where the fuel system sits"
 
 
 def test_map():
-    """a map figure: its photos are real ones from the module's assets with their records (gate 7), and the photos it
+    """a map figure: its photos are real ones from the module's assets with their records, and the photos it
     still waits for go on PHOTOS_TO_TAKE.md"""
     mdir = tempfile.mkdtemp(prefix="map_")
     os.makedirs(os.path.join(mdir, "assets", "img"))
@@ -65,8 +65,8 @@ def test_map():
     ai = dict(take, img="assets/img/gvu_ai.jpg", credit="generated", box=[0, 0, 1, 1])
     ai.pop("take")
     cm.n2d_figure(json.dumps(dict(spec, spots=[photo, ai])), MAP_SLIDE, probs, "M01 s04", None, mdir)
-    check("a generated picture of a part is refused (gate 7), saying to write what to take",
-          any("generated" in p and "gate 7" in p and '"take"' in p for p in probs), probs)
+    check("a generated picture of a part is allowed - the build notes it for the human check, never a refusal",
+          not probs and "gvu_ai.jpg" in cm.ai_picture_note(mdir), (probs, cm.ai_picture_note(mdir)))
     probs = []
     gone = dict(photo, img="assets/img/nowhere.jpg")
     cm.n2d_figure(json.dumps(dict(spec, spots=[gone, take])), MAP_SLIDE, probs, "M01 s04", None, mdir)

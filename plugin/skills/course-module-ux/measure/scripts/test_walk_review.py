@@ -905,8 +905,8 @@ def visual_part(tmp):
     check("sheet makes ONE picture with a tile for every slide, and a brief with the rubric and the gates",
           rc == 0 and os.path.isfile(sheet) and [f for f in os.listdir(os.path.dirname(sheet)) if f.endswith(".png")] == [wr.SHEET]
           and Image.open(sheet).width > 3 * 360
-          and all(k in brief for k in ("variety", "picture first", "words on screen", "spill", "brand", "gate 5", "gate 7"))
-          and "s05" in brief, lines)
+          and all(k in brief for k in ("variety", "picture first", "words on screen", "spill", "brand", "gate 5", "gate 6"))
+          and "gate 7" not in brief and "AI picture" not in brief and "s05" in brief, lines)
     p = os.path.join(tmp, "visual.json")
     Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "notes": {"variety": "four slides in a row are text and picture"},
                                    "fails": []}), encoding="utf-8")
@@ -932,6 +932,43 @@ def visual_part(tmp):
     check("the builder cannot sign its own module's visual review", wr.sign_visual(course3, 1, p, BUILDER)[0] == 2)
 
 
+def ai_part(tmp):
+    print("\n-- an AI picture: marked on the sheet, listed in the brief, and no pass until a person checked it")
+    course, _deck = fixture(tmp, "ai")
+    meta = Path(course, "modules", "module01", "assets", "img", "_photo_meta.json")
+    meta.write_text(json.dumps({"p3.jpg": {"generated": True, "generated_by": "nano-banana", "description": "a valve"}}),
+                    encoding="utf-8")
+    check("the module's AI pictures are found, with the slide that shows each", wr.ai_pictures(course, 1) == {"p3.jpg": ["s03"]},
+          wr.ai_pictures(course, 1))
+    check("before the sheet is made nobody can check: refused", wr.ai_check(course, 1, "Aleksis Vejs", BUILDER)[0] == 2)
+    rc, lines = wr.module_sheet(course, 1)
+    brief = Path(wr.walk_dir(course, 1), "visual_brief.md").read_text(encoding="utf-8")
+    seen = json.loads(Path(wr.manifest_file(course, 1)).read_text(encoding="utf-8"))
+    check("the sheet names the AI picture in the brief and the manifest",
+          rc == 0 and "p3.jpg" in brief and "s03" in brief and wr.AI_MARK in brief and seen["ai"] == ["p3.jpg"], (lines, brief[-600:]))
+    p = os.path.join(tmp, "visual_ai.json")
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": []}), encoding="utf-8")
+    rc, lines = wr.sign_visual(course, 1, p, BUILDER)
+    ok, kind, msg = wr.verify(course, 1)
+    check("a clean visual review of a module with an AI picture is signed but does not pass: sign-visual says so, verify refuses",
+          rc == 1 and any("not checked by a person" in x for x in lines) and not ok and kind == "ai_unchecked" and "p3.jpg" in msg, (rc, lines, kind, msg))
+    for who_ in (BUILDER, REVIEWER):
+        check("the builder and the reviewer cannot check it (%s)" % who_, wr.ai_check(course, 1, who_, BUILDER)[0] == 2)
+    check("a check with no name is refused", wr.ai_check(course, 1, "", BUILDER)[0] == 2)
+    rc, lines = wr.ai_check(course, 1, OPERATOR, BUILDER, "typed in a terminal")
+    ok, kind, msg = wr.verify(course, 1)
+    rec = json.loads(Path(wr.ai_check_file(course, 1)).read_text(encoding="utf-8"))
+    check("a person's check is recorded (name, date, how, the picture's hash) and the module passes",
+          rc == 0 and ok and rec["by"] == OPERATOR and rec["how"] and rec["date"] and rec["pictures"]["p3.jpg"], (lines, kind, msg))
+    Path(course, "modules", "module01", "assets", "img", "p3.jpg").write_bytes(b"another picture")
+    check("a picture that changed after the check needs a new look", wr.ai_unchecked(course, 1) == ["p3.jpg"],
+          wr.ai_unchecked(course, 1))
+    course2, _ = fixture(tmp, "no_ai")
+    wr.module_sheet(course2, 1)
+    check("a module with no AI picture has nothing to check", wr.ai_check(course2, 1, OPERATOR, BUILDER)[0] == 2
+          and not wr.ai_unchecked(course2, 1))
+
+
 def main():
     try:
         import PIL  # noqa: F401
@@ -941,6 +978,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="walk_review_")
     try:
         visual_part(tmp)
+        ai_part(tmp)
         walk_tasks_cli_part()
         faults_part(tmp)
         course_path_part(tmp)

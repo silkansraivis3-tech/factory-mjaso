@@ -56,7 +56,7 @@ def main():
     if a["rights_state"] not in C.SHIP_STATES:
         print(f"! rights state is {a['rights_state']} - classroom reference only; see CHECKS.md before it ships on the tablets")
     if a["ai_generated"]:
-        print("! AI-generated - never use it as a picture of equipment a trainee must recognise")
+        print("! AI-generated - a real photo comes first; a person checks it")
 
     src = LIB / a["file"]
     sub, meta_name = TARGET[a["kind"]]

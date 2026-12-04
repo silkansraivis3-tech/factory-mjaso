@@ -410,7 +410,20 @@ def photo_topic_problems(script, s, b, mdir, where):
 def is_generated(meta):
     """a picture made by an image model (nano banana and the like) - its record says so. It carries no credit line
     (no third-party rights; operator 2026-10-15: no on-screen label) and is never an L57 thumbnail"""
-    return bool(meta) and (meta.get("generated") is True or str(meta.get("source") or "").upper() == "GENERATED")
+    return bool(meta) and (meta.get("generated") is True or str(meta.get("source") or "").upper() == "GENERATED"
+                           or bool(meta.get("generated_by") or meta.get("ai_generated")))
+
+
+def ai_picture_note(mdir):
+    """the build's note on the module's generated pictures: a person checks them before the module is signed (walk_review.py
+    ai-check); '' when there are none"""
+    try:
+        meta = json.load(io.open(os.path.join(mdir, "assets", "img", "_photo_meta.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    names = sorted(n for n, m in meta.items() if isinstance(m, dict) and is_generated(m))
+    return ("%d AI picture(s) (%s): a person checks them before the module is signed - walk_review.py ai-check; the contact "
+            "sheet marks them" % (len(names), ", ".join(names))) if names else ""
 
 
 def credit_line(meta, with_title=True):
@@ -422,9 +435,13 @@ def credit_line(meta, with_title=True):
         return ""
     if named_clearance(meta) and not meta.get("licence") and (meta.get("source_work") or meta.get("credit")):
         return "Source: " + (meta.get("credit") or meta.get("source_work"))   # 2.63.2: a cleared book figure - its book, edition, page
-    if not meta or not (meta.get("attribution_required") or meta.get("licence")):
+    author = re.split(r"\s*[(,]", (meta or {}).get("author") or "")[0].strip()
+    owner = str((meta or {}).get("owner") or "").strip() or author
+    licence = (meta or {}).get("licence") or (meta or {}).get("license")
+    if not meta or not (meta.get("attribution_required") or licence or owner or meta.get("source")):
         return ""
-    author = re.split(r"\s*[(,]", meta.get("author") or "")[0].strip()
+    if not licence:                                    # a web photo with no free licence: whose it is, and where from
+        licence = "© " + owner if owner else ""
     title = meta.get("title") or ""
     m = re.search(r"/File:([^/?#]+?)\.(?:jpe?g|png|webp|gif|tiff?)$", meta.get("url_or_origin") or "", re.I)
     if not with_title:
@@ -434,7 +451,7 @@ def credit_line(meta, with_title=True):
         title = unquote(m.group(1)).replace("_", " ").strip()
     o, st = str(meta.get("orig_size") or ""), str(meta.get("stored_size") or "")
     changed = meta.get("modification") or ("resized" if "resized" in st or (o and st and o.split()[0] != st.split()[0]) else "")
-    parts = [x for x in (title, author, meta.get("source"), meta.get("licence"), changed) if x]
+    parts = [x for x in (title, author, meta.get("source"), licence, changed) if x]
     return "Photo: " + " · ".join(parts) if parts else ""
 
 
@@ -588,8 +605,8 @@ KIT2D_GONE = ("%s: %s is an old 2D kit figure, and that kit is gone - convert it
 
 
 def map_photo_problems(spec, mdir):
-    """gate 7 for a map figure: every photo it shows is in the module's assets with its record, and no record says the
-    picture was generated - a part the trainee must recognise is a real photograph or the photo still to take"""
+    """a map figure's photos are in the module's assets, each with its record (a generated picture is allowed: the build
+    notes it, and a person checks it - ai_picture_note)"""
     sys.path.insert(0, os.path.join(SKILLS, "course-visuals", "n2d", "scripts"))
     import n2d_check
     shots = n2d_check.map_photos(spec)
@@ -609,9 +626,6 @@ def map_photo_problems(spec, mdir):
         elif not isinstance(rec, dict):
             out.append("%s: its photo %s has no record in assets\\img\\_photo_meta.json - every picture carries where it "
                        "is from and its licence" % (name, img))
-        elif rec.get("generated_by") or rec.get("ai_generated") or "generated" in str(rec.get("origin") or "").lower():
-            out.append('%s: its photo %s was generated - a part the trainee must recognise is a real photograph (gate 7); '
-                       'until one is found, write what to take ("take")' % (name, img))
     return out
 
 
@@ -1708,9 +1722,9 @@ def write_to_take(course, script, notes):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     m = cs.mid(script.get("module"))
     head = ("# Real photographs still missing\n\n"
-            "Every real thing a figure shows that has no real photograph yet, and what the photo should show. Equipment a\n"
-            "trainee must recognise is never a generated picture (gate 7): a map figure shows \"Photo to take\" in its place\n"
-            "until the photo is found or taken. The `## Mnn` sections are written by compile_module.py on every build - add the\n"
+            "Every real thing a figure shows that has no real photograph yet, and what the photo should show. The order is a\n"
+            "web photo (credited), then a generated picture (a person checks it), then a 2D / 3D figure, and only then a photo\n"
+            "to take: a map figure shows \"Photo to take\" in its place until one of them is found. The `## Mnn` sections are written by compile_module.py on every build - add the\n"
             "picture with its record in `_photo_meta.json`, name it in the figure, and build again. Notes of your own go under\n"
             "`## Notes`, which is never touched.\n")
     text = io.open(p, encoding="utf-8").read() if os.path.isfile(p) else head + "\n## Notes\n"
@@ -3840,6 +3854,8 @@ def compile_deck(script, build, mdir, figdir, version, approved):
     if blind:
         notes.append((None, None, "%d photograph(s) without \"shows\" in _photo_meta.json, so no drawing can use them (L57): %s"
                       % (len(blind), ", ".join(blind))))
+    if ai_picture_note(mdir):
+        notes.append((None, None, ai_picture_note(mdir)))
     for x in STYLES:                    # the compiled layouts need the factory's current style files in the module
         mine, canon = os.path.join(mdir, "assets", x), os.path.join(SKILLS, "course-module-ui", "templates", x)
         if os.path.isfile(canon) and (not os.path.isfile(mine) or io.open(mine, "rb").read() != io.open(canon, "rb").read()):

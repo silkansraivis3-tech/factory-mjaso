@@ -281,11 +281,11 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   skipped. For any other name that is no thing, `"not_things": ["air line"]` (with a `"_not_things"` reason) takes it
   off the list altogether - `"no_photo"` keeps it listed.
 - **A planned photo that does not exist (2.49.0).** The build names every photo slide with no picture file. Find the
-  real one first (project, factory library, a free licence - `course-visuals`). If none exists and the slide only sets
-  the scene, an AI picture may be made - `nano-banana:realistic-visuals`: describe it, show the prompt and the
-  price, make it within the course's approved picture budget (one yes per course), record it `"generated": true`
-  in `_photo_meta.json`. A generated picture sets a scene only: equipment a trainee must recognise is a real photograph or
-  a drawing, never a generated picture. A real photo still missing is listed in `PHOTOS_TO_TAKE.md` - a list, never a stop
+  real one first (project, factory library, the web in any licence, credited in the full-screen view - `course-visuals`).
+  If none exists, an AI picture may be made, equipment too - `nano-banana:realistic-visuals`: describe it, show the
+  prompt and the price, make it within the course's approved picture budget (one yes per course), record it
+  `"generated": true` in `_photo_meta.json`. The build notes it, the contact sheet marks it, and a person checks it
+  (`walk_review.py ai-check`) before the module is signed. If it cannot be made, a 2D / 3D figure. A real photo still missing is listed in `PHOTOS_TO_TAKE.md` - a list, never a stop
   and never a question to the operator. The course's own small pictures are reused, enlarged by the build (Real-ESRGAN).
 - **A 2D figure - written as words and data (n2d, 2.146.0).** Code picks what a chart, comparison, animation or
   interactive-diagram slide gets (`course-visuals\n2d\scripts\figure_plan.py`, run by `--init-build`). The result is a path, zones,

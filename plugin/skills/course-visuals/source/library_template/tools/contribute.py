@@ -20,7 +20,7 @@ picture    The file and its provenance go into contributions/img|fig|sim with a 
            module the library harvests is not copied - the rebuild takes it from there.
            Refused without: source, rights_state, credit, description, teaching_purpose, visually_verified.
            An AI picture (--generator, or "generated" in its record) must be GENERATED and is flagged:
-           never the picture of equipment a trainee must recognise (it is listed in CHECKS.md).
+           a person checks it before a module uses it (it is listed in CHECKS.md).
 document   The PDF goes into documents/<type>/ and gets its entry in documents/document_sources.json,
            with its distribution (SHARE / FREE_DOWNLOAD / INSTRUCTOR_ONLY / CHECK). Refused without an
            origin and a distribution. Its text becomes searchable at the next rebuild with the factory's
@@ -64,7 +64,7 @@ PIC_EXT = {".jpg", ".jpeg", ".png", ".svg", ".webp", ".gif", ".mp4", ".webm"}
 KIND_SUB = {"photo": ("img", "_photo_meta.json"), "render": ("img", "_photo_meta.json"),
             "figure": ("fig", "_figure_meta.json"), "sim": ("sim", "_sim_meta.json")}
 REQUIRED = ("source", "rights_state", "credit", "description", "teaching_purpose", "visually_verified")
-AI_FLAG = "AI-generated - never use it as the picture of equipment a trainee must recognise"
+AI_FLAG = "AI-generated - a real photo comes first; a person checks it"
 CONTRIB_COURSE = {
     "id": "contributions",
     "kind": "import",

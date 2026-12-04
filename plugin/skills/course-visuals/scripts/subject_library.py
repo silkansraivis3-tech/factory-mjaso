@@ -707,11 +707,11 @@ def pictures(query: str, libs: list[dict], limit: int = 8, allow_ai: bool = Fals
                 c["why"] = "classroom reference only until cleared - not for the tablets"
                 out["blocked"].append(c)
             elif c["ai_generated"] and not allow_ai:
-                c["why"] = "AI picture - never the picture of equipment a trainee must recognise (--allow-ai for a scene or cutaway)"
+                c["why"] = "AI picture - held back until no real photo is found (--allow-ai); a person checks it"
                 out["ai_held_back"].append(c)
             else:
                 if c["ai_generated"]:
-                    c["why"] = "AI picture - a scene or cutaway only, never equipment a trainee must recognise"
+                    c["why"] = "AI picture - a person checks it before the module is signed"
                 out["usable"].append(c)
     return out
 

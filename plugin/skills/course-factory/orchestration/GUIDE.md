@@ -46,8 +46,8 @@ the programme's words come back.
 ## Visual review rubric (stage 5)
 
 Notes, never blocking: variety, picture first, words on screen, spill, brand. Fails, only these: gate 5 (spills, cut,
-overlaps, too small, contrast), gate 6 (instructor-only matter on a trainee screen), gate 7 (an AI picture of equipment a
-trainee must recognise). The full wording is in `walk_review.py` (`VISUAL_RUBRIC`, `VISUAL_GATES`) and in each module's
+overlaps, too small, contrast), gate 6 (instructor-only matter on a trainee screen). Gate 7 is a person's check of every AI
+picture (`walk_review.py ai-check`; verify does not pass the module without it). The full wording is in `walk_review.py` (`VISUAL_RUBRIC`, `VISUAL_GATES`) and in each module's
 brief. `walk_review.py prepare` (a contact sheet a slide) stays for the one slide a module sheet cannot settle.
 
 ## Limits of one computer

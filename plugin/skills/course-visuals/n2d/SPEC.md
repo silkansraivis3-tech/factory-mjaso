@@ -283,8 +283,8 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 - 2 to 8 `"spots"`, numbered in their order: `"at"` the part of the map, a `"name"`, an optional `"note"` of up to 4
   words, and **either** a real photo of that part (`"img"` in the module's assets with its record, `"credit"`, and `"box"`
   [left, top, right, bottom] round the part, 0 to 1) **or** `"take"`: what the photo still to take shows, up to 14 words.
-  A spot with no real photo shows "Photo to take" in the photo's place, never a generated picture (gate 7); the build
-  refuses a photo whose record says it was generated, and lists every `"take"` in `PHOTOS_TO_TAKE.md`.
+  A spot shows a web photo, else a generated picture (the build notes it; a person checks it), else "Photo to take" in the
+  photo's place; the build lists every `"take"` in `PHOTOS_TO_TAKE.md`.
 - The map takes the room first, its numbers on lines to their parts; the panel beside it (under it in a tall box)
   lists the numbered names on a step that marks no spot, and shows the marked spot's photo, its number on the box.
   Per step: `"mark": k` lights spot k on the map and shows its photo; a step with no `"mark"` is the overview. A tap on

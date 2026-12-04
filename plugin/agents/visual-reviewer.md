@@ -21,8 +21,9 @@ You review one module you did not build or fix. You are given the course folder,
 2. Read the brief, then each picture - once. No other screenshot, no browser, no file of the module. Text size, overflow
    and contrast are measured by the build: text you cannot read on the sheet is a note, never a fail.
 3. Judge the module as a whole by the brief's rubric. Notes are one short line each and never block. A fail is only one of
-   the brief's gates (5 spill / too small / contrast, 6 instructor-only matter on a trainee screen, 7 an AI picture of
-   equipment a trainee must recognise), naming the tile's label and what is wrong, so a builder can find it.
+   the brief's gates (5 spill / too small / contrast, 6 instructor-only matter on a trainee screen), naming the tile's
+   label and what is wrong, so a builder can find it. Tiles marked "AI picture - human check" are checked by a person
+   (`walk_review.py ai-check`), not by you.
 4. Write the JSON the brief asks for beside the brief (`visual.json`), with `"reviewed_by"` your own name (never the
    builder's), and sign:
 

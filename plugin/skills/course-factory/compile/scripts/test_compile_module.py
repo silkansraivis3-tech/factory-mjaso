@@ -1160,9 +1160,35 @@ def sme_figures_part(tmp):
           code in (0, 1) and tag(deck(md)) == hand and "data-sme" not in section(deck(md), "s04"), out)
 
 
+def credit_part(tmp):
+    """a web photo always yields its credit for the full-screen view; a generated picture has none"""
+    print("\n-- the credit of a web photo, free or not")
+    import compile_module as cm
+    free = {"title": "Bunkering", "author": "Jane Doe (Wikimedia)", "source": "Wikimedia Commons", "licence": "CC BY-SA 4.0"}
+    check("a freely licensed photo keeps its credit line as before",
+          cm.credit_line(free) == "Photo: Bunkering · Jane Doe · Wikimedia Commons · CC BY-SA 4.0", cm.credit_line(free))
+    web = {"title": "Gas valve unit", "author": "Acme Marine Ltd", "source": "acme.example/gvu"}
+    check("a web photo with no free licence is credited to its owner",
+          cm.credit_line(web) == "Photo: Gas valve unit · Acme Marine Ltd · acme.example/gvu · © Acme Marine Ltd", cm.credit_line(web))
+    check("... an explicit owner wins", cm.credit_line({"owner": "Acme", "source": "acme.example"}) == "Photo: acme.example · © Acme",
+          cm.credit_line({"owner": "Acme", "source": "acme.example"}))
+    check("a record with nothing to credit gives none", cm.credit_line({"description": "a pump"}) == "")
+    gen = {"generated": True, "source": "GENERATED", "author": "nano-banana"}
+    check("a generated picture shows no credit", cm.credit_line(gen) == "")
+    mdir = os.path.join(tmp, "ai_note")
+    os.makedirs(os.path.join(mdir, "assets", "img"))
+    check("no generated picture, no note", cm.ai_picture_note(mdir) == "")
+    io.open(os.path.join(mdir, "assets", "img", "_photo_meta.json"), "w", encoding="utf-8").write(json.dumps(
+        {"a.jpg": free, "b.jpg": gen}))
+    check("the build notes a generated picture for the human check, and only that one",
+          "b.jpg" in cm.ai_picture_note(mdir) and "a.jpg" not in cm.ai_picture_note(mdir) and "ai-check" in cm.ai_picture_note(mdir),
+          cm.ai_picture_note(mdir))
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="compile_")
     try:
+        credit_part(tmp)
         # ---- a clean build
         os.makedirs(os.path.join(tmp, "a"))
         c, md = new_course(os.path.join(tmp, "a"), script())

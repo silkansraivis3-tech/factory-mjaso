@@ -25,7 +25,7 @@ Checks, runnable individually with --only:
               probe rather than guessed.
   kbd         SKILL.md §5  — a page with text fields loads the escape engine.
   map         tap where it sits — every spot has a real photo or a "take" line
-              (gate 7), and every spot its key (gate 6).
+              and every spot its key (gate 6).
 
 Exit codes, so this can gate a build:
 
@@ -697,7 +697,7 @@ IMAGE = re.compile(r"\.(jpe?g|png|webp)$", re.I)
 
 def check_map(html_files, _ctx):
     """tap where it sits: every spot of the map opens a real photo (with its credit and its box) or says the photo still to
-    take - never a generated picture, never nothing (gate 7) - and every spot carries its key, one of them the right one"""
+    take - never nothing - and every spot carries its key, one of them the right one"""
     findings = []
     for page in html_files:
         html = read(page)
@@ -720,7 +720,7 @@ def check_map(html_files, _ctx):
                         findings.append((page, ln, '%s: its photo needs a .jpg/.png/.webp "img", a "credit" and a "box" round the part' % name))
                 elif not str(k.get("take") or "").strip():
                     findings.append((page, ln, "%s has no real photo and no \"take\" line - a right tap would open nothing; give it "
-                                               "its real photo or write what the photo still to take shows (gate 7)" % name))
+                                               "its real photo or write what the photo still to take shows" % name))
             keyed = re.findall(r'<li data-spot="(\d+)" data-key="[0-9a-f]+"', body)
             if sorted(int(x) for x in keyed) != list(range(1, len(spots) + 1)):
                 findings.append((page, ln, "the map has %d spots but %d keyed ones - every spot carries its key (gradeable, gate 6)"
