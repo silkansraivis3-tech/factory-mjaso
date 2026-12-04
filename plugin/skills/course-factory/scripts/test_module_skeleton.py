@@ -128,8 +128,10 @@ def main():
         for s in sc:
             if s["kind"] == "slide" and not s.get("active") and not s.get("recap"):
                 plain[s["sub_ilo"]] = plain.get(s["sub_ilo"], 0) + cs.minutes(s)
-        check("the practical hours are on the activity screens and the active slides; a Sub-ILO's plain theory stops at the "
-              "cap, the rest is done", doing >= 90 and max(plain.values()) <= ms.SK["plain_max_per_sub_ilo"], (doing, plain))
+        check("the practical hours are on the activity screens, exactly 90 min, and the programme's split check finds nothing; "
+              "the active slides sit in the theory time; a Sub-ILO's plain theory stops at the cap",
+              sum(cs.minutes(s) for s in sc if s["kind"] == "activity") == 90 and doing > 90 and not cs.hours_findings(c, sk)
+              and max(plain.values()) <= ms.SK["plain_max_per_sub_ilo"], (doing, plain))
         mc_t = next(i for i, s in enumerate(sc) if s.get("opens") == "MC")
         check("the recap straight before the module check's task slide, the module check last",
               sc[mc_t - 1].get("recap") and all(k == "module-check" for k in kinds[mc_t + 1:]))
@@ -238,6 +240,9 @@ def main():
               (len(pl), len(act)))
         sp = cs.split_of(s5)
         check("... so the class is mostly doing (the 20 / 80 aim met)", sp["share"] >= sp["target"], sp["share"])
+        check("... and the activities are exactly the programme's 5 h x 40 min of practical, the rest theory (the programme's split)",
+              sum(cs.minutes(s) for s in s5["screens"] if s["kind"] == "activity") == 200 and not cs.hours_findings(c5, s5)
+              and sum(cs.minutes(s) for s in s5["screens"] if s["kind"] in cs.INSTRUCTOR and s["kind"] != "activity") == 200)
         f5 = fill(s5)
         bad = [f for f in cs.all_findings(f5, c5) if f["level"] == cs.FAIL and f["rule"] in STRUCTURE + ("t_before_sc", "t_density",
                                                                                                          "t_no_worked_example")]

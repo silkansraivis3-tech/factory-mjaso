@@ -68,13 +68,7 @@ HANDS = ("fixed_sequence", "real_time_judgement")
 # ------------------------------------------------------------------ inputs
 def module_minutes(course, module):
     """(theory, practical) minutes of the module from programme.json, or None"""
-    _, prog, _ = il.course_files(course)
-    hour = (prog or {}).get("academic_hour_min")
-    topic = ((prog or {}).get("topics") or {}).get(str(ilo_map.mkey(module)))
-    if not hour or not isinstance(topic, dict):
-        return None
-    h = lambda k: float(topic.get(k) or 0)
-    return int(round(h("theory") * hour)), int(round(h("practical") * hour))
+    return cs.programme_minutes(course, module)
 
 
 def _split(total, n, lo=0):
@@ -388,12 +382,12 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     if practical and not groups:                             # practical hours and nothing that needs one: the highest
         top = max(rows, key=lambda p: p["level"])
         groups = [[next(i for i, b in enumerate(blocks) if top in b), [top]]]
-    # the practical hours pay for the active slides too, where the activities keep their least
-    act_total = practical - n_active * SK["active_slide_minutes"]
-    if act_total < SK["activity_min_minutes"] * max(1, len(groups)):
-        act_total = practical
-    if not practical:
+    # the activities take exactly the programme's practical time; the active slides are paid from the theory time
+    act_total = practical
+    if not practical and minutes:                            # no programme to split: each activity takes minutes from theory
         act_total = SK["activity_minutes_from_theory"] * len(groups)
+    elif not practical:
+        groups = []
     while groups and act_total / float(len(groups)) > SK["activity_max_minutes"]:    # a long one is split by Sub-ILO
         g = max((g for g in groups if len(g[1]) > 1), key=lambda g: len(g[1]), default=None)
         if not g:
@@ -415,9 +409,6 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     fixed = sum(sc_min) + mc_min + SK["recap_minutes"] + (SK["team_minutes"] if team else 0)
     plain_total = lambda: theory_left - fixed - sum(1 for f in active.values() if f) * SK["active_slide_minutes"]
     want = n_sub * SK["plain_slide_min_minutes"]
-    while plain_total() < want and act_min and max(act_min) > SK["activity_min_minutes"]:   # the activities lend minutes
-        act_min[act_min.index(max(act_min))] -= 1
-        theory_left += 1
     for p in reversed(rows):                                # then the active slides no task needs go
         if plain_total() >= want:
             break
@@ -430,7 +421,8 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     plain_per = _split(plain_total, n_sub)
     second = {}                       # much theory a Sub-ILO: past the cap, a second active slide, the rest to the activities
     cap = SK["plain_max_per_sub_ilo"]
-    if act_min and any(x > cap for x in plain_per):
+    extra = Counter()                 # minutes an active slide takes, so the theory time stays on the theory screens
+    if any(active.values()) and any(x > cap for x in plain_per):
         spare = 0
         for i, p in enumerate(rows):
             if plain_per[i] <= cap:
@@ -441,8 +433,9 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
             if f2 and spare >= SK["active_slide_max_minutes"]:
                 second[p["sid"]] = f2
                 spare -= SK["active_slide_max_minutes"]
-        for j, x in enumerate(_split(spare, len(act_min))):
-            act_min[j] += x
+        lifted = [p["sid"] for p in rows if active[p["sid"]]]
+        for j in range(spare):
+            extra[lifted[j % len(lifted)]] += 1
 
     # -- the screens
     screens, ids = [], Counter()
@@ -526,7 +519,7 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                 pts = not (prev.get("kind") == "slide" and "points" in prev)
                 screens.append(plain_slide(p, i, k, each[i], pts))
                 if f and i == 0:
-                    screens.append(active_slide(p, f))
+                    screens.append(active_slide(p, f, SK["active_slide_minutes"] + extra[p["sid"]]))
                 if p["sid"] in second and i == min(1, k - 1):
                     screens.append(active_slide(p, second[p["sid"]], SK["active_slide_max_minutes"]))
         for (abi, sids, fmt), mins in zip(acts, act_min):

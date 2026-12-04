@@ -238,6 +238,8 @@
   "t_long_points": "{w} words on the screen with its short points - more than {max}: fewer or shorter points; the full words stay in \"text\", for the instructor.",
   "t_thin_notes": "{w} words in the instructor notes - give at least {min}, one line each: Say: the full explanation, Ask: the question to the room, Show: what to point at.",
   "t_before_sc": "{set} comes after only {min} min and {w} words of new theory; it needs at least {fmin} min and {fw} words, so the trainee can actually answer it.",
+  "t_practical_over": "The activities add up to {got} min; the programme gives this module {want} min of practical ({theory} min of theory). Move or shorten {diff} min of them: {ids}. Hands-on work beyond the practical time becomes an instructor demonstration or a worked example inside the theory time (a slide marked active).",
+  "t_practical_short": "The activities add up to {got} min; the programme gives this module {want} min of practical ({theory} min of theory). Add {diff} min to the activities, taking them from the theory slides: {ids}.",
   "t_sc_small": "{set} has {q} question(s); it needs at least {lo}, so the trainee's score means something.",
   "t_sc_big": "{set} has {q} questions; more than {hi} slows the lesson.",
   "t_sc_mix": "{set}: {b} of its {q} questions are basic (match, order, choose) and {r} rich - at most 2 basic and at least {lo} rich (of five: three rich, two basic). Rich is a task that locates, operates, investigates or builds, a scenario or a prediction, or anything on a 3D model or an animation. With no equipment to show: spot the error in a real document, check a colleague, find the fault, build the plan, fill the matrix, a scenario whose choice has a consequence.",
