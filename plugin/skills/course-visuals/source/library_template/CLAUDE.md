@@ -26,7 +26,7 @@ No passages = the documents are not searchable yet (`tools/build_library.py --kb
   NEW is not reviewed - check its source before using it.
 - **Pictures:** `python tools/use_asset.py <id> <module folder>` so the provenance travels with the file.
   Only the rights states in `library_config.json` `ship_states` go on the tablets; the rest are
-  classroom reference until cleared. Never an AI picture of equipment a trainee must recognise.
+  classroom reference until cleared. A real photo comes first; an AI picture is allowed and a person checks it.
 - **Documents:** give a trainee or put on the tablets only SHARE documents (FREE_DOWNLOAD: prefer the
   publisher's link); never INSTRUCTOR_ONLY; CHECK = ask.
 - **Nothing found:** say so, then the course's own knowledge base, then the internet. Never invent a
