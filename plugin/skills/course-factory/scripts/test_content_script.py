@@ -1810,6 +1810,9 @@ def main():
     got = [csm.norm(x) for x in col.screens["s04"]["fields"]["text"]]
     check("check_script_match: the space between </span> and <b> (and between two tags on two lines) is read as a space - "
           "\"3 Gas detection\", never \"3Gas detection\"", got == ["3 Gas detection - 40 % LEL on two detectors.", "Fuel tank"], got)
+    check("check_script_match: a field the script writes as a list (a recap's asks) is matched item by item, never as "
+          "the list's Python text", csm.approved_lines(["Which IP code?", "Why  does it hold?"]) == ["Which IP code?", "Why does it hold?"]
+          and csm.approved_lines("One\nTwo") == ["One", "Two"], csm.approved_lines(["Which IP code?"]))
     col2 = csm.Collect()
     col2.feed('<section data-script="s05"><p data-script-field="text"><b>Fuel</b><i>tank</i></p></section>')
     check("... and only a space the page has: words glued in the page still read glued (the check is not loosened)",

@@ -71,6 +71,11 @@ norm = lambda s: re.sub(r"\s+", " ", s or "").strip()
 unbullet = lambda s: re.sub(r"^•\s*", "", norm(s))
 
 
+def approved_lines(v):
+    """a field's approved lines: a list field item by item, a text field at its line breaks"""
+    return [norm(x) for x in cs.lines_of(v if isinstance(v, (list, tuple)) else str(v))]
+
+
 class Collect(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -248,7 +253,7 @@ def main(argv=None):
             for f in cs.TASK_SLIDE_EXTRA if s["kind"] == "task-slide" else cs.SLIDE_EXTRA:
                 if f in ("claim_is", "right", "drill", "seconds") or not s.get(f):
                     continue
-                want_f, got_f = [norm(x) for x in cs.lines_of(str(s[f]))], [x for x in fields.get(f, []) if x]
+                want_f, got_f = approved_lines(s[f]), [x for x in fields.get(f, []) if x]
                 if f in ("ask", "claim", "reveal") and len(got_f) == 1:
                     want_f = [" ".join(want_f)]
                 if want_f != got_f:
