@@ -74,6 +74,9 @@ the task slide that opens it.
   `[{"value": "131 %", "where": "s16", "what": "the course's sample protection test record"}]` - never a rule or a limit.
 - A task is never on a slide. A `task-slide` only says a task starts and what it is about; `"opens"` names the set; its
   minutes are the task's time.
+- A course taught at two levels from one deck: `"layer": "operational"` or `"management"` on each slide, task slide and
+  activity. The operational core comes first; the management layer is marked on its slides (`data-layer`, the kicker),
+  so the operational cohort's version is the same deck with that layer left out.
 
 ### Layouts - pick the one the information has
 
