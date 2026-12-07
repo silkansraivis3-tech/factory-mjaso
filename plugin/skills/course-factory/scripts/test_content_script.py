@@ -32,6 +32,7 @@ round trip is run separately when Word is installed - see MANIFEST 4h). Pinned:
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import html
 import io
@@ -405,6 +406,28 @@ def hours_part():
               any(f["rule"] == "t_practical_over" for f in cs.all_findings(make(200), c)))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def check_matches_approve_part():
+    """check and render count every must-fix approve stops on - a fact-check verdict included (a course's check said
+    "No must-fix open" for nine modules that approve then refused on unjudged claims and numbers in no source)"""
+    print("\n-- check counts what approve counts")
+    fail = {"where": "s02", "screen": "s02", "field": "text", "level": cs.FAIL, "rule": "f_not_judged", "fix": "",
+            "detail": "1 of 148 claims not judged yet"}
+    keep = cs.fact_findings
+    cs.fact_findings = lambda course, script: [fail]
+    try:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            must = cs.print_findings(None, SCRIPT, [])
+        approve_must = len(cs.blocking(cs.all_findings(SCRIPT, None)))
+        check("a fact-check must-fix is printed by check and counted, the same number approve stops on",
+              must == approve_must and must >= 1 and "1 of 148 claims not judged yet" in out.getvalue(), (must, approve_must))
+    finally:
+        cs.fact_findings = keep
+    groups = [h for h, _ in cs.finding_groups(SCRIPT, None)]
+    check("every check approve reads has its heading in check's output (one list, finding_groups)",
+          len(groups) == len(set(groups)) and any("facts check" in h for h in groups) and any("activities check" in h for h in groups), groups)
 
 
 def skeleton_part():
@@ -1853,6 +1876,7 @@ def main():
     expert_change_part()
     skeleton_part()
     hours_part()
+    check_matches_approve_part()
     print("\n" + "=" * 72)
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:

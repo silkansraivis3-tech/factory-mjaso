@@ -3126,12 +3126,25 @@ def clauses(text):
     return out
 
 
-def all_findings(script, course=None):
+def finding_groups(script, course=None):
+    """every check, with the heading check and render print it under - the one list approve reads too (all_findings), so
+    check can never say a script is clean while approve refuses it"""
     th, _ = theory_findings(script)
-    return th + media_findings(script) + text_findings(script) + ilo_findings(course, script) + ship_findings(course, script) \
-        + old_course_findings(course, script) + fact_findings(course, script) + proof_findings(course, script) \
-        + activity_findings(course, script) + readiness_findings(course, script) + assessment_findings(course, script) \
-        + hours_findings(course, script) + active_findings(script)
+    return [("The theory check", th + readiness_findings(course, script)),
+            ("The questions check (re-asked, level, choices, feedback)", assessment_findings(course, script)),
+            ("The pictures-and-tasks check", media_findings(script)),
+            ("The text check", text_findings(script)), ("The ILO map and sources check", ilo_findings(course, script)),
+            ("The ship profile check (STANDARDS.md)", ship_findings(course, script)),
+            ("The old course check", old_course_findings(course, script)),
+            ("The facts check (the fact-checker's verdicts, numbers proved in a source)",
+             fact_findings(course, script) + proof_findings(course, script)),
+            ("The activities check (formats, simulator tasks)", activity_findings(course, script)),
+            ("The hours check (practical against the programme)", hours_findings(course, script)),
+            ("The class-time check (active share)", active_findings(script))]
+
+
+def all_findings(script, course=None):
+    return [f for _, found in finding_groups(script, course) for f in found]
 
 
 # ------------------------------------------------------------------ varied practical-activity formats (2.128.0, L68)
@@ -4507,16 +4520,9 @@ def print_findings(course, script, probs):
     """every check's findings, as render prints them -> the number of must-fixes (the shape problems counted)"""
     if probs:
         print("\nThe script still has problems - fix them before showing it:\n" + "\n".join("  - " + x for x in probs))
-    th, _ = theory_findings(script)
     must = len(probs)
     wait = bool(to_write(script))
-    for head, found in (("The theory check", th + readiness_findings(course, script)),
-                        ("The questions check (re-asked, level, choices, feedback)", assessment_findings(course, script)),
-                        ("The pictures-and-tasks check", media_findings(script)),
-                        ("The text check", text_findings(script)), ("The ILO map and sources check", ilo_findings(course, script)),
-                        ("The ship profile check (STANDARDS.md)", ship_findings(course, script)),
-                        ("The hours check (practical against the programme)", hours_findings(course, script)),
-                        ("The class-time check (active share)", active_findings(script))):
+    for head, found in finding_groups(script, course):
         found = [f for f in found if not (wait and f.get("rule") in WAIT_FOR_WORDS)]
         if found:
             print("\n%s found %d thing(s) - they are at the top of the review page and the Word file:" % (head, len(found)))
