@@ -3943,7 +3943,6 @@ def compile_deck(script, build, mdir, figdir, version, approved):
     landing += ['    <div class="landing-mod">%s · %s</div>' % (m, e(w["module"].format(n=script.get("module")))),
                 '    <h1 class="landing-title">%s</h1>' % e(title),
                 '    <button id="startBtn" type="button">%s<span class="btn-label">Start</span></button>' % start_icon(),
-                '    <div class="landing-hint">→ / Space next · ← back · F fullscreen · G all screens · N instructor cue</div>',
                 "  </div>", "</div>"]
     body = ["<body>", '<a class="gbt-topback" href="../START_HERE_EXTENDED.html" hidden>Back</a>']
     body += inline + landing + [chrome_block(), '<main id="stage">', "\n\n".join(slides), "</main>",

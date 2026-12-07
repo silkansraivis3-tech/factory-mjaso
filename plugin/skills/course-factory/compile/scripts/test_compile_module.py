@@ -1217,6 +1217,8 @@ def main():
               all(os.path.isfile(os.path.join(md, "assets", x)) for x in ("tokens.css", "deck.css", "gb_deck.js", "raleway-variable.ttf")))
         check("the deck's controls are there: next, back, overview, cue, fullscreen",
               all('id="%s"' % x in page for x in ("btnNext", "btnPrev", "btnGrid", "btnCue", "btnFull", "ovGrid", "cue", "startBtn")))
+        check("the landing shows no keyboard-hint line (the owner: no \"→ / Space next · ← back ...\" under Start)",
+              "landing-hint" not in page and "Space next" not in page)
         check("the Android Back hook is there", '<a class="gbt-topback" href="../START_HERE_EXTENDED.html" hidden>Back</a>' in page)
         tags = re.findall(r'<section class="slide[^"]*"[^>]*>', page)
         check("every slide names its layout (data-layout) and carries its cue",
