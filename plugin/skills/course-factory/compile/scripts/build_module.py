@@ -1394,14 +1394,24 @@ def course_key(course):
     return os.path.normcase(os.path.realpath(workspace.work_folder(course, create=False)))
 
 
+def fact_store(course, module):
+    """the fact-checker's verdicts for the module - a build reads them (L4), so a verdict recorded since is a change"""
+    import workspace
+    import content_script as cs
+    return workspace.claude_path(course, "fact_check", "%s.json" % cs.mid(module))
+
+
 def last_change(course, module):
-    """when the module's script or build sheet was last written (0 when neither is there)"""
+    """when the module's script, build sheet, figure specs or fact-check verdicts were last written (0 when none is there)"""
     import workspace
     import content_script as cs
     import compile_module as cm
     course = workspace.work_folder(course, create=False)
     t = 0
-    for f in (cs.paths(course, module)["script"], cm.build_path(course, module)):
+    figdir = workspace_figdir(course, module) or ""
+    figs = [os.path.join(r, f) for r, _, fs in os.walk(figdir) if os.sep + cm.FIT_DIR not in r + os.sep for f in fs] \
+        if os.path.isdir(figdir) else []
+    for f in [cs.paths(course, module)["script"], cm.build_path(course, module), fact_store(course, module)] + figs:
         try:
             t = max(t, os.stat(f).st_mtime)
         except OSError:
@@ -1451,7 +1461,7 @@ def state_key(course, module, args):
     course = workspace.work_folder(course, create=False)
     mdir, _ = cm.module_folder(course, module)
     p = cs.paths(course, module)
-    files = [p["script"], cm.build_path(course, module)] + [os.path.join(course, x) for x in sorted(os.listdir(course))
+    files = [p["script"], cm.build_path(course, module), fact_store(course, module)] + [os.path.join(course, x) for x in sorted(os.listdir(course))
                                                               if os.path.isfile(os.path.join(course, x))]
     trees = [workspace_figdir(course, module), mdir or "", os.path.dirname(SKILLS)]
     try:                                                 # the answer says where the walk review stands: a review signed,

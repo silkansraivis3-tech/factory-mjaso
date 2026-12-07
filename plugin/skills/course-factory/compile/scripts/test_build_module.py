@@ -76,6 +76,7 @@ def main():
           and not b.figures_only_round(["figures"], True, last, "k1")
           and not b.figures_only_round([], False, last, "k1")
           and not b.figures_only_round(["figures"], False, {}, "k1"))
+    stale_answer_part()
     blanks_part()
     stages_part()
     quick_part()
@@ -295,6 +296,34 @@ def pull_part():
         check("a layout round of a build already pulled does not pull again", len(seen) == n, out)
     finally:
         course_portal.cmd_pull = real
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def stale_answer_part():
+    """a fact-check verdict recorded, or a figure spec edited, after a build ended is a change: --wait and the replay never
+    hand back that build's answer (three builders of one course re-read "figure lines not judged" for an hour)"""
+    import shutil
+    import tempfile
+    import test_compile_module as tcm
+    tmp = tempfile.mkdtemp(prefix="bm_stale_")
+    try:
+        c, md = tcm.new_course(tmp, tcm.script())
+        before = b.last_change(c, 1)
+        rec = {"exit": 1, "started": before + 1, "ended": before + 2}
+        kept, why = b.current_record(dict(rec), os.path.join(tmp, "rec.json"), c, 1, True)
+        check("an answer newer than every input stands", kept and why is None, why)
+        store = b.fact_store(c, 1)
+        os.makedirs(os.path.dirname(store), exist_ok=True)
+        io.open(store, "w", encoding="utf-8").write("{}")
+        os.utime(store, (before + 10, before + 10))
+        kept, why = b.current_record(dict(rec), os.path.join(tmp, "rec.json"), c, 1, True)
+        check("a fact-check verdict written after the build ended makes its answer old", not kept and why, (kept, why))
+        fig = os.path.join(b.workspace_figdir(c, 1), "s05.n2d.json")
+        os.makedirs(os.path.dirname(fig), exist_ok=True)
+        io.open(fig, "w", encoding="utf-8").write("{}")
+        os.utime(fig, (before + 20, before + 20))
+        check("so does a figure spec edited after it", b.last_change(c, 1) >= before + 20, b.last_change(c, 1))
+    finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
