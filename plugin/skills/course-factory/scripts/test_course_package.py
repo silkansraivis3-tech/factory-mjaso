@@ -125,6 +125,14 @@ def main():
         code, out = run(master)
         node = shutil.which("node")
         check("it passes - found from the master folder", code == 0 and "Ready: the classroom takes this folder as it is" in out, out)
+        meta_file = os.path.join(c, "module01", "assets", "img", "_photo_meta.json")
+        w(meta_file, json.dumps({"hull.jpg": {"rights_state": "WEB_CREDITED", "owner": "Acme Marine Ltd", "source": "acme.example/hull",
+                                              "url_or_origin": "https://acme.example/hull.jpg"}}))
+        code, out = run(master, "--no-importer")
+        check("a WEB_CREDITED photo packages and is listed with owner, source, module and slide",
+              code == 0 and "module01: hull.jpg" in out and "Acme Marine Ltd" in out and "https://acme.example/hull.jpg" in out
+              and "slide s01" in out and "rights to clear before public release" in out, out)
+        os.remove(meta_file)
         if node:
             check("the classroom's own importer ran on it and would add it as GAS Basic, two modules",
                   'would add it as "GAS Basic" (id gas-basic, version 1.0.0)' in out and "2 module(s)" in out, out)

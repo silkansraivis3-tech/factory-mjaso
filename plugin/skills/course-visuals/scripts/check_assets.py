@@ -264,6 +264,11 @@ def check_folder(folder: str) -> None:
                 fail(where, "OWNER_CLEARED source-book figure without a valid cleared_by - it stays blocked",
                      'cleared_by: "<name>, <YYYY-MM-DD> - <reason>"; set it with check_assets.py clear (a person\'s decision)')
 
+            if rs == "WEB_CREDITED" and not (
+                    (meta.get("owner") or meta.get("author")) and (meta.get("source") or meta.get("url_or_origin"))):
+                block(where, "WEB_CREDITED with no credit - this asset must not ship",
+                      "a web photo ships only with its credit: record owner (or author) and source (the page it came from)")
+
             if rs == "ATTRIBUTION_REQUIRED" and not (
                     meta.get("author") or meta.get("attribution_required")):
                 warn(where, "ATTRIBUTION_REQUIRED with no author recorded",

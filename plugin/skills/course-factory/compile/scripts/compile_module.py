@@ -1116,10 +1116,14 @@ def named_clearance(meta):
 
 def rights_usable(meta):
     """a record's rights let L57 place the picture: not under review or rejected, and a source-book figure (`source_work`)
-    or any record that names a clearance (`cleared_by`) has a valid one. OWNER_CLEARED without either stays as it was
+    or any record that names a clearance (`cleared_by`) has a valid one; WEB_CREDITED needs an owner or author and a source.
+    OWNER_CLEARED without either stays as it was
     (the knowledge base and the old course, owner 2026-10-01)"""
     if any(x in str((meta or {}).get("rights_state") or "").upper() for x in NOT_CLEARED):
         return False
+    if meta.get("rights_state") == "WEB_CREDITED" and not (
+            (meta.get("owner") or meta.get("author")) and (meta.get("source") or meta.get("url_or_origin")) and credit_line(meta)):
+        return False                                   # a web photo ships only with its credit: who made it and where from
     return not ((meta.get("source_work") or "cleared_by" in meta) and not named_clearance(meta))
 
 
