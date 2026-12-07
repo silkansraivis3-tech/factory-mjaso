@@ -118,6 +118,13 @@ def test_checks():
     refused("a photo to take in more than 14 words refused", dict(mp, spots=[sp[0], dict(sp[1], take=" ".join(["word"] * 15))]), "at most 14")
     refused("spots walked backwards refused", dict(mp, steps=[{"line": 1, "mark": 2}, {"line": 2, "mark": 1}]), "in number order")
     refused("a step tag refused (the spot's note says it)", dict(mp, steps=[{"line": 1}, {"line": 2, "mark": 1, "tag": "Here"}]), '"tag"')
+    ms = {"form": "map", "map": "motor_ship", "say": "x.", "steps": [{"line": 1}], "spots": [
+        {"at": a, "name": n, "take": "The room and its door"} for a, n in
+        (("ecr", "Engine control room"), ("engine", "Main engine"), ("boiler", "Boiler space (ER4)"), ("purifier", "Purifier room (ER3)"),
+         ("steering", "Steering gear room"), ("emergency", "Emergency generator room"))]}
+    check("a motor ship's map with its six spaces passes", not n2d_check.check(ms), n2d_check.check(ms))
+    refused("a part the motor ship lacks refused", dict(ms, spots=ms["spots"][:1] + [dict(ms["spots"][1], at="bunker")]), '"at" is a part of the map')
+    check("the motor ship's map is drawn in n2d.js", "motor_ship:" in open(str(Path(__file__).resolve().parent.parent / "n2d.js"), encoding="utf-8").read())
     check("the map's photos and photos to take are listed for the build",
           n2d_check.map_photos(mp) == [("Bunkering station", "assets/img/b.jpg")]
           and n2d_check.map_to_take(mp) == [("Gas valve unit", "The enclosure door and its signs")])

@@ -2338,6 +2338,27 @@
         engine: { a: [152, 364], d: '<path d="M96 364 V328 H200 V364 Z" fill="#fff"/><path d="M108 328 V316 H124 V328 M134 328 V316 H150 V328 M160 328 V316 H176 V328"/><circle cx="112" cy="346" r="10"/><path d="M126 350 H190" stroke-width="1"/>' },
         vent: { a: [523, 112], up: 1, d: '<path d="M520 316 V130 M526 316 V130 M514 136 H532"/><path d="M514 262 H532"/><path d="M523 130 L523 112" stroke-dasharray="3 3"/>' }
       }
+    },
+    /* a motor ship, engine room and aft spaces: the main engine and its shaft aft, the machinery spaces forward of it, the accommodation above */
+    motor_ship: {
+      view: [25, 100, 985, 372], water: 340,
+      ctx: '<path d="M50 262 H930 L962 238 L918 370 H76 Z"/>' +
+        '<path d="M70 262 V204 H330 V262"/><path d="M70 226 H330" stroke-width="1"/>' +
+        '<path d="M270 204 V168 H312 V204"/><path d="M270 180 H312" stroke-width="1"/>' +
+        '<path d="M150 262 V370 M584 262 V370" stroke-width="1"/>' +
+        '<path d="M76 352 L68 372 M76 352 L68 332"/>' +
+        '<path d="M620 262 V246 H710 V262 M740 262 V246 H830 V262"/><path d="M584 330 H915" stroke-width="1" stroke-dasharray="3 5"/>' +
+        '<path d="M90 214 h40 M150 214 h40 M270 214 h40" stroke-width="3"/>',
+      slots: {
+        bridge: { a: [222, 160], up: 1, d: '<path d="M196 204 V160 H248 L252 204" fill="#fff"/><path d="M196 172 H250" stroke-width="1"/><path d="M206 190 h34" stroke-width="3"/>' },
+        emergency: { a: [128, 228], up: 1, d: '<rect x="100" y="228" width="56" height="32" stroke-dasharray="6 4"/><path d="M110 254 V238 H134 V254 Z" fill="#fff"/><circle cx="144" cy="246" r="7" fill="#fff"/>' },
+        ecr: { a: [412, 268], up: 1, d: '<rect x="352" y="268" width="120" height="30" fill="#fff"/><path d="M366 280 H458" stroke-width="1"/><path d="M370 292 H394 M410 292 H434 M446 292 H462" stroke-width="3"/>' },
+        steering: { a: [118, 370], d: '<rect x="86" y="296" width="64" height="48" stroke-dasharray="6 4"/><path d="M104 300 V344"/><path d="M104 322 L136 308 M104 322 L136 336"/><rect x="132" y="304" width="12" height="10" fill="#fff"/><rect x="132" y="330" width="12" height="10" fill="#fff"/>' },
+        engine: { a: [245, 370], d: '<path d="M170 366 V338 H318 V366 Z" fill="#fff"/><path d="M184 338 V298 H212 V338 M226 338 V298 H254 V338 M268 338 V298 H296 V338"/><path d="M170 352 H76"/>' },
+        purifier: { a: [375, 370], d: '<rect x="342" y="304" width="66" height="62" stroke-dasharray="6 4"/><circle cx="364" cy="340" r="10" fill="#fff"/><circle cx="388" cy="340" r="10" fill="#fff"/><path d="M364 330 V312 M388 330 V312"/>' },
+        boiler: { a: [454, 370], d: '<rect x="418" y="304" width="72" height="62" stroke-dasharray="6 4"/><rect x="432" y="320" width="44" height="40" rx="10" fill="#fff"/><path d="M448 320 V310 H460 V320"/><path d="M432 340 H476" stroke-width="1"/>' },
+        gensets: { a: [534, 370], d: '<rect x="498" y="304" width="76" height="62" stroke-dasharray="6 4"/><path d="M510 358 V334 H548 V358 Z" fill="#fff"/><circle cx="560" cy="346" r="10" fill="#fff"/>' }
+      }
     }
   };
   var MAP = {

@@ -280,6 +280,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 - The ship is drawn once in the kit as a side elevation, the map of where things are: `"map": "lng_ferry"` (parts
   `bunker`, `tank`, `tcs`, `prep`, `gvu`, `pipe`, `engine`, `vent`). A ship the kit lacks is drawn once in `n2d.js`
   (`MAPS`) and every course can then use it.
+- `"map": "motor_ship"`: a generic motor ship, the engine room and aft spaces in side elevation (parts `bridge`,
+  `emergency` generator room, `ecr` engine control room, `steering` gear room, `engine` the main engine, `purifier` room,
+  `boiler` space, `gensets` the auxiliary generators).
 - 2 to 8 `"spots"`, numbered in their order: `"at"` the part of the map, a `"name"`, an optional `"note"` of up to 4
   words, and **either** a real photo of that part (`"img"` in the module's assets with its record, `"credit"`, and `"box"`
   [left, top, right, bottom] round the part, 0 to 1) **or** `"take"`: what the photo still to take shows, up to 14 words.

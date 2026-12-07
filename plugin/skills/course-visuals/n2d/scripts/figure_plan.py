@@ -38,8 +38,9 @@ WRITES = {
              "many lines show (show) and which gap between two lines code measures (gap)",
     "screen": "the real screenshot or screen photo (img, credit) and its callouts (1-6), each where it is on the picture "
               "and a name, and for each step how many are lit (show)",
-    "map": "the map (lng_ferry) and its spots (2-8) in the order the slide names them: each a part of the map (bunker, "
-           "tank, tcs, prep, gvu, pipe, engine, vent), a name, and either a real photo from the module's assets (img, "
+    "map": "the map (lng_ferry, or motor_ship for a motor ship's engine room and aft spaces) and its spots (2-8) in the order "
+           "the slide names them: each a part of the map (lng_ferry: bunker, tank, tcs, prep, gvu, pipe, engine, vent; "
+           "motor_ship: bridge, emergency, ecr, steering, engine, purifier, boiler, gensets), a name, and either a real photo from the module's assets (img, "
            "credit, box round the part) or what the photo still to take shows (take); for each step the spot it marks",
     "scene:pump_line": "the two tanks' names and levels, the parts on the line, and for each step whether the pump runs "
                        "and the valve is open",

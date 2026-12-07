@@ -19,7 +19,8 @@ THINGS = json.load(io.open(os.path.join(HERE, "..", "things.json"), encoding="ut
 LIMIT = {"name": 3, "chars": 24, "tag": 4, "act": 4, "read": 14, "words": 2}
 FORMS = ("path", "zones", "steps", "options", "amounts", "layers", "timeline", "cycle", "tree", "matrix", "gantt", "chart", "screen",
          "map")
-MAPS = {"lng_ferry": ("bunker", "tank", "tcs", "prep", "gvu", "pipe", "engine", "vent")}
+MAPS = {"lng_ferry": ("bunker", "tank", "tcs", "prep", "gvu", "pipe", "engine", "vent"),
+        "motor_ship": ("bridge", "emergency", "ecr", "steering", "engine", "purifier", "boiler", "gensets")}
 SCENES = {"pump_line": ("filter", "pump", "gauge", "valve"), "crossing": (),
           "fuel_gas": ("bunker", "tank", "tcs", "gvu", "engine", "vent", "detector")}
 WORLDS_FILE = "worlds.n2d.json"
