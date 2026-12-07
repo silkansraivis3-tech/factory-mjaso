@@ -65,6 +65,14 @@ def main():
         code, out = run(d)
         check("a cleared_by without date and reason fails", code == 1 and "cleared_by" in out, out[-400:])
 
+        d = folder(tmp, "webok", record(rights_state="WEB_CREDITED", owner="Acme Marine Ltd", source="acme.example/gvu"))
+        code, out = run(d)
+        check("a WEB_CREDITED photo with owner and source passes", code == 0 and "BLOCK" not in out, out[-400:])
+
+        d = folder(tmp, "webnocredit", record(rights_state="WEB_CREDITED", source="acme.example/gvu"))
+        code, out = run(d)
+        check("a WEB_CREDITED photo with no owner or author is blocked", code == 1 and "WEB_CREDITED with no credit" in out, out[-400:])
+
         d = folder(tmp, "legacy", record(rights_state="OWNER_CLEARED"))
         code, out = run(d)
         check("a plain OWNER_CLEARED (knowledge base, old course) is as it was", code == 0, out[-400:])

@@ -1175,6 +1175,12 @@ def credit_part(tmp):
     check("a record with nothing to credit gives none", cm.credit_line({"description": "a pump"}) == "")
     gen = {"generated": True, "source": "GENERATED", "author": "nano-banana"}
     check("a generated picture shows no credit", cm.credit_line(gen) == "")
+    wc = {"rights_state": "WEB_CREDITED", "owner": "Acme Marine Ltd", "source": "acme.example/gvu", "title": "Gas valve unit"}
+    check("a WEB_CREDITED photo with owner and source is placed, and its credit shows",
+          cm.rights_usable(wc) and cm.credit_line(wc).endswith("© Acme Marine Ltd"), cm.credit_line(wc))
+    check("a WEB_CREDITED photo with no owner or no source is refused",
+          not cm.rights_usable({**wc, "owner": ""}) and not cm.rights_usable({**wc, "source": ""}))
+    check("RIGHTS_REVIEW_REQUIRED is still refused", not cm.rights_usable({**wc, "rights_state": "RIGHTS_REVIEW_REQUIRED"}))
     mdir = os.path.join(tmp, "ai_note")
     os.makedirs(os.path.join(mdir, "assets", "img"))
     check("no generated picture, no note", cm.ai_picture_note(mdir) == "")

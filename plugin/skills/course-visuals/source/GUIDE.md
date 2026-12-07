@@ -192,7 +192,8 @@ yes at Stage 2 sets the picture budget (count and euros) and covers paid generat
 Gemini-app route (`gemini-browser`) needs no yes per picture. Outside a course build, the person describes each
 paid picture (its `realistic-visuals` §0), is shown the prompt, and says yes to it before `generate_image` runs
 (the `image-director` agent makes a set of approved ones). The count and cost are reported every time; nothing is
-generated past the budget without a new yes. The picture order: a web photo (any licence, credited in the lightbox), a
+generated past the budget without a new yes. The picture order: a web photo (any licence, credited in the lightbox; `rights_state` `WEB_CREDITED` with
+`owner` and `source` - never "cleared", the package check lists it), a
 generated picture (any subject - a person checks it), a 2D / 3D figure, then a photo to take. A real photo still missing is listed
 in `PHOTOS_TO_TAKE.md` - a list, never a stop and never a question to the operator. When the plugin is not
 installed, the brief is still useful immediately: a human can take it to any generator, or commission a photograph from it.

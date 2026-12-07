@@ -289,6 +289,34 @@ def run_importer_without_drafts(folder):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def web_credited_notes(folder, mods):
+    """every WEB_CREDITED photo (a web photo of any licence, shipped with its credit in the lightbox): it ships, but its
+    rights are not cleared, so each is listed with owner, source, module and slide for the owner to clear or swap"""
+    out = []
+    for mod in mods:
+        img = os.path.join(folder, mod, "assets", "img")
+        deck = os.path.join(folder, mod, "presentation", "index.html")
+        text = read(deck) if os.path.isfile(deck) else ""
+        for sub in ("", "_unused"):
+            try:
+                meta = json.load(io.open(os.path.join(img, sub, "_photo_meta.json"), encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            for name, m in sorted(meta.items()):
+                if not isinstance(m, dict) or m.get("rights_state") != "WEB_CREDITED":
+                    continue
+                slides = []
+                for at in (x.start() for x in re.finditer(re.escape(name), text)):
+                    ids = re.findall(r'<section\b[^>]*\bid="([^"]+)"', text[:at])
+                    if ids and ids[-1] not in slides:
+                        slides.append(ids[-1])
+                out.append("%s: %s is a web photo shipped with its credit, rights not cleared - owner %s, source %s, slide %s - "
+                           "rights to clear before public release (or swap the photo)"
+                           % (mod, name, m.get("owner") or m.get("author") or "?", m.get("url_or_origin") or m.get("source") or "?",
+                              ", ".join(slides) or "not on a slide"))
+    return out
+
+
 def check(folder):
     probs, notes = [], []
     rel = lambda p: os.path.relpath(p, folder).replace("\\", "/")
@@ -306,6 +334,7 @@ def check(folder):
         notes.append("%s: draft - not packaged (its script is not approved; it is left out of this check and of the classroom "
                      "package until it is approved and compiled again)" % d)
     mods = [d for d in mods if d not in drafts]
+    notes += web_credited_notes(folder, mods)
     if not mods:
         probs.append("no module folders named module01, module02 ...")
     sync = sync_items(folder)
