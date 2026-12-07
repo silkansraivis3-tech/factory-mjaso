@@ -838,6 +838,11 @@ def v2520_part(tmp):
     check("5: a layout that is not approved is refused, and the slide is drawn in an approved one",
           any("hexagon-grid" in x and "not an approved layout" in x for x in pr) and 'data-layout="hexagon-grid"' not in un
           and re.search(r'data-layout="(%s)"' % "|".join(cm.deck_render.LAYOUTS), un), (pr, un[:200]))
+    pt = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "The whole sentence for the instructor.",
+                                  "points": "Short\nPoints", "notes": "Ask: why?", "minutes": 2},
+                       2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", [])
+    check("5: a slide that shows points gives its full text to the instructor's cue (the words check reads it there)",
+          'data-cue="Say: The whole sentence for the instructor.' in pt and "Ask: why?" in pt, pt[:400])
     pr = []
     mg = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2,
                                   "layer": "management"}, 2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", pr)

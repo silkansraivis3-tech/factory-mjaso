@@ -2387,6 +2387,16 @@ def enlarge_photos(mdir, keep_dir, rels, notes):
     return done
 
 
+def cue_with_text(s):
+    """the instructor's notes; a slide that shows short "points" gives its full "text" to the instructor - added to the notes
+    when they do not already hold it (the words check finds it there)"""
+    notes = (s.get("notes") or "").strip()
+    text = (s.get("text") or "").strip() if s.get("points") and isinstance(s.get("text"), str) else ""
+    if text and " ".join(text.split()) not in " ".join(notes.split()):
+        notes = ("Say: %s\n%s" % (text, notes)).strip()
+    return notes
+
+
 LAYERS = {"operational": "", "management": "Management"}     # a deck in two layers: the slide's kicker names the second
 
 
@@ -2470,7 +2480,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
     sid, kind = s["id"], s["kind"]
     where = "%s (%s)" % (cs.place(script, sid), sid)
     base = {"id": sid, "data-script": sid, "data-track": "theory", "data-mins": ("%g" % cs.minutes(s)) if cs.minutes(s) else "",
-            "data-active": active_mins(s), "data-foot": foot, "data-cue": (s.get("notes") or "").strip(),
+            "data-active": active_mins(s), "data-foot": foot, "data-cue": cue_with_text(s),
             "data-layer": layer_of(s) if layer_of(s) in LAYERS else ""}
     probs += layer_problems(s, where)
     act = kind == "activity" and bool(b.get("figure"))
