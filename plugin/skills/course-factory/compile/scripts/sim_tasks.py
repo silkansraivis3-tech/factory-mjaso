@@ -59,6 +59,7 @@ import workspace  # noqa: E402
 
 CATALOGUE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "coverage", "knowledge", "simulators.json")
 KINDS = ("number", "choice", "multi", "time")
+SCREEN_FIELDS = ("scenario", "start", "goal", "pages", "run_minutes", "steps", "report", "criteria", "limits", "injects")
 STEP_NUM = re.compile(r"^\s*(\d+)[.)]\s+(.*)$")
 MAX_KEYS = 400                                          # a number field's accepted values, each a key
 ENGINE = ("gb_task.css", "gb_task.js")                 # the one task engine (course-task-ux/assets)
@@ -186,7 +187,10 @@ def _criteria(raw, s, subs):
 def spec(s, sub_texts=None, levels=None):
     """(spec, [problems]) of one simulator activity. sub_texts {sub_ilo id: its words}, levels {id: Bloom 1-6} where known."""
     raw = s.get("simulator")
-    raw = {"sim": raw} if isinstance(raw, str) else dict(raw or {})
+    if isinstance(raw, str):        # the code alone: the writer card puts the block's fields on the screen itself
+        raw = dict({k: s[k] for k in SCREEN_FIELDS if k in s}, sim=raw)
+    else:
+        raw = dict(raw or {})
     sub_texts, levels = sub_texts or {}, levels or {}
     subs = cs.sub_ilos_of(s)
     where = s.get("id", "?")
@@ -226,6 +230,10 @@ def spec(s, sub_texts=None, levels=None):
     if not sp["steps"]:
         probs.append("%s: no actions to do on the simulator - \"simulator\": {\"steps\": [...]} or numbered lines in \"text\"" % where)
     seen = set()
+    if isinstance(raw.get("report"), str):
+        probs.append("%s: the report is a sentence - write it as fields the trainee fills in: [{\"id\", \"ask\", \"kind\": %s, "
+                     "...}] (a number needs no \"expect\" when the instructor judges it)" % (where, " | ".join(KINDS)))
+        raw["report"] = []
     for i, f in enumerate(raw.get("report") or [], 1):
         f = dict(f) if isinstance(f, dict) else {}
         fid = str(f.get("id") or "r%d" % i)

@@ -850,6 +850,10 @@ def validate(script):
         seen.add(sid)
         if s.get("kind") not in KINDS:
             probs.append("screen %s: unknown kind %r" % (sid, s.get("kind")))
+        if s.get("kind") == "activity" and s.get("simulator"):      # the tablet page is built from these fields: found here, not at the build
+            sys.path.insert(0, os.path.join(SKILL, "compile", "scripts"))
+            import sim_tasks
+            probs += ["simulator task " + p for p in sim_tasks.spec(s)[1]]
         if s.get("kind") == "slide" and s.get("active") and s["active"] not in ACTIVE:
             probs.append("%s: unknown kind of active learning %r - use one of: %s" % (sid, s["active"], ", ".join(ACTIVE)))
         if s.get("kind") == "activity" and s.get("format") and not af.get(str(s["format"])):

@@ -83,6 +83,14 @@ def spec_part():
     check("a bare code: the criteria from observe", [c["text"] for c in sp["criteria"]] == [
         "Does the pair read the value before they act?", "Does the report say what the system did?"], sp["criteria"])
     check("a bare code: the missing report is said", any("no report" in p for p in probs), probs)
+    block = {k: v for k, v in ACT["simulator"].items() if k != "sim"}
+    flat = dict(ACT, simulator=ACT["simulator"]["sim"], **block)
+    sp, probs = st.spec(flat, SUBS)
+    check("the code with the block's fields on the screen (as the writer card writes it) reads them like the block",
+          probs == [] and (len(sp["steps"]), len(sp["report"]), len(sp["criteria"])) == (3, 5, 2), probs)
+    sp, probs = st.spec(dict(flat, report="Step size, dead time and time constant, in one sentence."), SUBS)
+    check("a report written as a sentence is refused - it is fields the trainee fills in",
+          any("the report is a sentence" in p for p in probs), probs)
 
 
 def problems_part():
