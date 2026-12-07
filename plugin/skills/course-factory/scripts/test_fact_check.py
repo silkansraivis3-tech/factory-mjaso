@@ -167,6 +167,15 @@ def main():
         done, probs = fc.judge(c, 1, verdicts)
         check("verdicts with quotes the sources hold are recorded - one found only by a fresh search too", not probs and done == len(verdicts), probs)
         check("a quote matches whatever its spacing (\"18bar\" is \"18 bar\")", fc.quote_in("designed for about 18bar gauge", [PIECES[0][2]]))
+        kbx = os.path.join(tmp, "kb_rows", "search_index")
+        os.makedirs(kbx)
+        row = "IEC 60751 Pt100 table, alpha = 0.00385: 80.31 ohm at -50 degrees C; 100.00 at 0; 138.51 at 100; 175.86 at 200"
+        io.open(os.path.join(kbx, "chunks.jsonl"), "w", encoding="utf-8").write(
+            json.dumps({"text": "IEC 60751 names the Pt100 classes."}) + "\n" + json.dumps({"text": row}) + "\n")
+        ix = object.__new__(fc.Index)
+        ix.kbs = [(os.path.dirname(kbx), {})]
+        check("a quote of a table row the ranking never brings up (mostly numbers) is still found word for word in the index",
+              ix.holds("138.51 at 100; 175.86 at 200") and not ix.holds("175.86 at 250"))
 
         print("\n-- the approval, and the fixes")
         f = cs.proof_findings(c, cs.load(cs.paths(c, 1)["script"]))

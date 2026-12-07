@@ -308,6 +308,20 @@ class Index:
                     hits.append({"score": sc, "src": "%s p.%s" % (rec.get("source_filename"), pages[0] if pages[0] == pages[1] or not pages[1]
                                                                  else "%s-%s" % pages), "text": rec.get("text") or ""})
         hits.sort(key=lambda h: -h["score"])
+        return self._top(hits, top)
+
+    def holds(self, quote):
+        """is the quote word for word in any passage of the indexes - for a quote of mostly numbers (a table row) that the
+        ranking never brings into the top hits"""
+        for kb, _ in self.kbs:
+            with io.open(os.path.join(kb, "search_index", "chunks.jsonl"), encoding="utf-8") as f:
+                for line in f:
+                    if line.strip() and quote_in(quote, [json.loads(line).get("text") or ""]):
+                        return True
+        return False
+
+    @staticmethod
+    def _top(hits, top):
         out, seen = [], set()
         for h in hits:
             if h["text"] not in seen:
@@ -410,7 +424,7 @@ def judge(course, module, verdicts, index=None, notes=None):
             if not quote_in(quote, texts):
                 index = index or Index(course_kbs(course))
                 texts = [h["text"] for h in index.search(quote, 5)] if quote else []
-                if not quote_in(quote, texts):
+                if not quote_in(quote, texts) and not (quote and index.holds(quote)):
                     probs.append("%s: the quote is not in the sources word for word - copy it from a passage (or search again)" % cid)
                     continue
         if verdict != "found" and same_words(fix, row.get("text")):
