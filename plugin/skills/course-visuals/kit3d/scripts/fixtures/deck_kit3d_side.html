@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture - a 3D-kit scene in a picture side on the right</title>
+<link rel="stylesheet" href="../../../../course-module-ui/templates/tokens.css">
+<link rel="stylesheet" href="../../../../course-module-ui/templates/deck.css">
+<link rel="stylesheet" href="../../kit3d.css">
+</head>
+<body>
+<!-- Test fixture for test_kit3d.py: a light slide whose picture side (on the right) holds a kit3d scene and runs to the
+     screen's bottom-right corner, where the deck's own Back and Next (#chrome) sit. The scene's buttons must stay clear
+     of them. -->
+<div id="landing"><button id="startBtn" type="button"><span class="btn-label">Start</span></button></div>
+<div id="chrome"><button id="btnPrev" class="cbtn" type="button">Back</button><button id="btnNext" class="cbtn" type="button">Next</button></div>
+<main id="stage">
+  <section class="slide side" id="s1" data-visual="model_3d" data-side="right" data-share="half">
+    <h2>The tank and its pipe</h2>
+    <div class="pic panel"><div class="fill fig kit3d-fig" data-3d-box><div class="kit3d-stage" data-stage data-3d data-kit3d="#k3-s1"></div><script type="application/json" id="k3-s1">
+{"label": "A fuel tank and a double-walled pipe", "units": "m", "view": {"az": 24, "el": 23},
+ "parts": [{"id": "tank", "type": "tank_c", "at": [4, 3, 0], "r": 2, "len": 6, "cut": true, "fill": 0.6, "base": -3},
+           {"id": "pipe", "type": "pipe_dw", "at": [-5, 3, 0], "len": 6, "r_in": 0.2, "r_out": 0.34}],
+ "labels": [{"part": "tank", "text": "Fuel tank"}, {"part": "pipe", "text": "Double-walled pipe"}],
+ "reset": true}
+</script></div></div>
+    <div class="words"><ul class="facts"><li data-i="1">A type C tank holds the LNG.</li></ul></div>
+  </section>
+  <section class="slide" id="s2" data-visual="none"><div class="slide-body"><h2>After</h2></div></section>
+</main>
+<script src="../../../../course-module-ux/assets/gb_deck.js"></script>
+<script src="../../../../course-module-ui/templates/vendor/three.min.js"></script>
+<script src="../../kit3d.js"></script>
+<script>GBDeck.init({ hooks: window.GB_HOOKS || {} });</script>
+</body>
+</html>

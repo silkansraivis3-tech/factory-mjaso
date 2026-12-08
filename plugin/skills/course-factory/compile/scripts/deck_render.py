@@ -583,10 +583,11 @@ def case_words(c, lines, field):
         out += facts(lines, field, False)
         if c.get("ask"):
             out.append('<p class="ask" data-script-field="ask">%s</p>' % e(c["ask"]))
-        # the choice's words in one span: a button lays out its children apart, and "4-20 mA" must not
+        # the choice's words in one span: a button lays out its children apart, and "4-20 mA" must not. A choice is no
+        # slide line (no data-i): a figure step lighting line 1 would light choice 1 too, and choice 0 a line 0 no step may name
         out.append('<div class="opts" data-k="0">%s</div>' % "".join(
-            '<button type="button" class="opt%s" data-script-field="choices" data-i="%d" data-correct="%s"><span>%s</span></button>'
-            % (" ok" if j == c.get("correct") else "", j, "true" if j == c.get("correct") else "false", e(o))
+            '<button type="button" class="opt%s" data-script-field="choices" data-correct="%s"><span>%s</span></button>'
+            % (" ok" if j == c.get("correct") else "", "true" if j == c.get("correct") else "false", e(o))
             for j, o in enumerate(c["options"])))
         why, rev = c.get("why_lines") or [], c.get("reveal_lines") or []
         ans, start = [], ""

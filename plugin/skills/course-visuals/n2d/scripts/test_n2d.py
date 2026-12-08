@@ -309,6 +309,15 @@ REGRESSION = """async () => { const out = [];
     }
     host.remove();
   }
+  const options = { form: 'options', say: 'A low orbit answers faster.', options: [{ is: 'satellite', name: 'GEO', tone: 'blue' }, { is: 'mast', name: 'Mast', tone: 'violet' }],
+    qualities: [{ name: 'Reach', values: [3, 1] }, { name: 'Delay', values: [3, 1], low: true }], steps: [{ show: 1 }, { show: 2 }] };
+  for (const [w, h] of [[560, 320], [640, 340]]) {
+    const [f, host] = mk(options, w, h);
+    f.go(f.count - 1, true);
+    [...host.querySelectorAll('text')].forEach(t => { if (t.textContent.trim() && !t.closest('.n2-pic') && +t.getAttribute('font-size') < 18) out.push('options ' + w + ': "' + t.textContent + '" is ' + t.getAttribute('font-size') + ' px'); });
+    N2D.audit(f).forEach(x => out.push('options ' + w + ': ' + x));
+    host.remove();
+  }
   const chart = { form: 'chart', say: 'Tuning settles the loop.', x: { name: 'Time', unit: 's' }, y: { name: 'Process value', unit: '%' }, limit: { value: 60, name: 'Set point' },
     series: [{ id: 'bef', name: 'Before tuning', pts: [[0, 50], [10, 70], [20, 50], [30, 70], [40, 50], [50, 70], [60, 50]] }, { id: 'aft', name: 'After tuning', pts: [[0, 50], [10, 64], [20, 58], [30, 60.5], [40, 60], [50, 60], [60, 60]] }],
     steps: [{ line: 1, show: 1, upto: 30 }, { line: 2, show: 1 }, { line: 3, show: 2, upto: 30 }, { line: 4, show: 2 }] };

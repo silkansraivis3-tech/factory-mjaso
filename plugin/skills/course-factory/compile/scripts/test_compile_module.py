@@ -773,6 +773,31 @@ def idea_starter_part(tmp):
     check("... no 2D kit is left to ship", not hasattr(cm, "KIT2D_FILES") and not hasattr(cm, "starter_kit2d"))
 
 
+def case_n2d_part(tmp):
+    """a case slide with choices and an n2d figure: its lines are its facts only, so steps that light the facts pass
+    (SCMA M04: the choices carried data-i 0..3 - a line 0 no step may light, choice 1 lit with fact 1)"""
+    print("\n-- a case with choices and an n2d figure")
+    sys.path.insert(0, HERE)
+    import compile_module as cm
+    import deck_render as dr
+    spec = {"form": "steps", "steps": [{"line": 1, "is": "LVDT core", "do": "Stem at mid-travel"},
+                                       {"line": 2, "is": "LVDT output", "do": "Stroke the valve up or down"}]}
+    fig = ('<div class="fill fig n2d-fig lt-light" data-script-ignore><div class="n2d-stage" data-n2d="#n2-s10"></div>'
+           '<script type="application/json" id="n2-s10">%s</script></div>' % json.dumps(spec))
+    c = {"attrs": {"id": "s10", "data-title": "T", "data-cue": "Say: the cue.", "data-kind": "Theory"}, "title": "The LVDT",
+         "label": "Theory", "place": "M04 · 10 / 40", "n": 10, "kind": "slide", "field": "text", "layout": "case",
+         "fig": fig, "panel": "sheet", "aspect": 1.4, "words": 14, "ask": "What do you do with the LVDT?",
+         "lines": [(1, "Stem at mid-travel: LVDT output almost zero"), (2, "Stroked up or down, the output rises")],
+         "options": ["Replace it", "Leave it", "Re-zero it", "Check the supply"], "correct": 1,
+         "why_lines": ["A", "At the centre the secondaries cancel", "C", "D"]}
+    out, _, _ = dr.render(c)
+    check("a case's choices carry no line number (data-i): only the slide's own lines do",
+          out.count('data-script-field="choices"') == 4 and not re.search(r'data-script-field="choices"[^>]*data-i=', out), out[-900:])
+    probs = []
+    cm.n2d_built(out, {"id": "s10"}, probs, "M04 s10")
+    check("a case with choices and an n2d figure whose steps light its two facts passes the figure-words check", probs == [], probs)
+
+
 def v2520_part(tmp):
     """2.52.0 (IGF M01 + M02 benchmark, 2026-10-20) - six things a trainee or an instructor saw"""
     print("\n-- 2.52.0: what the deck says is what was built; only what is shown ships")
@@ -1382,6 +1407,7 @@ def main():
         language_part(tmp)
         v2520_part(tmp)
         idea_starter_part(tmp)
+        case_n2d_part(tmp)
         exercise_part(tmp)
         practical_part(tmp)
         sme_figures_part(tmp)

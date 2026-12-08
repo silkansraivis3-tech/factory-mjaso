@@ -178,6 +178,18 @@ plan("deck", [
      "probe": J % ("(function(){return {active:document.querySelector('.slide.active').id,step:%s.info().step}})()" % API)},
 ], "--w=1280", "--h=800")
 
+# ---------------------------------------------------------------- in a deck: a picture side running to the corner where Back and Next sit
+SIDE = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_side.html"
+CLEAR = J % ("(function(){var c=document.getElementById('chrome').getBoundingClientRect(),out=[];"
+             "[].forEach.call(document.querySelectorAll('#s1 .k3-btn'),function(b){var r=b.getBoundingClientRect(),"
+             "t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);"
+             "if(r.left<c.right&&c.left<r.right&&r.top<c.bottom&&c.top<r.bottom||!(t===b||b.contains(t)))out.push(b.textContent)});"
+             "return {n:document.querySelectorAll('#s1 .k3-btn').length,under:out}})()")
+for _w, _h in ((1280, 800), (1920, 1080)):
+    plan("side%d" % _w, [{"url": SIDE, "wait": "document.getElementById('startBtn')",
+                          "do": ["document.getElementById('startBtn').click()"], "settle": 1500, "probe": CLEAR}],
+         "--w=%d" % _w, "--h=%d" % _h)
+
 # ---------------------------------------------------------------- no WebGL: it says so, nothing breaks
 plan("nogl", [{"url": STUDIO % ("m01_hull", 800, 500), "settle": 3000,
                "probe": J % "(function(){var i=window.k3&&k3.info();return {ok:i&&i.ok,msg:(document.querySelector('.k3-msg')||{}).textContent||''}})()"}],
@@ -292,6 +304,12 @@ check("in a deck: a label is the deck's button for its part", c.get("sel") == "t
 check("in a deck: Next after the last step turns the slide", d == "s3", d)
 check("in a deck: Back returns to the scene", e.get("active") == "s2", e)
 check("in a deck: no page error", not any(x.get("errors") for x in r), [x.get("errors") for x in r])
+
+for _w in (1280, 1920):
+    a = R["side%d" % _w][0]
+    p = a.get("probe") or {}
+    check("in a deck at %d px: a scene in a picture side on the right keeps its buttons clear of the deck's Back and Next" % _w,
+          p.get("n", 0) >= 2 and p.get("under") == [] and not a.get("errors"), a)
 
 r = R["nogl"]
 a = r[0].get("probe") or {}

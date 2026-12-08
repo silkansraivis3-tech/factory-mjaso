@@ -706,8 +706,9 @@
     },
     build: function (cx, s) {
       var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, O = s.options, Q = s.qualities, nO = O.length, nQ = Q.length;
-      var pad = base * 0.8, qs = base * 0.95;
-      var Lw = Math.min(W * 0.3, Math.max.apply(null, Q.map(function (q) { return Math.min(tw(q.name, qs, 800), W * 0.26); })) + base);
+      var pad = base * 0.8, qs = base * 0.95, cs = Math.max(18, base * 0.62);   // "more is better" under each quality: the 18 px floor
+      var better = function (q) { return q.low ? 'less is better' : 'more is better'; };
+      var Lw = Math.min(W * 0.3, Math.max.apply(null, Q.map(function (q) { return Math.min(Math.max(tw(q.name, qs, 800), tw(better(q), cs, 700)), W * 0.26); })) + base);
       var colW = (W - 2 * pad - Lw) / nO, gh = Math.min(colW * 0.5, H * 0.24);
       var nameY = pad + gh + base * 1.15, rowsTop = nameY + base * 1.1, rowH = (H - pad - rowsTop) / nQ;
       var colX = O.map(function (o, i) { return pad + Lw + colW * (i + 0.5); });
@@ -725,7 +726,7 @@
         E('path', { d: 'M' + pad + ' ' + (rowsTop + rowH * qi).toFixed(1) + ' H' + (W - pad), stroke: C.ghost, 'stroke-width': 2 }, rg);
         var f = fit(q.name, qs, base * 0.75, Lw - base * 0.6, 2, 800);
         text(rg, pad, cy - base * 0.1 - (f.lines.length - 1) * f.size * 0.56, f.lines, f.size, { anchor: 'start', wt: 800, fill: C.navy });
-        text(rg, pad, cy + base * 0.95, q.low ? 'less is better' : 'more is better', base * 0.62, { anchor: 'start', wt: 700, fill: C.sub });
+        text(rg, pad, cy + base * 0.95, better(q), cs, { anchor: 'start', wt: 700, fill: C.sub });
         // pips always mean "better": a quality where low is good is filled the other way round
         var good = q.values.map(function (v) { return q.low ? 4 - v : v; });
         var pw = Math.min(colW * 0.17, rowH * 0.42), ph = pw * 0.62, gp = pw * 0.22, hasW = q.words && q.words.length;
