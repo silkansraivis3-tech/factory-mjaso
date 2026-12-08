@@ -53,6 +53,18 @@ def main():
     check("audit_compose.js has .all(), keeps .run(), sets __auditExit and registers like the others",
           "all: all" in src and "run: run" in src and "__auditExit" in src and "__audit.compose" in src)
     check("the GUIDE lists the entry point as .all()", "AuditCompose.all()" in (HERE.parent / "GUIDE.md").read_text(encoding="utf-8"))
+    import shutil
+    import subprocess
+    if shutil.which("node"):
+        probe = ("global.window={};global.document={};eval(require('fs').readFileSync(%s,'utf8'));"
+                 "const s=(a)=>({getAttribute:(k)=>a[k]===undefined?null:a[k]});const t={'data-template':'worked-example',"
+                 "'data-variant':'text-only'};console.log(JSON.stringify([AuditCompose.textOnlyChosen(s(t)),"
+                 "AuditCompose.textOnlyChosen(s(Object.assign({'data-text-only-why':'A drill the room writes on the board.'},t))),"
+                 "AuditCompose.textOnlyChosen(s(Object.assign({'data-text-only-why':'  '},t)))]))"
+                 % json.dumps(str(HERE / "audit_compose.js")))
+        got = subprocess.run(["node", "-e", probe], capture_output=True, text=True).stdout.strip()
+        check("a text-only variant is a deliberate composition only with the builder's written reason (data-text-only-why, "
+              "gate 9) - SCMA's case slides fell back to it and passed as chosen", got == "[false,true,false]", got)
 
     # the summary and the exit code, on records shaped like the probes' own (no browser needed)
     ok = {"res": {"slidesTotal": 5, "failures": 0, "failingSlides": [], "verdict": "VERDICT: PASS"}, "exit": 0}
@@ -61,6 +73,11 @@ def main():
     st, line, det = ra.summarise("compose", {"res": {"screens": 4, "review": 1, "weak": 0, "verdict": "REVIEW n=1",
                                                      "problems": [{"n": 3, "verdict": "REVIEW", "title": "T", "findings": ["x"]}]}, "exit": 0})
     check("a compose REVIEW screen is listed but does not fail", st == "PASS" and "REVIEW 1: 3" in line and det and "screen 3" in det[0], (st, line, det))
+    st, line, det = ra.summarise("compose", {"res": {"screens": 20, "review": 0, "weak": 2, "verdict": "WEAK n=2", "problems": [
+        {"n": 16, "verdict": "WEAK", "title": "Decide: the noisy pump drive", "findings": ["its content leaves 52% of the slide body empty"]}]},
+        "exit": 1})
+    check("a compose WEAK screen fails (gate 9: no half-empty slide; SCMA M02 had 2-18 WEAK screens a module, all passed "
+          "as NOTE)", st == "FAIL" and line.startswith("FAIL WEAK n=2") and "screen 16" in det[0], (st, line, det))
     st, line, det = ra.summarise("collide", {"res": {"ABORTED": "VIEWPORT TOO SMALL"}, "exit": 1})
     check("an aborted probe is ABORT, never PASS", st == "ABORT", (st, line))
     st, _, _ = ra.summarise("deck", {"res": {"failures": 0}, "exit": None})
@@ -150,9 +167,8 @@ def main():
     check("both viewports are measured, at the size asked for (not the window's smaller inside)",
           sorted(full) == ["1024x768", "1280x800"] and full["1280x800"]["viewport"] == [1280, 800]
           and full["1024x768"]["viewport"] == [1024, 768], {k: v.get("viewport") for k, v in full.items()})
-    check("deck_steps: the deck probe passes; compose lists its three corner-cluster screens as a note, never a stop "
-          "(only the eight gates stop a module), so the exit is 0",
-          code == 0 and "1280x800  deck     PASS" in out and "1280x800  compose  NOTE WEAK" in out and out.count("WEAK -") >= 3, out)
+    check("deck_steps: the deck probe passes; compose fails its three corner-cluster screens (gate 9), so the exit is 1",
+          code == 1 and "1280x800  deck     PASS" in out and "1280x800  compose  FAIL WEAK" in out and out.count("WEAK -") >= 3, out)
     check("... and every probe wrote the verdict the others write (__auditExit 0/1)",
           all(full["1280x800"][k]["exit"] in (0, 1) for k in ("deck", "collide", "compose")), full.get("1280x800"))
     # 2.61.0 - side by side, every probe finds exactly what one viewport after the other found (the page clock aside)
@@ -163,7 +179,7 @@ def main():
     check("the viewports side by side give the same results and the same report as one after the other",
           one and strip(one) == strip(full) and (code1, out1) == (code, out), (code1, code))
     code, out = cli(str(STEPS), "--quiet")
-    check("--quiet leaves out the passing probes, keeps the notes", code == 0 and "deck  " not in out and "compose" in out, out)
+    check("--quiet leaves out the passing probes, keeps the failing one", code == 1 and "deck  " not in out and "compose" in out, out)
     code, out = cli(str(SCROLL))
     check("a deck that scrolls sideways fails the deck probe; no Next control means compose aborts, so exit 2",
           code == 2 and "1280x800  deck     FAIL" in out and "scrolls sideways" in out and "compose  ABORT" in out, out)

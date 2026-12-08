@@ -256,6 +256,13 @@ def main(argv=None):
                 want_f, got_f = approved_lines(s[f]), [x for x in fields.get(f, []) if x]
                 if f in ("ask", "claim", "reveal") and len(got_f) == 1:
                     want_f = [" ".join(want_f)]
+                if f == "why" and len(got_f) == 1 and len(want_f) > 1 and s.get("choices"):
+                    # the slide shows the right choice's reason; the other reasons are the instructor's, in the notes
+                    j = ord(str(s.get("right") or "").strip().upper()[:1] or "@") - 65
+                    cue = norm(got.get("cue"))
+                    if 0 <= j < len(want_f) and got_f == [want_f[j]] and all(
+                            norm(x) in cue for i, x in enumerate(want_f) if i != j):
+                        want_f = got_f
                 if want_f != got_f:
                     probs.append("%s in %s: %s says \"%s\" - approved: \"%s\"" % (where, got["file"], f, " / ".join(got_f) or "(missing)",
                                                                                    " / ".join(want_f)))

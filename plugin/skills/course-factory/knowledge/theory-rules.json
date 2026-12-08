@@ -2,6 +2,8 @@
  "slide": {
   "target_words": 35,
   "merge_words": 35,
+  "merge_overlap": 0.5,
+  "merge_shared_min": 3,
   "line_max_words": 65
  },
  "points": {
@@ -152,6 +154,30 @@
   "multi_max_options": 6,
   "long_ratio": 1.5,
   "long_extra_words": 4,
+  "giveaway_short_words": 2,
+  "giveaway_short_ratio": 3,
+  "giveaway_words": [
+   "plastic sheet",
+   "plastic bag",
+   "duct tape",
+   "tape it",
+   "cover it with",
+   "to save time",
+   "leave it until",
+   "leave it as it is",
+   "ignore it",
+   "ignore the",
+   "do nothing",
+   "wait and see",
+   "hope it",
+   "nobody will",
+   "never mind",
+   "just restart",
+   "just reset",
+   "bypass the trip",
+   "bypass the alarm",
+   "switch off the alarm"
+  ],
   "above": [
    "all of the above",
    "all the above",
@@ -178,7 +204,17 @@
    "worked-example",
    "scenario",
    "explore"
-  ]
+  ],
+  "plan": {
+   "_what": "How module_skeleton.py spends a module's theory time. One plain slide for each point of a Sub-ILO (its programme wording, split at ';' or at the commas of its list), never one for so many minutes; plain theory takes at most the share the target leaves. The rest of the theory time goes to a few cases that apply or combine the block's points (one a block at least, one more in a block of both layers), each case_min_minutes to case_max_minutes, placed after what they apply - never an active slide straight after each plain one. A management point that shares restates_share of its key words (beyond the topic's own) with an operational point of the same topic is not taught again.",
+   "points_max_per_sub_ilo": 5,
+   "case_min_minutes": 6,
+   "case_max_minutes": 20,
+   "case_sub_ilos_max": 3,
+   "case_words": 25,
+   "case_formats": ["case-dilemma", "spot-it", "contrast-pair", "worked-example", "predict-reveal"],
+   "restates_share": 0.6
+  }
  },
  "tablets": {
   "instructor_tablet": "Shows the slides; the instructor terminal mirrors them to the classroom screen through the web view. The instructor notes are on the instructor's panel only. When it is time for a task, the slide on the screen only says that a task starts now and what it is about - the task itself is never on a slide - and the instructor's panel carries one button, OPEN TASK.",

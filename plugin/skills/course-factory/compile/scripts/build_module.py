@@ -47,7 +47,7 @@ Every hidden browser takes a slot of one pool for the whole computer (browser_sl
 Fast to fail, narrow while iterating, whole for the verdict:
   - the figures or the compile failed: the audits, the fit walks, the task pages and the package do not run (only the words and
     the navigation, which read files) - they would measure a deck that is about to change. --full runs every stage anyway;
-  - the audits and the fit walk run at 1280x800 first; 1024x768, 1280x720 (and any --viewport) run once 1280x800 is clean, or at
+  - the audits and the fit walk run at 1280x800 first; 1024x768, 1280x720, 1920x1080 (and any --viewport) run once 1280x800 is clean, or at
     once with --full. PASS and MODULE CLEAN still need every size;
   - --quick: while fixing - the audits and the fit walk at 1280x800 only, and it says that 1024x768 and 1280x720 were not
     checked. It never prints PASS, gives no walk review and no package verdict (exit 5, QUICK CLEAN); a full build finishes the module;
@@ -92,7 +92,10 @@ sys.path.insert(0, FACTORY)
 sys.path.insert(0, KIT)
 
 PY = sys.executable
-L54_TAIL = re.compile(r" \(L54: fix the drawing.*?\)$| \(try the figure in the studio:.*?\)$| \(see every step at once:.*?\)$")
+# the sizes every full build measures after 1280x800 (the tablets' own): the small tablet, a 720p screen, and the
+# classroom projector - gate 9's half-empty slide shows at 1920x1080 first
+ALWAYS_SIZES = ("1024x768", "1280x720", "1920x1080")
+L54_TAIL =re.compile(r" \(L54: fix the drawing.*?\)$| \(try the figure in the studio:.*?\)$| \(see every step at once:.*?\)$")
 
 
 def run(cmd, timeout=900, started=None):
@@ -117,8 +120,8 @@ def stops_before_checks(real, full):
 
 def quick_line(m, secs):
     """a --quick build that found nothing: one line that cannot be taken for a finished module"""
-    return ("QUICK CLEAN %s - NOT FINISHED: figures, compile, words, navigation, audits and fit walk at 1280x800 only; 1024x768 "
-            "and 1280x720 were NOT checked, and the walk review, the verdict PASS and the package are not given. The module is "
+    return ("QUICK CLEAN %s - NOT FINISHED: figures, compile, words, navigation, audits and fit walk at 1280x800 only; 1024x768, "
+            "1280x720 and 1920x1080 were NOT checked, and the walk review, the verdict PASS and the package are not given. The module is "
             "not finished until a full build (no --quick) passes (%.0f s)" % (m, secs))
 
 
@@ -252,7 +255,10 @@ def starter_blanks(course, module):
         e = screens.get(s["id"])
         if e is None:
             continue
-        fig = (e.get("figure") or "").strip() or ("tiles" if e.get("tiles") else "")   # (merge) "tiles" are its picture too
+        # its picture as the compile takes it: "figure", "custom_figure", "tiles" or "items" (compare), or another slide's
+        # picture by "picture_from" (the build sheet's, else the script's)
+        fig = (e.get("figure") or "").strip() or ("tiles" if e.get("tiles") or e.get("items") else "") \
+            or ("custom" if e.get("custom_figure") else "") or ("borrowed" if e.get("picture_from") or s.get("picture_from") else "")
         # 2.116.1 (PM M03) - a slide whose words read on their own drops its planned picture with "no_figure": "<reason>" in the
         # build sheet; the approved script's visual_kind is the plan, not a quota
         if s["kind"] == "slide" and not s.get("recap") and not fig and (s.get("visual_kind") or "none") != "none" \
@@ -382,6 +388,64 @@ def figures_only_round(fails, full, last, key):
     """stop after the figures? Only when they are all that fails so far, the last full build failed on nothing but
     figures (or drawing findings of the compile), and it was built from these same words and build sheet"""
     return fails == ["figures"] and not full and bool(last.get("only_figures")) and last.get("inputs") == key
+
+
+def slide_keys(course, module, mdir=None):
+    """{screen id: the hash of what it is built from} - its script screen, its build-sheet entry, and the pictures and
+    figure files that entry names (in the module's folder or the course's figures folder); "": the rest of both files"""
+    import content_script as cs
+    import compile_module as cm
+    import workspace
+    try:
+        script = cs.load(cs.paths(course, module)["script"])
+    except (OSError, ValueError):
+        return {}
+    try:
+        sheet = cs.load(cm.build_path(course, module))
+    except (OSError, ValueError):
+        sheet = {}
+    entries = sheet.get("screens") or {}
+    figdir = workspace.claude_path(course, "figures", cs.mid(module)) if str(module).isdigit() else ""
+    dump = lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False).encode("utf-8")   # noqa: E731
+    out = {"": hashlib.sha256(dump({k: v for k, v in script.items() if k != "screens"}) +
+                              dump({k: v for k, v in sheet.items() if k != "screens"})).hexdigest()[:16]}
+    for s in script.get("screens") or []:
+        b = entries.get(s.get("id")) or {}
+        h = hashlib.sha256(dump(s) + dump(b))
+        names = [b.get("figure"), b.get("custom_figure")] + list(b.get("tiles") or [])
+        for rel in [str(x).replace("\\", "/") for x in names if x]:
+            for root in (mdir or "", figdir):
+                p = os.path.join(root, rel) if root else ""
+                if p and os.path.isfile(p):
+                    h.update(io.open(p, "rb").read())
+                    break
+        out[s.get("id")] = h.hexdigest()[:16]
+    return out
+
+
+def changed_since_pass(last, keys):
+    """[the screens changed since the last whole PASS] - a changed-slides build; None - a whole build: no whole PASS on
+    record, a screen added, removed or moved, or the module's own fields changed; [] - nothing changed"""
+    was = last.get("slides") or {}
+    if not last.get("whole_inputs") or not was or list(was) != list(keys) or was.get("") != keys.get(""):
+        return None
+    return [k for k in keys if k and keys[k] != was.get(k)]
+
+
+def whole_record(last, key, keys, whole_pass, files):
+    """what _last.json keeps of the last whole PASS: its inputs, each screen's key and the two files they are read from -
+    written at a whole PASS, carried over by any other build (a changed-slides build is measured against it, and
+    walk_review.py signs only a deck a whole build passed from these same files)"""
+    if whole_pass:
+        return {"whole_inputs": key, "slides": keys, "files": files}
+    return {k: last[k] for k in ("whole_inputs", "slides", "files") if k in last}
+
+
+def changed_line(m, changed, sizes, secs, module):
+    """the verdict of a changed-slides build that passed: never a PASS - the walk review is signed on a whole build"""
+    return ("CHANGED CLEAN %s - %s rebuilt and checked (compile, words, navigation, audits and fit walk 1280x800 %s on what "
+            "changed) (%.0f s). NOT SIGNABLE YET: one whole build first - build_module.py <course> --module %s --whole - then "
+            "walk_review.py sheet (only the changed slides are judged again)" % (m, ", ".join(changed), " ".join(sizes), secs, module))
 
 
 def walks_tasks(no_review, full, real, fast):
@@ -826,7 +890,8 @@ def build(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("course")
     ap.add_argument("--module", required=True)
-    ap.add_argument("--viewport", action="append", default=[], help="another audit size, WxH (1280x800, 1024x768 and 1280x720 always run)")
+    ap.add_argument("--viewport", action="append", default=[], help="another audit size, WxH (1280x800, 1024x768, 1280x720 and "
+                                                                     "1920x1080 always run)")
     ap.add_argument("--no-course-pages", action="store_true", help="a module agent in a parallel build: no compile_course.py")
     ap.add_argument("--no-fix", action="store_true", help="the figure pre-check makes no fix of its own")
     ap.add_argument("--no-review", action="store_true", help="the task pages are not answered, graded or walked (factory "
@@ -843,6 +908,9 @@ def build(argv=None):
                                                         "drawing check and the audits judge every slide and page again")
     ap.add_argument("--quick", action="store_true", help="while fixing a module: the audits and the fit walk at 1280x800 only. "
                                                          "Never PASS - the module is not finished until a full build passes")
+    ap.add_argument("--whole", action="store_true", help="the whole build even after a PASS (every stage, the course pages and the "
+                                                         "package; the caches still skip what is unchanged) - the one a walk "
+                                                         "review is signed on")
     ap.add_argument("--layout-round", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--wait", action="store_true", help="wait for this module's build that said STILL BUILDING and print its "
                                                         "answer (2.63.3)")
@@ -1002,6 +1070,12 @@ def build(argv=None):
     t = timed("figures (figure_fit.py)", t_fig)
     key = inputs_key(course, o.module)
     last = last_full(logdir, m)
+    # after a whole PASS, a fix to a few slides is a changed-slides build: the deck is compiled again, every size is measured
+    # in one wave (the caches judge only the slides that changed), and the course pages, the package and the walk wait for
+    # the one whole build (--whole) the walk review is signed on
+    keys = slide_keys(course, o.module, mdir)
+    changed = None if (o.full or o.quick or o.draft or o.whole or o.layout_round or o.auto_round) \
+        else changed_since_pass(last, keys)
     if figures_only_round(fails, o.full, last, key):
         # 2.56.0 - a figures-only round: everything else passed on the last full build, from these same words and build
         # sheet; the compile and the checks are run again once the figures are clean (a fix in a spec moves only its figure)
@@ -1087,7 +1161,9 @@ def build(argv=None):
     }
     # 2.69.0 - 1280x720 too: a 16:9 laptop at 150 % (1920x1080) or a 720p projector - the gas course's M01 s15 table cut
     # its own headings and step names there, and 1280x800 / 1024x768 both passed it (owner's screenshots, 2026-10-27)
-    sizes = ["1024x768", "1280x720"] + [v for v in o.viewport if v not in ("1280x800", "1024x768", "1280x720")]
+    # 1920x1080 too (gate 9): the projector, where a words-only slide left half empty was never measured - SCMA's slides
+    # passed at the three tablet sizes and the owner saw half of every screen blank on the projector (2026-12-08)
+    sizes = list(ALWAYS_SIZES) + [v for v in o.viewport if v not in ("1280x800",) + ALWAYS_SIZES]
     # the compile or the figures failed: the audits and the walks would only measure a deck that is about to change - only
     # the checks that read files run (the words, the navigation); --full runs every stage anyway
     real = [f for f in fails if f not in expected]
@@ -1106,7 +1182,7 @@ def build(argv=None):
         every = {ak2: a + sum((["--viewport", v] for v in sizes), [])}
         fit = lambda v: fit_job(course, o.module, deck, v, o.no_walk, os.path.join(logdir, "%s_fit_%s_clean.json" % (m, v)), o.full)  # noqa: E731
         every.update({"fit %s (every Next)" % v: fit(v) for v in sizes})
-        if o.full:
+        if o.full or changed:
             jobs.update(every)
             jobs["fit 1280x800 (every Next)"] = fit("1280x800")
         else:
@@ -1116,7 +1192,7 @@ def build(argv=None):
             if later_sizes(o.quick, o.full):
                 later = lambda: every                                     # noqa: E731
 
-    if not o.no_course_pages and not fast:
+    if not o.no_course_pages and not fast and not changed:
         jobs["course pages (compile_course.py)"] = [PY, os.path.join(HERE, "compile_course.py"), course]
     # 4 - the task pages are answered at the same time (2.50.1: a third of a passing build): every question graded right and
     # wrong by its own keys and, when the module can be reviewed, photographed as a trainee meets it into the walk folder,
@@ -1127,7 +1203,8 @@ def build(argv=None):
     if want_review:
         walking = not (slots_left or o.no_walk)
         jobs["task pages"] = task_job(mdir, walk_review_py().stamp_tasks(course, o.module) if walking else "", logdir)
-    pkg_cmd = None if fast else [PY, os.path.join(FACTORY, "check_course_package.py"), os.path.join(course, workspace.MODULES)]
+    pkg_cmd = None if fast or changed else [PY, os.path.join(FACTORY, "check_course_package.py"),
+                                            os.path.join(course, workspace.MODULES)]
     if fast:
         notes.append("NOT RUN: the audits, the fit walk, the task pages, the course pages and the package - the %s failed; fix "
                      "that first (--slides s05,s08 checks single slides in seconds; --full runs every stage regardless)"
@@ -1137,8 +1214,8 @@ def build(argv=None):
     jobs.update({k: v for k, v in (later() if later and ak2 in results else {}).items()})    # what the second wave ran
     ak = ak2 if ak2 in results else ak1
     if later and ak1 in results and ak2 not in results:
-        notes.append("1024x768 and 1280x720 were not run: 1280x800 is not clean yet (they run once it is, or with --full; "
-                     "the verdict PASS needs all three)")
+        notes.append("%s were not run: 1280x800 is not clean yet (they run once it is, or with --full; the verdict PASS needs "
+                     "every size)" % ", ".join(sizes))
     t = timed("the checks, at the same time (wall clock)", t)
     stages += [("  " + k, took[k]) for k in list(jobs) + ["course package"] if k in took]
     if early:
@@ -1218,9 +1295,12 @@ def build(argv=None):
         notes.append("SLOW: one hidden browser took %.0f s (%s) - a page that barely settles, or a busy computer; the "
                      "build log lists the slowest runs" % slowest)
     try:                                   # what the next run may skip (2.56.0 - a figures-only round)
-        io.open(os.path.join(logdir, "%s_last.json" % m), "w", encoding="utf-8").write(json.dumps(
+        io.open(os.path.join(logdir, "%s_last.json" % m), "w", encoding="utf-8").write(json.dumps(dict(
             {"inputs": key, "fails": fails,
-             "only_figures": bool(fails) and set(fails) <= {"figures", "compile"} and ("compile" not in fails or drawing_only)}))
+             "only_figures": bool(fails) and set(fails) <= {"figures", "compile"} and ("compile" not in fails or drawing_only)},
+            **whole_record(last, key, keys, (passed or (o.no_course_pages and fails == ["course package"]))
+                           and not (changed or o.quick or o.draft or slots_left),
+                           [cs.paths(course, o.module)["script"], cm.build_path(course, o.module)]))))
     except OSError:
         pass
     for x in say:
@@ -1234,7 +1314,13 @@ def build(argv=None):
     # changes - the builder stops at module clean and the workflow's walk judge reviews the slides. A parallel build whose
     # course package passes too (the course was assembled before) is the same builder's: it prints PASS and the same line
     passed, fails, walk_open, walk_said = walk_step(course, o.module, deck, passed, fails, parallel=o.no_course_pages,
-                                                    skip=bool(slots_left) or o.no_walk or o.draft or o.quick)
+                                                    skip=bool(slots_left) or o.no_walk or o.draft or o.quick or bool(changed))
+    if changed and passed:
+        print(changed_line(m, changed, sizes, time.time() - t0, o.module))
+        if stages:
+            print(stage_line(stages))
+        print("Full log: %s" % log.name)
+        return 0
     secs = time.time() - t0
     needs = ""
     if slots_left or os.path.isfile(os.path.join(workspace.claude_path(course, "visuals"), "%s_VISUAL_NEEDS.json" % m)):

@@ -98,7 +98,11 @@ var AuditCompose = (function (w, d) {
     groundSel: ".slide.photo:not(.split):not([data-variant='split']) > .photo-wrap > img",
     groundBandPx: 4,
     /* a teaching slide's content leaves no more than this share of its body empty (the box round all of it) */
-    emptyBody: 0.40
+    emptyBody: 0.40,
+    /* a side layout (deck.css .side: a picture column beside the words): the words column's own content - title, words,
+       a figure inside it - covers at least this share of the column's height. The photo half fills nothing of the
+       words half */
+    wordsColumn: 0.55
   };
 
   function each(a, f) { Array.prototype.forEach.call(a, f); }
@@ -208,6 +212,12 @@ var AuditCompose = (function (w, d) {
      declared composition still has to be composed. */
   var DECLARED = ["opener", "activity", "checkbody", "stage", "sum", "two-col"];
 
+  /* a words-only variant the builder chose, with its reason written for the reviewer */
+  function textOnlyChosen(slide) {
+    return !!(slide.getAttribute("data-template") && slide.getAttribute("data-variant") === "text-only" &&
+              String(slide.getAttribute("data-text-only-why") || "").trim());
+  }
+
   function judge(slide, m) {
     var body = slide.querySelector(".slide-body");
     var bodyCls = body ? " " + ((body.className && body.className.baseVal !== undefined
@@ -216,9 +226,11 @@ var AuditCompose = (function (w, d) {
     for (di = 0; di < DECLARED.length; di++) {
       if (bodyCls.indexOf(" " + DECLARED[di] + " ") >= 0) { declared = DECLARED[di]; break; }
     }
-    /* a template's text-only variant (a worked example with no picture) is chosen too: its blueprint is one text area, the
-       whole body - judged as that, not as a screen whose picture is missing. Its weight and halves are still checked */
-    if (!declared && slide.getAttribute("data-template") && slide.getAttribute("data-variant") === "text-only") { declared = "text-only"; }
+    /* a template's text-only variant is no decision by itself (gate 9: a slide about a thing shows it - SCMA's case slides
+       all fell back to it and passed as deliberate). It counts as chosen only with the builder's written reason, the build
+       sheet's text_only_why, carried on the slide as data-text-only-why; without one it is judged as a screen whose
+       picture is missing. Its weight and halves are checked either way */
+    if (!declared && textOnlyChosen(slide)) { declared = "text-only"; }
     var sparse = declared !== null ||
                  (slide.getAttribute("data-compose") || "").indexOf("sparse") >= 0;
     var kind = slide.getAttribute("data-kind") || "";
@@ -280,6 +292,10 @@ var AuditCompose = (function (w, d) {
        1920 x 1080) - a must-fix, judged when all of it shows (its last stop) */
     var hollow = emptyBody(slide, body);
     if (hollow) { bands.push(hollow); findings.push(hollow); }
+    /* a side layout whose words column is mostly empty beside a full-height photo (SCMA M01 s24: a title and two 4-word
+       points, about 70 % of the column navy) - the ink of the whole slide counted the photo and passed it */
+    var col = wordsColumn(slide);
+    if (col && col.finding) { bands.push(col.finding); findings.push(col.finding); }
 
     var verdict = findings.length === 0 ? "COMPOSED" : (dead.length || bands.length ? "WEAK" : "REVIEW");
     return { verdict: verdict, findings: findings, sparse: sparse,
@@ -323,6 +339,34 @@ var AuditCompose = (function (w, d) {
     return empty >= CONFIG.emptyBody ? "its content leaves " + Math.round(empty * 100) + "% of the slide body empty (" +
       Math.round(x1 - x0) + " x " + Math.round(y1 - y0) + " of " + Math.round(b.width) + " x " + Math.round(b.height) +
       ") - grow it into the body: larger type, the answer in the free space, or a picture" : null;
+  }
+
+  /* {cover, finding}: the share of a side layout's words column (the slide's content box beside its .pic) that the
+     column's own content spans top to bottom; finding when under CONFIG.wordsColumn. null for any other slide, and for a
+     task slide (its code, time and group beside the tablet: an activity announcement, spare by design) */
+  function wordsColumn(slide) {
+    if (!/\bside\b/.test(slide.className || "") || slide.getAttribute("data-layout") === "task") { return null; }
+    var pic = null;
+    each(slide.children, function (c) { if (!pic && /\bpic\b/.test(c.className || "") && visible(c)) { pic = c; } });
+    if (!pic) { return null; }
+    var s = slide.getBoundingClientRect(), p = pic.getBoundingClientRect(), st = w.getComputedStyle(slide);
+    var picLeft = p.left + p.width / 2 < s.left + s.width / 2;
+    var x0 = picLeft ? p.right : s.left + parseFloat(st.paddingLeft);
+    var x1 = picLeft ? s.right - parseFloat(st.paddingRight) : p.left;
+    var top = s.top + parseFloat(st.paddingTop), bottom = s.bottom - parseFloat(st.paddingBottom);
+    if (x1 - x0 < CONFIG.minPaintedPx || bottom - top < CONFIG.minPaintedPx) { return null; }
+    var y0 = 1e9, y1 = -1e9;
+    inkRects(slide).forEach(function (r) {
+      if (r.el.closest && r.el.closest(".pic")) { return; }
+      var cx = r.x + r.w / 2;
+      if (cx < x0 || cx > x1) { return; }
+      y0 = Math.min(y0, Math.max(r.y, top)); y1 = Math.max(y1, Math.min(r.y + r.h, bottom));
+    });
+    var cover = y1 > y0 ? (y1 - y0) / (bottom - top) : 0;
+    return { cover: round(cover), finding: cover >= CONFIG.wordsColumn ? null :
+      "the words column is " + Math.round((1 - cover) * 100) + "% empty (its content " + Math.round(Math.max(0, y1 - y0)) +
+      " px of " + Math.round(bottom - top) + " px, needs " + Math.round(CONFIG.wordsColumn * 100) + "%) - say more on the " +
+      "slide (a table of label | meaning rows), or use a layout without a words column" };
   }
 
   function emptyBands(slide, body) {
@@ -380,7 +424,7 @@ var AuditCompose = (function (w, d) {
       centroid: [round(m.cx), round(m.cy)],
       halves: { l: round(m.halves.left), r: round(m.halves.right),
                 t: round(m.halves.top), b: round(m.halves.bottom) },
-      elements: m.rects, findings: j.findings
+      elements: m.rects, findings: j.findings, column: (wordsColumn(slide) || {}).cover
     };
   }
 
@@ -469,7 +513,8 @@ var AuditCompose = (function (w, d) {
   /* .all() is the name audit_deck.js and audit_collide.js use; .run() is kept for what already calls it */
   function all(only) { return run(only); }
 
-  var api = { all: all, run: run, one: one, measure: measure, emptyBands: emptyBands, emptyBody: emptyBody, CONFIG: CONFIG };
+  var api = { all: all, run: run, one: one, measure: measure, emptyBands: emptyBands, emptyBody: emptyBody, wordsColumn: wordsColumn,
+              textOnlyChosen: textOnlyChosen, CONFIG: CONFIG };
   w.__audit = w.__audit || {};
   w.__audit.compose = api;
   return api;

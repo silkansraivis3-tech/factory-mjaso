@@ -13,6 +13,7 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
 | 2 | Outcomes | the session's model | `INPUTS.md`, the programme, the KB (`kb_tool.py search`), `bloom/GUIDE.md` | `make_architecture_page.py --course <course> --check`, then without `--check`; `pedagogy_review.py draft / next / propose` per outcome; `pedagogy_review.py proposals` | `working_claude/architecture.json`, `ilo_map.json`, `pedagogy_review.json`, `to_review/ARCHITECTURE_REVIEW.html` | the expert approved the page (`make_architecture_page.py --approve --by`) and accepted or rejected each Sub-ILO proposal |
 | 3 | Script, per module | one writer a module, session's model | `script/GUIDE.md` (the writer card) and the KB - nothing else | `module_skeleton.py make <course> --module N`; `kb_tool.py search`; `content_script.py check` until no gate fails; `render` | `working_claude/script/MNN.json`, `to_review/MNN_SCRIPT_REVIEW.html` | no gate fails |
 | 3b | Script review | `fact-checker` + `task-readiness` agents, side by side | the script and the KB (fact-checker); the slides before each question (task-readiness) | their own commands (`plugin/agents/*.md`) | their change lists | the writer carried out both lists once, `check` has no gate fail, the expert approved (`content_script.py approve --by`) |
+| 3c | Pictures, per module | one picture agent a module (`plugin/agents/visual-sourcer.md`), Sonnet medium | the approved script, the Gas Library index, the course's `found_sources` | the libraries first, then the web, in ONE pass | the photos in `modules/moduleNN/assets/img` with `_photo_meta.json` credits; each slide's `figure` in `MNN.build.json` | every slide about a thing has its picture or a `photo_to_take` with a stand-in |
 | 4 | Build, per module | one builder a module, Sonnet medium | `compile/BUILDER_CARD.md` and nothing else | `compile/scripts/build_module.py <master> --module N --no-course-pages` until `MODULE CLEAN` | `modules/moduleNN/` | `MODULE CLEAN` (the walk review is stage 5's) |
 | 5 | Review, per module | one visual reviewer a module, Sonnet medium - never the builder | the contact sheet: `walk_review.py sheet` -> `_build/walk/MNN/sheets/MODULE*.png` (12 tiles a picture, usually two) and its `visual_brief.md` | `course-module-ux/measure/scripts/walk_review.py sheet <master> --module N`; `sign-visual ... --review <json> --built-by "<builder>"`; `gold_standard.py score <course>` | `_build/MNN_walk_review.json`, `_build/MNN_visual_notes.json` | `walk_review.py verify` passes; `build_module.py` prints `PASS MNN` |
 | 6 | Package + publish | the orchestrator alone | the built modules | `compile_course.py`, `course_overview.py`, `check_course_package.py`, then `course_portal.py upload` | `COURSE.html`, the LND package | the package check passes |
@@ -21,10 +22,20 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
 
 - **Everything shared is decided at stage 2**, before any module starts: the minutes per module, the module split, the
   ILO map, the Sub-ILO wording. `scripts/course_gate.py` refuses a module until the page is approved and the KB exists.
+- **One slide changed after the build: `scripts/slide.py`.** Words (propose, apply, that slide's fact check, approve), picture,
+  layout and focus (build sheet, `_photo_meta.json`) and the build of that slide in one command; a step that stops says so.
 - **No KB, no script.** Stage 1 builds the knowledge base from `source_files/`; a decline counts only when there is no
   source file at all.
 - **One agent, one folder.** A module's agents write only `modules/moduleNN/` and `working_claude/script/MNN.*`; the
   course pages, the package and the publish are the orchestrator's alone (stage 6).
+- **The owner looks at the first module before the rest are built.** Pass 2 builds the first module alone and stops; a
+  fault in a layout or a rule is fixed in the factory once, then the other modules run (`first_ok`).
+- **Pictures before the build.** Stage 3c finds every picture in one pass; the builder only places them and never crops
+  by hand (the deck fits one image to every screen).
+- **A one-slide fix rebuilds that slide.** After a PASS, `build_module.py` rebuilds and re-reviews only what changed;
+  one full build before signing.
+- **Models.** Builders, picture agents and reviewers on Sonnet, in waves of `args.wave`; the session's own model only
+  for design, rules and the outcomes stage.
 - **A reviewer is never the builder.** `walk_review.py sign-visual` refuses a builder's name.
 - **Two looks, never a third.** Stage 5: the first review, one fix round by the builder, one review of the new sheet.
   What still fails goes on the operator's list (`walk_review.py accept` / `reopen` are the operator's own).
@@ -45,8 +56,10 @@ the programme's words come back.
 
 ## Visual review rubric (stage 5)
 
-Notes, never blocking: variety, picture first, words on screen, spill, brand. Fails, only these: gate 5 (spills, cut,
-overlaps, too small, contrast), gate 6 (instructor-only matter on a trainee screen). Gate 7 is a person's check of every AI
+The reviewer reads the contact sheet for the module as a whole and judges every slide at full size (its last-stop tile).
+Fails: gate 5 (spills, cut, overlaps, too small, contrast, half-empty, a slide about a thing without its picture, the same
+point twice, an obvious answer, callouts that match nothing), gate 6 (instructor-only matter on a trainee screen).
+Notes: brand, and variety short of a run of three alike. Gate 7 is a person's check of every AI
 picture (`walk_review.py ai-check`; verify does not pass the module without it). The full wording is in `walk_review.py` (`VISUAL_RUBRIC`, `VISUAL_GATES`) and in each module's
 brief. `walk_review.py prepare` (a contact sheet a slide) stays for the one slide a module sheet cannot settle.
 

@@ -484,6 +484,17 @@
       }
       return;
     }
+    /* a kit label its layout found no clear place for is left where its part put it - on the axis titles, on the other
+       words (SCMA M01 s19): a finding at every size it happens, whether or not this step shows it */
+    var rep = svg.__kit && svg.__kit.report;
+    ((rep && rep.unplaced) || []).forEach(function (u) {
+      var want = String(u.text || "").replace(/\s+/g, " ").trim();
+      var g = qa(svg, ".kit-lbl").filter(function (n) { return n.textContent.replace(/\s+/g, " ").trim() === want; })[0];
+      var t = g ? (g.querySelector("text") || g) : svg;
+      report(out, { check: "text zone", where: where, part: label(t), other: "no clear place" + (u.part ? " [part " + u.part + "]" : ""),
+                    detail: "\"" + want + "\" found no clear place - it is printed where its part put it, over what is there: " +
+                            "give the figure room (its size, a part moved) or shorter words" }, [t]);
+    });
     try {
       /* every painted part that is laid out - also one faded out now that a later step of the figure shows
          (a zone ring, a highlight): it must not be cut off when it appears. Checks 1 and 3 judge what shows now. */
@@ -551,7 +562,10 @@
 
       /* ---- 3 TEXT ZONE ---- */
       var pad = CONFIG.textPadPx;
-      items.filter(function (it) { return it.t === "text" && !upFlag(it.el, "data-may-overlap", svg); }).forEach(function (T) {
+      /* data-may-overlap lets a label sit on a shape (a value on a gauge face) - never on other words: two words printed
+         over each other are judged whatever their marks (SCMA M01 s19, a chart's results over its axis titles) */
+      items.filter(function (it) { return it.t === "text"; }).forEach(function (T) {
+        var onShape = upFlag(T.el, "data-may-overlap", svg);
         var g = [], cols = 7, rows = 4, i, j;
         for (i = 0; i < cols; i++) {
           for (j = 0; j < rows; j++) {
@@ -569,7 +583,8 @@
           return [[zone.x, zone.y], [zone.x2, zone.y], [zone.x, zone.y2], [zone.x2, zone.y2]].every(function (q) { return inFill(C.el, { x: q[0], y: q[1] }); });
         });
         items.forEach(function (E) {
-          if (E === T || E.el.contains(T.el) || upFlag(E.el, "data-may-overlap", svg)) { return; }
+          if (E === T || E.el.contains(T.el)) { return; }
+          if (E.t !== "text" && (onShape || upFlag(E.el, "data-may-overlap", svg))) { return; }
           if (E.t !== "text" && covers.some(function (C) { return C !== E && (E.el.compareDocumentPosition(C.el) & 4); })) { return; }
           if (E.t !== "text") {                    /* a shape nowhere near the label's zone cannot touch it (2.52.0, speed only) */
             var hx = strokeHalfPx(E.el) + 1;
@@ -933,7 +948,9 @@
       if (/^lt-(rise|fade)$/.test(a.animationName || "")) { try { a.finish(); } catch (e) { /* an endless one cannot finish */ } }
     });
     qa(root, "img, canvas, video").forEach(function (el) {
-      if (getComputedStyle(el).display === "none" || el.closest(".photo-wrap")) { return; }   /* a full-bleed photo crops by design */
+      /* a full-bleed photo crops by design, and so does a pins slide's photo-shaped box in its column (fit_probe.js
+         judges how much of it shows) */
+      if (getComputedStyle(el).display === "none" || el.closest(".photo-wrap, .pinbox")) { return; }
       var b0 = el.getBoundingClientRect();
       if (b0.width < 4 || b0.height < 4) { return; }
       var px = lost({ x: b0.left, y: b0.top, w: b0.width, h: b0.height }, clipRect(el.parentElement, stop));

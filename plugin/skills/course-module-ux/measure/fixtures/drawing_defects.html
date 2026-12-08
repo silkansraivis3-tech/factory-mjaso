@@ -98,6 +98,19 @@
   <rect x="72" y="44" width="24" height="12" fill="#eef" stroke="#0A2463" stroke-width="0.8"/>
 </svg>
 
+<!-- 11 two words printed over each other, one a value allowed on its shape (data-may-overlap): words on words are found
+     whatever the marks (SCMA M01 s19, a chart's result over its axis title) -->
+<svg id="bad-text-on-text" viewBox="0 0 100 60">
+  <text id="axis" x="20" y="40">time, minutes</text>
+  <g data-may-overlap=""><text id="result" x="24" y="41">PI = 2.5</text></g>
+</svg>
+
+<!-- 12 a kit label its layout found no clear place for: left where its part put it -->
+<svg id="bad-unplaced" viewBox="0 0 100 60">
+  <g class="kit-lbl"><text id="lost" x="20" y="40">2-4 is good</text></g>
+</svg>
+<script>document.getElementById("bad-unplaced").__kit = { report: { unplaced: [{ text: "2-4 is good", part: "P3" }] } };</script>
+
 <pre id="out"></pre>
 <script src="../scripts/audit_drawing.js"></script>
 <script>

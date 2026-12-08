@@ -55,9 +55,19 @@ window.FitProbe = function () {
   // 2. a card, a line, a picture that spills out of the slide
   var sr = s.getBoundingClientRect(), body = s.querySelector(".slide-body") || s;
   var parts = body.querySelectorAll(".copy, .fill, figure, li, .lt-in, .lt-pic, .lt-opt, img");
+  function clippedInside(el) {             // a box between it and the slide clips it and lies inside the slide: nothing spills
+    for (var e = el.parentElement; e && e !== s; e = e.parentElement) {
+      var c = getComputedStyle(e);
+      if (/(hidden|clip)/.test(c.overflowX) && /(hidden|clip)/.test(c.overflowY)) {
+        var q = e.getBoundingClientRect();
+        if (q.left >= sr.left - 1 && q.top >= sr.top - 1 && q.right <= Math.min(sr.right, vw) + 1 && q.bottom <= Math.min(sr.bottom, vh) + 1) return true;
+      }
+    }
+    return false;
+  }
   for (i = 0; i < parts.length; i++) {
     el = parts[i];
-    if (el.closest("[data-fit-skip]") || shown(el) < 0.05 || zoomed(el)) continue;
+    if (el.closest("[data-fit-skip]") || shown(el) < 0.05 || zoomed(el) || clippedInside(el)) continue;
     var p = el.getBoundingClientRect();
     if (p.width < 2) continue;
     var over = Math.max(p.bottom - Math.min(sr.bottom, vh), p.right - Math.min(sr.right, vw), sr.top - p.top, sr.left - p.left);
@@ -78,7 +88,11 @@ window.FitProbe = function () {
     if (cs.objectFit === "cover") { var sc = Math.max(bw / nw, bh / nh); part = (bw * bh) / (nw * sc * nh * sc); }
     else if (cs.objectFit === "fill") stretch = Math.max(ar, 1 / ar);
     var v = seen(im), boxSeen = Math.max(0, v.R - v.L) * Math.max(0, v.B - v.T) / (bw * bh);
-    out.pic.push({ src: (im.getAttribute("src") || "").split("/").pop(), fit: cs.objectFit, natural: nw + "x" + nh,
+    /* a photograph beside the words fills its column round its focus point (.keep, or a pins slide's photo-shaped box
+       the column clips): the share of it on the screen is what it shows, judged against the focus floor (fit_gate.py) */
+    var pinned = !!im.closest(".pinbox"), focused = pinned || !!im.closest(".pic.keep");
+    if (pinned) { part = part * boxSeen; boxSeen = 1; }
+    out.pic.push({ focused: focused, src: (im.getAttribute("src") || "").split("/").pop(), fit: cs.objectFit, natural: nw + "x" + nh,
                    box: Math.round(bw) + "x" + Math.round(bh), part: +part.toFixed(2), stretch: +stretch.toFixed(2),
                    seen: +boxSeen.toFixed(2), by: boxSeen < 0.97 ? v.by : "",
                    /* 2.137.4: a photo zoomed in on a part (.lt-zoom, a transform) is cropped by its frame on purpose */

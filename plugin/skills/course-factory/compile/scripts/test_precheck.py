@@ -117,6 +117,14 @@ def main():
               "only 500 x 400 px - no enlargement makes it sharp" in out, out)
         check("... and on one under 1600 px - the original would be sharper", "1000 x 700 px - under 1600 px" in out, out)
 
+        # the compare layout's "items" name their photos by "figure", as the compile reads them: each is judged, a missing one stops
+        c, md = course(tmp, "items", sheet={"s01": {"figure": "", "items": [{"figure": "assets/img/it.png", "name": "Float"},
+                                                                             {"figure": "assets/img/gone.png", "name": "Radar"}]}},
+                       photos={"it.png": (400, 300)})
+        code, out = run(PRE, c, "--module", "1")
+        check("compare \"items\" photos (\"figure\") are judged like tiles: a small one, a missing one",
+              code == 1 and "it.png (on s01) is only 400 x 300 px" in out and "its tile assets/img/gone.png is not in the module folder" in out, out)
+
         print("\n-- the pre-check finds what would fail the build (point 1)")
         c, md = course(tmp, "missing", sheet={"s02": {"figure": "assets/fig/none.svg"}})
         code, out = run(PRE, c, "--module", "1")

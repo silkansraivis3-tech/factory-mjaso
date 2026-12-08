@@ -37,6 +37,7 @@ MARK = FIX.parent / "deck_mark.html"
 LOGO = FIX.parent / "deck_logo_overhang.html"
 FLOOR = FIX.parent / "deck_svg_floor.html"
 TAP = FIX.parent / "deck_tap_hitbox.html"
+PINBOX = FIX.parent / "deck_pinbox.html"
 PASS, FAIL = [], []
 
 
@@ -83,6 +84,15 @@ def main():
         check("drawing words at 12.47 px pass, as in the figure audit; words at 12.4 px still fail",
               bool(fl) and fl.get("words") == ["under"], fl)
         # a label drawn small and tapped wide lays an invisible ::before box round itself (the 3D kit's pills): it counts
+        # the pins layout's photo box, wider than its picture column and clipped by it, is no spill (it hung past the
+        # slide's left edge in layout terms only - "spills div.pinbox"); a box with no clip round it still is
+        pb = run(exe, prof, "", PINBOX)
+        check("a photograph clipped by its picture column inside the slide is no spill (\"spills div.pinbox\")",
+              bool(pb) and pb.get("spill") == 0, pb)
+        check("... and its column, taller than the photo box it crops, does not \"scroll\" (SCMA M01 s02: div.pic by 99 px)",
+              bool(pb) and pb.get("scroll") == 0, pb)
+        free = run(exe, prof, "?free", PINBOX)
+        check("... a box with no clip round it hanging past the slide's edge still is", bool(free) and free.get("spill") == 1, free)
         tp = run(exe, prof, "", TAP)
         check("a 26 px label with a 44 px hit box passes; the same label without one, or whose box takes no tap, fails",
               bool(tp) and tp.get("tap") == 2 and tp.get("sels") == ["26x90", "26x90"], tp)

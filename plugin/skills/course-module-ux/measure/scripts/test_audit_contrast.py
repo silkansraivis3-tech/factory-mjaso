@@ -19,6 +19,9 @@ the slide; one drawn whole leaves a band and is found. compose_empty.html: a tea
 audit_compose.js (measure/fixtures/compose_band.html): a photograph drawn whole and pushed to one side leaves an empty
 band (IT M01 s01, 2.146), so does one drawn small across the slide; the same photograph filling the width (.lt-across), a
 drawing centred narrower and a photograph filling its own column do not.
+audit_compose.js (measure/fixtures/compose_column.html, 1920 x 1080 and 1280 x 800): a side layout's words column is
+filled by its own content, never by the photo beside it - SCMA M01 s24 (a title and two short points) fails; the same
+slide as a table and a worked example beside its photo pass.
 Skips, and says so, when no Chrome or Edge is installed.
 """
 from __future__ import annotations
@@ -91,6 +94,15 @@ def main():
               "using the body pass; a stepping slide before its last stop and a task screen are not judged",
               e.get("top") and "of the slide body empty" in e["top"] and e.get("full") is None and e.get("early") is None
               and e.get("task") is None, e)
+        for size in ("1920,1080", "1280,800"):
+            k = run(exe, prof, FIX / "compose_column.html", size) or {}
+            check("%s: SCMA M01 s24 (a title and two 4-word points beside a full-height photo) - its words column is mostly "
+                  "empty, a must-fix whatever the photo half holds; the same slide as a table, a worked example beside its "
+                  "photo pass; a task slide and a words-only slide have no words column to judge" % size.replace(",", " x "),
+                  (k.get("s24") or {}).get("finding") and "words column is" in k["s24"]["finding"]
+                  and "label | meaning" in k["s24"]["finding"] and k["s24"]["cover"] < 0.45
+                  and (k.get("table") or {}).get("finding", 1) is None and (k.get("worked") or {}).get("finding", 1) is None
+                  and k.get("task") is None and k.get("plain") is None, k)
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

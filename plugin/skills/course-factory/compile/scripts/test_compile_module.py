@@ -308,6 +308,15 @@ def task_link_part(tmp):
     """a task page no slide opens fails the compile; an activity with its own figure keeps its simulator link"""
     print("\n-- every task page is opened by a slide")
     import compile_module as cm
+    cue = cm.cue_with_text({"notes": "Ask first.", "choices": "Stands\nWithdraw\nPatch", "right": "B",
+                             "why": "Faults stay.\nCancel, never patch.\nOne fault answered."})
+    check("a case's reasons for the wrong choices go to the instructor's notes, lettered; the right one stays on the slide",
+          "Why not: A: Faults stay. / C: One fault answered." in cue and "Cancel, never patch" not in cue, cue)
+    two = {"screens": [{"id": "s01"}, {"id": "s02"}, {"id": "s03"}]}
+    check("the start page takes the first slide's photograph, or the build sheet's landing_photo, never a drawing",
+          cm.landing_photo(two, {"screens": {"s01": {"figure": "figures/a.html"}, "s02": {"figure": "assets\\img\\b.jpg"}}}) == "assets/img/b.jpg"
+          and cm.landing_photo(two, {"landing_photo": "assets/img/c.png", "screens": {"s02": {"figure": "assets/img/b.jpg"}}}) == "assets/img/c.png"
+          and cm.landing_photo(two, {"screens": {"s01": {"figure": "figures/a.html"}}}) == "")
     sc = {"module": 1, "title": "T", "screens": [{"id": "a01", "kind": "activity", "title": "Simulator run", "simulator": {"simulator": "LNG"},
                                                  "text": "Run it.\nReport.", "minutes": 10}]}
     import task_pages as tp
@@ -1165,6 +1174,107 @@ def sme_figures_part(tmp):
           code in (0, 1) and tag(deck(md)) == hand and "data-sme" not in section(deck(md), "s04"), out)
 
 
+def layouts_part(tmp):
+    """the task, case, number and compare slides draw what the script holds, and a picture where the slide is about a thing
+    (SCMA M01/M02 owner walk, 2026-12-08)"""
+    print("\n-- the task, case, number and compare slides")
+    import compile_module as cm
+    from PIL import Image
+    md = os.path.join(tmp, "layouts", "module01")
+    img = os.path.join(md, "assets", "img")
+    os.makedirs(img)
+    for name, size in (("board.jpg", (800, 600)), ("drive.jpg", (900, 600)), ("tester.jpg", (600, 800))):
+        Image.new("RGB", size, (90, 110, 130)).save(os.path.join(img, name))
+    cs.save(os.path.join(img, "_photo_meta.json"), {k: {"description": "A test photograph.", "source": "Novikontas"}
+                                                    for k in ("board.jpg", "drive.jpg", "tester.jpg")})
+    act = {"id": "a01", "kind": "activity", "title": "Isolate a feeder", "minutes": 46, "visual_kind": "photo_to_take",
+           "visual": "The workshop LV isolation board with the lock-out kit.",
+           "text": "1 Identify the feeder.\n2 Isolate, lock off and tag.\n3 Prove dead.",
+           "roles": "Pairs: A isolates and issues, B checks and signs; swap halfway.",
+           "safety": "Isolation board and proving unit only.", "report": "The checklist, signed by the instructor.",
+           "observe": "Critical items: isolation and proving dead.",
+           "criteria": [{"item": "Feeder identified", "critical": False}, {"item": "Own lock on the isolator", "critical": True},
+                        {"item": "Detector proved before and after", "critical": True}]}
+    sc = {"module": 1, "title": "T", "screens": [act]}
+    pr = []
+    h = cm.slide_html(sc, act, 3, 9, {"figure": "assets/img/board.jpg", "focus": [30, 70]}, md, None, "f", pr)
+    check("task (M01 a01): the roles, the critical items that fail it, what to hand in and the safety line reach the slide",
+          'data-layout="task"' in h and 'data-script-field="roles">A isolates and issues' in h
+          and h.count('data-script-field="criteria"') == 2 and "Feeder identified" not in h
+          and 'data-script-field="report"' in h and 'data-script-field="safety"' in h, h[:1500])
+    check("task: the meta row has the time and the group; the photo still to take shows as a stand-in, and says so",
+          "<dt>Time</dt>" in h and "<dt>Group</dt><dd>Pairs</dd>" in h
+          and "<b>Stand-in.</b> Photo to take: The workshop LV isolation board" in h and 'class="pic photo keep"' in h, h[:1500])
+    check("a build sheet's \"focus\": [x, y] places the photograph in its box on every screen", "object-position:30% 70%" in h, h[:1500])
+    h = cm.slide_html(sc, dict(act, criteria=[]), 3, 9, {}, md, None, "f", [])
+    check("task: no critical item - \"Done when\" from the observe field; no picture - the words take the slide",
+          ">Done when:</b>" in h and 'data-script-field="observe"' in h and " solo" in h.split(">", 1)[0], h[:1200])
+    crit = [{"item": "Own lock on the isolator, fitted by the worker himself", "critical": True, "short": "Own lock on"},
+            {"item": "Detector proved before and after the test", "critical": True}]
+    h = cm.slide_html(sc, dict(act, criteria=crit), 3, 9, {}, md, None, "f", [])
+    check("task: a critical item shows by its \"short\" name when the writer gave one, else by its first words (SCMA M01 a01)",
+          '<span data-script-field="criteria" data-i="0">Own lock on</span>' in h
+          and '<span data-script-field="criteria" data-i="1">Detector proved</span>' in h and "fitted by the worker" not in h, h[:1800])
+
+    # a case: the picture of the thing - its own, the one "picture_from" names (script or build sheet), or the slide it follows
+    case = {"id": "s16", "kind": "slide", "title": "Decide: the noisy pump drive", "layout": "case", "minutes": 4,
+            "text": "70 m screened motor cable\nOccasional over-current trips", "ask": "What is the first work?",
+            "choices": "End the screen 360°\nEarth it halfway\nReplace the transmitter", "right": "A",
+            "why": "Makers say so.\nOne whitepaper warns.\nThe victim."}
+    build = {"screens": {"s15": {"figure": "assets/img/drive.jpg"}, "s10": {"figure": "assets/img/board.jpg"}, "s16": {}}}
+    sc = {"module": 2, "title": "T", "screens": [case]}
+    pr = []
+    h = cm.slide_html(sc, case, 16, 27, {}, md, None, "f", pr, build=build, follows="s15")
+    check("case with no picture of its own (M02 s16): the photograph of the slide it follows, beside the facts",
+          'src="../assets/img/drive.jpg"' in h and 'data-layout="case"' in h and " side" in h.split(">", 1)[0]
+          and not [x for x in pr if "case slide with no picture" in x], (pr, h[:800]))
+    h = cm.slide_html(sc, dict(case, picture_from="s10"), 16, 27, {}, md, None, "f", [], build=build, follows="s15")
+    check("case: the script's \"picture_from\" names the slide whose picture it shows", 'src="../assets/img/board.jpg"' in h, h[:600])
+    h = cm.slide_html(sc, dict(case, picture_from="s15"), 16, 27, {"picture_from": "s10"}, md, None, "f", [], build=build)
+    check("... and the build sheet's \"picture_from\" wins over the script's", 'src="../assets/img/board.jpg"' in h, h[:600])
+    pr = []
+    h = cm.slide_html(sc, case, 16, 27, {}, md, None, "f", pr, build=build, follows="t01")
+    check("case with no picture and none to show: a problem, never a quiet text-only slide",
+          any("case slide with no picture" in x for x in pr) and " solo" in h.split(">", 1)[0], pr)
+    pr = []
+    cm.slide_html(sc, case, 16, 27, {"picture_from": "s99"}, md, None, "f", pr, build=build)
+    check("\"picture_from\" naming a slide with no picture is a problem", any('"picture_from": "s99"' in x for x in pr), pr)
+
+    # M01 s14: the build sheet's "steps" drew the writer's number as two bullets
+    num = {"id": "s14", "kind": "slide", "title": "The floor to remember", "layout": "number", "minutes": 3,
+           "text": "1 MΩ at 500 V DC\nthe least a circuit above 50 V should show", "visual_kind": "photo"}
+    h = cm.slide_html({"module": 1, "title": "T", "screens": [num]}, num, 12, 31,
+                      {"figure": "assets/img/tester.jpg", "layout": "steps"}, md, None, "f", [])
+    check("number (M01 s14): the writer's number is drawn, not the build sheet's steps - 1 MΩ big, the tester beside it",
+          'data-layout="number"' in h and "1<small>MΩ</small>" in h and 'src="../assets/img/tester.jpg"' in h, h[:900])
+
+    # M01 s02: a phone photo stored 800 x 600 with the camera's turn (EXIF 6) is shown 600 x 800 - its spots are in that width
+    turned = Image.new("RGB", (800, 600), (90, 110, 130))
+    ex = turned.getexif()
+    ex[0x0112] = 6
+    turned.save(os.path.join(img, "turned.jpg"), exif=ex)
+    check("pins: the spots' width is the photo's as shown (the camera's turn applied), so the pins sit on their parts",
+          cm.spot_width(md, "M01", "assets/img/turned.jpg") == 600, cm.spot_width(md, "M01", "assets/img/turned.jpg"))
+
+    # a words-only slide is deliberate only with its reason, on the section for audit_compose.js
+    plain = {"id": "s07", "kind": "slide", "title": "The rule", "minutes": 2, "text": "One.\nTwo."}
+    h = cm.slide_html({"module": 1, "title": "T", "screens": [plain]}, plain, 7, 9,
+                      {"text_only_why": "a definition read aloud"}, md, None, "f", [])
+    check("the build sheet's \"text_only_why\" is on the slide's section (data-text-only-why)",
+          'data-text-only-why="a definition read aloud"' in h.split(">", 1)[0], h[:400])
+    h = cm.slide_html({"module": 1, "title": "T", "screens": [plain]}, plain, 7, 9, {}, md, None, "f", [])
+    check("... and absent without one", "data-text-only-why" not in h, h[:400])
+
+    # compare: 2-4 real things side by side
+    cmp_ ={"id": "s05", "kind": "slide", "title": "Four level sensors", "layout": "compare", "minutes": 3, "text": ""}
+    items = [{"figure": "assets/img/%s" % f, "name": n, "line": "One line."} for f, n in
+             (("board.jpg", "Float"), ("drive.jpg", "Radar"), ("tester.jpg", "Capacitive"))]
+    h = cm.slide_html({"module": 1, "title": "T", "screens": [cmp_]}, cmp_, 5, 9, {"items": items}, md, None, "f", [])
+    check("compare: the build sheet's \"items\" - each a photo in its own shape, its name and one line",
+          'data-layout="compare"' in h and h.count('class="col"') == 3 and "<h3 data-script-ignore>Radar</h3>" in h
+          and h.count('class="pic photo keep"') == 3, h[:1200])
+
+
 def credit_part(tmp):
     """a web photo always yields its credit for the full-screen view; a generated picture has none"""
     print("\n-- the credit of a web photo, free or not")
@@ -1200,6 +1310,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="compile_")
     try:
         credit_part(tmp)
+        layouts_part(tmp)
         # ---- a clean build
         os.makedirs(os.path.join(tmp, "a"))
         c, md = new_course(os.path.join(tmp, "a"), script())

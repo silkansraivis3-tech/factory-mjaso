@@ -11,11 +11,14 @@ the course's own material. The choices - layouts, visuals, task kinds, how a top
 - **The notes are the lesson.** Every slide's `"notes"` holds what the instructor says, in labelled lines:
   `Say:` the full explanation in full sentences, `Ask:` the question to the room, `Show:` what to point at. As long as the
   teaching needs. The notes count as taught: a task may test what a slide's notes or a worked example taught.
+- **One idea a slide, said once.** Each teaching slide carries one real idea of its Sub-ILO. Never follow a slide with
+  a question about what it just said: that is the same slide twice. The active work applies or combines what several
+  slides taught.
 - **Variety.** Neighbouring slides look different: a photograph, then a worked example, then a comparison, then a
   scenario. Neighbouring questions are answered differently: tap a place, order steps, set a value, judge a case.
-- **Trainees do, not watch.** Aim at two-thirds of the module's minutes where every trainee commits to an output: a
-  prediction, a worked example then their own attempt, a scenario, an activity, a task. An outcome that asks Apply or
-  higher is practised on a real case, not only shown.
+- **Trainees do, not watch.** Aim at two-thirds of the module's minutes where every trainee commits to an output. That
+  time is in a few strong cases and activities (10-20 minutes each, a debrief in it), not in a question after every
+  slide. An outcome that asks Apply or higher is practised on a real case, not only shown.
 - **Real things.** Real photographs of real equipment, real documents with real errors, the module's running case (the
   group's ship, project, company) rather than a new example each time.
 - **Nothing invented.** Every fact - a value, a limit, a step, a name - comes from the course's knowledge base or the
@@ -38,12 +41,15 @@ marked CONFLICT is not settled - name it in the notes, never pick a value. Never
 
 ## The skeleton
 
-The skeleton holds the module's structure: blocks of Sub-ILOs, each closed by a self-check; per Sub-ILO its slides with
-minutes and a picture slot; activity screens in planned formats; task slides and questions in planned mechanics; the
-team task; the recap; the module check. Every screen carries `"to_write"`: what its words are. Write the words in
-place. You may change a screen's shape, its mechanic (another of the same family is the safe move, any other is fine
-when the content asks for it), add a slide (take its minutes from a slide of the same Sub-ILO), or split one. Keep the
-ids, the `sub_ilo` tags, the order of blocks and the minutes' sum.
+The skeleton holds the module's structure: blocks of Sub-ILOs, each closed by a self-check; per Sub-ILO one plain slide
+for each point its wording names (the content sets the count, never the minutes), with minutes and a picture slot; at
+the end of each block one or more cases that apply or combine its points, tagged with the Sub-ILOs they combine and
+carrying `"picture_from"` (the slide whose thing the case is about); activity screens in planned formats; task slides
+and questions in planned mechanics; the team task; the recap; the module check. Every screen carries `"to_write"`: what
+its words are. Write the words in place. You may change a screen's shape, its mechanic (another of the same family is
+the safe move, any other is fine when the content asks for it), add a slide for a real idea the wording hides (take its
+minutes from a slide of the same Sub-ILO), or split one. Never add an active slide that asks what the slide before it
+just said. Keep the ids, the `sub_ilo` tags, the order of blocks and the minutes' sum.
 
 ## The script
 
@@ -75,8 +81,30 @@ the task slide that opens it.
 - A task is never on a slide. A `task-slide` only says a task starts and what it is about; `"opens"` names the set; its
   minutes are the task's time.
 - A course taught at two levels from one deck: `"layer": "operational"` or `"management"` on each slide, task slide and
-  activity. The operational core comes first; the management layer is marked on its slides (`data-layer`, the kicker),
-  so the operational cohort's version is the same deck with that layer left out.
+  activity. A topic's operational slides come first; its management slides follow and build ON them - the decision,
+  the responsibility, the survey or the record on what the operational slides taught - and never teach an operational
+  point again (the skeleton leaves out a management point its operational slides already teach, and its `"to_write"`
+  names the slides it builds on). The management layer is marked on its slides (`data-layer`, the kicker), so the
+  operational cohort's version is the same deck with that layer left out; a case on both layers is `"management"`.
+
+### Slides that work
+
+- **Picture-led:** the real thing fills the slide - a photo of the brake, the cable gland, the panel - and the words
+  name what to look at.
+- **Compare:** 2-4 real things side by side (`compare`, `"tiles"`), a name and one line under each - what differs is
+  the lesson.
+- **Worked example as a drawn figure:** the steps drawn (`n2d` steps or a path), lines `what you do | what you get`,
+  the room's own turn with one step left out.
+- **Spot it on the photo:** the question is on the photo - what is wrong, missing or next here - and the reveal marks
+  it on the same photo.
+- **A number with its picture:** one value to remember, very large, beside the thing it belongs to (`number`).
+- **A task slide** says what the trainees do, with the roles, the safety line, what makes it fail and what they hand
+  in - never only the steps.
+
+A case (`"choices"`) is a judgement an officer really makes: 3-4 options, each a plausible mistake a competent person
+could make, about the same length, none a joke and none the "obviously safe" one. A reveal is 2-4 short labelled
+lines (`Cause - ...`, `Action - ...`), never a paragraph. Never ask the room to "write your list" with a paragraph as
+the answer: turn it into choosing, ordering or tapping the place on a picture.
 
 ### Layouts - pick the one the information has
 
@@ -114,7 +142,9 @@ The fields a layout reads:
   `"seconds"`.
 - **Explore.** `"active": "explore"` when the trainees work a model or diagram; the notes say what they do.
 
-A slide marked `"active"` is one where the trainees do something, and its notes say what. The recap is the slide just
+A slide marked `"active"` is one where the trainees do something, and its notes say what. It applies or combines what
+the slides before it taught to a new situation and has a picture: its own, or the one on the slide `"picture_from"`
+names - never `"visual_kind": "none"`. The recap is the slide just
 before the module check's task slide: `"recap": true`, 3-6 points `Short title - one sentence`, the module's main points
 in the words its slides used. `"before"` on a self-check's task slide: 2-4 things to check.
 
@@ -160,6 +190,8 @@ demonstration, planted-defect, closed-loop, challenge-response, ...), `"roles"`,
 across the module; a team outcome is trained in a team format, a hands-on one at the equipment. A simulator activity
 adds `"simulator"` (the code in `coverage/knowledge/simulators.json`), `"scenario"`, `"start"`, `"goal"`,
 `"run_minutes"`, `"steps"`, `"report"` fields and `"criteria"` (the full block: `compile/scripts/sim_tasks.py`).
+A critical item (`"critical": true`) may carry `"short"`, its 2-5 word name on the task slide ("Own lock fitted"); without
+it the slide shows the item's first words - the slide holds about 70 words, the task page the full criteria.
 
 ### Questions
 

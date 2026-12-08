@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture - a side layout's words column (audit_compose.js wordsColumn)</title>
+<link rel="stylesheet" href="../../../course-module-ui/templates/tokens.css">
+<link rel="stylesheet" href="../../../course-module-ui/templates/deck.css">
+</head>
+<body>
+<main id="stage">
+<!-- 1. SCMA M01 s24 as built on 2026-12-08: a title and two 4-word points beside a full-height photo - must-fix -->
+<section class="slide L-steps side dark fit grow" id="s24" data-kind="Theory" data-layout="steps" data-side="left"
+         data-share="half" style="--par:0.5624;--grow:1.70">
+  <p class="slide-kind"><b>Theory</b> · M01 · 2 / 33</p>
+  <h2>At the busbars an arc can burn before you touch</h2>
+  <div class="pic photo keep"><img src="wide_photo.jpg" alt="A ship's main switchboard front"></div>
+  <div class="words"><ul class="pts"><li>Fault current, time, distance</li><li>PPE is the last line</li></ul></div>
+</section>
+<!-- 2. the same slide said as a table of label | meaning rows: passes -->
+<section class="slide L-table side dark fit" id="table" data-kind="Theory" data-layout="table" data-side="left"
+         data-share="half" style="--par:0.5624">
+  <p class="slide-kind"><b>Theory</b> · M01 · 2 / 33</p>
+  <h2>At the busbars an arc can burn before you touch</h2>
+  <div class="pic photo keep"><img src="wide_photo.jpg" alt="A ship's main switchboard front"></div>
+  <div class="words"><table class="tbl"><tbody>
+    <tr><th>Fault current</th><th>what the source can feed into the arc</th></tr>
+    <tr><td>Time</td><td>how long before the protection clears it</td></tr>
+    <tr><td>Distance</td><td>how far you stand from it</td></tr>
+    <tr><td>First</td><td>work dead, operate and rack out remotely</td></tr>
+    <tr><td>Last</td><td>PPE, never the first line</td></tr>
+    <tr><td>Metal</td><td>jewellery, glasses frames and buckles can draw an arc</td></tr>
+  </tbody></table></div>
+</section>
+<!-- 3. M01 s06: a worked example beside its photo (78 % of its column measured): passes -->
+<section class="slide L-steps side fit" id="worked" data-kind="Theory" data-layout="steps" data-side="right"
+         data-share="half" style="--par:1.5">
+  <p class="slide-kind"><b>Theory</b> · M01 · 5 / 33</p>
+  <h2>Worked example: isolating the cooling-water pump feeder</h2>
+  <div class="pic photo keep"><img src="wide_photo.jpg" alt="A pump feeder at the switchboard"></div>
+  <div class="words"><ol class="steps"><li>Feeder found on the drawing</li><li>Open, lock, tag | gap secured</li>
+    <li>Detector on the proving unit | it works</li><li>Detector proved again | reading trusted</li></ol>
+    <p class="ask">Dead at the board; the motor is a compartment away. What is missing?</p></div>
+</section>
+<!-- 4. a task slide: an activity announcement beside the tablet, spare by design - not judged -->
+<section class="slide L-task side" id="task" data-kind="Check" data-layout="task" data-side="right" data-share="third">
+  <h2>Module check</h2>
+  <div class="pic tablet"><img src="wide_photo.jpg" alt=""></div>
+  <div class="words"><p class="lead">A last look across the whole module, alone on the tablet.</p></div>
+</section>
+<!-- 5. a words-only slide: no words column - left to emptyBody -->
+<section class="slide L-steps" id="plain" data-kind="Theory" data-layout="steps">
+  <h2>Two lines</h2><div class="words"><ul class="pts"><li>One</li><li>Two</li></ul></div>
+</section>
+</main>
+<pre id="out"></pre>
+<script src="../scripts/audit_compose.js"></script>
+<script>
+  window.addEventListener("load", function () {
+    var o = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".slide"), function (s) {
+      s.classList.add("active");
+      s.getAnimations({ subtree: true }).forEach(function (a) { a.finish(); });
+      o[s.id] = AuditCompose.wordsColumn(s);
+      s.classList.remove("active");
+    });
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>

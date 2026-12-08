@@ -61,7 +61,8 @@ def fill(script):
             s["asks"] = "\n".join("Question %d?" % i for i in range(3))
             s["notes"] = "Say: " + words(30, "n")
         elif s["kind"] == "slide":
-            text_n, notes_n = (nums + [40, 60])[:2] if not s.get("active") and "claim" not in s else (40, nums[0] if nums else 60)
+            text_n, notes_n = (nums + [40, 60])[:2] if not s.get("active") and "claim" not in s or len(nums) > 1 \
+                else (40, nums[0] if nums else 60)
             s["text"] = "\n".join(words(10, "%s_%d_" % (sid, i)) for i in range(max(1, text_n // 10)))
             if "points" in s:
                 s["points"] = "Point one\nPoint two"
@@ -103,6 +104,17 @@ def fill(script):
     return out
 
 
+def teach_then_ask(script):
+    """the neighbour pairs where an active slide follows a plain slide on the very same, single Sub-ILO"""
+    sl = [s for s in script["screens"] if s["kind"] == "slide" and not s.get("recap")]
+    return [(a["id"], b["id"]) for a, b in zip(sl, sl[1:]) if not a.get("active") and b.get("active")
+            and cs.sub_ilos_of(a) == cs.sub_ilos_of(b)]
+
+
+def n_active(script):
+    return sum(1 for s in script["screens"] if s["kind"] == "slide" and s.get("active"))
+
+
 def quiet(fn, *a):
     buf = io.StringIO()
     with redirect_stdout(buf):
@@ -129,9 +141,10 @@ def main():
             if s["kind"] == "slide" and not s.get("active") and not s.get("recap"):
                 plain[s["sub_ilo"]] = plain.get(s["sub_ilo"], 0) + cs.minutes(s)
         check("the practical hours are on the activity screens, exactly 90 min, and the programme's split check finds nothing; "
-              "the active slides sit in the theory time; a Sub-ILO's plain theory stops at the cap",
+              "the cases sit in the theory time; no plain slide over the most minutes a slide holds",
               sum(cs.minutes(s) for s in sc if s["kind"] == "activity") == 90 and doing > 90 and not cs.hours_findings(c, sk)
-              and max(plain.values()) <= ms.SK["plain_max_per_sub_ilo"], (doing, plain))
+              and max(cs.minutes(s) for s in sc if s["kind"] == "slide" and not s.get("active") and not s.get("recap"))
+              <= ms.SK["plain_slide_max_minutes"], (doing, plain))
         mc_t = next(i for i, s in enumerate(sc) if s.get("opens") == "MC")
         check("the recap straight before the module check's task slide, the module check last",
               sc[mc_t - 1].get("recap") and all(k == "module-check" for k in kinds[mc_t + 1:]))
@@ -225,8 +238,8 @@ def main():
               (gp, [(f["rule"], f["detail"][:90]) for f in bad]))
         check("... --no-groups: none", "groups" not in ms.build(c7, 5, with_groups=False))
 
-        print("\n-- much theory a Sub-ILO (PM M01-like: 5 h + 5 h of 40 min): plain theory capped, a second active slide, "
-              "the rest to the activities")
+        print("\n-- much theory a Sub-ILO (PM M01-like: 5 h + 5 h of 40 min): one plain slide a point, the rest of the theory "
+              "time on a few long cases")
         subs5 = [("1.%d" % i, t) for i, t in enumerate([
             "Distinguish a project from routine ship operation", "Create the project charter",
             "Evaluate the stakeholders' influence", "Evaluate the risks of the project", "Plan the project's communication"], 1)]
@@ -235,9 +248,12 @@ def main():
         check("blocks of two, the odd one joins the last", [len(b) for b in s5["skeleton"]["blocks"]] == [2, 3], s5["skeleton"]["blocks"])
         pl = [s for s in s5["screens"] if s["kind"] == "slide" and not s.get("active") and not s.get("recap")]
         act = [s for s in s5["screens"] if s["kind"] == "slide" and s.get("active")]
-        check("no plain slide over the most minutes a slide holds; two plain and two active slides a Sub-ILO",
-              max(cs.minutes(s) for s in pl) <= ms.SK["plain_slide_max_minutes"] and len(pl) == 10 and len(act) == 10,
-              (len(pl), len(act)))
+        check("no plain slide over the most minutes a slide holds; one plain slide a Sub-ILO (each names one idea); the cases "
+              "each %d-%d min, fewer than the 10 active slides the minutes once made"
+              % (ms.PL["case_min_minutes"], ms.PL["case_max_minutes"]),
+              max(cs.minutes(s) for s in pl) <= ms.SK["plain_slide_max_minutes"] and len(pl) == 5 and len(act) < 10
+              and all(ms.PL["case_min_minutes"] <= cs.minutes(s) <= ms.PL["case_max_minutes"] for s in act),
+              (len(pl), [cs.minutes(s) for s in act]))
         sp = cs.split_of(s5)
         check("... so the class is mostly doing (the 20 / 80 aim met)", sp["share"] >= sp["target"], sp["share"])
         check("... and the activities are exactly the programme's 5 h x 40 min of practical, the rest theory (the programme's split)",
@@ -259,18 +275,103 @@ def main():
         check("theory only (4 h, no practical): the skeleton meets the active share the check reads (theory-rules.json)",
               not ms.rules.below(spt["share"], spt["target"]) and spt["total"] == st["minutes_allocated"]
               and not any(f["rule"] == "t_active_share" for f in cs.active_findings(st)), (spt["share"], spt["target"]))
-        low = {"module": 3, "screens": [dict(id="s%02d" % i, kind="slide", sub_ilo="3.1", minutes=m, text="", to_write="Teach.")
-                                        for i, m in enumerate((6, 6, 5, 5, 4, 4), 1)]
-               + [{"id": "s07", "kind": "slide", "recap": True, "minutes": 3}, {"id": "t01", "kind": "task-slide", "opens": "MC", "minutes": 6}]}
-        before = cs.split_of(low)["share"]
-        ms.lift_active_share(low)
-        after = cs.split_of(low)
-        turned = [s["id"] for s in low["screens"] if s.get("active")]
-        check("a plan below the share is lifted: its longest plain slides become explain-then-reveal slides (same minutes, "
-              "an \"ask\" and a \"reveal\" to write), never the recap, until the check is met",
-              ms.rules.below(before, after["target"]) and not ms.rules.below(after["share"], after["target"])
-              and turned[:2] == ["s01", "s02"] and "s07" not in turned and after["total"] == 39
-              and all("ask" in s and "reveal" in s for s in low["screens"] if s.get("active")), (before, after["share"], turned))
+        check("... met by the cases' minutes: no plain slide is turned into a question (no \"ask\" on a plain slide)",
+              not [s["id"] for s in st["screens"] if s["kind"] == "slide" and not s.get("active") and "ask" in s])
+        check("... hours law: the module's minutes exact (4 h of 45 min)",
+              sum(cs.minutes(s) for s in st["screens"] if s["kind"] in cs.INSTRUCTOR) == 180)
+
+        print("\n-- no \"teach X, then ask about X\" (SCMA 2026-12-08: an active slide after each plain one on its Sub-ILO, "
+              "active slides with no picture)")
+        built = {"fire": sk, "it": s7, "pm": s5, "theory only": st}
+        pairs = {k: teach_then_ask(v) for k, v in built.items()}
+        check("no active slide straight after a plain slide on the same Sub-ILO alone, in any of the modules above",
+              not any(pairs.values()), pairs)
+        lone = {k: [(s["id"], s.get("visual_kind")) for s in v["screens"] if s["kind"] == "slide" and s.get("active")
+                    and (s.get("visual_kind") in (None, "", "none") or not s.get("picture_from"))] for k, v in built.items()}
+        check("every case has a picture: its visual_kind (never \"none\") and \"picture_from\" the slide it applies",
+              not any(lone.values()), lone)
+        bad_from = []
+        for v in built.values():
+            seen = {}
+            for s in v["screens"]:
+                if s["kind"] == "slide" and not s.get("active") and not s.get("recap"):
+                    seen[s["id"]] = s
+                elif s.get("picture_from"):
+                    src = seen.get(s["picture_from"])
+                    if not src or src["sub_ilo"] not in cs.sub_ilos_of(s) and len(cs.sub_ilos_of(s)) > 1:
+                        bad_from.append(s["id"])
+                    elif s.get("visual_kind") != "photo" and s["visual_kind"] != src["visual_kind"]:
+                        bad_from.append(s["id"])
+        check("... the picture is that of an earlier plain slide of the case's own Sub-ILOs, its kind kept (a spot-it: a photo)",
+              not bad_from, bad_from)
+        multi = [s for s in sk["screens"] if s["kind"] == "slide" and s.get("active")]
+        check("a case applies or combines a block: in blocks of two Sub-ILOs every case names both",
+              multi and all(len(cs.sub_ilos_of(s)) == 2 for s in multi), [s.get("sub_ilo") for s in multi])
+        check("fewer cases than plain slides where the Sub-ILOs name their points (fire: one a block, IT: one a block)",
+              n_active(sk) <= len(sk["skeleton"]["blocks"]) + 1 and n_active(s7) <= len(s7["skeleton"]["blocks"]) + 1,
+              (n_active(sk), n_active(s7)))
+        writes = [s["to_write"] for v in built.values() for s in v["screens"] if s["kind"] == "slide" and s.get("active")]
+        check("each case's \"to_write\" says it applies or combines, names its picture and keeps reveals short",
+              all("applies or combines" in w and "picture_from" in w and "2-4 short labelled lines" in w for w in writes))
+
+        print("\n-- the slide count comes from the content, not the minutes")
+        scma = [("2.1.M", "Ship vs shore electrical equipment - requirements for marine equipment: flame retardancy, heel and "
+                          "trim angles, design ambient temperatures, enclosure protection."),
+                ("2.2.M", "Cables, insulation and penetrations - conductor and insulation materials, degradation by heat, oil, "
+                          "seawater and solvents; sheathing, cable runs, bulkhead and deck penetrations; inspection and "
+                          "repair specification."),
+                ("2.3.M", "Deck machinery brakes - fail-safe and coil-operated brakes on winches, windlass and cranes; checks "
+                          "and typical faults."),
+                ("2.4.M", "Electrical interference - sources of EMI, susceptible equipment, screening and suppression; VFD "
+                          "cable-screening case.")]
+        got = [len(ms.points_of(t)) for _, t in scma]
+        check("points: a list after the lead-in, the ';' groups, a verb outcome one idea, commas in brackets kept",
+              got == [4, 3, 2, 2] and len(ms.points_of(subs[0][1])) == 1
+              and ms.points_of("Temperature - thermometer vs pyrometer; filled systems (mercury-in-steel, gas-filled), "
+                               "bimetallic")[1] == "filled systems (mercury-in-steel, gas-filled), bimetallic", got)
+        cm = course(tmp, "scma_m02", scma, 3, 1, hour=45, module=2)
+        m2 = ms.build(cm, 2)
+        cm2 = course(tmp, "scma_m02_long", scma, 6, 1, hour=45, module=2)
+        m2l = ms.build(cm2, 2)
+        plain_n = lambda v: [s["sub_ilo"] for s in v["screens"] if s["kind"] == "slide" and not s.get("active")
+                             and not s.get("recap")]
+        check("SCMA M02-like (3 h + 1 h of 45): one plain slide a point (4 + 3 + 2 + 2), the same count with twice the "
+              "theory - the minutes go to the cases", len(plain_n(m2)) == 11 and plain_n(m2) == plain_n(m2l)
+              and n_active(m2l) > n_active(m2), (len(plain_n(m2)), len(plain_n(m2l)), n_active(m2), n_active(m2l)))
+        check("... no teach-then-ask pair, every case with its picture, the minutes exact, the active share met",
+              not teach_then_ask(m2) and all(s.get("picture_from") and s["visual_kind"] != "none" for s in m2["screens"]
+                                             if s["kind"] == "slide" and s.get("active"))
+              and sum(cs.minutes(s) for s in m2["screens"] if s["kind"] in cs.INSTRUCTOR) == 180
+              and not ms.rules.below(cs.split_of(m2)["share"], cs.split_of(m2)["target"]), cs.split_of(m2)["share"])
+        bad = [f for f in cs.all_findings(fill(m2), cm) if f["level"] == cs.FAIL and f["rule"] in STRUCTURE + (
+            "t_before_sc", "t_no_worked_example")]
+        check("... written to its targets: no structural finding", not bad, [(f["rule"], f["detail"][:90]) for f in bad])
+
+        print("\n-- two levels in one deck: the management slides build on the operational ones")
+        two = [("4.1.O", "Pumps - centrifugal pump priming; pump curves and the duty point"),
+               ("4.1.M", "Pumps - pump curves and the duty point; selection of a pump for the duty; survey of pump records"),
+               ("4.2.O", "Valves - globe and gate valves; valve actuators"),
+               ("4.2.M", "Valves - valve actuators")]
+        cl = course(tmp, "two_level", two, 3, 1, hour=45, module=4)
+        tl = ms.build(cl, 4)
+        sl = [s for s in tl["screens"] if s["kind"] == "slide" and not s.get("recap")]
+        mgmt = [s for s in sl if s.get("sub_ilo") in ("4.1.M", "4.2.M")]
+        check("every slide and activity names its layer; a case of both layers is management",
+              all(s.get("layer") == ("management" if any(x.endswith(".M") for x in cs.sub_ilos_of(s)) else "operational")
+                  for s in tl["screens"] if s["kind"] in ("slide", "activity") and not s.get("recap")),
+              [(s["id"], s.get("sub_ilo"), s.get("layer")) for s in tl["screens"] if s["kind"] in ("slide", "activity")])
+        check("a management point the operational slides teach is not taught again: 4.1.M keeps two points, 4.2.M teaches "
+              "the decision on its topic", ms.points_by_sub([{"sid": a, "text": t} for a, t in two])["4.1.M"]
+              == ["selection of a pump for the duty", "survey of pump records"]
+              and len([s for s in mgmt if s["sub_ilo"] == "4.1.M"]) == 2
+              and "decision" in next(s for s in mgmt if s["sub_ilo"] == "4.2.M")["to_write"], [s["to_write"][:90] for s in mgmt])
+        ops = {s["id"] for s in sl if s.get("sub_ilo") == "4.1.O" and not s.get("active")}
+        check("... and each management slide's \"to_write\" names the operational slides it builds on",
+              all("builds on" in s["to_write"] for s in mgmt)
+              and all(i in next(s for s in mgmt if s["sub_ilo"] == "4.1.M")["to_write"] for i in ops), ops)
+        check("... a block of both layers has an operational case and a management one",
+              sorted(s.get("layer") for s in sl if s.get("active") and "4.1.O" in cs.sub_ilos_of(s))
+              == ["management", "operational"], [(s["id"], s.get("sub_ilo"), s.get("layer")) for s in sl if s.get("active")])
 
         print("\n-- theory only, one Sub-ILO (1 h)")
         c1 = course(tmp, "one", [("2.1", "State the purpose of the muster list")], 1, 0, hour=45, module=2)

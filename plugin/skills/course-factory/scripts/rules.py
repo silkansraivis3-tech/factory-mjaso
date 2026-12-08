@@ -3,7 +3,7 @@
 Stage 2 page (make_architecture_page.py), the built-deck check (course-module-ux check_slide_mix.py) and the
 gold-standard scorecard (gold_standard.py).
 
-About fifteen rules: the eight gates of docs/FACTORY_LAWS.md (must-fix) and a few notes. Each rule owns the finding
+About fifteen rules: the nine gates of docs/FACTORY_LAWS.md (must-fix) and a few notes. Each rule owns the finding
 codes its checks print; a code no rule owns is refused (`code`). The writer never reads this file - only the findings.
 
     import rules
@@ -35,7 +35,7 @@ CODES = {}                   # code -> its entry, with its rule's id, severity, 
 for _rid, _r in RULES.items():
     for _c, _e in _r["codes"].items():
         CODES[_c] = dict(_e, rule=_rid, severity="scorecard-only" if _e.get("scorecard_only") else _r["severity"],
-                         gate=_r.get("gate", 0), family=_r.get("family"), says=_e.get("says") or _r["says"],
+                         gate=_r.get("gate", 0), family=_e.get("family") or _r.get("family"), says=_e.get("says") or _r["says"],
                          judges=_e.get("judges") or ["script"])
 FILES = {
     "theory-rules.json": os.path.join(SKILL, "knowledge", "theory-rules.json"),

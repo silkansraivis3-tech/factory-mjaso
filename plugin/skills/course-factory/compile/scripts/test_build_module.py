@@ -76,6 +76,7 @@ def main():
           and not b.figures_only_round(["figures"], True, last, "k1")
           and not b.figures_only_round([], False, last, "k1")
           and not b.figures_only_round(["figures"], False, {}, "k1"))
+    changed_part()
     stale_answer_part()
     blanks_part()
     stages_part()
@@ -192,8 +193,10 @@ def loop_part():
     results, took, again = b.run_checks(first, pkg)
     check("without a second wave every job starts at once, as --full does", "course package" in results and len(results) == 4, results)
     src = io.open(b.__file__, encoding="utf-8").read()
-    check("the final verdict needs every size: PASS is printed only with no fail, and the sizes it names are the three",
-          'sizes = ["1024x768", "1280x720"]' in src and "    passed = not fails\n" in src
+    check("the final verdict needs every size: PASS is printed only with no fail, and the sizes it names are the four - "
+          "1920x1080 too, the projector where SCMA's half-empty slides showed (gate 9)",
+          b.ALWAYS_SIZES == ("1024x768", "1280x720", "1920x1080") and "sizes = list(ALWAYS_SIZES)" in src
+          and "    passed = not fails\n" in src
           and 'print("PASS %s - figures, compile + drawing check, words (instructor, trainee), navigation, audits 1280x800 %s' in src)
 
 
@@ -244,7 +247,7 @@ def draft_part():
     check("the task pages are walked in a draft too (not only when the script is approved)",
           "walking = not (slots_left or o.no_walk)\n" in src, "")
     check("... and a draft is still never walked by the gate, nor passed: it stays a FAIL with the approval among its fails",
-          "skip=bool(slots_left) or o.no_walk or o.draft or o.quick)" in src)
+          "skip=bool(slots_left) or o.no_walk or o.draft or o.quick or bool(changed))" in src)
 
 
 def pull_part():
@@ -388,6 +391,12 @@ def blanks_part():
         tcm.build_of(c, lambda s: s["screens"]["s04"].update(declined_3d="the operator keeps the flat drawing"))
         check("a 3D scene declined with the operator's reason is no blank", [x[0] for x in b.starter_blanks(c, 1)] == [["s01"], ["q02"]],
               b.starter_blanks(c, 1))
+        # a picture the compile takes from "items" (compare) or another slide ("picture_from") is no blank
+        for k, v in (("items", [{"figure": "assets/img/ship.jpg", "name": "A"}]), ("picture_from", "s02"), ("custom_figure", "x.html")):
+            tcm.build_of(c, lambda s: s["screens"]["s01"].update({"figure": "", k: v}))
+            check("s01 with \"%s\" and no \"figure\" is no blank (the compile takes its picture from it)" % k,
+                  [x[0] for x in b.starter_blanks(c, 1)] == [["q02"]], b.starter_blanks(c, 1))
+            tcm.build_of(c, lambda s: s["screens"]["s01"].pop(k, None))
         # 2.71.0 - a 3D-kit scene still --init-build's starter ("_todo") is a blank too; placed (no "_todo"), it is not
         figdir = b.workspace_figdir(c, 1)
         os.makedirs(figdir, exist_ok=True)
@@ -503,6 +512,59 @@ def streak_part():
     src = io.open(os.path.join(HERE, "build_module.py"), encoding="utf-8").read()
     check("build_module.py says it on every builder's answer (the figures-only round too), never on QA's --no-fix check",
           src.count("stop_lines(") >= 3 and src.count("# 2.72.7: a check (QA's --no-fix) is no build of the builder's") == 2, "")
+
+
+def changed_part():
+    """after a whole PASS a one-slide fix is a changed-slides build (owner, 2026-12-08: a one-slide fix cost a full 3-5 min
+    build and a full walk review); the walk review is signed only on a whole build"""
+    import json
+    import shutil
+    import tempfile
+    import content_script as cs
+    import compile_module as cm
+    keys = {"": "mod", "s01": "a", "s02": "b", "s03": "c"}
+    passed = {"whole_inputs": "k1", "slides": keys, "files": ["x"]}
+    check("one slide's script entry, build-sheet entry or picture changed since the whole PASS: only it is rebuilt and checked",
+          b.changed_since_pass(passed, dict(keys, s02="b2")) == ["s02"])
+    check("... nothing changed: an empty list (the normal build runs)", b.changed_since_pass(passed, dict(keys)) == [])
+    check("... a whole build when there is no whole PASS, a slide was added, removed or moved, or the module's own fields changed",
+          b.changed_since_pass({}, keys) is None and b.changed_since_pass(dict(passed, whole_inputs=""), keys) is None
+          and b.changed_since_pass(passed, dict(keys, s04="d")) is None
+          and b.changed_since_pass(passed, {"": "mod", "s02": "b", "s01": "a", "s03": "c"}) is None
+          and b.changed_since_pass(passed, dict(keys, **{"": "mod2"})) is None)
+    check("a whole PASS records its inputs, each slide's key and the files; any other build carries the record over",
+          b.whole_record({}, "k2", keys, True, ["s", "b"]) == {"whole_inputs": "k2", "slides": keys, "files": ["s", "b"]}
+          and b.whole_record(passed, "k3", dict(keys, s01="z"), False, ["s", "b"]) == passed)
+    line = b.changed_line("M02", ["s16"], list(b.ALWAYS_SIZES), 70.0, 2)
+    check("a changed-slides build that passed is never a PASS line: it names the slides and asks for one whole build before "
+          "signing", line.startswith("CHANGED CLEAN M02") and "s16" in line and "--whole" in line and "NOT SIGNABLE" in line
+          and "1920x1080" in line, line)
+    tmp = tempfile.mkdtemp(prefix="bm_keys_")
+    try:
+        course = os.path.join(tmp, "c")
+        os.makedirs(os.path.dirname(cs.paths(course, 1)["script"]), exist_ok=True)
+        mdir = os.path.join(tmp, "module01")
+        os.makedirs(os.path.join(mdir, "assets", "img"))
+        io.open(os.path.join(mdir, "assets", "img", "p.jpg"), "wb").write(b"one")
+        script = {"module": 1, "screens": [{"id": "s01", "text": "A"}, {"id": "s02", "text": "B"}]}
+        sheet = {"module": 1, "screens": {"s02": {"figure": "assets/img/p.jpg"}}}
+        io.open(cs.paths(course, 1)["script"], "w", encoding="utf-8").write(json.dumps(script))
+        io.open(cm.build_path(course, 1), "w", encoding="utf-8").write(json.dumps(sheet))
+        k1 = b.slide_keys(course, 1, mdir)
+        io.open(os.path.join(mdir, "assets", "img", "p.jpg"), "wb").write(b"two")
+        k2 = b.slide_keys(course, 1, mdir)
+        script["screens"][0]["text"] = "A2"
+        io.open(cs.paths(course, 1)["script"], "w", encoding="utf-8").write(json.dumps(script))
+        k3 = b.slide_keys(course, 1, mdir)
+        check("a slide's key changes with its picture file and with its own words, and with nothing else's",
+              list(k1) == ["", "s01", "s02"] and k1["s01"] == k2["s01"] and k1["s02"] != k2["s02"]
+              and k3["s01"] != k2["s01"] and k3["s02"] == k2["s02"] and k1[""] == k3[""], (k1, k2, k3))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    src = io.open(b.__file__, encoding="utf-8").read()
+    check("a changed-slides build measures every size in one wave and leaves the course pages, the package and the walk "
+          "to the whole build", "if o.full or changed:" in src and "not fast and not changed" in src
+          and "fast or changed" in src and "o.quick or bool(changed)" in src, "")
 
 
 def quick_part():

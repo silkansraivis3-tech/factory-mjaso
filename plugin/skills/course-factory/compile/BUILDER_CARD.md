@@ -10,7 +10,9 @@ not the course-factory SKILL.md: the SKILL is the operator's process (intake, ap
   `script/MNN.build.json` (+ `MNN.*` beside it) and `figures/MNN/`.
 - A part a person fixed by hand (`data-sme`, an SME comment) is content: the build stops on it and says what to do.
 - Honesty markers (`TBD_FROM_SME`, `RIGHTS_REVIEW_REQUIRED` ...) are reported, never deleted to make a check pass.
-- Only the eight gates of `docs/FACTORY_LAWS.md` stop a module; every other line the build prints is a note.
+- The nine gates of `docs/FACTORY_LAWS.md` stop a module; every other line the build prints is a note. Gate 9 is
+  slide quality: a slide about a thing without its picture, a half-empty slide, the same point twice, an obvious answer.
+  Never pass it by taking a picture out - a words-only slide needs a `text_only_why`, and few may have one.
 
 ## The commands (from `<factory>/course-factory`, every python with `-I`)
 ```
@@ -44,6 +46,15 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
   figure the build did not name. A starter marked `"_pattern"` is a tested, physically correct figure: change only its
   words and its steps' lines. A figure you do change: place parts by what they stand on or join (`"on"`, `"in"`, `"at"`,
   pipes `"from"`/`"to"`), never a guessed y.
+- **A finding the factory's own code causes** (a layout, the deck's CSS, the kit, a check) ends your run after ONE
+  attempt: report it with the slide and the line - never hop layouts or reword to get round it.
+- **Prove each fix first** with `--slides <ids>` or the figure's studio, then build; **at most 5 full builds a job**,
+  then stop and report what is left.
+- **Never edit a photo's description (`"shows"`, its record) or change the writer's layout to pass a check** - a check
+  that fails a right picture or layout is a factory finding (above).
+- **Pins:** before building a pins slide, look at `python compile/scripts/pin_proof.py <course> --module N --slides sNN`
+  (a PNG of the photo with each pin where the deck puts it and each screen's crop); fix `"spots"` until every pin sits on
+  its part.
 - Run build_module.py in the foreground with the shell's longest timeout (600000 ms). `STILL BUILDING` (exit 3): run the
   same command with `--wait` until it answers. Never a second build meanwhile, never an edit while it runs, never end your
   turn while it runs.
@@ -74,6 +85,7 @@ The answer lists only what fails (the full log's path is its last line - open it
 | `AUDITS ... scrolls / over-filled` | a smaller picture beside the words, the words' column wider, or `"parts"` in the build sheet - try it with `--slides`, then build |
 | `LAYOUT (pre-check) - <slide> ... settled` | nothing - the build did it |
 | `AUDITS ... small / low contrast` on a drawing | the figure's column is too narrow - a wider layout, fewer words in the drawing |
+| `... words on the task slide - it shows about 70` | the writer's words: report it (a `"short"` name on each critical item of `"criteria"`, shorter steps) - never edit the script |
 | `TASK PAGES - FAIL` | a question graded wrong or a leader line crosses words: the sheet's `"labels"` / `"areas"`, or the drawing |
 | `(nothing changed since this build's last answer ...)` | change what it lists first - a build with no change only repeats it |
 | `WALK FAULTS - N to fix` | a figure blank until a later stop, or a Next that shows nothing new: start the steps at the first stop, give every stop its own line or step, or take the stop out |

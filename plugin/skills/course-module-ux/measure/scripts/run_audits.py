@@ -241,9 +241,9 @@ def summarise(name, rec):
     if ex and isinstance(v, str) and v.startswith("VERDICT:"):
         word = v.replace("VERDICT: ", "")
     elif ex and name == "compose":
-        # a screen whose content clusters on one half is a note for the visual reviewer, never a stop: only the
-        # eight gates stop a module, and gate 5 is spill, cut, overlap, size and contrast
-        return "PASS", "NOTE %s   %s" % (v, tail), lines
+        # a WEAK screen - its content in one corner, a half-empty body, an empty band beside a picture - fails gate 9
+        # (docs/FACTORY_LAWS.md: no slide is left half empty); a REVIEW screen is listed and never fails
+        word = "FAIL " + str(v)
     elif ex and name == "contrast":
         word = "FAIL " + str(v)
     return ("PASS" if ex == 0 else "FAIL"), "%s   %s" % (word, tail), lines

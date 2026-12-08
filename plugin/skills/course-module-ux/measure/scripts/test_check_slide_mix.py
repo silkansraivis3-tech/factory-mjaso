@@ -122,8 +122,8 @@ def main():
         root = course(os.path.join(tmp, "d"), bare, {}, [], shape_why="kept", visuals_why="kept")
         got = {f["rule"]: f["level"] for f in csm.check_deck(csm.decks(root)[0])["findings"]}
         check("pictures traded for variety: no picture on most slides, two in a row, and \"look at the photograph\" with no "
-              "photograph are all found (IT 2.150 TEST)",
-              got.get("t_text_only_share") == got.get("t_text_only_pair") == got.get("t_refers_to_picture") == "NOTE", got)
+              "photograph are all found (IT 2.150 TEST); the words-only share is a must-fix (gate 9)",
+              got.get("t_text_only_share") == "FAIL" and got.get("t_text_only_pair") == got.get("t_refers_to_picture") == "NOTE", got)
         check("no deck: exit code 2", csm.main([os.path.join(tmp, "none")]) == 2)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

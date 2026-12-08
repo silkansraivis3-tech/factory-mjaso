@@ -3,7 +3,7 @@
 A course for any topic is measured against one list. Each item says what is measured and its basis: **evidence** (a
 study or meta-analysis), **standard** (STCW / IMO / WCAG guidance), **law** (`docs/FACTORY_LAWS.md`) or **convention**
 (expert practice: the number is a choice, not a finding). Every item is a measurement shown on the scorecard and to the
-visual reviewer as a note; only the eight gates of `docs/FACTORY_LAWS.md` stop a script or a build.
+visual reviewer; the nine gates of `docs/FACTORY_LAWS.md` stop a script or a build - gate 9 (slide quality) among them.
 
 Every item is made of rules in the one rule registry, `plugin/skills/course-factory/knowledge/rules.json`: there each
 rule has its statement, its number (or where the number lives) and its severity. `knowledge/gold-standard.json` only

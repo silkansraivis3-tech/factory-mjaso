@@ -1,7 +1,9 @@
 # Factory laws
 
-The only must-fix list is the eight gates below. Everything else the checks measure - variety, words on screen, picture
-share, active time, Bloom reach, task families - is a note: shown on the review page and the scorecard, never a stop. A
+The only must-fix list is the nine gates below. Gate 9 is slide quality, and it stops a script, a build and a review
+like any other gate: a slide about a thing with no picture of it, a half-empty slide, a run of slides that say the same
+point twice, and a question whose answer is obvious. Everything else the checks measure - layout variety, words on
+screen, active time, Bloom reach, task families - is a note: shown on the review page and the scorecard, never a stop. A
 reviewer may turn a note into a fix; the writer decides how.
 
 The rules live in one place, `plugin/skills/course-factory/knowledge/rules.json`: about fifteen - one per gate and a few
@@ -10,7 +12,7 @@ notes - each owning the finding codes its checks print. A code no rule owns is r
 reads too, and a share is compared with its limit in whole percent, as printed. The writer never reads the rules, only
 the findings.
 
-## The eight gates
+## The nine gates
 
 | | Gate | Checked by |
 |---|---|---|
@@ -22,6 +24,7 @@ the findings.
 | 6 | **Every task is gradeable and has its answer key; nothing instructor-only reaches a trainee.** | `check_task_pages.py`, `check_course_package.py`, `check_slide_text.py` |
 | 7 | **Every AI picture is checked by a person before the module is signed.** AI is allowed for any picture; the picture order is a web photo (credited in the lightbox), a generated picture, a 2D / 3D figure, then a photo to take at Novikontas. | `walk_review.py` (`ai-check`, `sign-visual`, `verify`) |
 | 8 | **The LND package check passes.** | `check_course_package.py` |
+| 9 | **Every slide teaches.** A slide about a thing shows it (a photo, a figure or a chart); at most a fifth of a module's teaching slides are words only, each with its reason written for the reviewer (`text_only_why` in the build sheet); no slide is left half empty, at 1920 x 1080 as well; two neighbouring slides never make the same point twice; the right answer never stands out (the longest, the only serious option, or beside a joke or plainly unsafe distractor). | `content_script.py check` (`t_empty`, `t_text_only_share`, `t_merge_neighbours`, `t_long_key`, `t_giveaway`), the deck audits (compose WEAK), `walk_review.py` (gate 9) |
 
 ## Principles
 
@@ -35,8 +38,9 @@ the findings.
   notes as `Say:` / `Ask:` / `Show:`, as long as it needs. Long words on a slide are a note, never a stop.
 - **Trainees do, not watch.** Aim for two-thirds of class time where every trainee commits to an output; a doing
   outcome (Apply or higher) is practised, not only shown; every practical ends with a debrief.
-- **Variety.** Slides differ in layout and kind of visual; tasks differ in how the trainee answers. The writer chooses;
-  the scorecard measures.
+- **Variety.** Slides differ in layout and kind of visual; tasks differ in how the trainee answers. The writer chooses
+  and the scorecard measures - until it shows on the screen: three slides of one layout in a row, or more words-only
+  slides than gate 9 allows, is a stop at the visual review.
 - **Pictures are found before they are made.** Knowledge base, old course, source files, the course libraries, free
   sources, then generated within the budget the operator said yes to. Every asset has provenance and a licence; a missing
   real photo goes on `PHOTOS_TO_TAKE.md`. A visual explains something; 3D only where the idea is spatial.

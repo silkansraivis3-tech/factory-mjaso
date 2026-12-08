@@ -33,16 +33,20 @@ LABELS = json.load(io.open(os.path.join(rules.SKILL, "knowledge", "page-labels.j
 
 
 def test_registry():
-    print("about fifteen rules, each owning its finding codes; only the eight gates are must-fix")
+    print("about fifteen rules, each owning its finding codes; only the nine gates are must-fix")
     R, reg, C = rules.RULES, rules.REGISTRY, rules.CODES
     check("about fifteen rules (%d), owning %d codes" % (len(R), len(C)), 12 <= len(R) <= 18 and len(C) > len(R) * 3)
     bad = [k for k, r in R.items() if not (r.get("says") and r.get("severity") in ("must-fix", "note") and r.get("codes"))]
     check("every rule has its statement, its severity and its codes", not bad, bad)
-    check("the registry holds the eight gates", sorted(reg["gates"]) == [str(i) for i in range(1, 9)], sorted(reg["gates"]))
+    check("the registry holds the nine gates", sorted(reg["gates"], key=int) == [str(i) for i in range(1, 10)], sorted(reg["gates"]))
     must = sorted(k for k, r in R.items() if r["severity"] == "must-fix")
-    check("a rule is must-fix exactly when it is a gate - one rule a gate, gates 1-6 (7 is the human check of an AI picture, 8 the package check)",
+    check("a rule is must-fix exactly when it is a gate - one rule a gate, gates 1-6 and 9 (7 is the human check of an AI "
+          "picture, 8 the package check)",
           must == sorted(k for k, r in R.items() if r.get("gate"))
-          and sorted(r["gate"] for r in R.values() if r.get("gate")) == list(range(1, 7)), must)
+          and sorted(r["gate"] for r in R.values() if r.get("gate")) == list(range(1, 7)) + [9], must)
+    check("gate 9 (2026-12-08): the words-only share, a half-empty slide, the same point twice and an obvious answer are "
+          "must-fixes", all(rules.level(c) == "FAIL" and rules.gate(c) == 9 for c in
+                            ("t_text_only_share", "t_empty", "t_merge_neighbours", "t_long_key", "t_giveaway")))
     nums = [(k, n, ref) for k, e in C.items() for n, ref in (e.get("limits") or {}).items()
             if not (isinstance(ref, str) and ref.split(":")[0] in ("theory-rules.json", "layout-templates.json"))]
     check("every number a code names lives in the one numbers file (theory-rules.json; the layouts' own in "

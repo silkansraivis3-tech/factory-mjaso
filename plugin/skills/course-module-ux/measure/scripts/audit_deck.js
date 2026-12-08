@@ -335,10 +335,26 @@
     for (var i = 0; i < kids.length; i++) {
       if (kids[i].getBoundingClientRect().bottom <= bottom) { continue; }
       any = true;
+      /* a pins slide's photo-shaped box covering its column (deck.css .pinbox): cropped by the column on purpose */
+      if (kids[i].classList && kids[i].classList.contains("pinbox")) { continue; }
       if (!/^(IMG|VIDEO|CANVAS|PICTURE|SVG)$/i.test(kids[i].tagName)) { return false; }
       if (getComputedStyle(kids[i]).transform === "none") { return false; }
     }
     return any;
+  }
+  /* A BOX CLIPPED INSIDE THE SLIDE DOES NOT SPILL. A photograph larger than its picture column (.pic clips it, the
+     pin box of a pins slide) hangs past the slide's edge in layout terms, yet nothing of it is painted there: a box
+     between it and the slide clips it, and that box lies inside the slide. "spills div.pinbox" was such a false alarm,
+     and it pushed builders to drop the photograph. Words a clip cuts are fit_probe.js's "cut", not a spill. */
+  function clippedInside(el, root, ext, tol) {
+    for (var p = el.parentElement; p && p !== root; p = p.parentElement) {
+      var st = getComputedStyle(p);
+      if (/(hidden|clip)/.test(st.overflowX) && /(hidden|clip)/.test(st.overflowY)) {
+        var q = boxIn(p, root);
+        if (q.left >= -tol && q.right <= ext.w + tol && q.bottom <= ext.h + tol && q.top >= -tol) { return true; }
+      }
+    }
+    return false;
   }
   function boxIn(el, root) {
     var o = offsetBox(el, root);
@@ -468,7 +484,7 @@
 
       var b = boxIn(el, s), tol = CONFIG.spillTolPx;
       if (b.width && (b.right > ext.w + tol || b.bottom > ext.h + tol ||
-                      b.left < -tol)) {
+                      b.left < -tol) && !clippedInside(el, s, ext, tol)) {
         if (CONFIG.countHiddenVisibilitySpills || st.visibility !== "hidden") {
           out.spill.push({ sel: label(el),
                            byPx: Math.round(Math.max(b.right - ext.w,

@@ -445,7 +445,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 .sym{max-width:1040px;margin:0 auto 10px;padding:10px 16px;border:1px solid var(--line-l);
   border-radius:var(--r-m);background:var(--warn-wash-l)}
 .sym p{margin:2px 0;font-size:19px;line-height:1.4}
-.ffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:1240px;margin:0 auto}
+.ffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:1240px;margin:0 auto}   /* four parts in one row at 1024 px */
 .ffc{display:flex;flex-direction:column;border:2px solid var(--line-l);border-radius:var(--r-m);
   background:var(--white);overflow:hidden}
 .ff-look{flex:1 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:112px;
@@ -562,7 +562,9 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
 /* find the fault with its picture: the picture beside the symptoms, so the cards fit the screen */
 .ffhead{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;max-width:1240px;margin:0 auto 10px}
 .ffhead .instrument,.ffhead .sym{margin:0;max-width:none}
-.ffhead .instrument .ga{--gaw:100%}
+/* ... no taller than the screen leaves above the cards and the Check bar (SCMA M01 m01: a 4:3 photo at half width
+   pushed "This is the fault" under the bar) */
+.ffhead .instrument .ga{--gaw:min(100%,calc((100vh - 520px) * var(--ar,1.6)))}
 
 /* ---- a team task: the team and the trainee's role at the top, as large as the question ---- */
 .teambar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:10px 24px;border-bottom:3px solid var(--blue);

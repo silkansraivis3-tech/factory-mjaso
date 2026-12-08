@@ -7,7 +7,8 @@
   "5": "Nothing spills, scrolls or overlaps; text at least 22 px on the tablet; contrast 4.5:1.",
   "6": "Every task is gradeable and has its answer key; nothing instructor-only reaches a trainee.",
   "7": "Every AI picture is checked by a person before the module is signed (walk_review.py ai-check).",
-  "8": "The LND package check passes."
+  "8": "The LND package check passes.",
+  "9": "Every slide teaches: a slide about a thing shows it, no slide is half empty, no two neighbours say the same point, no answer is obvious."
  },
  "rules": {
   "programme_and_hours": {
@@ -129,6 +130,52 @@
     "p_module_check_graded": {}
    }
   },
+  "slides_teach": {
+   "says": "Every slide teaches: it shows the thing it is about, fills its screen, says something its neighbour did not, and asks a question whose answer has to be known.",
+   "severity": "must-fix",
+   "gate": 9,
+   "codes": {
+    "t_empty": {
+     "says": "A words-only slide fills its screen at 1920 x 1080 and 1280 x 800 even at the largest type, or it gets a picture; a slide kept words-only says why for the reviewer (text_only_why in the build sheet). A slide with its picture beside its words fills its words column at both sizes too (at least 55 % of the column's height): the picture fills only its own column."
+    },
+    "t_text_only_share": {
+     "says": "At least four in five of a module's teaching slides have a picture, figure or chart that carries their claim.",
+     "family": "variety",
+     "judges": [
+      "script",
+      "deck",
+      "scorecard"
+     ],
+     "limits": {
+      "max_share": "theory-rules.json:variety.text_only_max_share",
+      "min_slides": "theory-rules.json:variety.layout_min_slides"
+     }
+    },
+    "t_merge_neighbours": {
+     "says": "Two neighbouring slides on one Sub-ILO never make the same point twice: plain slides whose words fit one slide are one slide, and a slide that repeats much of its neighbour's key words is merged with it or made to say something new.",
+     "limits": {
+      "max": "theory-rules.json:slide.merge_words",
+      "overlap": "theory-rules.json:slide.merge_overlap",
+      "shared": "theory-rules.json:slide.merge_shared_min"
+     }
+    },
+    "t_long_key": {
+     "says": "The right option does not stand out by its length, on a tablet question or on a slide's choices.",
+     "limits": {
+      "ratio": "theory-rules.json:choices.long_ratio",
+      "extra": "theory-rules.json:choices.long_extra_words"
+     }
+    },
+    "t_giveaway": {
+     "says": "Every wrong option is one a trainee at the course's level could believe: never a joke, never plainly unsafe or careless, never a few words beside a full right answer.",
+     "limits": {
+      "short": "theory-rules.json:choices.giveaway_short_words",
+      "ratio": "theory-rules.json:choices.giveaway_short_ratio",
+      "words": "theory-rules.json:choices.giveaway_words"
+     }
+    }
+   }
+  },
   "slide_words": {
    "says": "A slide is a picture and a few words; the instructor's notes carry the talk.",
    "severity": "note",
@@ -143,12 +190,6 @@
      "says": "Every slide's instructor notes say the full explanation (Say:), the question to the room (Ask:) and what to point at (Show:).",
      "limits": {
       "min": "theory-rules.json:notes.min_words"
-     }
-    },
-    "t_merge_neighbours": {
-     "says": "Two plain slides in a row on one Sub-ILO whose words fit one slide are one slide.",
-     "limits": {
-      "max": "theory-rules.json:slide.merge_words"
      }
     },
     "t_long_answer": {
@@ -209,18 +250,6 @@
       "deck",
       "scorecard"
      ]
-    },
-    "t_text_only_share": {
-     "says": "At least four in five of a module's teaching slides have a picture, figure or chart that carries their claim.",
-     "judges": [
-      "script",
-      "deck",
-      "scorecard"
-     ],
-     "limits": {
-      "max_share": "theory-rules.json:variety.text_only_max_share",
-      "min_slides": "theory-rules.json:variety.layout_min_slides"
-     }
     },
     "t_text_only_pair": {
      "says": "Never two teaching slides in a row with no picture.",
@@ -501,13 +530,6 @@
       "min": "theory-rules.json:choices.min_options",
       "max": "theory-rules.json:choices.max_options",
       "multi_max": "theory-rules.json:choices.multi_max_options"
-     }
-    },
-    "t_long_key": {
-     "says": "The right option does not stand out by its length.",
-     "limits": {
-      "ratio": "theory-rules.json:choices.long_ratio",
-      "extra": "theory-rules.json:choices.long_extra_words"
      }
     },
     "t_no_brief": {

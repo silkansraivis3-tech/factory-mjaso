@@ -59,7 +59,7 @@ def main():
         code, out = run(tc.COMPILE, c, "--module", "1")
         deck = io.open(os.path.join(md, "presentation", "index.html"), encoding="utf-8").read()
         sec = re.search(r'<section [^>]*data-script="%s".*?</section>' % sid, deck, re.S).group(0)
-        tiles = re.findall(r'<div class="col"><div class="pic photo" data-script-ignore>(<img .*?>)</div>', sec, re.S)
+        tiles = re.findall(r'<div class="col"><div class="pic photo[^"]*"[^>]*data-script-ignore>(<img .*?>)</div>', sec, re.S)
         check("\"tiles\": the compiler builds a compare slide - four photographs edge to edge, each opening full screen",
               'data-layout="compare"' in sec and len(tiles) == 4, sec[:900])
         check("... each with its own record full screen (what it shows, its credit) and its caption when one is given",
@@ -67,8 +67,11 @@ def main():
               and "<h3 data-script-ignore>The shipper's SDS</h3>" in sec, tiles[:2])
         check("... and nothing to fix on it", not re.search(r"\(%s\)[^\n]*(tile|picture)" % sid, out), out[-900:])
         a_code, a_out = run(AUDITS, os.path.join(md, "presentation", "index.html"), "--viewport", "1280x800")
-        check("... the slide passes the layout audits at 1280 x 800 (four photographs two by two)", "slide" not in a_out.split("run_audits")[0].lower()
-              or a_code == 0, a_out[-800:])
+        # only this slide is judged: the fixture's other slides are thin on purpose (gate 9 fails them, not this one)
+        ttl = next(x for x in sc["screens"] if x["id"] == sid).get("title") or sid
+        here = [ln for ln in a_out.splitlines() if (ttl[:24] in ln or "(%s)" % sid in ln) and re.search(r"WEAK|FAIL|spill|cut|scroll", ln)]
+        check("... the slide passes the layout audits at 1280 x 800 (four photographs two by two)", a_code == 0 or not here,
+              here or a_out[-800:])
         tc.build_of(c, lambda b: b["screens"][sid].update({"tiles": ["assets/img/t1.png", "assets/img/gone.png"]}))
         code, out = run(tc.COMPILE, c, "--module", "1")
         check("a tile that is not there is said", "its tile assets/img/gone.png is not in the module folder" in out, out[-600:])

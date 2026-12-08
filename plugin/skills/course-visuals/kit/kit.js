@@ -1902,15 +1902,21 @@
          a valve's actuator stands where the name was - goes beside the part instead, with a leader if it must (2.52.0),
          never left on top of what is in the room */
       var best = search(L) || (L.opt.inside && !L.opt.fixed ? search(L, true) : null);
+      /* still no place: a free word (a text part's caption, a step's result) takes the nearest clear place anywhere in
+         the frame; a label naming a part goes further out with a leader - never left where it was, printed over the axis
+         titles and the other words (SCMA M01 s19: "PI = 300 / 120 = 2.5" and "2-4 is good" on "time, minutes") */
+      best = best || (!L.opt.fixed && !L.opt.inside ? search(L, false, true) : null);
       if (best) { L.at = best.box; L.leader = best.leader; out.moved++; if (best.leader) out.leaders++; }
       else { L.at = L.box; out.unplaced.push(labs.indexOf(L)); }
       taken.push(L.at);
     });
-    function search(L, outside) {
+    /* wide: the last try - a free word (opt.self) anywhere in the frame, a part's label with a leader if it must */
+    function search(L, outside, wide) {
       var b = L.box, w = b.x2 - b.x, h = b.y2 - b.y, cx0 = (b.x + b.x2) / 2, cy0 = (b.y + b.y2) / 2, A = L.anchor;
-      var inside = !!L.opt.inside && !outside, lead = !inside && L.opt.lead !== false, near = L.opt.near != null ? L.opt.near : 8;
+      var inside = !!L.opt.inside && !outside, lead = !inside && (L.opt.lead !== false || !!wide), near = L.opt.near != null ? L.opt.near : 8;
       var C = inside ? (L.within || A) : null, R = inside ? 0 : (lead ? 160 : near + P), st = inside ? 2 : 4, best = null;
       var x0 = inside ? C.x : A.x - R - w, x1 = inside ? C.x2 - w : A.x2 + R, y0 = inside ? C.y : A.y - R - h, y1 = inside ? C.y2 - h : A.y2 + R;
+      if (wide && L.opt.self) { x0 = bounds.x; x1 = bounds.x2 - w; y0 = bounds.y; y1 = bounds.y2 - h; }
       var selfA = !outside && (L.opt.self || meets(b, A));
       for (var y = y0; y <= y1; y += st) {
         for (var x = x0; x <= x1; x += st) {
@@ -2988,7 +2994,9 @@
         return false;
       }
     };
-    function ids(s) { return s && s.line != null ? [].concat(s.line).map(Number) : []; }
+    /* a "reveal" step plays with the slide's answer (its last stop): it lights no line - a line lit again there reads as
+       the walk going back (SCMA M01 s19: "data-k3 lit again") */
+    function ids(s) { return s && s.line != null && !s.reveal ? [].concat(s.line).map(Number) : []; }
     /* 2.63.3 - the deck drives the figure, its lines and the slide's text parts from ONE counter (gb_deck.js lockFor): the
        line(s) each step lights, and a way to put the figure at a step. Not when the module's own hook steps the slide */
     if (!before.step && (f.spec.steps || []).length) {

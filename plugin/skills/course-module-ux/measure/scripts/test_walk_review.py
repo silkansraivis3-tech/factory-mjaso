@@ -969,6 +969,106 @@ def ai_part(tmp):
           and not wr.ai_unchecked(course2, 1))
 
 
+# SCMA M02 as built on 2026-12-08: three case slides in a row with no picture, most teaching slides words only
+SCMA_DECK = ("<html><body><main>"
+             + "".join('<section class="slide L-%s" data-kind="%s" data-visual="%s" id="%s">%s</section>' % x for x in (
+                 ("table side", "Theory", "photo", "s01", "Built for the sea"),
+                 ("case solo", "Theory", "none", "s02", "Go or no-go"),
+                 ("case solo", "Theory", "none", "s04", "A cooled room"),
+                 ("case dark solo", "Theory", "none", "s06", "Is the casing too full?"),
+                 ("task side", "Task", "none", "t01", "Self-check"),
+                 ("case solo", "Theory", "none", "s16", "The noisy pump drive"),
+                 ("steps side", "Theory", "photo", "s07", "Penetrations")))
+             + "</main></body></html>")
+
+
+def gate9_part(tmp):
+    print("\n-- gate 9 at the visual review: slide quality fails, judged at full size, only what changed")
+    mix = wr.deck_mix(os.path.join(tmp, "nowhere.html"))
+    check("no deck: nothing measured", mix == {"n": 0, "runs": [], "text_only": []}, mix)
+    p = os.path.join(tmp, "scma.html")
+    Path(p).write_text(SCMA_DECK, encoding="utf-8")
+    mix = wr.deck_mix(p)
+    check("the deck's mix: three case slides in a row (a task slide breaks the run after them), four of six teaching slides "
+          "words only", mix["n"] == 6 and mix["runs"] == [("case", ["s02", "s04", "s06"])]
+          and mix["text_only"] == ["s02", "s04", "s06", "s16"], mix)
+    gates = dict(wr.mix_gates(mix, 0.2))
+    check("... so variety and picture first are gates in this module, each naming its slides",
+          set(gates) == {"variety", "picture first"} and "s02, s04, s06" in gates["variety"] and "67 %" in gates["picture first"], gates)
+    check("... and neither is a gate in a varied module with its pictures",
+          wr.mix_gates({"n": 6, "runs": [], "text_only": ["s02"]}, 0.2) == [])
+
+    course, deck = fixture(tmp, "gate9")
+    deck.write_text(SCMA_DECK, encoding="utf-8")
+    walk(course, 1)
+    Path(course, "working_claude", "script", "M01.build.json").write_text(json.dumps({"screens": {
+        "s04": {"text_only_why": "A checklist the room writes on the board."}}}), encoding="utf-8")
+    rc, lines = wr.module_sheet(course, 1)
+    brief = Path(wr.walk_dir(course, 1), "visual_brief.md").read_text(encoding="utf-8")
+    hard, notes = brief.split("## Notes", 1) if "## Notes" in brief else (brief, "")
+    check("the brief: gate 9 and its items are hard-gate fails, variety and picture first among them here, not in the notes",
+          rc == 0 and "gate 9" in hard and all(k in hard for k in ("same point twice", "half empty", "obvious answer", "callouts",
+                                                                     "wrong subject", "**variety** (a gate", "**picture first** (a gate"))
+          and "variety" not in notes and "picture first" not in notes and "words on screen" in notes and "never block" not in brief,
+          brief)
+    check("... every unit to judge with its own picture at full size, the sheet for variety and rhythm only",
+          "Judge at full size" in brief and all("%s: `%s`" % (s, os.path.join(wr.walk_dir(course, 1), "%s_k3.png" % s)) in brief
+                                                for s in ("s01", "s16")) and "variety and rhythm" in brief, brief[:1500])
+    check("... and the slides kept words only, with the builder's reason, for the reviewer to judge",
+          "s04: A checklist the room writes on the board." in brief, brief[-1200:])
+    v = os.path.join(tmp, "visual9.json")
+    Path(v).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [
+        {"unit": "s16", "gate": 9, "what": "obvious answer: A is the only full, technical option"}]}), encoding="utf-8")
+    rc, lines = wr.sign_visual(course, 1, v, BUILDER)
+    check("a gate 9 fail is signed and fails its slide (SCMA M02 s16)",
+          rc == 1 and wr.open_fails(course, 1) == ["s16 - gate 9: obvious answer: A is the only full, technical option"], lines)
+
+    # a fix to one slide: only it is judged again; the others keep their verdicts
+    deck.write_text(SCMA_DECK.replace("The noisy pump drive", "The noisy pump drive, fixed"), encoding="utf-8")
+    walk(course, 1)
+    rc, lines = wr.module_sheet(course, 1)
+    seen = json.loads(Path(wr.manifest_file(course, 1)).read_text(encoding="utf-8"))
+    brief = Path(wr.walk_dir(course, 1), "visual_brief.md").read_text(encoding="utf-8")
+    full = brief.split("## Judge at full size", 1)[1].split("##", 1)[0]
+    check("after a fix the sheet judges only the changed slide (stale by default); the sheet still shows the whole module",
+          rc == 0 and list(seen["slides"]) == ["s16"] and len(seen["all"]) == 7 and "s16:" in full and "s01:" not in full, (seen, full))
+    Path(v).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [{"unit": "s02", "gate": 9, "what": "half empty"}]}),
+                       encoding="utf-8")
+    rc, lines = wr.sign_visual(course, 1, v, BUILDER)
+    check("... a fail on an unchanged slide is refused, never lost: its verdict stands until it changes or is reopened",
+          rc == 2 and "keeps the verdict" in lines[0], lines)
+    Path(v).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": []}), encoding="utf-8")
+    rc, lines = wr.sign_visual(course, 1, v, BUILDER)
+    ok, kind, msg = wr.verify(course, 1)
+    check("... and a clean look at the changed slide signs the module: the others' verdicts stand", rc == 0 and ok, (lines, msg))
+    wr.module_sheet(course, 1)
+    rc, lines = wr.sign_visual(course, 1, v, BUILDER)
+    check("nothing changed since the last review: nothing to judge, every verdict stands",
+          rc == 0 and "every verdict stands" in lines[0], lines)
+    rc, lines = wr.module_sheet(course, 1, judge_all=True)
+    seen = json.loads(Path(wr.manifest_file(course, 1)).read_text(encoding="utf-8"))
+    check("--all judges every unit again", len(seen["slides"]) == 7, seen)
+
+    # a changed-slides build (build_module.py) is never signed: one whole build first
+    script = Path(course, "working_claude", "script", "M01.json")
+    script.write_text("{}", encoding="utf-8")
+    files = [str(script), str(Path(course, "working_claude", "script", "M01.build.json"))]
+    import hashlib
+    h = hashlib.sha256()
+    for f in files:
+        h.update(Path(f).read_bytes())
+    Path(wr.build_dir(course), "M01_last.json").write_text(json.dumps({"whole_inputs": h.hexdigest()[:16], "files": files}),
+                                                         encoding="utf-8")
+    check("the script and the build sheet as the last whole build passed them: signable", wr.whole_build_problem(course, 1) == "")
+    script.write_text('{"changed": 1}', encoding="utf-8")
+    rc, lines = wr.sign(course, 1, reviewer(tmp, {"s01": True}), BUILDER)
+    check("... changed since (a changed-slides build): sign is refused until one whole build",
+          rc == 2 and "--whole" in lines[0], lines)
+    rc, out = quiet("prepare", course, "--module", "1")
+    check("prepare judges only what has no verdict for what it shows now by default (--stale no longer needed)",
+          "nothing to review" in out or "contact sheet" in out, out)
+
+
 def main():
     try:
         import PIL  # noqa: F401
@@ -978,6 +1078,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="walk_review_")
     try:
         visual_part(tmp)
+        gate9_part(tmp)
         ai_part(tmp)
         walk_tasks_cli_part()
         faults_part(tmp)

@@ -6,16 +6,19 @@ every word field empty, so the writer only writes words.
     module_skeleton.py make  <course> --module 4 [--minutes 160] [--force] [--out F]   write working_claude/script/M04.json
     module_skeleton.py show  <course> --module 4 [--minutes 160]                       print the skeleton's outline, nothing written
 
-WHAT IT HOLDS (theory-rules.json "skeleton" - every number is there)
+WHAT IT HOLDS (theory-rules.json "skeleton" and "split" "plan" - every number is there)
 From the approved ILO map (the module's Sub-ILOs, in order), the programme's hours (programme.json: theory and practical
 hours x academic_hour_min) and the planners instructor_led.py plan uses (activity_formats.py: each Sub-ILO's task type and
 formats; task_plan.py: each Sub-ILO's question mechanics and the module check's order):
   * the blocks in teaching order, block_size Sub-ILOs each, each closed by a self-check;
-  * in a block, per Sub-ILO: plain theory slides with their minutes, words (on screen and in the notes) and picture slot,
-    an active slide in the format the plan picked (a worked example where a task works something out); then the activity
-    screens of the block in their planned formats, tagged with their Sub-ILOs, with the timing of their cycle; then the
-    self-check's task slide and its questions - Part A, then Part B - in the planned mechanics, one on an earlier block from
-    the second block on;
+  * in a block, per Sub-ILO: one plain slide for each point its wording names (the content sets the count, never the
+    minutes), with its minutes, words (on screen and in the notes) and picture slot; in a course of two layers the
+    management slides build on their topic's operational ones and never teach an operational point again; then the
+    block's cases - a few, each applying or combining its Sub-ILOs' points (a worked example where a task works out a sum
+    or a value), with the picture of the slide it applies ("picture_from") - which take the theory time the plain slides
+    leave; then the activity screens of the block in their planned formats, tagged with their Sub-ILOs, with the timing
+    of their cycle; then the self-check's task slide and its questions - Part A, then Part B - in the planned mechanics,
+    one on an earlier block from the second block on;
   * the team task after the self-check of the block with the highest Bloom level, where the module qualifies;
   * the recap, then the module check's task slide and its questions in the planned order;
   * minutes adding up exactly to the programme's: the practical hours on the activity screens, the theory hours on the
@@ -31,6 +34,7 @@ import io
 import json
 import math
 import os
+import re
 import sys
 from collections import Counter
 from datetime import date
@@ -48,6 +52,7 @@ import task_plan  # noqa: E402
 import workspace  # noqa: E402
 
 SK = cs.RULES["skeleton"]
+PL = cs.RULES["split"]["plan"]
 NOTES = cs.RULES["notes"]
 SC_RULES = cs.RULES["self_check"]
 MEDIA = cs.MEDIA["mechanics"]
@@ -59,10 +64,118 @@ SLIDE_FORMATS = {
     "predict-reveal": {"active": "predict-then-reveal", "fields": ("text", "ask", "reveal")},
     "explain-why": {"active": "explain-then-reveal", "fields": ("text", "ask", "reveal")},
     "refutation": {"claim_is": "false", "fields": ("claim", "text")},
+    "contrast-pair": {"active": "explain-then-reveal", "fields": ("text", "ask", "reveal")},
+    "spot-it": {"active": "explain-then-reveal", "fields": ("text", "ask", "reveal")},
 }
-WORKS_EXAMPLE = ("worked-example", "case-dilemma", "predict-reveal", "explain-why")   # content_script.worked_example
-SECOND_FORMATS = ("explain-why", "case-dilemma", "predict-reveal", "refutation")
+# what a case's words are to say, where activity_formats has no card for it or says it for a single concept
+CASE_WRITE = {
+    "spot-it": ("Spot it on the photo", "\"ask\" one question on the photo of the real thing - what is wrong, missing or "
+                                        "next here; \"reveal\" 2-4 short labelled lines"),
+    "contrast-pair": ("Compare", "2-4 real things side by side (\"tiles\"), \"ask\" which one fits the situation and why, "
+                                 "\"reveal\" 2-4 short labelled lines"),
+    "case-dilemma": ("Case", "the situation on the module's running case as 2-4 lines, \"ask\" the decision, \"choices\" "
+                             "3-4 plausible options of about equal length - the judgement an officer really makes, no joke "
+                             "option - one \"why\" each, \"right\""),
+}
 HANDS = ("fixed_sequence", "real_time_judgement")
+LAYER = re.compile(r"[._\-\s]([OM])$")
+SKIP = set("a an the and or of on in at to for with by from its their vs versus into".split())
+
+
+# ------------------------------------------------------------------ what a Sub-ILO teaches: its points, its layer
+def layer_of(sid):
+    """"operational" or "management" for a Sub-ILO of a two-level course (its id ends in .O or .M), else "" """
+    m = LAYER.search(str(sid))
+    return {"O": "operational", "M": "management"}.get(m.group(1), "") if m else ""
+
+
+def _cut(text, seps):
+    """text split at any of seps outside brackets"""
+    out, cur, depth = [], "", 0
+    for ch in text:
+        depth += 1 if ch in "([" else -1 if ch in ")]" else 0
+        if ch in seps and depth <= 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return [x.strip(" .") for x in out + [cur] if x.strip(" .")]
+
+
+def topic_of(text):
+    """the topic a Sub-ILO's wording names before its " - " (the same for the two layers of one topic), or "" """
+    for d in (" - ", " – ", " — "):
+        if d in text:
+            return text.split(d, 1)[0].strip()
+    return ""
+
+
+def points_of(text, most=None):
+    """the real ideas a Sub-ILO's wording names, one slide each: what follows its topic (" - ") and its lead-in (":"),
+    split at ";" - or, with none, at the commas of its list; a one-word piece stays with the one before"""
+    t = (text or "").strip()
+    head = topic_of(t)
+    if head:
+        t = t[len(head):].lstrip(" -–—")
+    if ":" in t:
+        t = t.split(":", 1)[1]
+    parts = _cut(t, ";")
+    if len(parts) == 1:
+        parts = []
+        for x in _cut(t, ","):
+            if parts and len(x.split()) < 2:
+                parts[-1] += ", " + x
+            else:
+                parts.append(x)
+    return _merge(parts or [t.strip(" .") or text], most or PL["points_max_per_sub_ilo"])
+
+
+def _merge(parts, n):
+    """parts joined, the shortest neighbouring pair first, until there are n at most"""
+    parts = list(parts)
+    while len(parts) > max(1, n):
+        i = min(range(len(parts) - 1), key=lambda i: len(parts[i]) + len(parts[i + 1]))
+        parts[i:i + 2] = [parts[i] + "; " + parts[i + 1]]
+    return parts
+
+
+def _keys(text, topic=""):
+    """a text's key words, a plural as its singular, the words of its topic left out"""
+    ks = {w[:-1] if w.endswith("s") and len(w) > 3 else w
+          for w in re.findall(r"[a-z0-9][a-z0-9/\-]+", text.lower()) if len(w) > 2 and w not in SKIP}
+    return ks - (_keys(topic) if topic else set())
+
+
+def restates(point, others, topic=""):
+    """the operational point a management point says again (restates_share of its key words beyond the topic's), or
+    None"""
+    k = _keys(point, topic)
+    for o in others:
+        if k and len(k & _keys(o, topic)) >= PL["restates_share"] * len(k):
+            return o
+    return None
+
+
+def pair_key(p):
+    """what joins the two layers of one topic: the topic its wording names, else its id without the layer letter"""
+    return topic_of(p["text"] or "").lower() or LAYER.sub("", str(p["sid"]))
+
+
+def points_by_sub(rows):
+    """{Sub-ILO: [points]} - a management Sub-ILO's points that restate its topic's operational points are left out
+    (it builds on them); one left with none teaches the decision on them"""
+    out, ops = {}, {}
+    for p in rows:
+        if layer_of(p["sid"]) == "operational":
+            ops.setdefault(pair_key(p), []).extend(points_of(p["text"]))
+    for p in rows:
+        pts = points_of(p["text"])
+        base = ops.get(pair_key(p)) if layer_of(p["sid"]) == "management" else None
+        if base:
+            pts = [x for x in pts if not restates(x, base, topic_of(p["text"] or ""))] or [
+                "the decision, responsibility and survey on %s" % (topic_of(p["text"]) or "it")]
+        out[p["sid"]] = pts
+    return out
 
 
 # ------------------------------------------------------------------ inputs
@@ -155,22 +268,22 @@ def _activity_format(p, used, experienced):
             else af.UNNAMED["key"])
 
 
-def _slide_format(p, need_example):
-    """the active slide of a Sub-ILO: the slide format the plan picked; a worked example where a task works something out
-    and the pick does not work one with the room; None where neither"""
-    picks = [k for k in p["picks"] if k in SLIDE_FORMATS]
-    if need_example:
-        good = [k for k in picks if k in WORKS_EXAMPLE]
-        return good[0] if good else "worked-example"
-    return picks[0] if picks else None
+def _shape(f):
+    """the look a case format gives its slide (content_script.shape_of): never the same twice in a row"""
+    return "scenario" if f == "case-dilemma" else "true-false" if f == "refutation" else "worked-example"
 
 
-def _second_format(p, first):
-    """a second active slide for a Sub-ILO with much theory: another slide format the plan picked, else the next of
-    SECOND_FORMATS - never the first's"""
-    picks = [k for k in p["picks"] if k in SLIDE_FORMATS and k != first]
-    rest = [k for k in SECOND_FORMATS if k != first]
-    return (picks + rest)[0] if picks + rest else None
+def _case_format(ps, used, sums, first, prev):
+    """a case's format: a worked example where a task of its Sub-ILOs works out a sum or a value; else of case_formats
+    (formats that apply several points - never a question on one concept), those the plan picked for its Sub-ILOs first,
+    the least used in the module - the block's first case works an example with the room (no refutation), and never
+    the look of the case just before it"""
+    pool = [k for k in PL["case_formats"] if k in SLIDE_FORMATS]
+    cands = list(dict.fromkeys([k for p in ps for k in p["picks"] if k in pool] + pool))
+    if first:
+        cands = [k for k in cands if k != "refutation"]
+    cands = [k for k in cands if _shape(k) != prev] or cands
+    return min(cands, key=lambda k: (sums and k != "worked-example", used[k], cands.index(k)))
 
 
 def course_groups(course, module):
@@ -368,9 +481,8 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     # -- which Sub-ILOs work something out (t_no_worked_example) and which need an activity (i_not_practised, a_type_unserved)
     works = {sid for st in sc_sets + [team[1] if team else [], mc] for sid, m in st
              if cs.works_it_out({"mechanic": m})}
+    sums = {sid for st in sc_sets + [team[1] if team else [], mc] for sid, m in st if m in cs.WORK_OUT}
     need = _needs_practice(course, module, rows, raw, lang)
-    active = {p["sid"]: _slide_format(p, p["sid"] in works) for p in rows}
-    n_active = sum(1 for f in active.values() if f)
     # one activity a block, tagged with its Sub-ILOs that need one - one for each task type that is not a decision
     groups = []                                              # [block index, [rows]]
     for bi, b in enumerate(blocks):
@@ -403,39 +515,45 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     act_min = _split(act_total, len(acts)) if acts else []
     theory_left = alloc - sum(act_min)
 
-    # -- the slides' minutes
+    # -- the slides: one plain slide a point of its Sub-ILO - the content sets the count, never the minutes; plain theory
+    # takes at most the share the target leaves, the rest of the theory time goes to a few cases that apply or combine
+    # the block's points (theory-rules.json split.plan)
     sc_min = [len(st) * SC_RULES["minutes_per_question"] + SK["task_slide_extra_minutes"] for st in sc_sets]
     mc_min = len(mc) * cs.RULES["module_check"]["minutes_per_question"] + SK["task_slide_extra_minutes"]
     fixed = sum(sc_min) + mc_min + SK["recap_minutes"] + (SK["team_minutes"] if team else 0)
-    plain_total = lambda: theory_left - fixed - sum(1 for f in active.values() if f) * SK["active_slide_minutes"]
-    want = n_sub * SK["plain_slide_min_minutes"]
-    for p in reversed(rows):                                # then the active slides no task needs go
-        if plain_total() >= want:
-            break
-        if active[p["sid"]] and p["sid"] not in works:
-            active[p["sid"]] = None
-    plain_total = plain_total()
-    if plain_total < want:
+    room = theory_left - fixed
+    lo, hi = SK["plain_slide_min_minutes"], SK["plain_slide_max_minutes"]
+    if room < n_sub * lo:
         raise ValueError("module %s: %d minutes leave %d for the theory slides of %d Sub-ILOs - too few (theory %d, practical "
-                         "%d, tasks %d)" % (module, alloc, plain_total, n_sub, theory, practical, fixed))
-    plain_per = _split(plain_total, n_sub)
-    second = {}                       # much theory a Sub-ILO: past the cap, a second active slide, the rest to the activities
-    cap = SK["plain_max_per_sub_ilo"]
-    extra = Counter()                 # minutes an active slide takes, so the theory time stays on the theory screens
-    if any(active.values()) and any(x > cap for x in plain_per):
-        spare = 0
-        for i, p in enumerate(rows):
-            if plain_per[i] <= cap:
-                continue
-            spare += plain_per[i] - cap
-            plain_per[i] = cap
-            f2 = _second_format(p, active[p["sid"]])
-            if f2 and spare >= SK["active_slide_max_minutes"]:
-                second[p["sid"]] = f2
-                spare -= SK["active_slide_max_minutes"]
-        lifted = [p["sid"] for p in rows if active[p["sid"]]]
-        for j in range(spare):
-            extra[lifted[j % len(lifted)]] += 1
+                         "%d, tasks %d)" % (module, alloc, room, n_sub, theory, practical, fixed))
+    pts = points_by_sub(rows)
+    mixed = [bi for bi, b in enumerate(blocks) if len({layer_of(p["sid"]) for p in b}) > 1]
+    want_cases = len(blocks) + len(mixed)
+    while sum(map(len, pts.values())) * lo > room - want_cases * PL["case_min_minutes"]:
+        k = max(pts, key=lambda s: len(pts[s]))                # short of time: the points of the fullest Sub-ILO share slides
+        if len(pts[k]) <= 1:
+            break
+        pts[k] = _merge(pts[k], len(pts[k]) - 1)
+    n_plain = sum(map(len, pts.values()))
+    cap = int(math.floor(alloc * (1 - cs.RULES["split"]["target_active_share"]) + 1e-9)) - SK["recap_minutes"]
+    plain_total = max(n_plain * lo, min(n_plain * hi, cap, room - want_cases * PL["case_min_minutes"]))
+    plain_min = _split(plain_total, n_plain)
+    case_total = room - plain_total
+    n_cases = max(want_cases, -(-case_total // PL["case_max_minutes"])) if case_total > 0 else 0
+    while n_cases > 1 and case_total < n_cases * SK["active_slide_minutes"]:
+        n_cases -= 1
+    per = [0] * len(blocks)                  # the cases of each block: one a block (those whose tasks work something out
+    left = n_cases                           # first), one more in a block of both layers, the rest where the points are
+    for bi in sorted(range(len(blocks)), key=lambda bi: (not any(p["sid"] in works for p in blocks[bi]), bi)) + mixed:
+        if left:
+            per[bi] += 1
+            left -= 1
+    weight = lambda bi: sum(len(pts[p["sid"]]) for p in blocks[bi])
+    while left:
+        bi = max(range(len(blocks)), key=lambda bi: (weight(bi) / float(per[bi] + 1), -bi))
+        per[bi] += 1
+        left -= 1
+    case_min = _split(case_total, n_cases)
 
     # -- the screens
     screens, ids = [], Counter()
@@ -444,7 +562,14 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         ids[prefix] += 1
         return "%s%02d" % (prefix, ids[prefix])
 
-    def plain_slide(p, i, k, mins, points):
+    two_level = any(layer_of(p["sid"]) for p in rows)
+    made, src_used, op_ids, used_case = [], Counter(), {}, Counter()
+
+    def layer_tag(s, sids):
+        if two_level:
+            s["layer"] = "management" if any(layer_of(x) == "management" for x in sids) else "operational"
+
+    def plain_slide(p, i, k, mins, points, point):
         text = SK["text_words"]
         notes = max(NOTES["min_words"], int(math.ceil(SK["note_words_per_minute"] * mins / 5.0) * 5))
         photo = i % 2 == 0 or rows.index(p) % 2 == 0 or p["task_type"] in HANDS    # real photographs first (L52)
@@ -455,26 +580,52 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         s.update({"visual_kind": "photo" if photo else fig, "visual": "",
                   "picture": {"kind": "photo" if photo else "figure", "aspect": "4:3", "shows": ""}, "layout": "split",
                   "notes": "", "minutes": mins})
-        s["to_write"] = ("Teach %s (%d of %d): %s - about %d words in \"text\"%s; \"notes\" about %d words, Say: / Ask: / Show: "
-                         "lines; the picture: %s (\"visual\", and \"shows\" in the slot)." % (
-                             p["sid"], i + 1, k, (p["text"] or "")[:120], text,
+        layer_tag(s, [p["sid"]])
+        base = op_ids.get(pair_key(p)) if layer_of(p["sid"]) == "management" else None
+        s["to_write"] = ("Teach %s, point %d of %d: %s - one idea, about %d words in \"text\"%s; \"notes\" about %d words, "
+                         "Say: / Ask: / Show: lines; the picture: %s (\"visual\", and \"shows\" in the slot).%s" % (
+                             p["sid"], i + 1, k, point[:160], text,
                              ", the same in 2-6 short \"points\" for the screen" if points
                              else " - on screen as written, no \"points\" (the slide before has them)",
-                             notes, "a real photograph" if photo else "a figure (schematic, chart, comparison or animation)"))
+                             notes, "a real photograph" if photo else "a figure (schematic, chart, comparison or animation)",
+                             (" Management layer: it builds on %s, the operational slides of this topic - the decision, the "
+                              "responsibility or the survey on what they teach; never teach their point again."
+                              % ", ".join(base)) if base else ""))
+        if layer_of(p["sid"]) == "operational":
+            op_ids.setdefault(pair_key(p), []).append(s["id"])
+        made.append(s)
         return s
 
-    def active_slide(p, f, mins=SK["active_slide_minutes"]):
+    def case_slide(ps, f, mins):
+        """a case that applies or combines the points of ps: its picture from the slide whose thing it is about"""
         spec = SLIDE_FORMATS[f]
-        s = {"id": nid("s"), "kind": "slide", "sub_ilo": p["sid"], "title": ""}
+        sids = [p["sid"] for p in ps]
+        own = [x for x in made if x["sub_ilo"] in sids] or made[-1:]
+        src = min(own, key=lambda x: (f == "spot-it" and x["visual_kind"] != "photo", src_used[x["id"]], -made.index(x)))
+        src_used[src["id"]] += 1
+        s = {"id": nid("s"), "kind": "slide", "sub_ilo": sids if len(sids) > 1 else sids[0], "title": ""}
         if spec.get("active"):
             s["active"] = spec["active"]
         for fld in spec["fields"]:
             s[fld] = ""
         if spec.get("claim_is"):
             s["claim_is"] = spec["claim_is"]
-        s.update(visual_kind="none", visual="", picture={"kind": "none"}, layout="split", notes="", minutes=mins)
-        s["to_write"] = "%s on %s (%s): %s; \"notes\" about %d words - what the trainees do first." % (
-            af.label(f), p["sid"], f, af.FORMATS[f]["write"], SK["active_notes_words"])
+        vk = "photo" if f == "spot-it" else src["visual_kind"]
+        s.update(visual_kind=vk, visual="", picture={"kind": "photo" if vk == "photo" else src["picture"]["kind"],
+                                                     "aspect": "4:3", "shows": ""},
+                 picture_from=src["id"], layout="split", notes="", minutes=mins)
+        layer_tag(s, sids)
+        label, write = CASE_WRITE.get(f) or (af.label(f), af.FORMATS[f]["write"])
+        taught = sorted({x["id"] for x in own})
+        notes = max(SK["active_notes_words"], int(math.ceil(SK["note_words_per_minute"] * mins / 20.0) * 5))
+        s["to_write"] = ("%s on %s (%s, %d min): %s. It applies or combines what %s taught to a new situation - it never "
+                         "asks again what one slide just said. On screen about %d words in 2-4 short lines beside the "
+                         "picture: %s (\"picture_from\": the thing the case is about) - write its \"visual\" and "
+                         "\"shows\", or name the case's own. A reveal is 2-4 short labelled lines. \"notes\" about %d "
+                         "words - what the trainees do first, alone or in pairs, then the debrief." % (
+                             label, ", ".join(sids), f, mins, write, ", ".join(taught) or "the slides before",
+                             PL["case_words"], ("the photo of the real thing on %s, the question on it" if f == "spot-it"
+                                                else "the one on %s") % src["id"], notes))
         return s
 
     def task_slide(set_id, qs, mins, team_t=None):
@@ -508,20 +659,41 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
             else:
                 screens.append(_mechanic_q(m, sid, set_id, kind, part(m), nid(prefix), back.get(sid)))
 
+    case_left = list(case_min)
+    last_case = {}
+
+    def add_case(ps, first):
+        prev = _shape(last_case.get("f")) if screens and screens[-1] is last_case.get("s") else None
+        f = _case_format(ps, used_case, any(p["sid"] in sums for p in ps), first, prev)
+        used_case[f] += 1
+        s = case_slide(ps, f, case_left.pop(0))
+        screens.append(s)
+        last_case.update(f=f, s=s)
+
+    def case_rows(bi, b, c):
+        """the Sub-ILOs a case at the block's end applies: the block's own (in a block of both layers the first case is
+        the operational one); a block of one Sub-ILO combines it with the one before"""
+        ps = list(b)
+        if bi in mixed and c == 0 and per[bi] >= 2:
+            ps = [p for p in b if layer_of(p["sid"]) == "operational"]
+        elif len(ps) == 1 and bi > 0:
+            ps = [blocks[bi - 1][-1]] + ps
+        return ps[-PL["case_sub_ilos_max"]:]
+
     for bi, b in enumerate(blocks):
-        for p in b:
-            mins = plain_per[rows.index(p)]
-            k = max(1, int(math.ceil(mins / float(SK["plain_slide_max_minutes"]))))
-            each = _split(mins, k)
-            f = active[p["sid"]]
-            for i in range(k):
+        k_b, first = per[bi], True
+        for j, p in enumerate(b):
+            ps_ = pts[p["sid"]]
+            for i, point in enumerate(ps_):
                 prev = screens[-1] if screens else {}
-                pts = not (prev.get("kind") == "slide" and "points" in prev)
-                screens.append(plain_slide(p, i, k, each[i], pts))
-                if f and i == 0:
-                    screens.append(active_slide(p, f, SK["active_slide_minutes"] + extra[p["sid"]]))
-                if p["sid"] in second and i == min(1, k - 1):
-                    screens.append(active_slide(p, second[p["sid"]], SK["active_slide_max_minutes"]))
+                show = not (prev.get("kind") == "slide" and "points" in prev)
+                screens.append(plain_slide(p, i, len(ps_), plain_min.pop(0), show, point))
+            if j == 1 and k_b >= 2 and len(b) >= 3 and bi not in mixed:     # a long block: a case halfway, on the first two
+                add_case(b[:2], first)
+                k_b, first = k_b - 1, False
+        for c in range(k_b):
+            add_case(case_rows(bi, b, c), first)
+            first = False
         for (abi, sids, fmt), mins in zip(acts, act_min):
             if abi != bi:
                 continue
@@ -531,6 +703,7 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                  "minutes": mins, "text": "", "roles": "", "safety": "", "observe": ""}
             if fmt == "scenario-run":
                 a["events"] = ""
+            layer_tag(a, sids)
             a.update(visual_kind="none", visual="", notes="",
                      debrief={"questions": [], "minutes": sum(r["min"] for r in rows_ if r["kind"] == "debrief")})
             a["to_write"] = ("%s on %s [%s]: %s. \"text\" what the trainees do, step by step, on the module's running case; "
@@ -561,29 +734,7 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
             "skeleton": {"made": date.today().isoformat(), "theory_minutes": theory, "practical_minutes": practical,
                          "blocks": [[p["sid"] for p in b] for b in blocks]},
             "screens": screens}
-    lift_active_share(skel)
     return skel
-
-
-def lift_active_share(skel):
-    """The plan never fails its own check: while the module's active share (content_script.split_of, the number the
-    check reads from theory-rules.json split.target_active_share) is below the target, the longest plain slide becomes
-    an explain-then-reveal slide - same minutes, same picture, now with a question the trainees answer first."""
-    spec = SLIDE_FORMATS["explain-why"]
-    while True:
-        sp = cs.split_of(skel)
-        if not sp["total"] or not rules.below(sp["share"], sp["target"]):
-            return skel
-        plain = [s for s in skel["screens"] if s.get("kind") == "slide" and not s.get("active") and not s.get("recap")]
-        if not plain:
-            return skel
-        s = max(plain, key=cs.minutes)
-        s["active"] = spec["active"]
-        for fld in spec["fields"]:
-            s.setdefault(fld, "")
-        s.pop("points", None)
-        s["to_write"] = (s.get("to_write") or "") + (" Active: \"ask\" one question the trainees answer before you explain, "
-                                                     "\"reveal\" the answer in one or two lines.")
 
 
 def outline(script):

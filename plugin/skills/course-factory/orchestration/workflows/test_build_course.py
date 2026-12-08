@@ -72,9 +72,15 @@ def main():
     check("the builder reads the builder card and nothing else, and never signs a review",
           "BUILDER_CARD.md" in b and "nothing else" in b and "Never run walk_review.py" in b, b[:200])
     look = prompt_of("look")
-    check("the visual review is the contact sheet, never a screenshot a slide, by someone who did not build it, signed "
-          "with the builders named", "did NOT build" in look and "contact sheet" in look and "never a screenshot a slide" in look
-          and "sign-visual" in look and "--built-by" in look, look[:200])
+    check("the visual review reads the contact sheet for the whole and judges every slide at full size, by someone who did "
+          "not build it, signed with the builders named", "did NOT build" in look and "contact sheet" in look
+          and "FULL SIZE" in look and "last-stop tile" in look and "sign-visual" in look and "--built-by" in look, look[:200])
+    pics = prompt_of("pictures")
+    check("a picture pass finds every picture before the build, libraries first, never a hand crop",
+          "ASSETS.json" in pics and "visual-sourcer" in pics and "Never crop by hand" in pics
+          and JS.index("agent(pictures(n)") < JS.index("agent(build(n)"), pics[:200])
+    check("the first module is built alone and the run stops for the owner's look, unless first_ok",
+          "A.first_ok" in JS and "the owner looks at the first module" in JS)
     check("two looks at most: one fix round, one more look", JS.count("agent(look(") == 2 and "never a third" in JS)
     check("the AI's decisions are signed as the AI's, only when ai is given",
           "AI (${A.ai.session}) for ${A.ai.for}" in JS and "accept-all" in JS and JS.count("A.ai ?") >= 2)

@@ -140,8 +140,10 @@ def check(course, module, rebuild=False):
                     photos.setdefault(inner, []).append(sid)
                     if not os.path.isfile(os.path.join(mdir, inner)):
                         must.append("%s: its drawing %s shows %s, which is not in the module folder" % (where, rel, inner))
-        for t in b.get("tiles") or []:                 # 2.67.0 - photo tiles: each is there, and is a picture of the slide
-            rel = str(t.get("photo") if isinstance(t, dict) else t or "").replace("\\", "/")
+        # 2.67.0 - photo tiles, and the compare layout's "items": each is there, and is a picture of the slide (the keys
+        # the compile reads: "photo" or "figure")
+        for t in b.get("tiles") or b.get("items") or []:
+            rel = str((t.get("photo") or t.get("figure")) if isinstance(t, dict) else t or "").replace("\\", "/")
             if not rel:
                 continue
             if not os.path.isfile(os.path.join(mdir, rel)) and not parked(mdir, rel):

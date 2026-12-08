@@ -1136,9 +1136,32 @@ def active_shape(s):
     return bool(s.get("choices") or s.get("claim") or (s.get("ask") and s.get("reveal")))
 
 
-def overfull(s):
-    """[(the part, its fill)] of a scenario or a worked example beside a picture whose words do not fit beside it on a
-    1024 x 768 tablet - measured from its lines (fill_estimate.beside), not counted in words"""
+def text_only(s, b=None):
+    """a teaching slide with no picture: none planned in the script and none given in the build sheet (an opening
+    statement and the recap are words by design)"""
+    b = b or {}
+    return (s.get("kind") == "slide" and not s.get("recap") and s.get("layout") not in ("section", "recap")
+            and picture_of(s)["kind"] in ("", "none") and not (b.get("figure") or b.get("tiles") or b.get("custom_figure")))
+
+
+def text_only_why(s, b=None):
+    """the written reason a slide stays words only, for the reviewer: "text_only_why" in the build sheet"""
+    return str((b or {}).get("text_only_why") or "").strip()
+
+
+def overfull(s, b=None):
+    """[(the part, its fill, "over" | "empty", the window size)] - measured from the slide's lines, not counted in words:
+    a scenario or a worked example beside a picture whose words do not fit beside it on a 1024 x 768 tablet
+    (fill_estimate.beside), or a words-only slide whose words do not fit (1024 x 768) or leave it half empty even at the
+    largest type (1920 x 1080, 1280 x 800; fill_estimate.estimate). b: the slide's build-sheet entry"""
+    if text_only(s, b):
+        e = fill_estimate.estimate(s, s.get("layout") or "", "text-only")
+        if e["verdict"] == "over":
+            return [("t_part_words", e["fill"][fill_estimate.BINDING][0], "over", fill_estimate.BINDING)]
+        if e["verdict"] == "empty":
+            size = next(x for x in ("1920x1080", "1280x800") if e["fill"][x][1] < fill_estimate.EMPTY)
+            return [("t_part_words", e["fill"][size][1], "empty", size)]
+        return []
     if picture_of(s)["kind"] in ("", "none"):
         return []
     if s.get("choices"):
@@ -1148,7 +1171,60 @@ def overfull(s):
     else:
         return []
     got = [(p, fill_estimate.beside(s, part)) for p, part in parts]
-    return [(p, e["fill"]) for p, e in got if e["verdict"] == "over"]
+    return [(p, e["fill"], "over", fill_estimate.BINDING) for p, e in got if e["verdict"] == "over"]
+
+
+WORDS_FIRST = ("table", "task", "case", "number")     # deck_render.settled: their picture never takes most of a side
+
+
+def photo_shape(mdir, rel):
+    """width / height of the build sheet's photograph, or None (no module folder, no such raster, unreadable)"""
+    path = os.path.join(mdir, str(rel).replace("\\", "/")) if mdir and rel else ""
+    if not re.search(r"\.(jpe?g|png|webp)$", path, re.I) or not os.path.isfile(path):
+        return None
+    try:
+        from PIL import Image, ImageOps
+        with Image.open(path) as im:
+            w, h = ImageOps.exif_transpose(im).size
+        return float(w) / h if w > 0 and h > 0 else None
+    except Exception:
+        return None
+
+
+def side_column(s, b=None, mdir=None):
+    """fill_estimate.column of a slide drawn with its picture beside its words (a side layout), or None: the layout the
+    deck draws (the build sheet's, else the writer's; a plain one never demotes a rich one) and its share (written, else
+    as deck_render.settled picks it from the photograph's real shape, else the script's planned aspect)"""
+    b = b or {}
+    lay = b.get("layout") or s.get("layout")
+    if lay in ("steps", "table") and s.get("layout") in ("case", "number", "compare", "pins"):
+        lay = s.get("layout")
+    if s.get("kind") != "slide" or s.get("recap") or lay not in LAYOUTS or "share" not in LAYOUTS[lay].get("settings", []):
+        return None
+    if not (b.get("figure") or b.get("custom_figure") or (not b and picture_of(s)["kind"] not in ("", "none"))):
+        return None
+    share, photo = b.get("share") or s.get("share"), photo_shape(mdir, b.get("figure"))
+    if share not in SETTINGS["share"]:
+        m = ASPECT.match(picture_of(s)["aspect"]) if photo is None else None
+        ar = photo or (float(m.group(1)) / float(m.group(2)) if m and float(m.group(2)) else 1.4)
+        share = "third" if lay in WORDS_FIRST and ar < 1.1 else "most" if ar >= 1.3 and lay not in WORDS_FIRST else "half"
+    return fill_estimate.column(s, lay, share, LAYOUTS[lay].get("words"), photo)
+
+
+def key_words(s):
+    """the key words a slide puts in front of the room (its title, lines, question, choices and answer): numbers exactly,
+    words by their first five letters (terms)"""
+    n, w = terms(slide_words(s))
+    return n | w
+
+
+def repeats(a, b):
+    """(the share, [the shared key words]) of the smaller slide's key words its neighbour says again"""
+    ka, kb = key_words(a), key_words(b)
+    if not ka or not kb:
+        return 0.0, []
+    shared = sorted(ka & kb)
+    return len(shared) / float(min(len(ka), len(kb))), shared
 
 
 def theory_check(script):
@@ -1172,20 +1248,30 @@ def theory_check(script):
             add(s["id"], "text", RULED, "t_long_slide", w=w_screen, max=R["slide"]["target_words"])
             if s.get("points"):              # the same rule, said for a slide of short points
                 found[-1]["detail"] = T(script, "t_long_points", w=w_screen, max=R["slide"]["target_words"])
-        for part, fill in overfull(s):
+        for part, fill, verdict, _size in overfull(s):
+            if verdict != "over":            # half empty: the slides check says it, with the build sheet's picture
+                continue
             add(s["id"], "text", RULED, "t_overfull", part=T(script, part), pct=round(100 * fill), why="")
             if part == "t_part_steps":       # a worked example: where the rest of its steps go
                 found[-1]["detail"] = T(script, "t_overfull_steps", pct=round(100 * fill))
+            elif part == "t_part_words":
+                found[-1]["detail"] = T(script, "t_overfull_words", pct=round(100 * fill))
         if w_notes < R["notes"]["min_words"]:
             add(s["id"], "notes", RULED, "t_thin_notes", w=w_notes, min=R["notes"]["min_words"])
     prev = None
-    for s in screens:                     # plain neighbours on one Sub-ILO that fit one slide together
-        plain = s.get("kind") == "slide" and not (s.get("active") or active_shape(s) or s.get("recap")) and bool(sub_ilos_of(s))
-        if plain and prev and sub_ilos_of(prev) == sub_ilos_of(s) and prev.get("kind") == "slide":
+    for s in screens:                     # neighbours on one Sub-ILO that make one point: the same point twice
+        teach = s.get("kind") == "slide" and not s.get("recap") and bool(sub_ilos_of(s))
+        if teach and prev and sub_ilos_of(prev) == sub_ilos_of(s):
+            plain = not any(x.get("active") or active_shape(x) for x in (prev, s))
             together = wc(prev.get("title", ""), prev.get("text", "")) + wc(s.get("text", ""))
-            if together <= R["slide"]["merge_words"]:
+            share, shared = repeats(prev, s)
+            if plain and together <= R["slide"]["merge_words"]:
                 add(s["id"], "text", RULED, "t_merge_neighbours", prev=prev["id"], w=together, max=R["slide"]["merge_words"])
-        prev = s if plain else None
+            elif share >= R["slide"]["merge_overlap"] and len(shared) >= R["slide"]["merge_shared_min"]:
+                add(s["id"], "text", RULED, "t_merge_neighbours", prev=prev["id"], w=together, max=R["slide"]["merge_words"])
+                found[-1]["detail"] = T(script, "t_merge_repeat", prev=prev["id"], pct=round(100 * share),
+                                        shared=", ".join(shared[:8]), max=round(100 * R["slide"]["merge_overlap"]))
+        prev = s if teach else None
 
     # a block of new theory before every self-check; every answer taught before its task opens
     since_min = since_words = 0.0
@@ -1467,10 +1553,47 @@ def choice_check(script):
         keyed = [i for i, x in enumerate(letters(len(opts))) if x in correct_letters(q)]
         if m == "multi_select" or len(keyed) != 1 or len(opts) < 3:
             continue
-        k = option_words(opts[keyed[0]])
-        others = [option_words(o) for i, o in enumerate(opts) if i != keyed[0]]
-        if k >= C["long_ratio"] * (sum(others) / float(len(others))) and k - max(others) >= C["long_extra_words"]:
-            found.append(finding(script, q["id"], "options", RULED, "t_long_key", w=k, most=max(others)))
+        found += obvious_answer(script, q["id"], "options", opts, keyed[0])
+    for s in script.get("screens", []):          # a slide's own choices, answered by the room (a scenario, a go / no-go)
+        if s.get("kind") != "slide" or not s.get("choices"):
+            continue
+        opts = lines_of(as_text(s.get("choices")))
+        right = str(s.get("right") or "").strip().upper()[:1]
+        keyed = [i for i, x in enumerate(letters(len(opts))) if x == right]
+        if len(keyed) == 1 and len(opts) >= 2:
+            found += obvious_answer(script, s["id"], "choices", opts, keyed[0])
+    return found
+
+
+def giveaway_why(script, opt, key):
+    """why a wrong option gives the answer away, or "": a joke or plainly careless option (theory-rules.json
+    choices.giveaway_words), or a few words beside a full right answer"""
+    C = RULES["choices"]
+    low = " %s " % re.sub(r"[^\w\s]", " ", str(opt).lower())
+    word = next((w for w in C["giveaway_words"] if " %s " % w in low), None)
+    if word:
+        return T(script, "t_giveaway_word", word=word)
+    w, k = option_words(opt), option_words(key)
+    if w <= C["giveaway_short_words"] and k >= C["giveaway_short_ratio"] * w:
+        return T(script, "t_giveaway_short", w=w, right=k)
+    return ""
+
+
+def obvious_answer(script, sid, field, opts, key):
+    """the findings of an answer that is obvious from its options alone: the right one stands out by its length
+    (t_long_key), or a wrong one no trainee would choose (t_giveaway)"""
+    found = []
+    if any(not str(o).strip() for o in opts):       # options not written yet (a fresh skeleton): nothing to judge
+        return found
+    k = option_words(opts[key])
+    others = [option_words(o) for i, o in enumerate(opts) if i != key]
+    C = RULES["choices"]
+    if k >= C["long_ratio"] * (sum(others) / float(len(others))) and k - max(others) >= C["long_extra_words"]:
+        found.append(finding(script, sid, field, RULED, "t_long_key", w=k, most=max(others)))
+    for i, o in enumerate(opts):
+        why = giveaway_why(script, o, opts[key]) if i != key else ""
+        if why:
+            found.append(finding(script, sid, field, RULED, "t_giveaway", opt=short(o, 60), why=why))
     return found
 
 
@@ -2158,6 +2281,39 @@ def mix_findings(script, build=None):
     return found
 
 
+def empty_findings(script, build=None, mdir=None):
+    """a words-only teaching slide that leaves its screen half empty even at the largest type (overfull, gate 9) - unless
+    its build-sheet entry gives the picture, or says why it stays words only ("text_only_why", shown to the reviewer; every
+    words-only slide still counts in the module's text-only share, t_text_only_share). And a slide with its picture beside
+    its words whose words column is mostly empty (side_column): the photo half fills nothing of the words half, and no
+    reason keeps it so. mdir: the module's folder, where the build sheet's photographs are (their shape sets the share)"""
+    sheet = (build or {}).get("screens") or {}
+    found = []
+    for s in script.get("screens", []):
+        b = sheet.get(s.get("id")) or {}
+        col = side_column(s, b, mdir) if s.get("kind") == "slide" else None
+        if col and col["verdict"] == "empty":
+            size = next(x for x in fill_estimate.COLUMN_SIZES if col["fill"][x] < fill_estimate.COLUMN)
+            found.append(finding(script, s["id"], "text", RULED, "t_empty", pct=round(100 * col["fill"][size]),
+                                 size=size.replace("x", " x ")))
+            found[-1]["detail"] = T(script, "t_empty_column", empty=round(100 * (1 - col["fill"][size])),
+                                    pct=round(100 * col["fill"][size]), min=round(100 * fill_estimate.COLUMN),
+                                    size=size.replace("x", " x "))
+        if s.get("kind") != "slide" or text_only_why(s, b):
+            continue
+        for _part, fill, verdict, size in overfull(s, b):
+            if verdict == "empty":
+                found.append(finding(script, s["id"], "visual_kind", RULED, "t_empty", pct=round(100 * fill),
+                                     size=size.replace("x", " x ")))
+    return found
+
+
+def slide_findings(course, script):
+    """gate 9 - every slide teaches: the findings of the slides check (the module's words-only share, half-empty slides)
+    with the build sheet's pictures, for check and approve; the review page shows them with the pictures check"""
+    return [f for f in build_findings(course, script) if rules.gate(f["rule"]) == 9]
+
+
 @gated
 def build_findings(course, script):
     """what the module's build sheet does to the planned pictures, shown with the script's own findings on the review page:
@@ -2172,7 +2328,9 @@ def build_findings(course, script):
             build = load(bp) if os.path.isfile(bp) else None
         except (OSError, ValueError):
             build = None
-    paged = layout_findings(script, build) + mix_findings(script, build)
+    mdir = os.path.join(course, workspace.MODULES, "module%02d" % int(script["module"])) \
+        if course and str(script.get("module")).isdigit() else None
+    paged = layout_findings(script, build) + mix_findings(script, build) + empty_findings(script, build, mdir)
     if not build or not course:
         return paged
     figdir, found, scene = workspace.claude_path(course, "figures", m), list(paged), False
@@ -3137,6 +3295,7 @@ def finding_groups(script, course=None):
     return [("The theory check", th + readiness_findings(course, script)),
             ("The questions check (re-asked, level, choices, feedback)", assessment_findings(course, script)),
             ("The pictures-and-tasks check", media_findings(script)),
+            ("The slides check (gate 9: a picture, a full screen, no repeat)", slide_findings(course, script)),
             ("The text check", text_findings(script)), ("The ILO map and sources check", ilo_findings(course, script)),
             ("The ship profile check (STANDARDS.md)", ship_findings(course, script)),
             ("The old course check", old_course_findings(course, script)),

@@ -216,8 +216,8 @@ def choices_part():
               answer="Smoke in the hold => Close the vents* | Open the hatch | None of the above\nSmoke grows => Release CO2* | Wait | Open hatch")
     check("... 'none of the above' as a scenario choice too", "t_above" in rules(cs.choice_check(script(2, [none_])), cs.NOTE))
     long_ = q("q1", options=["Close the fuel valve at the tank and report to the bridge before anything else", "Wait", "Call"])
-    check("the right option 15 words, the wrong ones one: must-fix (it stands out)",
-          rules(cs.choice_check(script(2, [long_])), cs.NOTE) == ["t_long_key"])
+    check("the right option 15 words, the wrong ones one: must-fix (it stands out), and each one-word wrong option gives it "
+          "away (gate 9)", rules(cs.choice_check(script(2, [long_])), cs.FAIL) == ["t_giveaway", "t_long_key"])
     check("... a long wrong option is not this rule's", cs.choice_check(script(2, [dict(long_, correct="B")])) == [])
     check("two options, five options: a note each", rules(cs.choice_check(script(2, [q("q1", options=["Alpha", "Beta"])])), cs.NOTE)
           == ["t_option_count"] and rules(cs.choice_check(script(2, [q("q1", options=list("ABCDE"))])), cs.NOTE) == ["t_option_count"])

@@ -105,6 +105,14 @@ def layouts_state(deck):
 
 
 def main():
+    print("-- the least of itself a picture must show")
+    check("a photo beside the words that fills its column round its focus point is held to FOCUS_SHOWN, a full-bleed one to "
+          "FULL_BLEED, any other to --min-shown (SCMA M01: side photos were cropped by hand to pass 0.8)",
+          fit_gate.floor({"focused": True}, 0.8) == fit_gate.FOCUS_SHOWN == 0.4 and fit_gate.floor({"full": True}, 0.8) == 0.74
+          and fit_gate.floor({}, 0.8) == 0.8)
+    probe = fit_gate.PROBE
+    check("fit_probe.js marks a .keep photo and a pin box's photo focused, and a pin box's crop counts as what it shows",
+          "focused: focused" in probe and 'im.closest(".pic.keep")' in probe and "part = part * boxSeen" in probe)
     print("-- no deck")
     code, out = cli(str(HERE / "fixtures" / "no_such_deck.html"))
     check("no deck: exit 2, never a pass", code == 2, out)
@@ -147,6 +155,10 @@ def main():
           [x[0] for x in fit_gate.walked_twice({"a": ["data-k0", "data-k1", "data-k0"]})] == ["a"])
     check("... lit stops in order, or one stop repeated, are not",
           not fit_gate.walked_twice({"a": ["data-k0", "data-k0", "data-k1", ""], "b": ["data-k0,data-k1", "data-k2"]}))
+    check("... nor a figure's last line kept lit beside the question (SCMA M01 s19: data-k3, then data-k3 with data-k4); "
+          "lit, left and lit again still is",
+          not fit_gate.walked_twice({"s19": ["data-k0", "data-k1", "data-k2", "data-k3", "data-k3,data-k4", "data-k5"]})
+          and fit_gate.walked_twice({"x": ["data-k0", "data-k1", "data-k1,data-k2", "data-k0,data-k3"]}))
     KDECK = HERE / "fixtures" / "deck_kit_steps.html"
     code, out = cli(str(KDECK), "--viewport", "1280x800")
     check("a worked example's figure that never changes is named (k2), the one that moves is not (k1)",
@@ -187,8 +199,9 @@ def main():
     k1s = [s for s in stops if s["slide"] == "k1"]
     check("--walk-dir: walk.json has a record for every stop, at 1280x800 only", wj.get("viewport") == "1280x800" and len(k1s) >= 4
           and [s["k"] for s in k1s] == list(range(1, len(k1s) + 1)), wj)
-    check("... a screenshot of each stop, about 480 px wide", all(Path(wd, s["file"]).is_file() for s in stops) and k1s
-          and (lambda im: im.width <= 480)(__import__("PIL.Image", fromlist=["Image"]).open(Path(wd, k1s[0]["file"]))), k1s[:1])
+    check("... a screenshot of each stop at full size (1280 px wide, the size a reviewer judges a hard gate on)",
+          all(Path(wd, s["file"]).is_file() for s in stops) and k1s
+          and (lambda im: 1200 <= im.width <= 1280)(__import__("PIL.Image", fromlist=["Image"]).open(Path(wd, k1s[0]["file"]))), k1s[:1])
     check("... with the lit line's text and the figure's signature at each stop",
           all("lit" in s and "fig" in s for s in k1s) and len({s["fig"] for s in k1s}) > 1, k1s[:2])
     import walk_review

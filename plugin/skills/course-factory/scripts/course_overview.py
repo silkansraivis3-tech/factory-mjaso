@@ -51,7 +51,7 @@ VERSION = 1
 # the importer copies a path with one of them in it to the trainees (TRAINEE_PATH below, package-core.mjs line 177)
 FOLDERS = {"programme": "programme", "project": "project-work", "plan": "course-plan", "day-sheets": "day-sheets"}
 TRAINEE_PATH = re.compile(r"(^|/)(tasks|handout|documents|assets|assessment)/", re.I)
-SOURCE_DOC = re.compile(r"source_files[/\\]([^/\\()\[\]\n;,]+?\.(?:docx?|pdf|md))", re.I)
+SOURCE_DOC = re.compile(r"source_files[/\\]([^/\\\[\]\n;,]+?\.(?:docx?|pdf|md))", re.I)
 HOURS = ("theory", "practical", "total")
 
 

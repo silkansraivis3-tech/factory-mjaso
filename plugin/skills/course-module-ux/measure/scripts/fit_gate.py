@@ -47,9 +47,20 @@ MAX_STEPS = 3000
 # a photo-full photograph fills a box of the screen's own shape, 4:3 to 16:9, so no one crop shows 80 % of itself on every
 # screen; any photograph from 4:3 to 16:9 shows at least 3/4 of itself on each of them, and that is what it must show
 FULL_BLEED = 0.74
-PROBE = (HERE / "fit_probe.js").read_text(encoding="utf-8")
+# a photograph beside the words fills its column's full height round its focus point, the column as wide as the photo's
+# shape and the words allow (deck.css .fit): the crop keeps the subject, so it is held only to this share of itself - a
+# 16:9 photo in a half column at 1024 x 768 shows 42 %; a panorama in a third column fails
+FOCUS_SHOWN = 0.4
+PROBE =(HERE / "fit_probe.js").read_text(encoding="utf-8")
 SETTLE = """() => { for (const a of document.getAnimations()) { try { const t = a.effect && a.effect.getComputedTiming();
   if (t && t.endTime !== Infinity) a.finish(); } catch (e) {} } }"""
+
+
+def floor(f, min_shown):
+    """the least of itself a picture must show: a focused side photo FOCUS_SHOWN, a full-bleed one FULL_BLEED"""
+    if f.get("focused"):
+        return min(min_shown, FOCUS_SHOWN)
+    return min(min_shown, FULL_BLEED) if f.get("full") else min_shown
 
 
 def find_deck(arg):
@@ -120,7 +131,9 @@ def walked_twice(seqs):
         done, last = set(), None
         for sig in seq:
             if sig and sig != last:
-                again = sorted(set(sig.split(",")) & done)
+                # a line still lit from the stop before never left: a figure's last line kept lit beside the question
+                # (SCMA M01 s19) is no second pass; a line lit, left and lit again is
+                again = sorted(set(sig.split(",")) & done - set((last or "").split(",")))
                 if again:
                     out.append((sid, "Next walks its lines twice on %s - %s lit again after the walk moved on; each line "
                                      "should light once (then the question, then the answer)" % (sid, ", ".join(again))))
@@ -142,7 +155,8 @@ def dead_figures(states):
 
 
 # 2.116.0 - the walk review's stop record: the lit lines' text, whether the room's question / its answer is on screen, and
-# the figure's signature - saved beside a ~480 px screenshot of the slide, at 1280x800 only (walk_review.py reads them)
+# the figure's signature - saved beside a full-size screenshot of the slide, at 1280x800 only (walk_review.py reads them;
+# the reviewer judges every hard gate on it - on 480 px pictures reviewers missed real faults and flagged false ones)
 WALKINFO = """(id) => { const s = document.getElementById(id); if (!s) { return null; }
   const vis = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x);
     if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) < 0.05) { return false; } } return true; };
@@ -162,7 +176,7 @@ WALKINFO = """(id) => { const s = document.getElementById(id); if (!s) { return 
       if (x1 > x0 && y1 > y0) { fb = [(x0 - sr.left) / sr.width, (y0 - sr.top) / sr.height, (x1 - x0) / sr.width, (y1 - y0) / sr.height]; } } });
   return { lit: lit, ask: ask, reveal: rev, fig: sig, figbox: fb ? fb.map(v => Math.round(v * 1000) / 1000) : null,
            title: t(s.querySelector('h1, h2, .title') || s).slice(0, 80) }; }"""
-WALK_WIDTH = 480
+WALK_WIDTH = 1280
 
 
 def save_shot(page, sid, path):
@@ -273,10 +287,12 @@ def walk(page, deck, min_shown, shots=None, record=None, still=False, states_out
             for f in r["pic"]:
                 if f.get("broken"):
                     found.append((r["id"], step, "picture", "%s does not load" % f["src"]))
-                elif not f["backdrop"] and f["part"] < (min(min_shown, FULL_BLEED) if f.get("full") else min_shown):
+                elif not f["backdrop"] and f["part"] < floor(f, min_shown):
                     found.append((r["id"], step, "picture", "%s shows %d %% of itself (%s picture in a %s box, %s)%s"
                                   % (f["src"], round(f["part"] * 100), f["natural"], f["box"], f["fit"],
-                                     " - a full-bleed photograph is 4:3 to 16:9" if f.get("full") else "")))
+                                     " - a full-bleed photograph is 4:3 to 16:9" if f.get("full") else
+                                     " - a photograph beside the words: give it a wider share, or a photo of the column's shape"
+                                     if f.get("focused") else "")))
                 elif f["stretch"] > 1.1:
                     found.append((r["id"], step, "picture", "%s stretched x%.2f" % (f["src"], f["stretch"])))
                 elif f["seen"] < 0.9 and not f.get("zoomed"):   # 2.137.4: a photo zoomed in on a part is cropped on purpose

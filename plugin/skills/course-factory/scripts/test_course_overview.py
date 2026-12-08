@@ -128,6 +128,10 @@ def main():
             "source_files/01-course-outline.md and source_files/02-ilo-mapping.md (draft 1); source_files/Plan.pdf")]
         check("a programme written in Markdown is a programme document too",
               named == ["01-course-outline.md", "02-ilo-mapping.md", "Plan.pdf"], named)
+        named = [m.group(1) for m in co.SOURCE_DOC.finditer(
+            "source_files/Ship Control - Course Description (programme).docx (4 Dec 2026)")]
+        check("a file name with brackets in it is found, a note after it is not part of the name",
+              named == ["Ship Control - Course Description (programme).docx"], named)
 
         print("\n-- a very old course: no programme.json, or no topics")
         for name, prog in (("none", None), ("empty", {"topics": {}, "main_ilos": {}})):

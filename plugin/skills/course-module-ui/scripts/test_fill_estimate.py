@@ -5,7 +5,9 @@
 
 A slide of two short steps is "empty" even at the largest type; a worked example of three steps, its question and a
 four-part answer is "ok" (the deck grows it to fill); a scenario of twelve long rows is "over" at 1024 x 768; a slide
-beside a picture is left to its layout's budget; the estimate is a pure function and fast.
+beside a picture is left to its layout's budget; the estimate is a pure function and fast. A side layout's words
+column (SCMA M01 s24: a title and two short points beside a full-height photo) is "empty"; the same slide as a table of
+label | meaning rows, and M01's full side slides, are "ok".
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fill_estimate import beside, estimate, rows_of  # noqa: E402
+from fill_estimate import COLUMN, GROW, beside, column, estimate, rows_of  # noqa: E402
 
 PASS, FAIL = [], []
 
@@ -65,6 +67,38 @@ def main():
     check("a scenario's situation of four lines fits beside its picture; of eight it does not",
           beside(sit(4), "situation")["verdict"] == "ok" and beside(sit(8), "situation")["verdict"] == "over",
           (beside(sit(4), "situation"), beside(sit(8), "situation")))
+    # the words column of a side layout: the photo half fills nothing of it (SCMA M01 s24, gate 9)
+    s24 = {"title": "At the busbars an arc can burn before you touch",
+           "points": "Fault current, time, distance\nPPE is the last line"}
+    e = column(s24, "steps", "half", 60)
+    check("SCMA M01 s24 (a title and two 4-word points beside a full-height photo): its words column is empty at 1920 x "
+          "1080, even with the type grown 1.7 times", e["verdict"] == "empty" and e["fill"]["1920x1080"] < COLUMN
+          and "1920 x 1080" in e["why"], e)
+    rows = dict(s24, points="Fault current | what the source can feed into the arc\nTime | how long before the protection "
+                "clears it\nDistance | how far you stand from it\nFirst | work dead, operate and rack out remotely\n"
+                "Last | PPE, never the first line")
+    check("... the same slide said as a table of label | meaning rows fills it", column(rows, "table", "half", 70)["verdict"] == "ok",
+          column(rows, "table", "half", 70))
+    worked = {"title": "Worked example: isolating the cooling-water pump feeder",
+              "text": "1 Feeder found on the drawing\n2 Open, lock, tag | gap secured\n3 Detector on the proving unit | it works"
+                      "\n4 Detector proved again | reading trusted",
+              "ask": "Dead at the board; the motor is a compartment away. What is missing?",
+              "reveal": "Missing - prove dead at the motor, the point of work."}
+    case = {"title": "Permit 07: does it stand?", "text": "Port thruster feeder, valid 36 hours.\nIssuer also leads the work.\n"
+            "Dead proved at the board only.\nNo earths or notices listed.", "ask": "As chief engineer, what do you do?",
+            "choices": "Stands; add the earths\nWithdraw it; issue a new one\nStands; a second engineer countersigns\n"
+                       "Stands; re-prove dead at the motor"}
+    pins = {"title": "Safe isolation is four things you can see on the isolator", "ask": "Name each number.",
+            "text": "1 Isolator open - the isolating gap\n2 Hasp - takes every worker's lock\n3 Padlock - its key stays with "
+                    "you\n4 Danger tag"}
+    check("SCMA M01's full side slides (a worked example, a case, pins - measured 63-100 % of their column) are ok",
+          all(column(x, lay, "half", 60)["verdict"] == "ok" for x, lay in ((worked, "steps"), (case, "case"), (pins, "pins"))),
+          [column(x, lay, "half", 60) for x, lay in ((worked, "steps"), (case, "case"), (pins, "pins"))])
+    check("a layout with no words column to judge here (photo-full, number, section, task) is None",
+          all(column(s24, lay) is None for lay in ("photo-full", "number", "section", "task", "recap")))
+    dr = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "course-factory", "compile", "scripts",
+                           "deck_render.py"), encoding="utf-8").read()
+    check("the type grown as the deck grows it (deck_render.GROW)", "GROW = %r" % (GROW,) in dr.replace("),  ", "), "), GROW)
     t = time.time()
     for _ in range(200):
         estimate(work, "worked-example", "text-only")

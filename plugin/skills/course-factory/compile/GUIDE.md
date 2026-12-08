@@ -208,8 +208,9 @@ words. A photograph with no `"shows"`, or one off its slide's topic, is a proble
 **Variety is measured, never forced.** The compiler never builds a slide another way to avoid a repeat. The script check
 and the built deck's check (`course-module-ux/measure/scripts/check_slide_mix.py`) note one layout on more than a third of
 the teaching slides (`t_shape_cap`), two neighbours in one layout (`t_shape_neighbours`), too few kinds of visual and
-text-only slides; the numbers are in `knowledge/theory-rules.json` `"variety"`. Only the eight gates of
-`docs/FACTORY_LAWS.md` stop a build; every other finding here is a note. A photograph under 1600 px on its long side is
+text-only slides; the numbers are in `knowledge/theory-rules.json` `"variety"`. The nine gates of
+`docs/FACTORY_LAWS.md` stop a build - gate 9 stops three slides of one layout in a row and words-only slides over the cap;
+every other finding here is a note. A photograph under 1600 px on its long side is
 enlarged once (Lanczos, a light sharpening, at most four times; the original kept in
 `working_claude/photo_originals/M01/`); under 800 px it is listed - a larger original is still the real fix.
 

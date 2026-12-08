@@ -15,6 +15,9 @@
   --fs-h:clamp(30px,5vmin,62px);
   --fs-kick:clamp(12.5px,1.55vmin,17px);
   --fs-big:clamp(96px,21vmin,250px);
+  --fs-s:clamp(16px,2vmin,24px);        /* a task's meta row, band and safety line, as the approved preview */
+  /* every size follows the screen's short side: a 1920 x 1080 projector is a 1280 x 720 slide at 1.5 times, filled
+     the same; no cap above is reached at 1080 px high */
   --rule:2px solid var(--navy);
   --hair:1px solid var(--line-l);
 }
@@ -28,7 +31,12 @@ button{font-family:inherit}
 #landing{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--navy);color:var(--white);
   transition:opacity .4s ease,visibility .4s;overflow:auto}
 #landing.gone{opacity:0;visibility:hidden;pointer-events:none}
-.landing-card{width:min(1100px,88vw);padding:6vmin 0}
+.landing-card{width:min(1400px,88vw);padding:6vmin 0}
+#landing.has-photo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);place-items:stretch}
+#landing.has-photo .landing-card{align-self:center;width:auto;padding:6vmin 5vw 6vmin 8vw}
+.landing-photo{position:relative;overflow:hidden;min-height:100%}
+.landing-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (max-aspect-ratio:1/1){#landing.has-photo{grid-template-columns:1fr}.landing-photo{display:none}}
 .brand-chip{display:inline-block;background:var(--white);padding:16px 22px;border-radius:var(--r-s)}
 .brand-chip img{display:block;width:clamp(130px,15vmin,190px);height:auto}
 .landing-rule{margin-top:5vmin;color:var(--on-navy);font-size:clamp(12.5px,1.7vmin,19px);letter-spacing:.22em;
@@ -36,7 +44,8 @@ button{font-family:inherit}
 .landing-mod{margin-top:1.2vmin;color:var(--blue);font-size:clamp(14px,2vmin,22px);letter-spacing:.16em;
   text-transform:uppercase;font-weight:700}
 .landing-title{margin:1.4vmin 0 0;font-size:clamp(36px,7.4vmin,92px);line-height:1.02;font-weight:800;letter-spacing:-.02em;
-  max-width:16ch;padding-bottom:3vmin;border-bottom:1px solid var(--line-d)}
+  max-width:24ch;padding-bottom:3vmin;border-bottom:1px solid var(--line-d)}
+#landing.has-photo .landing-title{max-width:none;font-size:clamp(32px,6.2vmin,84px)}
 #startBtn{margin-top:4.6vmin;display:inline-flex;align-items:center;gap:16px;min-height:64px;padding:0 44px;border:0;
   border-radius:var(--r-s);background:var(--white);color:var(--navy);font-size:clamp(16px,2.2vmin,26px);font-weight:800;
   letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
@@ -126,7 +135,7 @@ body.dark-active #counter b{color:var(--navy)}
   content:counter(st,decimal-leading-zero);letter-spacing:.02em}
 .legend>li::before{content:counter(st)}
 .dark .steps>li::before,.dark .legend>li::before{color:var(--blue)}
-.steps .n{display:none}
+.steps .n,.legend .n{display:none}     /* the list numbers the line; the script's own "1 " is not shown twice (SCMA M01 s02) */
 .note{color:var(--dim-l)}
 .dark .note{color:var(--on-navy)}
 
@@ -153,6 +162,19 @@ body.dark-active #counter b{color:var(--navy)}
 .pic.sheet>svg{width:100%;height:100%}
 .pic.panel{background:var(--deep-2)}
 .pic figcaption,.cap-line{font-size:max(12.5px,.6em);color:var(--dim-l)}
+/* one source photograph for every screen: beside the words (.keep) it fills its column's full height, cropped by cover
+   round its focus point (object-position: the build sheet's or the record's "focus"); the column's width follows the
+   photo's shape (--par, width / height) within its share's bounds (.fit, deck_render.FIT_BOUNDS), so the crop is as
+   small as the words allow at 1024 x 768, 1280 x 800, 1280 x 720 and 1920 x 1080 alike. No photo is cropped, padded or
+   swapped by hand for a screen size. */
+.pic.keep>img{width:100%;height:100%;object-fit:cover}
+/* a photograph that stands in for one still to take at the school says so, above it */
+.pic .standin{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:.7em 1.2em;font-size:var(--fs-s);line-height:1.3;
+  background:var(--deep);color:var(--on-navy)}
+.pic .standin b{color:var(--amber)}
+/* a number and its unit never part; mm² and m³ */
+.nb{white-space:nowrap}
+.slide sup{font-size:.62em;line-height:0;vertical-align:.5em}
 
 /* ------------------------------------------------------------------ settings shared by the side layouts */
 /* the picture column: data-share third | half | most; data-side left | right (right unless said) */
@@ -163,11 +185,29 @@ body.dark-active #counter b{color:var(--navy)}
 .side[data-share="most"]{--pw:62vw}
 /* a 4:3 tablet is narrow for a half-and-half slide: the words keep a little more room there */
 @media (max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){.side[data-share="half"]{--pw:45vw}.side[data-share="most"]{--pw:56vw}}
+/* a photograph's column (.fit, the photo's shape in --par): as wide as the photo needs to fill the full height, within
+   its share's bounds (deck_render.FIT_BOUNDS) - after the fixed shares above, so it wins on every screen */
+.side.fit[data-share]{--pw:clamp(var(--pw-lo),calc(100vh * var(--par)),var(--pw-hi))}
+.side.fit[data-share="third"]{--pw-lo:30vw;--pw-hi:42vw}
+.side.fit[data-share="half"]{--pw-lo:44vw;--pw-hi:56vw}
+.side.fit[data-share="most"]{--pw-lo:56vw;--pw-hi:66vw}
+/* a 4:3 screen is narrow for words beside a landscape photo: there the column is only as wide as the photo's focus floor
+   needs (deck_render.FOCUS_SHOWN, with a little room), and the words take the rest */
+@media (max-aspect-ratio:7/5){
+  .side.fit[data-share]{--pw:clamp(var(--pw-lo),calc(100vh * var(--par) * .42),var(--pw-hi))}
+  .side.fit[data-share="third"]{--pw-lo:26vw;--pw-hi:44vw}
+  .side.fit[data-share="half"]{--pw-lo:34vw;--pw-hi:56vw}
+  .side.fit[data-share="most"]{--pw-lo:44vw;--pw-hi:66vw}
+}
 .side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
 /* a photograph bleeds to the slide's edges; a drawing keeps a margin */
 .side>.pic.photo,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
 .side[data-side="left"]>.pic.photo,.side[data-side="left"]>.pic.panel{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
 .side[data-share="most"] h2{max-width:16ch}
+/* the title and its words are one group from the top: never spread apart by gaps between the blocks (SCMA M01 s24: two
+   short points floated mid-screen, far from their title). A short column is filled by larger type instead (.grow, the
+   --grow factor from deck_render.grow: few words, larger words) and by the picture beside it */
+.slide.grow{--fs:calc(clamp(22px,2.85vmin,34px) * var(--grow,1));--fs-lead:calc(clamp(24px,3.4vmin,42px) * var(--grow,1))}
 /* a drawing fills its share too: its white sheet runs to the slide's edges, the drawing as large as the sheet allows */
 .side>.pic.sheet{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0;
   padding:var(--pad-t) var(--pad-x) var(--pad-t) var(--gap);background:var(--white)}
@@ -207,10 +247,14 @@ body.dark-active #counter b{color:var(--navy)}
 
 /* ---------- 3 pins: numbered points on a photograph, their names beside it, one per Next */
 .L-pins{--pw:58vw}
-/* the photograph covers the column anchored to its right edge; pins are fractions of the photograph itself, so they stay
-   on their parts at every screen shape */
+/* the photograph in a box of its own shape (.pinbox) covers its column as far as every pin stays on the screen: the box
+   is never wider than the pins' span allows (--sx, --sy: the share of the photo the pins take, deck_render), and the
+   crop is placed (--fx, --fy, as object-position) so that span shows. Pins are fractions of the photograph itself, so
+   they stay on their parts at every screen shape and light with their line's step (.cur). The column clips the box. */
 .L-pins .pic{container-type:size}
-.pinbox{position:absolute;right:0;top:50%;width:max(100cqw,calc(100cqh * var(--ar,1.3333)));aspect-ratio:var(--ar,1.3333);transform:translateY(-50%)}
+.L-pins .pic>.pinbox{--w:min(max(100cqw,calc(100cqh * var(--ar,1.3333))),calc(100cqw / var(--sx,1)),calc(100cqh * var(--ar,1.3333) / var(--sy,1)));
+  position:absolute;width:var(--w);height:auto;aspect-ratio:var(--ar,1.3333);
+  left:calc((100cqw - var(--w)) * var(--fx,.5));top:calc((100cqh - var(--w) / var(--ar,1.3333)) * var(--fy,.5))}
 .pinbox>img{display:block;width:100%;height:100%;object-fit:cover}
 .pin{--ps:clamp(44px,5vmin,60px);position:absolute;left:0;top:0;width:var(--ps);height:var(--ps);margin:calc(-.5 * var(--ps)) 0 0 calc(-.5 * var(--ps));
   display:grid;place-items:center;background:var(--navy);color:var(--white);border:3px solid var(--white);border-radius:50%;
@@ -234,47 +278,45 @@ body.dark-active #counter b{color:var(--navy)}
 
 /* ---------- 5 steps: a photograph or drawing beside its numbered steps */
 .L-steps .steps{gap:.6em;font-size:1.12em}
+@media (max-height:760px){.L-steps .steps{gap:.45em;font-size:1em}}     /* a short screen: a worked example's steps, its question and answer fit */
 .L-steps .steps>li{padding-bottom:.5em;border-bottom:var(--hair)}
 .dark.L-steps .steps>li{border-bottom-color:var(--line-d)}
 .L-steps .steps>li:last-child{border-bottom:0}
 
-/* ---------- 6 compare: the slide split into two or three photographs, edge to edge; each one's name and line on a
-   solid block at its foot */
-.L-compare{padding-bottom:0;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
+/* ---------- 6 compare: two to four real things side by side - each its photograph in its own shape, its name and one
+   line under it, on a hairline */
+.L-compare{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
 .L-compare h2{max-width:none}
-.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;min-height:0;
-  margin:0 calc(-1 * var(--pad-x));background:var(--paper)}
-.dark .cols{background:var(--navy)}
-.L-compare[data-items="4"] .cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
-.col{position:relative;min-height:0;overflow:hidden}
-.col .pic{position:absolute;inset:0;background:var(--deep)}
-.col .lab{position:absolute;left:0;bottom:var(--pad-b);max-width:calc(100% - var(--gap));padding:.6em 1em .7em var(--pad-x);
-  background:var(--navy);color:var(--white)}
-.col:not(:first-child) .lab{padding-left:1em}
-.col h3{margin:0;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--white)}
-.col p{margin:.25em 0 0;max-width:28ch}
-.dark .col .lab{background:var(--white);color:var(--ink)}
-.dark .col h3{color:var(--navy)}
+.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));grid-template-rows:minmax(0,1fr);
+  gap:var(--gap);min-height:0}
+.col{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+.col>*{grid-area:auto}                 /* the column's own two rows, not the slide's named areas */
+/* each thing's photo in its own shape (aspect-ratio from the build), standing on its name; a column too short crops it */
+.col .pic{min-height:0;background:transparent}
+.col .pic[style*="aspect-ratio"]{align-self:end;width:100%;height:auto;max-height:100%}
+.col .pic:not(.keep)>img{object-fit:cover}
+.col .lab{padding-top:.5em;border-top:var(--rule)}
+.dark .col .lab{border-top-color:var(--blue)}
+.col h3{margin:0;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--navy)}
+.dark .col h3{color:var(--white)}
+.col p{margin:.25em 0 0;max-width:30ch}
+.col .line{color:var(--dim-l)}
+.dark .col .line{color:var(--on-navy)}
 
-/* ---------- 7 number: the photograph is the ground; one value, very large, on a solid block over it (data-side: the
-   block's side; data-share: its width) */
-.L-number{padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"pic"}
-.L-number>.pic{grid-area:1/1}
-.L-number .cap{grid-area:1/1;align-self:center;justify-self:start;z-index:2;width:var(--bw,40vw);margin:0 0 0 var(--pad-x);
-  padding:clamp(24px,4vmin,56px) clamp(28px,3.4vw,64px);background:var(--white);color:var(--ink)}
-.L-number[data-side="right"] .cap{justify-self:end;margin:0 var(--pad-x) 0 0}
-.L-number[data-share="third"]{--bw:32vw}
-.L-number[data-share="half"]{--bw:42vw}
-.L-number[data-share="most"]{--bw:52vw}
-.L-number.dark .cap{background:var(--navy);color:var(--white)}
-.L-number .cap h2{margin-bottom:.2em;font-size:calc(var(--fs-h) * .8)}
+/* ---------- 7 number: one value, very large, its meaning under it; the picture of the thing beside them (data-side,
+   data-share as every side layout) */
 .L-number .words{gap:.4em}
+.L-number .words>*{margin-top:0}
+.L-number .words::before{content:"";margin-top:auto}         /* centred as a group, and from the top when full */
 .big{margin:0;font-size:clamp(96px,16vmin,210px);line-height:1.2;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
-.big small{font-size:.34em;letter-spacing:0;margin-left:.06em}
+.big small{font-size:.34em;letter-spacing:0;margin-left:.12em}
+.big[data-script-field] small{margin-left:0}     /* the value's own words: the space before the unit is in them */
 .dark .big{color:var(--white)}
 .L-number .lead{font-size:var(--fs-lead);max-width:22ch}
-.L-number.solo{padding:var(--pad-t) var(--pad-x) var(--pad-b)}
-.L-number.solo .cap{justify-self:center;width:auto;margin:0;background:transparent}
+.L-number .said{display:none}          /* the value is shown once, very large: the line it starts shows only its meaning */
+.L-number .lead+.lead{font-size:var(--fs);font-weight:500;color:var(--dim-l)}
+.dark.L-number .lead+.lead{color:var(--on-navy)}
+.L-number.solo .words{align-items:center;text-align:center}
 .L-number.solo .big{font-size:clamp(120px,24vmin,280px)}      /* a number with no picture: the value is the visual */
 
 /* ---------- 8 table: a table beside its picture */
@@ -290,41 +332,55 @@ body.dark-active #counter b{color:var(--navy)}
 .dark .tbl th{color:var(--on-navy);border-bottom-color:var(--blue)}
 .dark .tbl td{border-bottom-color:var(--line-d)}
 .dark .tbl td:first-child{color:var(--white)}
-.tbl .lt-sep{display:none}
+/* "label | value" outside a table: the bar is drawn as a dash, never shown as "|" (the words stay the approved ones) */
+.lt-sep{display:none}
+.lt-v::before{content:"\2013";margin:0 .4em;color:var(--steel)}
+.dark .lt-v::before{color:var(--dim-d)}
 
-/* ---------- 9 case: the headline band - the photograph is the ground of the slide; a band across its full width carries
-   the claim (or the question) and, beside it, the room's answers; on the last Next the right one fills green and the
-   answer shows. A white band (light) or a Navy band (dark). The photograph fills the whole slide and the band lies over
-   its lower part, so a tall band never squeezes it to a strip. */
-.L-case{padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pic" "band"}
-.L-case>.pic{grid-row:1 / -1}
-.L-case.solo{grid-template-rows:minmax(0,1fr);grid-template-areas:"band"}
-/* a drawing is never covered: it stands whole on the left and the band becomes a full-height column beside it */
-.L-case:has(>.pic:not(.photo)){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"pic band"}
-.L-case>.pic:not(.photo){grid-row:auto;margin:var(--pad-t) 0 var(--pad-b) var(--pad-x)}
-.L-case .band{grid-area:band;position:relative;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);column-gap:var(--gap);align-items:end;
-  padding:calc(var(--pad-t) * .8) var(--pad-x) var(--pad-b);background:var(--white);color:var(--ink)}
-.L-case.dark .band{background:var(--navy);color:var(--white)}
-.L-case.solo .band{align-content:center;align-items:center}     /* no photograph: the band is the slide, its words centred, never pushed off the top */
-.L-case .band:has(.opts){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
-.L-case .band:has(.opts):has(.words .pts,.words .steps){grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}   /* points before the choices: the words take the wider column */
-.L-case .band:not(:has(.vote,.opts)){grid-template-columns:minmax(0,1fr)}
-.L-case:has(>.pic:not(.photo)) .band,.L-case:has(>.pic:not(.photo)) .band:has(.opts),
-.L-case:has(>.pic:not(.photo)) .band:has(.opts):has(.words .pts,.words .steps){grid-template-columns:minmax(0,1fr);align-content:center;align-items:start;row-gap:var(--gap)}
-.L-case .band>*{grid-area:auto;min-width:0}          /* the band's own two columns, not the slide's named areas */
-.L-case .words{gap:.6em;line-height:1.26}
+/* ---------- 9 case: the picture of the thing beside its facts (a side layout); the facts, the question large and the
+   room's answers directly under it, together from the top; on the last Next the right one fills green and the answer
+   shows as short labelled lines at the foot of the words column - never over the picture, which fills its column whole.
+   With no picture the words take the slide (the compile reports it). */
+.L-case .words{gap:.55em;line-height:1.26}
+.L-case .words>.opts,.L-case .words>.vote{margin-top:.2em}    /* the room's answers stay right under the question */
+.L-case:not(.solo) .words>.answer{margin-top:auto}           /* the answer at the foot, under the question and the choices */
+/* the case's words come first: its photograph's column is the narrowest its share allows, so the facts, the question,
+   the choices and the answer fit beside it (SCMA M01 s07: four facts, four choices and four reasons) */
+@media (min-aspect-ratio:7/5){.L-case.side.fit[data-share]{--pw:var(--pw-lo)}}     /* a 4:3 screen leans already */
+/* a case with choices on a 4:3 tablet: the words take the wider column, so each choice stays on one line */
+@media (max-aspect-ratio:7/5){.L-case.side.fit[data-share]:has(.opts){--pw:38vw}}
+.L-case .words:has(>.answer.why){gap:.4em}
+.L-case .answer.why .rv{padding:.12em 0}/* no picture: the answer takes the second column, so the words never run past the foot */
+.L-case.solo .words:has(>.answer){position:relative;padding-right:calc(50% + var(--gap) / 2)}
+.L-case.solo .words>.answer{position:absolute;top:0;right:0;width:calc(50% - var(--gap) / 2)}
 .L-case h2{font-size:calc(var(--fs-h) * .9);margin-bottom:.3em}
-.L-case .words:has(.claim) h2{display:none}          /* the claim is the headline; the title still names the slide in the overview */
+.L-case:has(.claim)>h2{display:none}          /* the claim is the headline; the title still names the slide in the overview */
 .L-case .claim{margin:0;font-size:var(--fs-h);line-height:1.08;font-weight:800;color:var(--navy);max-width:20ch;text-wrap:balance}
 .L-case.dark .claim{color:var(--white)}
-.L-case .ask{font-size:var(--fs-lead);font-weight:700;color:var(--steel)}
-.L-case.dark .ask{color:var(--on-navy)}
-.L-case .answer{border-top:0;padding-top:.2em;font-size:var(--fs-lead);font-weight:600;color:var(--amber-ink);max-width:32ch}
-.L-case .answer p{margin:0 0 .2em}
-.L-case.dark .answer,.L-case.dark .answer b{color:var(--amber)}
-.L-case .vote,.L-case .opts{display:grid;gap:12px;align-content:end;max-width:none;counter-reset:opt}
-.L-case .vote button,.L-case .opt{width:100%;min-height:72px;border-radius:0;font-size:var(--fs-lead);display:flex;align-items:center;gap:.8em}
-.L-case .opt{min-height:64px;font-size:var(--fs);font-weight:700}
+.facts{margin:0;padding:0;list-style:none}
+.facts>li{padding:.4em 0;border-top:var(--hair)}
+.facts>li:last-child{border-bottom:var(--hair)}
+.dark .facts>li{border-color:var(--line-d)}
+.L-case .ask{font-size:var(--fs-lead);font-weight:700;line-height:1.2;color:var(--navy)}
+.dark .ask{color:var(--white)}       /* the question in white on Navy - never blue on blue */
+.L-case .answer{padding-top:.3em;font-weight:600;color:var(--amber-ink)}
+.L-case.dark .answer,.L-case.dark .answer b{color:var(--white)}       /* the answer on Navy in white, never amber on blue */
+.dark .answer .rl{color:var(--dim-d)}
+/* beside a picture the answer lies over it on the last Next, on its own solid ground: the facts and the choices stay
+   in view and the words column never has to hold the answer too */
+.side>.answer.over{grid-area:pic;align-self:start;z-index:3;margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) 0 0;
+  padding:var(--pad-t) var(--pad-x) .9em var(--gap);border-top:0;background:var(--white);font-weight:600;color:var(--amber-ink)}
+.side[data-side="left"]>.answer.over{margin:calc(-1 * var(--pad-t)) 0 0 calc(-1 * var(--pad-x));padding:var(--pad-t) var(--gap) .9em var(--pad-x)}
+.side.dark>.answer.over{background:var(--deep);color:var(--white)}
+.L-case .facts>li{padding:.3em 0}
+.L-case .vote,.L-case .opts{display:grid;gap:8px;max-width:none;counter-reset:opt}
+.L-case .vote{grid-template-columns:1fr 1fr}
+.L-case .vote button,.L-case .opt{width:100%;min-height:48px;padding:.25em .9em;border-radius:0;font-size:var(--fs);display:flex;align-items:center;gap:.8em}
+.L-case .opt{font-weight:700}
+/* a choice's reasons are lettered as the choices */
+.answer.why{counter-reset:why}
+.answer.why .rvs[data-script-field="why"] .rv::before{counter-increment:why;content:counter(why,upper-alpha)}
+.answer:not(:has(.rl)) .rv{grid-template-columns:1.3em minmax(0,1fr)}
 .L-case .opt::before{counter-increment:opt;content:counter(opt,upper-alpha);font-weight:800;font-size:1.3em;color:var(--blue)}
 .L-case.dark .vote button.picked,.L-case.dark .opt.picked{background:var(--white);color:var(--navy)}
 .L-case .opt.picked::before{color:inherit}
@@ -341,6 +397,16 @@ body.dark-active #counter b{color:var(--navy)}
 .answer{border-top:var(--rule);padding-top:.6em}
 .dark .answer{border-top-color:var(--blue)}
 .answer p{margin:0 0 .3em}
+/* an answer as short lines: one a sentence, a label apart where the line has one (the separator's words stay in the
+   page, unseen, so the approved words are unchanged) */
+.answer .rvs{margin:0}
+.answer .rv{display:grid;grid-template-columns:5.6em minmax(0,1fr);column-gap:.8em;padding:.28em 0;border-top:var(--hair)}
+.dark .answer .rv{border-top-color:var(--line-d)}
+.answer .rvs:first-child .rv:first-child{border-top:0}
+.answer .rv>.rt{grid-column:2}
+.answer .rv:not(:has(.rl))::before{content:"\2713";grid-column:1;justify-self:end;font-weight:800}
+.answer .rl{grid-column:1;align-self:baseline;font-size:.72em;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.answer .sep{display:none}
 .slide[data-last] .vote button.ok,.slide[data-last] .opt.ok{background:var(--good);border-color:var(--good);color:var(--white)}
 
 /* ---------- 10 band: a wide photograph across the slide, the stages of a sequence in a row under it */
@@ -359,11 +425,53 @@ body.dark-active #counter b{color:var(--navy)}
 .L-task.solo,.L-task.solo[data-side="left"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"kick" "code" "head" "body"}   /* a room activity with no picture: its words take the width */
 .L-task .code{grid-area:code;margin:0 0 .08em;font-size:clamp(64px,13vmin,170px);line-height:1.2;font-weight:800;color:var(--steel);letter-spacing:-.03em}
 .dark.L-task .code{color:var(--blue)}
-.L-task .meta{margin:0;font-weight:700;color:var(--steel);letter-spacing:.02em}
-.dark.L-task .meta{color:var(--on-navy)}
-.L-task .meta span+span::before{content:"\00B7";margin:0 .55em}
-.L-task .pic.tablet{background:var(--grey);display:grid;place-items:center}
-.dark.L-task .pic.tablet{background:var(--deep-2)}
+.L-task h2{margin-bottom:.35em;font-size:calc(var(--fs-h) * .85)}
+/* the meta row: time, group, place, what to hand in - small labels beside their values, between two rules */
+.L-task .meta{display:flex;flex-wrap:wrap;margin:0;font-size:var(--fs-s);font-weight:700;color:var(--navy);border-top:var(--rule);
+  border-bottom:var(--hair)}
+.L-task .meta>div{display:flex;align-items:baseline;gap:.5em;padding:.35em 1.1em .35em 0;margin-right:1.1em;border-right:var(--hair)}
+.L-task .meta>div:last-child{border-right:0;margin-right:0}
+.L-task .meta dt{font-size:max(12.5px,.68em);letter-spacing:.12em;text-transform:uppercase;color:var(--steel)}
+.L-task .meta dd{margin:0}
+.dark.L-task .meta{color:var(--white);border-top-color:var(--blue);border-bottom-color:var(--line-d)}
+.dark.L-task .meta>div{border-right-color:var(--line-d)}
+.dark.L-task .meta dt{color:var(--on-navy)}
+/* long fields are shortened by the layout, never spill: each holds a set number of lines */
+.L-task .roles{margin:0;font-size:var(--fs-s);line-height:1.35;color:var(--dim-l);display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.dark.L-task .roles{color:var(--on-navy)}
+/* the steps spread over the full height between the meta row and the band */
+.L-task .words{gap:.5em}
+/* the picture on the right carries the slide controls (about 480 px wide): where its column is at least that wide, the
+   words may run down to the foot; a narrower column keeps the foot clear */
+.L-task.side[data-side="right"]{--pad-b:clamp(24px,calc((480px - var(--pw) - var(--pad-x)) * 100),clamp(84px,10.5vh,112px))}
+/* a 4:3 screen: the steps a little smaller, so a task's whole sheet fits beside its picture */
+@media (max-aspect-ratio:7/5){.L-task .words>.steps{font-size:.88em}.L-task .words{gap:.35em}}
+/* ... and on a short screen (1280 x 720) a task's picture column stays narrow, the words wide */
+@media (max-height:760px) and (min-aspect-ratio:7/5){.L-task.side.fit[data-share="third"]{--pw-hi:38vw}.L-task .words>.steps{font-size:.94em}}
+.L-task .words>*{flex:0 0 auto}         /* nothing is squeezed: a long field is shortened by its own line count */
+.L-task .words>.steps{flex:1 0 auto;display:flex;flex-direction:column;gap:.3em}
+.L-task .words>.steps>li{flex:none}
+.L-task .words>.steps>li{margin-top:auto}
+.L-task .words>.steps::after{content:"";margin-top:auto}
+.L-task .words>.steps>li{max-width:none;line-height:1.28;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+  line-clamp:3;overflow:hidden}
+.L-task .words>.steps.before{flex:0 1 auto;font-size:var(--fs)}     /* what the set covers, at reading size */
+/* the bottom band: one line - what fails it (each critical item by its short name, hazard colour) or when it is done */
+.L-task .tband{border-top:var(--rule);padding-top:.45em;font-size:var(--fs-s);line-height:1.3}
+.L-task .tband p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.L-task .tband b{margin-right:.4em;font-size:max(12.5px,.72em);letter-spacing:.13em;text-transform:uppercase;color:var(--steel)}
+.L-task .tband .fails b{color:var(--warn)}
+.L-task .tband .fails span+span::before{content:"\00b7";margin:0 .5em;color:var(--warn);font-weight:800}
+.dark.L-task .tband{border-top-color:var(--blue)}
+.dark.L-task .tband b{color:var(--on-navy)}
+.dark.L-task .tband .fails b,.dark.L-task .tband .fails span+span::before{color:var(--warn-d)}
+/* the safety line in the amber wash */
+.L-task .safety{margin:0;padding:.4em .8em;font-size:var(--fs-s);line-height:1.28;background:var(--amber-wash-l);color:var(--amber-ink);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.L-task .safety>b{font-size:max(12.5px,.74em);letter-spacing:.13em;text-transform:uppercase;margin-right:.6em}
+.dark.L-task .safety{background:var(--amber-wash-d);color:var(--amber)}
+.L-task .pic.tablet{background:none;display:grid;place-items:center}     /* the tablet stands on the slide's own ground */
 .L-task .pic.tablet img{width:74%;height:auto;object-fit:contain}
 .act-now{margin:0}
 

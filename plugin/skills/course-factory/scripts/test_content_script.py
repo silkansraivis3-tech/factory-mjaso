@@ -669,9 +669,9 @@ def main():
               cs.mix_findings(mod(varied), vb) == [] and cs.layout_findings(mod(varied)) == [], cs.mix_findings(mod(varied), vb))
         bare = [sl(i, dull, **(none if i in (2, 3, 5) else photo)) for i in range(1, 9)]
         got = rule(cs.mix_findings(mod(bare, shape_why="kept", visuals_why="kept")))
-        check("three of eight teaching slides with no picture (over 20 %) and two of them in a row - both found "
-              "(the IT test bought variety by deleting pictures)",
-              ("t_text_only_share", cs.NOTE) in got and ("t_text_only_pair", cs.NOTE) in got, got)
+        check("three of eight teaching slides with no picture (over 20 %) and two of them in a row - both found, the share a "
+              "must-fix (gate 9; the IT test bought variety by deleting pictures)",
+              ("t_text_only_share", cs.FAIL) in got and ("t_text_only_pair", cs.NOTE) in got, got)
         look = [sl(1, "Look at the photograph of the ship's office PC.\nName every port.", **none)]
         check("words that point at a picture on a slide with none are found (IT M01 s04 \"Look at the photograph\")",
               ("t_refers_to_picture", cs.NOTE) in rule(cs.mix_findings(mod(look)))
@@ -783,8 +783,8 @@ def main():
         screen(pair, "s01")["text"] = " ".join(["gas"] * 15) + "."
         screen(pair, "s02")["text"] = " ".join(["gas"] * 15) + "."
         mf = [f for f in cs.theory_findings(pair)[0] if f["rule"] == "t_merge_neighbours"]
-        check("two plain slides on one Sub-ILO that fit one slide together get a NOTE to merge them (never a must-fix)",
-              len(mf) == 1 and mf[0]["level"] == cs.NOTE and mf[0]["screen"] == "s02" and "s01" in mf[0]["detail"], mf)
+        check("two plain slides on one Sub-ILO that fit one slide together are a must-fix to merge them (gate 9)",
+              len(mf) == 1 and mf[0]["level"] == cs.FAIL and mf[0]["screen"] == "s02" and "s01" in mf[0]["detail"], mf)
         screen(pair, "s02")["text"] = " ".join(["gas"] * 60) + "."
         check("... not when together they are over the budget, nor when the second is another Sub-ILO or active",
               "t_merge_neighbours" not in rules_of(pair), rules_of(pair))
@@ -1877,6 +1877,7 @@ def main():
     skeleton_part()
     hours_part()
     check_matches_approve_part()
+    slide_quality_part()
     print("\n" + "=" * 72)
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
@@ -1884,6 +1885,125 @@ def main():
     print("\nThe lesson is shown on the two tablets it runs on, there is enough theory before every task, every\n"
           "correction is shown before it is applied, and the built module says exactly what was approved.")
     return 0
+
+
+# SCMA M02 as built on 2026-12-08: the slides the owner's walk and the slide-quality audit named
+SCMA_S15 = {"id": "s15", "kind": "slide", "sub_ilo": "2.4.M", "title": "The VFD motor cable screen", "layout": "figure-stage",
+            "text": "Both ends: screen 360° in an EMC gland\nMakers: a PE pigtail is weaker\nOne whitepaper: no earth point between",
+            "visual_kind": "schematic", "visual": "A drive, its screened motor cable and the motor",
+            "picture": {"kind": "figure", "aspect": "16:9", "shows": "A drive, a screened cable and a motor"},
+            "notes": "Say: the screen is ended at the drive and at the motor in a 360-degree EMC gland.", "minutes": 6}
+SCMA_S16 = {"id": "s16", "kind": "slide", "sub_ilo": "2.4.M", "title": "Decide: the noisy pump drive", "active": "scenario",
+            "text": "70 m screened motor cable\nScreen ends in a pigtail at the drive, open at the motor\n"
+                    "Speed-dependent noise on a 4-20 mA signal\nOccasional over-current trips",
+            "ask": "What is the first corrective work?",
+            "choices": "End the screen 360° in EMC glands at both ends; check cable length\nAlso earth the screen halfway\n"
+                       "Replace the 4-20 mA transmitter",
+            "why": "Makers: a 360-degree termination gives high-frequency current a low-impedance path; a long cable can cause trips.\n"
+                   "One whitepaper warns against intermediate earthing.\nThe transmitter is the victim, not the source.",
+            "right": "A", "layout": "case", "visual_kind": "none", "visual": "", "picture": {"kind": "none"},
+            "notes": "Say: in pairs, three minutes: name the source, the victim and the work.", "minutes": 8}
+SCMA_S02 = {"id": "s02", "kind": "slide", "sub_ilo": "2.1.M", "title": "Go or no-go: a cheap panel", "active": "scenario",
+            "text": "A starter panel with shore certification only\nIt sits beside a fixed fire-fighting spray\nIP20 enclosure",
+            "ask": "Do you accept it?",
+            "choices": "Go - shore panels use the same parts inside\n"
+                       "No-go - ask for marine test evidence: tilt, heat, flame and enclosure\n"
+                       "Go - cover it with a plastic sheet against the spray",
+            "why": "Shore parts are not tested for the sea.\nType approval and IP for the location decide.\nA sheet is no enclosure.",
+            "right": "B", "layout": "case", "visual_kind": "none", "visual": "", "picture": {"kind": "none"},
+            "notes": "Say: in pairs, two minutes: write go or no-go and one reason, then we vote.", "minutes": 4}
+
+
+def slide_quality_part():
+    """gate 9 (FACTORY_LAWS.md, 2026-12-08): the checks that would have stopped SCMA M02 as it was built"""
+    print("\n-- gate 9: every slide teaches (SCMA M02, 2026-12-08)")
+    mod = lambda screens: {"module": 2, "title": "SCMA M02", "status": "draft", "screens": copy.deepcopy(screens)}
+    th = lambda screens: cs.theory_findings(mod(screens))[0]
+    got = [f for f in th([SCMA_S15, SCMA_S16]) if f["screen"] == "s16"]
+    lk = [f for f in got if f["rule"] == "t_long_key"]
+    check("M02 s16: the right choice is the longest by far (13 words beside 5 and 5) - a must-fix on the slide's choices",
+          len(lk) == 1 and lk[0]["level"] == cs.FAIL and lk[0]["field"] == "choices" and "13" in lk[0]["detail"], got)
+    rp = [f for f in got if f["rule"] == "t_merge_neighbours"]
+    check("M02 s15 -> s16: the case says again most of the slide before's key words (360, gland, pigtail ...) - a "
+          "must-fix: the same point twice",
+          len(rp) == 1 and rp[0]["level"] == cs.FAIL and "s15" in rp[0]["detail"] and "%" in rp[0]["detail"], rp)
+    other = dict(SCMA_S16, sub_ilo="2.3.M")
+    check("... never across two Sub-ILOs",
+          not [f for f in th([SCMA_S15, other]) if f["rule"] == "t_merge_neighbours"], th([SCMA_S15, other]))
+    fair = dict(SCMA_S16, choices="End the screen 360 degrees in EMC glands at both ends\nEarth the screen halfway as well, "
+                                  "at the junction box\nReplace the 4-20 mA transmitter with a shielded one")
+    check("... and the long key is gone once the wrong choices are as full",
+          not [f for f in th([fair]) if f["rule"] == "t_long_key"], th([fair]))
+    ga = [f for f in th([SCMA_S02]) if f["rule"] == "t_giveaway"]
+    check("M02 s02: \"cover it with a plastic sheet\" is a joke distractor - a must-fix, the option named",
+          len(ga) == 1 and ga[0]["level"] == cs.FAIL and "plastic sheet" in ga[0]["detail"], ga)
+    short_ = dict(SCMA_S02, choices="No\nNo-go - ask for marine test evidence: tilt, heat, flame and enclosure\nYes", right="B")
+    check("... and so is a one-word wrong option beside a full right one",
+          len([f for f in th([short_]) if f["rule"] == "t_giveaway"]) == 2, th([short_]))
+    q = {"id": "q09", "kind": "self-check", "set": "SC1", "sub_ilo": "2.1.M", "question": "What do you do?",
+         "options": ["Isolate, find the cause, then fit a 16 A link", "Fit a 16 A link at once, live, to save time",
+                     "Fit a 25 A link so the pump runs"], "correct": "A"}
+    qa = [f for f in cs.choice_check(mod([q])) if f["rule"] == "t_giveaway"]
+    check("a tablet question's plainly unsafe option (\"to save time\") is found too (M11 s29)",
+          len(qa) == 1 and "to save time" in qa[0]["detail"], qa)
+
+    nine = [dict(SCMA_S16, id="x%02d" % i, sub_ilo="2.%d.M" % i) for i in range(9)]
+    pics = [dict(SCMA_S15, id="p%02d" % i, sub_ilo="2.%d.M" % (i + 20)) for i in range(11)]
+    m02 = mod([s for pair in zip(pics, nine) for s in pair] + pics[9:])
+    share = [f for f in cs.mix_findings(m02) if f["rule"] == "t_text_only_share"]
+    check("M02: 9 of 20 teaching slides with no picture (45 %, at most 20 %) - a must-fix",
+          len(share) == 1 and share[0]["level"] == cs.FAIL and "45 %" in share[0]["detail"], share)
+    check("... which check and approve hold too (the slides check, gate 9)",
+          "t_text_only_share" in [f["rule"] for f in cs.blocking(cs.all_findings(m02))], [f["rule"] for f in cs.blocking(cs.all_findings(m02))])
+
+    bare = {"id": "s30", "kind": "slide", "sub_ilo": "2.4.M", "title": "Earthing", "text": "Earth the screen at both ends",
+            "visual_kind": "none", "visual": "", "picture": {"kind": "none"}, "notes": "Say: both ends.", "minutes": 3}
+    em = [f for f in cs.empty_findings(mod([bare])) if f["rule"] == "t_empty"]
+    check("a words-only slide whose one line leaves it half empty even at the largest type is a must-fix (t_empty), "
+          "no longer skipped for having no picture", len(em) == 1 and em[0]["level"] == cs.FAIL and "1920 x 1080" in em[0]["detail"], em)
+    why = {"screens": {"s30": {"text_only_why": "A one-line rule the instructor writes on the board while the room watches."}}}
+    check("... not when the build sheet says why it stays words only (text_only_why, for the reviewer)",
+          not cs.empty_findings(mod([bare]), why), cs.empty_findings(mod([bare]), why))
+    check("... nor when the build sheet gives it a picture",
+          not cs.empty_findings(mod([bare]), {"screens": {"s30": {"figure": "assets/img/m02_s30.jpg"}}}))
+    check("... and a slide kept words only still counts in the module's words-only share (the cap holds)",
+          cs.text_only(bare, why["screens"]["s30"]))
+    wall = dict(bare, text="\n".join(["Screen ended 360 degrees in an EMC gland at the drive and at the motor end, "
+                                      "never a pigtail, never an earth point between, every run checked"] * 9))
+    ov = [f for f in cs.theory_findings(mod([wall]))[0] if f["rule"] == "t_overfull"]
+    check("a words-only slide that does not fit the tablet is found too (overfull no longer skips no-picture slides)",
+          len(ov) == 1 and ov[0]["level"] == cs.FAIL, ov)
+
+    # a picture beside the words: the photo half fills nothing of the words half (SCMA M01 s24, "still empty")
+    s24 = {"id": "s24", "kind": "slide", "sub_ilo": "1.1.O", "layout": "photo-full", "side": "left", "tone": "dark",
+           "title": "At the busbars an arc can burn before you touch",
+           "text": "An arc is current through air; the fault current, its duration and your distance set the harm.",
+           "points": "Fault current, time, distance\nPPE is the last line", "visual_kind": "photo",
+           "picture": {"kind": "photo", "aspect": "16:9", "shows": "a ship's main switchboard front"},
+           "notes": "Say: the arc needs no touch.", "minutes": 3}
+    side = {"figure": "assets/img/m01_s24_busbars.jpg", "layout": "steps", "visual_kind": "photo", "share": "half"}
+    col = [f for f in cs.empty_findings(mod([s24]), {"screens": {"s24": side}}) if f["rule"] == "t_empty"]
+    check("SCMA M01 s24 drawn as steps beside its photo (a title and two 4-word points): its words column is mostly empty "
+          "- a must-fix (t_empty), how empty and the fix said", len(col) == 1 and col[0]["level"] == cs.FAIL
+          and "words column" in col[0]["detail"] and "1920 x 1080" in col[0]["detail"]
+          and "label | meaning" in col[0]["detail"], col)
+    why = {"screens": {"s24": dict(side, text_only_why="The photo says it.")}}
+    check("... and no written reason keeps it so: a side slide always has words, the fix is more of them",
+          [f["rule"] for f in cs.empty_findings(mod([s24]), why)] == ["t_empty"], cs.empty_findings(mod([s24]), why))
+    tbl = dict(s24, points="Fault current | what the source can feed into the arc\nTime | how long before the protection "
+               "clears it\nDistance | how far you stand from it\nFirst | work dead, operate and rack out remotely\n"
+               "Last | PPE, never the first line")
+    check("... not once it says more: the same slide as a table of label | meaning rows",
+          not cs.empty_findings(mod([tbl]), {"screens": {"s24": dict(side, layout="table")}}))
+    check("... nor drawn as a full photograph with its caption (photo-full: no words column)",
+          not cs.empty_findings(mod([s24]), {"screens": {"s24": {"figure": "assets/img/m01_s24_busbars.jpg"}}}))
+    worked = dict(s24, id="s06", points=None, layout="steps", title="Worked example: isolating the cooling-water pump feeder",
+                  text="1 Feeder found on the drawing\n2 Open, lock, tag | gap secured\n3 Detector on the proving unit | it "
+                       "works\n4 Detector proved again | reading trusted",
+                  ask="Dead at the board; the motor is a compartment away. What is missing?",
+                  reveal="Missing - prove dead at the motor, the point of work.")
+    check("... nor a full side slide (M01 s06, a worked example beside its photo: 78 % of its column measured)",
+          not cs.empty_findings(mod([worked]), {"screens": {"s06": {"figure": "assets/img/m01_s06.jpg"}}}))
 
 
 if __name__ == "__main__":

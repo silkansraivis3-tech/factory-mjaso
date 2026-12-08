@@ -1,0 +1,69 @@
+/* tokens.css - the NOVIKONTAS brand values. The only file where a colour, the typeface or a radius is written; every
+   deck, task page, handout and figure reads these names. Load it first. A value a screen needs and this set lacks is an
+   owner decision, never a literal in another file. */
+@font-face{font-family:"Raleway";src:url("raleway-variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
+
+:root{
+  /* the brandbook: Navy, Blue, Steel, Pitch Black, Light Grey, white */
+  --navy:#0A2463;
+  --blue:#53A7DB;
+  --blue2:#53A7DB;
+  --steel:#415C8F;
+  --ink:#011111;
+  --grey:#E7EBF0;
+  --white:#FFFFFF;
+  --amber:#E9A51E;
+  --amber-ink:#7A5300;
+
+  /* grounds */
+  --paper:#F7F8FA;
+  --deep:#0A182E;
+  --deep-2:#0C1E3A;
+  --deep-3:#122A52;
+
+  /* text and lines on a light ground */
+  --dim-l:#41556A;
+  --faint-l:#415C8F;
+  --line-l:#D3DBE5;
+  /* text and lines on a dark ground */
+  --txt-d:#F3F8FD;
+  --dim-d:#A2B7CF;
+  --faint-d:#71879F;
+  --line-d:rgba(83,167,219,.18);
+
+  /* washes */
+  --blue-wash-l:#EAF3FA;
+  --blue-wash-d:rgba(83,167,219,.13);
+  --amber-wash-l:#FDF4DE;
+  --amber-wash-d:rgba(233,165,30,.14);
+
+  /* meanings: right, wrong, cold */
+  --good:#12805A;
+  --good-d:#4FD6A0;
+  --good-wash-l:#E9F5EF;
+  --warn:#B4453A;
+  --warn-d:#FF8C82;
+  --warn-wash-l:#FBECEA;
+  --cold:#8FC2FF;
+  --alarm:#FF3B30;
+
+  /* text on a filled surface */
+  --on-blue:#04263A;
+  --on-navy:#DCE7F3;
+
+  /* the figure kit's alarm amber inside its screens */
+  --kit-alarm:#E9A51E;
+  --kit-alarm-ink:#7A5300;
+  --kit-alarm-wash-d:rgba(233,165,30,.14);
+  --kit-alarm-wash-l:#FDF4DE;
+
+  /* flat: things stand on a hairline, never a drop shadow */
+  --sh:none;
+  --sh-d:none;
+  --r-l:20px;
+  --r-m:13px;
+  --r-s:8px;
+
+  --font:"Raleway","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Code",Consolas,"Roboto Mono",ui-monospace,monospace;
+}

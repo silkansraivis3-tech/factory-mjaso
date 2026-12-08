@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a photograph larger than its clipped picture column (audit_deck.js: not a spill)</title>
+<style>
+  html,body{margin:0;height:100%}
+  .slide{display:none;position:absolute;inset:0;overflow:hidden}
+  .slide.active{display:block}
+  /* the picture column on the left clips its photograph; the photo's box is wider than the column and runs past the
+     slide's left edge, as the pins layout's .pinbox did - nothing of it is painted outside the column */
+  .pic{position:absolute;left:0;top:0;bottom:0;width:40%;overflow:hidden}
+  .pinbox{position:absolute;right:0;top:-10%;width:900px;height:130%;background:#8aa}   /* past the column on three sides */
+  .free{position:absolute;left:-60px;top:300px;width:200px;height:40px;background:#a88}
+</style></head>
+<body>
+<main id="stage">
+  <section class="slide" id="s1"><div class="pic"><div class="pinbox"></div></div></section>
+</main>
+<pre id="out"></pre>
+<script src="../scripts/audit_deck.js"></script>
+<script>
+  /* ?free: a box with no clip round it hangs past the slide's edge - that is still a spill */
+  if (location.search.indexOf("free") >= 0) {
+    var f = document.createElement("div"); f.className = "free";
+    document.querySelector(".slide").appendChild(f);
+  }
+  AuditDeck.all().then(function (res) {
+    document.getElementById("out").textContent = JSON.stringify({spill: (res.totals || {}).spill, scroll: (res.totals || {}).scroll,
+                                                                   verdict: res.verdict || ""});
+  });
+</script>
+</body></html>

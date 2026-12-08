@@ -101,6 +101,10 @@ def main():
               and any("later step" in x["detail"] for x in f if x["svg"] == "bad-later"), f)
         check("a label printed over a line (text zone)", has("text zone", "bad-text-over", "over"), f)
         check("a label touching the edge of its own box (text zone)", has("text zone", "bad-text-edge", "edge"), f)
+        check("two words printed over each other are found even when one may sit on a shape (SCMA M01 s19)",
+              has("text zone", "bad-text-on-text"), f)
+        check("a kit label its layout found no clear place for is a finding (SCMA M01 s19)",
+              has("text zone", "bad-unplaced", "lost") and any("no clear place" in x["detail"] for x in f if x["svg"] == "bad-unplaced"), f)
         check("a clean drawing is silent - slope, marked pipe, overhanging roof, clipped liquid, clear label",
               not [x for x in f if x["svg"] == "good"], [x for x in f if x["svg"] == "good"])
         check("a clean drawing through a shared <use> is silent", not [x for x in f if x["svg"] == "good-use"],
@@ -210,6 +214,8 @@ def main():
         check("a picture mid-entrance (lt-rise moves it 19 px) is judged where it comes to rest, not cut off (IGF M01 s06)",
               not cut("rising"), en)
         check("... a picture really taller than its box is still cut off", bool(cut("cut")), en)
+        check("... a pins slide's photo-shaped box cropped by its column is not (fit_probe judges how much shows; SCMA M01 s02)",
+              not cut("pinned"), en)
 
         # 2.61.0 - a shape's outline is sampled once while its geometry is unchanged: every finding the same as when it was
         # sampled every time (CONFIG.outlineCache false), on every fixture with findings, a moving one at two moments too

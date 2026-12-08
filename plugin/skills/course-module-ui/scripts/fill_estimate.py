@@ -98,6 +98,83 @@ def estimate(screen, template="", variant="text-only"):
     return {"fill": out, "verdict": "ok", "why": ""}
 
 
+# THE WORDS COLUMN of a side layout (deck.css .side: a picture column, its share of the slide's width, beside the words).
+# The picture fills its own column; the words column is filled only by its own content - its title, lines, question and
+# answer - from the top. Sizes as deck.css sets them at each window, the type grown as deck_render.grow sets it (few
+# words, larger words), the picture column as wide as the photograph's shape makes it (deck.css .fit), or the widest
+# its share allows when the shape is not known (the words at their narrowest, so the most lines), and the answer counted
+# even where it lies over the photograph: it errs high, so a slide that fills its column is not sent back on it (SCMA
+# M01's side slides as audit_compose.js measured them, 2026-12-08: it found s24 and sent back none that fills its column).
+# The built deck's measure is the last word. A section slide (a statement, centred) and a number (its big figure) are left to it
+COLUMN = 0.55            # under this share of the column's height, the column is mostly empty (audit_compose wordsColumn)
+COLUMN_SIZES = ("1920x1080", "1280x800")
+FIT = {"third": (0.30, 0.42), "half": (0.44, 0.56), "most": (0.56, 0.66)}   # the picture column, of the slide's width
+GROW = ((10, 1.7), (16, 1.45), (22, 1.3), (28, 1.15))       # deck_render.GROW: (words on screen at most, type grown by)
+COLUMN_LAYOUTS = ("steps", "table", "case", "pins")          # deck_render.GROW_LAYOUTS less the section
+CH = 0.61                # a "ch" (deck.css max-width), in type sizes
+HEAD = 0.55              # mean width of a heading's (bolder) character, in type sizes
+
+
+def _clamp(lo, v, hi):
+    return min(max(lo, v), hi)
+
+
+def _wrap(text, width, fs, char=CHAR):
+    return max(1, math.ceil(len(text) / max(8.0, width / (fs * char))))
+
+
+def column(screen, layout, share="half", words_max=None, aspect=None):
+    """{"fill": {size: share of the column's height}, "verdict": "ok" | "empty", "why"} - how much of a side layout's
+    words column its own content fills at 1920 x 1080 and 1280 x 800. layout: the layout drawn (deck_render's, e.g.
+    "steps"); share: third | half | most; words_max: the layout's word budget (over it the type is not grown); aspect: the
+    photograph's width / height when known. None for a layout this does not judge (COLUMN_LAYOUTS)"""
+    if layout not in COLUMN_LAYOUTS:
+        return None
+    lines = _lines(screen.get("points") or screen.get("text"))
+    ask = str(screen.get("ask") or "").strip()
+    words = len(re.findall(r"\w+", " ".join(lines + [str(screen.get("claim") or ""), ask])))     # as content_script.wc
+    g = 1.0 if words_max is not None and words > words_max else next((k for most, k in GROW if 0 < words <= most), 1.0)
+    nums = [int(m.group(1)) for m in (re.match(r"(\d{1,2})[.)]?\s+(?=\S)", x) for x in lines) if m]
+    numbered = len(nums) >= 2 and nums == list(range(1, len(nums) + 1))          # as deck_render.numbered
+    out = {}
+    for size in COLUMN_SIZES:
+        w, h = (int(x) for x in size.split("x"))
+        vmin = min(w, h)
+        lo, hi = FIT.get(share, FIT["half"])
+        pic = _clamp(lo * w, h * aspect, hi * w) if aspect else hi * w
+        col_w = w - 2 * _clamp(28, 0.042 * w, 88) - _clamp(20, 0.028 * w, 56) - pic
+        col_h = h - _clamp(20, 0.046 * h, 56) - _clamp(84, 0.105 * h, 112)
+        fs_h, fs = _clamp(30, 0.05 * vmin, 62), _clamp(22, 0.0285 * vmin, 34) * g
+        lead = _clamp(24, 0.034 * vmin, 42) * g
+        ch = 16 if share == "most" else 20 if layout == "table" else 22          # the title's max-width, ch
+        used = _wrap(str(screen.get("title") or ""), min(col_w, ch * CH * fs_h), fs_h, HEAD) * 1.06 * fs_h + 0.5 * fs_h
+        if layout == "table":                     # a row: its tallest cell, line height 1.22 and .3em above and below
+            rows = [[p.strip() for p in x.split("|")] for x in lines]
+            n = max([len(r) for r in rows] or [1])
+            # label | meaning: the label as wide as its longest (an auto table), the meaning the rest; three or more
+            # columns shared evenly (more lines than the browser makes - erring high)
+            label = min(max(len(r[0]) for r in rows) * fs * CHAR * 1.1 + fs, col_w / 2) if n == 2 else col_w / n
+            widths = [label, col_w - label] if n == 2 else [col_w / n]
+            for r in rows:
+                used += (max(_wrap(p, widths[min(i, len(widths) - 1)] - fs, fs) for i, p in enumerate(r)) * 1.22 + 0.6) * fs
+        elif layout == "steps" and numbered:      # .steps: 1.12em, its number hung in 2.1em, .5em under, .6em apart
+            f = 1.12 * fs
+            used += sum((_wrap(x, min(col_w, 34 * CH * f) - 2.1 * f, f) * LINE + 1.1) * f for x in lines)
+        else:                                     # points (.pts: 1.1em in, .55em apart), a case's facts, a pin's legend
+            used += sum((_wrap(x, min(col_w, 34 * CH * fs) - 1.1 * fs, fs) * LINE + 0.55) * fs for x in lines)
+        if ask:
+            used += (_wrap(ask, col_w, lead) * 1.22 + 0.6) * lead
+        used += sum((_wrap(x, col_w - 1.5 * fs, fs) * LINE + 0.8) * fs for x in _lines(screen.get("choices")))
+        # the answer: in the column, or over a photograph's top - counted either way, never sending a full slide back
+        used += sum((_wrap(x, col_w, fs) * LINE + 0.3) * fs for x in _lines(screen.get("reveal")))
+        out[size] = round(min(1.0, used / col_h), 2)
+    low = [s for s in COLUMN_SIZES if out[s] < COLUMN]
+    if low:
+        return {"fill": out, "verdict": "empty", "why": "its words fill %d%% of the words column at %s" % (
+            round(out[low[0]] * 100), low[0].replace("x", " x "))}
+    return {"fill": out, "verdict": "ok", "why": ""}
+
+
 def part_rows(screen, part):
     """the rows of one part of a slide beside its picture: "situation" (a scenario's lines), "choices" (its question, each
     choice with its why), "steps" (a worked example's lines and the room's question)"""

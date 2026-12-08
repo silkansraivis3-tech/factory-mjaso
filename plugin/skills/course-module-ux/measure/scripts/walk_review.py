@@ -7,8 +7,11 @@ THE VISUAL REVIEW (the default - one contact sheet a module):
     python walk_review.py sheet <course> --module N
     python walk_review.py sign-visual <course> --module N --review visual.json --built-by "<who built it>"
   sheet makes the module's contact sheet (every slide at its last stop, every task page's first question and last
-  screen; twelve tiles a picture, so a slide's words stay readable) and visual_brief.md with the one-page rubric: variety, picture first, words on screen, spill, brand as notes;
-  gates 5 and 6 as the only fails. A module with AI pictures (a record with generated: true) has them marked on the sheet
+  screen; twelve tiles a picture) for variety and rhythm, and visual_brief.md: the units to judge, each with its own
+  picture at full size (every hard gate is judged there, never on a tile), gates 5, 6 and 9 as the fails (gate 9: the
+  same point twice, a half-empty slide, an obvious answer, callouts that match nothing, a wrong-subject photo; variety and
+  picture first too when the deck has three slides of one layout in a row or too many words-only slides), the rest as
+  notes. Only the units with no verdict for what they show now are judged (--all: every one). A module with AI pictures (a record with generated: true) has them marked on the sheet
   ("AI picture - human check") and listed in the brief; neither sign-visual nor verify passes it until a person who did not
   build, fix or review it has looked and recorded it:
     python walk_review.py ai-check <course> --module N --by "<name>" [--built-by "<who built it>"]
@@ -32,7 +35,7 @@ or by the number of the folder that holds it (the portal walks the folders): can
 
 WHY (operator Aleksis Vejs, 2026-11-09, after the Project Management review): the checks measure fit and overflow; they never
 look at the slides the way a trainee does - a drawing that never moves, an empty chart, a picture that says the opposite of
-the lit line all passed. fit_gate.py walks the deck (Start, every Next) and, at 1280x800 only, saves each stop as a ~480 px
+the lit line all passed. fit_gate.py walks the deck (Start, every Next) and, at 1280x800 only, saves each stop as a full-size
 picture with walk.json (the lit line's text, the room's question / its answer, the figure's signature, and each slide's
 fingerprint as the walk began) into working_claude/_build/walk/MNN/. This script turns them into something a reviewer can
 judge several slides at once:
@@ -576,7 +579,7 @@ def contact_sheet(stops, wdir, out_path, cols=3):
     return True
 
 
-# What a machine sees on the stop pictures (~480 px wide), before any reviewer looks. Measured on the IT course's walk: the
+# What a machine sees on the stop pictures (shares of the picture, so any width), before any reviewer looks. Measured on the IT course's walk: the
 # stop a reviewer called "the same as the one before" moved 0.16 % of its pixels by under 48 levels (a card finishing its
 # fade); a Next that took a highlight off one card moved 0.2 % by up to 156; the figure panel that held only its title drew
 # 1 % of its area, filled it drew 7-8 %.
@@ -733,6 +736,10 @@ def prepare(course, module, slides=None, stale_only=False):
         lines += ["Look at each contact sheet below: every stop of the slide, numbered, as the trainee sees it at 1280x800 "
                   "(Start, then each Next). Judge the whole set of a batch in one look. Judge by this RUBRIC - one slide, each point:", ""]
         lines += ["%d. %s" % (i, r) for i, r in enumerate(RUBRIC, 1)]
+        lines += ["", "A slide also fails on any of these (gate 9, every slide teaches):", ""]
+        lines += ["- **%s** - %s" % r for r in SLIDE_GATES]
+        lines += ["", "Judge every fail on the picture itself at full size, never on its small copy in a contact sheet - the "
+                  "last stop of each slide:", ""] + ["- %s: `%s`" % (s, full_size(d, wdir, s)) for s in order]
         lines += [""]
     if asked:
         lines += ["TASK PAGES - the trainee's own pages on the tablet, answered like a trainee. A question's contact sheet "
@@ -826,7 +833,107 @@ VISUAL_RUBRIC = [
 VISUAL_GATES = {
     5: "something spills, scrolls, overlaps or is cut; text too small to read on the tablet; poor contrast",
     6: "instructor-only matter on a trainee screen (an answer key, a note to the instructor or the builder, a file path)",
+    9: "a slide that does not teach (docs/FACTORY_LAWS.md gate 9) - one of the slide-quality items below",
 }
+# gate 9 as the reviewer judges it: every one a fail, named on the tile where it shows
+SLIDE_GATES = [
+    ("same point twice", "the slide makes the same point as its neighbour again (a case that only re-asks what the slide "
+                         "before just said, two slides with the same lines)"),
+    ("half empty", "at its last stop half of the slide's body is blank - words in one half and nothing in the other"),
+    ("obvious answer", "the right option is plainly the longest or the only serious one, or a wrong option is a joke or "
+                       "plainly unsafe - no trainee at the course's level would hesitate"),
+    ("callouts", "numbers, pins or arrows on a picture that match nothing in the slide's words, or sit beside the thing "
+                 "rather than on it"),
+    ("wrong subject", "a stand-in photo of the wrong subject: shore equipment on a ship slide, another machine, a place or "
+                      "a scale the slide is not about"),
+]
+RUN_GATE = 3          # slides of one layout in a row that make variety a gate
+THEORY_RULES = os.path.join(os.path.dirname(FACTORY_SCRIPTS), "knowledge", "theory-rules.json")
+
+
+def text_only_cap():
+    """the most of a module's teaching slides that may be words only (theory-rules.json variety.text_only_max_share)"""
+    try:
+        return float(load_json(THEORY_RULES, {})["variety"]["text_only_max_share"])
+    except (KeyError, TypeError, ValueError):
+        return 0.2
+
+
+def deck_mix(path):
+    """{"n", "runs": [(layout, [slide ids])] of RUN_GATE or more teaching slides of one layout in a row, "text_only": [ids]}
+    read from the built deck: a teaching slide is data-kind="Theory", its layout its L-<name> class, words only when its
+    data-visual is none (an opening statement and the recap are words by design)"""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            html = f.read()
+    except (OSError, TypeError):
+        return {"n": 0, "runs": [], "text_only": []}
+    seq = []                                  # every slide in order; a task or check slide between two breaks a run
+    for m in re.finditer(r"<section\b[^>]*>", html):
+        tag = m.group(0)
+        if 'data-kind="' not in tag:
+            continue
+        cls = re.search(r'\bclass="([^"]*)"', tag)
+        lay = re.search(r"\bL-([\w-]+)", cls.group(1) if cls else "")
+        sid = re.search(r'\bid="([^"]+)"', tag)
+        vis = re.search(r'\bdata-visual="([^"]*)"', tag)
+        seq.append((sid.group(1) if sid else "?", (lay.group(1) if lay else "") if 'data-kind="Theory"' in tag else "",
+                    (vis.group(1) if vis else "").strip(), 'data-kind="Theory"' in tag))
+    teach = [x for x in seq if x[3]]
+    runs, k = [], 0
+    while k < len(seq):
+        j = k
+        while seq[k][1] and j + 1 < len(seq) and seq[j + 1][1] == seq[k][1]:
+            j += 1
+        if seq[k][1] and j - k + 1 >= RUN_GATE:
+            runs.append((seq[k][1], [x[0] for x in seq[k:j + 1]]))
+        k = j + 1
+    words = [x[0] for x in teach if x[2] in ("", "none") and x[1] not in ("section", "recap")]
+    return {"n": len(teach), "runs": runs, "text_only": words}
+
+
+def mix_gates(mix, cap=None):
+    """[(the rubric item that becomes a gate, why)] - variety when RUN_GATE slides of one layout follow each other, picture
+    first when more of the module's teaching slides are words only than gate 9 allows"""
+    cap = text_only_cap() if cap is None else cap
+    out = []
+    if mix["runs"]:
+        out.append(("variety", "%s: %s slides of one layout in a row - fail the third and each one after it" % (
+            "; ".join("%s (%s)" % (", ".join(ids), lay) for lay, ids in mix["runs"]), RUN_GATE)))
+    if mix["n"] and round(100.0 * len(mix["text_only"]) / mix["n"]) > round(100 * cap):
+        out.append(("picture first", "%d of %d teaching slides are words only (%d %%; at most %d %%): %s - fail each one "
+                    "whose subject a photo or a figure could show and whose build sheet gives no reason" % (
+                        len(mix["text_only"]), mix["n"], round(100.0 * len(mix["text_only"]) / mix["n"]), round(100 * cap),
+                        ", ".join(mix["text_only"]))))
+    return out
+
+
+def text_only_reasons(course, module):
+    """{slide: the reason it stays words only} - "text_only_why" in the module's build sheet, for the reviewer to judge"""
+    p = os.path.join(_work(course), "working_claude", "script", "%s.build.json" % mid(canon(course, module)))
+    sheet = (load_json(p, {}) or {}).get("screens") or {}
+    return {k: str(v.get("text_only_why")).strip() for k, v in sheet.items()
+            if isinstance(v, dict) and str(v.get("text_only_why") or "").strip()}
+
+
+def whole_build_problem(course, module):
+    """why the deck cannot be signed yet, or "": after a changed-slides build (build_module.py) the script or the build sheet
+    is no longer what the last whole build passed from - one whole build first"""
+    last = load_json(os.path.join(build_dir(course), "%s_last.json" % mid(canon(course, module))), {}) or {}
+    if not last.get("whole_inputs") or not last.get("files"):
+        return ""
+    h = hashlib.sha256()
+    for p in last["files"]:
+        try:
+            with open(p, "rb") as f:
+                h.update(f.read())
+        except OSError:
+            h.update(b"-")
+    if h.hexdigest()[:16] == last["whole_inputs"]:
+        return ""
+    return ("the script or the build sheet of %s changed since its last whole build - build_module.py <course> --module %s "
+            "--whole first, then the sheet; a review is signed only on a deck a whole build passed" % (
+                mid(canon(course, module)), module))
 
 
 SHEET_TILES = 12      # tiles a sheet: at 3 columns of 600 px a slide's body text stays readable once the image is scaled
@@ -919,12 +1026,24 @@ def ai_check(course, module, by, built_by=None, how=""):
     return 0, ["walk_review: %s - %s checked %d AI picture(s) (%s)" % (d.name, str(by).strip(), len(pics), ", ".join(pics))]
 
 
-def module_sheet(course, module, out_path=None, width=600):
+def full_size(d, wdir, unit):
+    """the full-size picture a hard gate is judged on: a slide's last stop (its fullest state), a question as asked, a task
+    page's last screen"""
+    stops = d.stops.get(unit) or []
+    if not stops:
+        return ""
+    f = result_tile_file(stops) if unit.endswith(".result") else (stops[0] if d.is_task(unit) else stops[-1])["file"]
+    return os.path.join(wdir, f)
+
+
+def module_sheet(course, module, out_path=None, width=600, judge_all=False):
     """-> (exit code, [lines]). The module's contact sheet: every slide at its last stop (its fullest state) and every
     task page at its first question as asked and its last screen, in module order, each tile labelled - SHEET_TILES a
     picture (MODULE.png, MODULE_2.png ...: a module of 23 tiles is two pictures) - plus visual_brief.md with the
-    one-page rubric. The manifest records every unit of the module as seen on these sheets, so the verdict signed from
-    them (sign-visual) covers them all."""
+    one-page rubric. The sheet is for variety and rhythm; every hard gate is judged on the unit's own picture at full size
+    (the brief lists them). The units to judge are the ones with no verdict for what they show now - all of them on a first
+    review, or with judge_all; a unit unchanged since its verdict keeps it. The manifest records them, so the verdict
+    signed from this brief (sign-visual) covers exactly them."""
     d = Deck(course, module)
     wdir = walk_dir(course, d.module)
     if not d.walked:
@@ -985,20 +1104,37 @@ def module_sheet(course, module, out_path=None, width=600):
         sheet.save(p)
         paths.append(p)
     covered = [s for s in d.slides() if s in d.stops]
-    save_json(manifest_file(course, d.module), {"slides": {s: d.walked_as(s) for s in covered}, "sheet": SHEET,
+    stale = set(d.to_review())
+    due = [s for s in covered if judge_all or not d.got or s in stale]
+    save_json(manifest_file(course, d.module), {"slides": {s: d.walked_as(s) for s in due},
+                                                "all": {s: d.walked_as(s) for s in covered}, "sheet": SHEET,
                                                 "tiles": {label: unit for label, _f, unit in tiles}, "ai": sorted(ai)})
     found = faults(course, d.module, {s for s in covered if not d.is_task(s)})
+    gated = mix_gates(deck_mix(d.path))
     lines = ["# Visual review - %s" % d.name, "",
              "%d picture(s), %d tiles: every slide at its last stop and every task page (its first question as asked, and "
-             "its last screen), labelled, in module order. Look at each picture once and judge the module as a whole:"
-             % (len(paths), len(ims)), ""] + ["- `%s`" % p for p in paths]
-    lines += ["", "## Notes (never block - say what you see, one short line each)", ""]
-    lines += ["- **%s** - %s" % r for r in VISUAL_RUBRIC]
+             "its last screen), labelled, in module order. The sheet is for the module as a whole - variety and rhythm "
+             "only; its tiles are too small to judge a slide by:" % (len(paths), len(ims)), ""] + ["- `%s`" % p for p in paths]
+    lines += ["", "## Judge at full size - every hard gate", ""]
+    if due:
+        lines += ["Open each picture below at its full size and judge it against every hard gate - never from its tile on "
+                  "the sheet. %s" % ("These are the units with no verdict for what they show now; every other unit keeps "
+                                     "the verdict it has (unchanged since)." if len(due) < len(covered) else ""), ""]
+        lines += ["- %s: `%s`" % (u, full_size(d, wdir, u)) for u in due]
+    else:
+        lines += ["Nothing to judge: every unit has a verdict for what it shows now. Return the JSON with no fails."]
     lines += ["", "## Hard-gate fails (only these block the module)", ""]
     lines += ["- gate %d: %s" % (g, w) for g, w in sorted(VISUAL_GATES.items())]
-    lines += ["", "Text size, overflow and contrast are MEASURED by the build (a module is not MODULE CLEAN while they fail). "
-              "Fail gate 5 only for what the picture plainly shows - a cut picture, an overlap, a label off the edge; text "
-              "you cannot read on the sheet is no fail, say so in the notes."]
+    lines += ["  - **%s** - %s" % r for r in SLIDE_GATES]
+    lines += ["  - **%s** (a gate in this module) - %s" % r for r in gated]
+    reasons = text_only_reasons(course, d.module)
+    if reasons:
+        lines += ["", "Slides kept words only, with the builder's reason (fail one under gate 9 when its reason does not "
+                  "hold - a subject a camera or a drawing can show):", ""] + ["- %s: %s" % kv for kv in sorted(reasons.items())]
+    lines += ["", "Text size, overflow and contrast are also MEASURED by the build (a module is not MODULE CLEAN while they "
+              "fail); judge gate 5 on the full-size picture, never on the sheet."]
+    lines += ["", "## Notes (say what you see, one short line each)", ""]
+    lines += ["- **%s** - %s" % r for r in VISUAL_RUBRIC if r[0] not in {g for g, _ in gated}]
     if found:
         lines += ["", "Already found by the build (do not spend a look on them):", ""] + ["- " + x for x in fault_lines(found)]
     if ai:
@@ -1008,8 +1144,9 @@ def module_sheet(course, module, out_path=None, width=600):
                   "walk_review.py ai-check <course> --module %s --by \"<name>\"" % d.module]
     lines += ["", "Return ONLY this JSON (a fail names the tile's label, the gate and what is wrong):", "",
               "    {\"reviewed_by\": \"<your name / model>\",",
-              "     \"notes\": {\"variety\": \"...\", \"picture first\": \"...\", \"words on screen\": \"...\", \"spill\": \"...\", \"brand\": \"...\"},",
-              "     \"fails\": [{\"unit\": \"s07\", \"gate\": 5, \"what\": \"the label of the pump runs off the right edge\"}]}", "",
+              "     \"notes\": {%s}," % ", ".join("\"%s\": \"...\"" % r[0] for r in VISUAL_RUBRIC if r[0] not in {g for g, _ in gated}),
+              "     \"fails\": [{\"unit\": \"s07\", \"gate\": 5, \"what\": \"the label of the pump runs off the right edge\"},",
+              "               {\"unit\": \"s16\", \"gate\": 9, \"what\": \"obvious answer: A is the only full, technical option\"}]}", "",
               "You did not build or fix this module: sign-visual refuses a builder's name.",
               "", "Tiles: " + ", ".join("%s%s" % (label, " (%s)" % unit if unit != label else "") for label, _f, unit in tiles)]
     path = os.path.join(wdir, "visual_brief.md")
@@ -1028,9 +1165,10 @@ def sign_visual(course, module, review_path, built_by=None):
     if not isinstance(rv, dict) or not str(rv.get("reviewed_by") or "").strip():
         return 2, ["walk_review: %s is not visual-review JSON ({\"reviewed_by\", \"notes\", \"fails\"})" % review_path]
     seen = load_json(manifest_file(course, d.module), {}) or {}
-    if seen.get("sheet") != SHEET or not seen.get("slides"):
+    if seen.get("sheet") != SHEET or not (seen.get("slides") or seen.get("all")):
         return 2, ["walk_review: no module sheet was made for %s - walk_review.py sheet first" % d.name]
-    units = list(seen["slides"])
+    units = list(seen.get("slides") or {})
+    every = list(seen.get("all") or units)
     slides = {u: {"ok": True, "fails": []} for u in units}
     for f in rv.get("fails") or []:
         if not isinstance(f, dict) or f.get("gate") not in VISUAL_GATES or not str(f.get("what") or "").strip():
@@ -1039,10 +1177,22 @@ def sign_visual(course, module, review_path, built_by=None):
         raw_name = str(f.get("unit") or "").strip()
         name = (seen.get("tiles") or {}).get(raw_name) or re.sub(r"\s*\(.*\)$", "", raw_name).strip()
         hit = [u for u in units if u == name or d.page_of(u) == name and d.is_task(u)]
+        if not hit and any(u == name or d.page_of(u) == name and d.is_task(u) for u in every):
+            return 2, ["walk_review: %r keeps the verdict it has for what it shows now (unchanged since) - to fail it, the "
+                       "operator reopens the module (walk_review.py reopen), or the slide is changed and built again"
+                       % f.get("unit")]
         if not hit:
             return 2, ["walk_review: the fail names %r, which is not a tile of the sheet" % f.get("unit")]
         for u in hit:
             slides[u] = {"ok": False, "fails": slides[u]["fails"] + ["gate %d: %s" % (f["gate"], f["what"].strip())]}
+    if not units:
+        why = whole_build_problem(course, d.module)
+        if why:
+            return 2, ["walk_review: " + why]
+        pending = ai_unchecked(course, d.module)
+        return (1 if pending else 0), ["walk_review: %s - nothing changed since the last review; every verdict stands" % d.name] + (
+            ["walk_review: NOT DONE - %s: %s not checked by a person; ai-check <course> --module %s --by \"<name>\"" % (
+                d.name, ", ".join(pending), d.module)] if pending else [])
     tmp = os.path.join(walk_dir(course, d.module), "visual_signed.json")
     save_json(tmp, {"reviewed_by": rv["reviewed_by"], "built_by": rv.get("built_by"), "slides": slides})
     save_json(os.path.join(build_dir(course), "%s_visual_notes.json" % d.name),
@@ -1104,6 +1254,9 @@ def sign(course, module, review_path, built_by=None):
     d = Deck(course, module)
     if not d.path:
         return 2, ["walk_review: no deck for %s" % d.name]
+    why = whole_build_problem(course, d.module)
+    if why:
+        return 2, ["walk_review: " + why]
     rv = load_json(review_path)
     if not isinstance(rv, dict) or not isinstance(rv.get("slides"), dict) or not rv["slides"]:
         return 2, ["walk_review: %s is not reviewer JSON ({\"reviewed_by\", \"slides\": {...}})" % review_path]
@@ -1324,7 +1477,10 @@ def main(argv=None):
     ap.add_argument("course", help="the course root or its course\\ folder")
     ap.add_argument("--module", required=True)
     ap.add_argument("--slides")
-    ap.add_argument("--stale", action="store_true", help="prepare: only the slides with no verdict for what they show now")
+    ap.add_argument("--stale", action="store_true", help="prepare: only the slides with no verdict for what they show now "
+                                                         "(the default; kept so older commands still run)")
+    ap.add_argument("--all", action="store_true", help="prepare / sheet: judge every slide and task page again, not only the "
+                                                       "ones with no verdict for what they show now")
     ap.add_argument("--review")
     ap.add_argument("--built-by", action="append", help="sign: who built the module, and again for each one who fixed it - "
                                                          "the reviewer must be someone else")
@@ -1335,7 +1491,7 @@ def main(argv=None):
     # the accept and the reopen are the operator's own: the factory cannot tell who runs them, so it records how
     how = how_run()
     if o.cmd == "sheet":
-        rc, lines = module_sheet(o.course, o.module)
+        rc, lines = module_sheet(o.course, o.module, judge_all=o.all)
     elif o.cmd == "sign-visual":
         if not o.review:
             print("walk_review: sign-visual needs --review <visual.json>")
@@ -1344,7 +1500,7 @@ def main(argv=None):
     elif o.cmd == "ai-check":
         rc, lines = ai_check(o.course, o.module, o.by, o.built_by, how)
     elif o.cmd == "prepare":
-        rc, lines = prepare(o.course, o.module, slides, o.stale)
+        rc, lines = prepare(o.course, o.module, slides, not o.all)
     elif o.cmd == "walk-tasks":
         rc, said = walk_tasks(o.course, o.module)
         lines = [said] if said else []

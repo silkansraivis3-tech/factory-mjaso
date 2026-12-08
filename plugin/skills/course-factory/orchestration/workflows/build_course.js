@@ -8,7 +8,11 @@
  *     modules: [1, 2, 3, ...]                                   (pass 2: the module numbers to write and build)
  *     ai:      { session: "<the orchestrating session>", for: "<the expert>" }   (optional - see below)
  *     wave:    4                                                (optional: module pipelines at once)
+ *     first_ok: true                                            (pass 2: the owner has looked at the first module)
  *     notes:   "<the operator's words for every agent>" }       (optional)
+ *
+ * The first module is built alone and the run stops: the owner looks at its deck before any other module starts, so a
+ * fault in a layout or a rule is caught once, not in every module. Run again with first_ok when he is content.
  *
  * Pass 1 (no `modules`): stage 1 (intake + KB) and stage 2 (outcomes), then STOP for the expert's approval - unless `ai`
  * is given, when the AI accepts the Sub-ILO proposals and the page for the expert, records it, and returns the modules.
@@ -143,10 +147,24 @@ const VIS = {
   type: 'object', required: ['signed', 'fails'],
   properties: { signed: { type: 'boolean' }, fails: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } },
 }
-const look = (n, builders) => `You did NOT build or fix module ${n}. Review it from its contact sheet - ONE picture of twelve
-tiles each (MODULE.png, MODULE_2.png ...), never a screenshot a slide.
+const pictures = (n) => `Picture pass for module ${n} of ${A.master}, before its build. Act as the visual-sourcer agent: read
+${AGENTS}/visual-sourcer.md and follow it. From the approved script (${C}/working_claude/script/M${two(n)}.json) list every
+slide and task that shows a thing (its "picture", "visual", a case or question about a thing, a task's rig), and find each
+picture in ONE pass: the course libraries first (the Gas Library index G:/My Drive/Course Libraries/Gas Library/assets/ASSETS.json,
+then the course's found_sources), then the web (Wikimedia Commons, the makers' own pages). A web photo of any licence is used
+with its credit. Save each into ${C}/modules/module${two(n)}/assets/img with its credit in _photo_meta.json, and name it in the
+build sheet (${C}/working_claude/script/M${two(n)}.build.json) as the slide's "figure". Never crop by hand - the deck fits one
+image to every screen. Each photo once in the course. What is not found in about five minutes is a "photo_to_take" with the
+best stand-in. ${ONE_SHELL} found = how many placed; to_take = the slides left as photo_to_take.${NOTES}`
+const PICS = {
+  type: 'object', required: ['found'],
+  properties: { found: { type: 'number' }, to_take: { type: 'array', items: { type: 'string' } } },
+}
+const look = (n, builders) => `You did NOT build or fix module ${n}. Review it from its contact sheet for the module as a whole
+(variety, rhythm, the same point twice), and judge every slide at FULL SIZE before you pass or fail it: open each slide's
+last-stop tile (sNN_kK.png, the highest K) once. Never judge a fault from the small sheet alone.
     python "${UX}/walk_review.py" sheet "${A.master}" --module ${n}
-Read the brief it names (visual_brief.md) and each picture it names once - no other screenshot.
+Read the brief it names (visual_brief.md), each sheet once and each slide's last-stop tile once.
 Write your JSON exactly as the brief says to a file beside the brief (visual.json), with "reviewed_by":
 "visual:${n} (workflow reviewer)", then:
     python "${UX}/walk_review.py" sign-visual "${A.master}" --module ${n} --review <that file> ${builders.map((b) => `--built-by "${b}"`).join(' ')}
@@ -160,8 +178,9 @@ async function oneModule(n) {
   ])
   const done = await agent(carryOut(n, fc, tr), { label: `script-fix:${n}`, phase: 'Script', schema: SCRIPT })
   if (!done || !done.approved) return { module: n, stage: 3, script: done || s, next: 'the expert approves the script' }
+  const pics = await agent(pictures(n), { label: `pictures:${n}`, phase: 'Build', schema: PICS, ...SONNET })
   const builders = [`build:${n} (workflow builder)`]
-  let b = await agent(build(n), { label: `build:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
+  let b = await agent(build(n),{ label: `build:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
   if (!b || !b.clean) return { module: n, stage: 4, build: b }
   let v = await agent(look(n, builders), { label: `visual:${n}`, phase: 'Review', schema: VIS, ...SONNET })
   if (v && v.fails && v.fails.length) {                       /* one fix round, one more look - never a third */
@@ -170,7 +189,13 @@ async function oneModule(n) {
       { label: `fix:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
     v = await agent(look(n, builders), { label: `visual2:${n}`, phase: 'Review', schema: VIS, ...SONNET })
   }
-  return { module: n, stage: 5, build: b, visual: v, for_operator: (v && v.fails) || [] }
+  return { module: n, stage: 5, build: b, visual: v, pictures: pics, for_operator: (v && v.fails) || [] }
+}
+
+if (!A.first_ok && A.modules.length > 1) {                    /* the owner looks at the first module before the rest */
+  const first = await oneModule(A.modules[0]).catch((e) => ({ module: A.modules[0], error: String(e) }))
+  return { stopped: 'the owner looks at the first module before any other is built', first,
+    next: `Open module ${A.modules[0]}'s deck and judge about ten slides; fix the factory if a layout or rule is wrong, then run again with first_ok: true and the other modules.` }
 }
 
 const WAVE = Math.max(1, A.wave || 4)

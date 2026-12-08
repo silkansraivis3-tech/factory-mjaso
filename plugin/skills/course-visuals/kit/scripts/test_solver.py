@@ -38,6 +38,12 @@ out.unplaced = d.unplaced.length === 1;
 // 5 far from its part: a leader joins them, and it starts on the part's outline
 var e = S([{ rect: { x: 0, y: 0, x2: 200, y2: 70 } }], [{ box: { x: 80, y: 30, x2: 140, y2: 42 }, anchor: { x: 100, y: 30, x2: 104, y2: 34 }, pts: [{ x: 102, y: 32 }] }], [0, 0, 200, 140], 4);
 out.leader = e.leaders === 1 && e.leader[0] && e.leader[0].x1 === 102 && e.leader[0].y1 === 32;
+// 6 a free word (a text part) put on the axis titles, with no clear place near it: it takes the clear place left in the
+//   frame, never stays printed over the other words (SCMA M01 s19)
+var f = S([{ rect: { x: 0, y: 30, x2: 200, y2: 96 } }, { rect: { x: 10, y: 98, x2: 90, y2: 110 } }, { rect: { x: 110, y: 98, x2: 190, y2: 110 } }],
+          [{ box: { x: 60, y: 100, x2: 140, y2: 112 }, opt: { self: true, near: 28, lead: false } }], [0, 0, 200, 120], 4);
+var fb = f.at[0];
+out.free = f.unplaced.length === 0 && fb.y2 + 4 <= 30 && fb.y >= 0;
 console.log(JSON.stringify(out));
 """
 
@@ -58,7 +64,9 @@ def main():
                       ("moves", "a label printed on a line moves off it, 4 clear"),
                       ("apart", "two labels wanting one place never land on each other"),
                       ("unplaced", "with no room anywhere it is reported, never forced over a line"),
-                      ("leader", "a label far from its part gets a leader that starts on the part's outline")):
+                      ("leader", "a label far from its part gets a leader that starts on the part's outline"),
+                      ("free", "a free word with no clear place near it takes one elsewhere in the frame, never stays on "
+                               "other words (SCMA M01 s19)")):
         ok = r.get(key) is True
         fails += not ok
         print(("PASS  " if ok else "FAIL  ") + what)

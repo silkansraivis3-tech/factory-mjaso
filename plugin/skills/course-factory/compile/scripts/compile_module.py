@@ -246,7 +246,7 @@ def task_picture(mdir, b, probs, where):
     if not os.path.isfile(os.path.join(mdir, rel)):
         probs.append("%s: its \"photo\" %s is not in the module folder" % (where, rel))
         return ""
-    meta = photo_meta(mdir, rel)
+    meta = with_focus(photo_meta(mdir, rel), b)
     alt = b.get("alt") or first_sentence(meta.get("description")) or "The exercise"
     return '<img class="act-photo" src="../%s" alt="%s"%s>' % (a(rel), a(alt), photo_panel(meta, credit_line(meta), rel, probs, where, mdir))
 e = lambda s: html.escape(s or "", quote=False)
@@ -336,6 +336,21 @@ def chrome_block():
 
 def start_icon():
     return START_ICON
+
+
+PHOTO_FILE = re.compile(r"\.(?:jpe?g|png|webp)$", re.I)
+
+
+def landing_photo(script, build):
+    """the start page's photograph: the build sheet's "landing_photo", else the first slide's photograph in deck order"""
+    if build.get("landing_photo"):
+        return str(build["landing_photo"]).replace("\\", "/")
+    sheets = build.get("screens") or {}
+    for s in script.get("screens") or []:
+        fig = str((sheets.get(s.get("id")) or {}).get("figure") or "").replace("\\", "/")
+        if PHOTO_FILE.search(fig):
+            return fig
+    return ""
 
 
 # ------------------------------------------------------------------ the words
@@ -785,7 +800,7 @@ def figure_html(mdir, figdir, s, b, probs, where):
     rel = (b.get("figure") or "").replace("\\", "/")
     if not rel and b.get("custom_figure"):
         return custom_figure_html(mdir, figdir, s, b, str(b["custom_figure"]).replace("\\", "/"), probs, where), "", False
-    if not rel and b.get("tiles"):
+    if not rel and (b.get("tiles") or b.get("items")):
         return "", "", False                        # the compare layout draws them (tiles_list)
     if not rel:
         if (s.get("visual_kind") or "none") != "none" and not str(b.get("no_figure") or "").strip():
@@ -819,7 +834,7 @@ def figure_html(mdir, figdir, s, b, probs, where):
         credits = []
         page = hint_ignored(photos_in(body, mdir, probs, where, credits))
         return page, b.get("credit") or fragment_credit(page, credits), False
-    meta = photo_meta(mdir, rel)
+    meta = with_focus(photo_meta(mdir, rel), b)
     alt = b.get("alt") or first_sentence(s.get("visual")) or first_sentence(meta.get("description"))
     credit = b.get("credit") or credit_line(meta)
     if meta.get("attribution_required") and not credit:
@@ -2243,22 +2258,30 @@ def tiles_list(mdir, b, probs, where):
     """"tiles": several photographs side by side, each {"img": <img ...>, "caption": ...} - ["assets/img/a.jpg",
     {"photo": "assets/img/b.jpg", "caption": "The shipper's SDS"}], each opening full screen with its own record (L51 / L56)"""
     out = []
-    for t in b.get("tiles") or []:
+    # "items": the compare layout's real things, each {"figure": "assets/img/a.jpg", "name": ..., "line": ...}
+    for t in b.get("tiles") or b.get("items") or []:
         t = {"photo": t} if isinstance(t, str) else dict(t or {})
-        rel = str(t.get("photo") or "").replace("\\", "/")
+        rel = str(t.get("photo") or t.get("figure") or "").replace("\\", "/")
         if not rel or not (os.path.isfile(os.path.join(mdir, rel))
                            or (rel.startswith("assets/img/") and os.path.isfile(img_file(mdir, rel[len("assets/img/"):])))):
             probs.append("%s: its tile %s is not in the module folder" % (where, rel or "(no \"photo\")"))
             continue
-        meta = photo_meta(mdir, rel)
-        cap = str(t.get("caption") or "").strip()
+        meta = with_focus(photo_meta(mdir, rel), t)
+        cap = str(t.get("caption") or t.get("name") or "").strip()
         credit = t.get("credit") or credit_line(meta)
         if meta.get("attribution_required") and not credit:
             probs.append("%s: the photograph %s needs a credit line, and its _photo_meta.json record gives none" % (where, rel))
         alt = cap or first_sentence(meta.get("description")) or os.path.basename(rel)
         out.append({"img": '<img src="../%s" alt="%s"%s>' % (a(rel), a(alt), photo_panel(meta, credit, rel, probs, where, mdir)),
-                    "caption": cap})
+                    "caption": cap, "line": str(t.get("line") or "").strip(), "aspect": photo_aspect(mdir, rel)})
     return out
+
+
+def with_focus(meta, b):
+    """a photograph's record with the build sheet's "focus": [x, y] (% across, down) - where the subject is, so the
+    deck's crop on any screen keeps it - over the record's own"""
+    f = b.get("focus")
+    return dict(meta, focus=f) if isinstance(f, (list, tuple)) and len(f) == 2 else meta
 
 
 def task_href(code, short, mdir, script=None):
@@ -2325,13 +2348,18 @@ def photo_points(b, nlines, probs, where):
 
 
 def spot_width(mdir, m, rel):
-    """the width the spots were given in: the original's, before enlarge_photos() made it larger"""
+    """the width the spots were given in: the original's, before enlarge_photos() made it larger - as the photo is shown,
+    the camera's turn applied (SCMA M01 s02: a phone photo stored 4032 x 3024 and shown upright put every pin at 3/4 of
+    its place)"""
+    def shown(p):
+        with Image.open(p) as im:
+            return ImageOps.exif_transpose(im).size
     try:
-        from PIL import Image
-        here = Image.open(os.path.join(mdir, rel)).size
+        from PIL import Image, ImageOps
+        here = shown(os.path.join(mdir, rel))
         keep = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(mdir))), "working_claude", "photo_originals", m,
                             os.path.basename(rel))
-        was = Image.open(keep).size if os.path.isfile(keep) else here
+        was = shown(keep) if os.path.isfile(keep) else here
     except (OSError, ValueError, ImportError):
         return 0
     return was[0] if was[0] < here[0] and abs(was[0] / float(was[1]) - here[0] / float(here[1])) < 0.02 else here[0]
@@ -2398,6 +2426,10 @@ def cue_with_text(s):
     text = (s.get("text") or "").strip() if s.get("points") and isinstance(s.get("text"), str) else ""
     if text and " ".join(text.split()) not in " ".join(notes.split()):
         notes = ("Say: %s\n%s" % (text, notes)).strip()
+    why, right = cs.lines_of(s.get("why")) if s.get("choices") else [], scenario_right(s)
+    if isinstance(right, int) and len(why) > 1:      # the slide shows the right choice's reason; the others are said
+        others = ["%s: %s" % (chr(65 + j), x) for j, x in enumerate(why) if j != right]
+        notes = ("%s\nWhy not: %s" % (notes, " / ".join(others))).strip()
     return notes
 
 
@@ -2419,8 +2451,10 @@ def layer_label(label, s):
     return "%s · %s" % (label, word) if word else label
 
 
-def task_html(script, s, b, base, m, mdir, probs, where):
-    """a task slide (a set the tablets open) or a room activity, as the task layout"""
+def task_html(script, s, b, base, m, mdir, probs, where, figdir=None):
+    """a task slide (a set the tablets open) or a room activity, as the task layout: what the script says of it - the
+    steps, the time, the group and roles, what to hand in, what fails it (or when it is done), the safety line - and
+    the picture of the place (the build sheet's "photo" or "figure"; a photo still to take shows its stand-in, and says so)"""
     kind, lines = s["kind"], cs.lines_of(s.get("text"))
     code = (s.get("opens") or "").strip() or s["id"].upper()
     title = s.get("title") or ""
@@ -2441,6 +2475,8 @@ def task_html(script, s, b, base, m, mdir, probs, where):
         if s.get("simulator"):
             import sim_tasks
             d["data-task-href"] = task_href(sim_tasks.code_of(script, s), title, mdir, script)
+        elif opens:
+            d["data-task-href"] = task_href(code, short, mdir, script)
     d.update(base)
     d["data-track"] = "practice" if kind == "activity" else "theory"
     if kind == "activity" and s.get("practice_minutes"):
@@ -2449,22 +2485,46 @@ def task_html(script, s, b, base, m, mdir, probs, where):
         note_once("Note: %s - its approved words promise a pass mark or PASSED / NOT PASSED; a module check shows the score "
                   "only - change the words with content_script.py propose" % where)
     w = words_of(script)
-    meta = []
+    meta, roles = [], cs.as_text(s.get("roles")).strip() if s.get("roles") else ""
+    mins = s.get("practice_minutes") if kind == "activity" and s.get("practice_minutes") else cs.minutes(s)
     if kind == "task-slide":
         team = (s.get("team") or {}).get("size")
-        meta = ([w["minutes"].format(n="%g" % cs.minutes(s))] if cs.minutes(s) else []) + \
-               ([w["questions"].format(n=set_questions(script, code))] if set_questions(script, code) else []) + \
-               [w["team"].format(n=team) if team else w["alone"]]
-    elif cs.minutes(s):
-        meta = [w["minutes"].format(n="%g" % cs.minutes(s))]
-    pic = task_picture(mdir, b, probs, where)
-    tablet = False
+        meta = ([("time", w["minutes"].format(n="%g" % cs.minutes(s)))] if cs.minutes(s) else []) + \
+               ([("", w["questions"].format(n=set_questions(script, code)))] if set_questions(script, code) else []) + \
+               [("group", w["team"].format(n=team) if team else w["alone"])]
+    else:
+        meta = [("time", w["minutes"].format(n="%g" % float(mins)))] if mins else []
+        group, sep, rest = roles.partition(":")
+        if sep and rest.strip() and 1 <= len(group.split()) <= 4:      # "Pairs: A isolates, B checks" - the group, then the roles
+            meta.append(("group", group.strip()))
+            roles = rest.strip()
+    if isinstance(s.get("where"), str) and s["where"].strip():
+        meta.append(("where", s["where"].strip()))
+    pic, tablet, pic_kind, aspect, vkind = task_picture(mdir, b, probs, where), False, "photo", None, "none"
+    if pic:
+        aspect = photo_aspect(mdir, (b.get("photo") or "").replace("\\", "/"))
+    elif kind == "activity":         # the build sheet's picture of the place, a drawing or a photograph; one planned and missing is a problem
+        fig, _, is_photo = figure_html(mdir, figdir, s, b, probs, where)
+        if fig:
+            rel = (b.get("figure") or "").replace("\\", "/") if is_photo else ""
+            pic, aspect = (fig, photo_aspect(mdir, rel)) if is_photo else (fill(fig), None)
+            pic_kind = "photo" if is_photo else ("panel" if b.get("panel") == "dark" or re.search(r'data-kit="|data-kit3d', fig) else "sheet")
+            vkind = built_kind(s, fig, is_photo, photo_meta(mdir, rel) if is_photo else None)
     if not pic and kind == "task-slide" and os.path.isfile(os.path.join(mdir, "assets", TABLET_PIC)):
         pic, tablet = '<img src="../assets/%s" alt="">' % TABLET_PIC, True
+    d["data-visual"] = vkind
+    take = "photo_to_take" in (s.get("visual_kind"), b.get("visual_kind"))
+    # each critical item by its "short" name on the slide (the writer's, else its first words - deck_render.short_item)
+    crit = [(j, x["item"], cs.as_text(x.get("short")).strip() if x.get("short") else "")
+            for j, x in enumerate(s.get("criteria") or []) if isinstance(x, dict) and x.get("critical") and x.get("item")]
     c = {"attrs": d, "title": title, "label": layer_label(d["data-kind"], s), "place": "%s · %s" % (m, code) if opens else m,
          "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind, "n": 1,
          "task": {"code": code, "code_shown": opens, "meta": meta, "before": cs.lines_of(s.get("before")), "pic": pic,
-                  "tablet": tablet}}
+                  "tablet": tablet, "pic_kind": pic_kind, "aspect": aspect, "roles": roles,
+                  "report": cs.as_text(s.get("report")).strip() if s.get("report") else "", "fails": crit,
+                  "done": cs.as_text(s.get("observe")).strip() if s.get("observe") else "",
+                  "safety": cs.as_text(s.get("safety")).strip() if s.get("safety") else "",
+                  "standin": first_sentence(s.get("visual")) or s.get("visual") if take and pic and not tablet else ""}}
     c.update({k: v for k, v in writer_layout(s, b).items() if k != "layout"})
     return deck_render.render(dict(c, layout="task"))
 
@@ -2477,28 +2537,69 @@ def scenario_right(s):
     return s.get("correct")
 
 
+PICTURE_KEYS = ("figure", "custom_figure", "credit", "alt", "panel", "focus")
+PLAIN, RICH = ("steps", "table"), ("case", "number", "compare", "pins")    # a build sheet never demotes RICH to PLAIN
+RASTER = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def is_case(s, b):
+    lay = writer_layout(s, b).get("layout")
+    return lay == "case" or (not lay and bool(s.get("claim") or s.get("choices") or (s.get("ask") and s.get("reveal"))))
+
+
+def borrowed_picture(s, b, build, follows, probs, where):
+    """the build sheet entry a slide is drawn from, with the picture it shows of another slide: "picture_from": "<slide
+    id>" (the build sheet's, else the script's) names it; a case with no picture of its own takes the photograph of the
+    slide it follows (a case is about a thing, and that slide shows it). A case left with no picture at all is a
+    problem: a case is never words alone"""
+    if b.get("figure") or b.get("custom_figure") or b.get("tiles") or b.get("items") or build is None:
+        return b
+    sheet = build.get("screens") or {}
+    name = str(b.get("picture_from") or s.get("picture_from") or "").strip()
+    if name:
+        src = sheet.get(name)
+        if not src or not (src.get("figure") or src.get("custom_figure")):
+            probs.append("%s: \"picture_from\": \"%s\" - that slide has no picture in the build sheet" % (where, name))
+            return b
+        return dict(b, **{k: src[k] for k in PICTURE_KEYS if src.get(k) not in (None, "")})
+    if not is_case(s, b):
+        return b
+    src = sheet.get(follows) or {} if follows else {}
+    if str(src.get("figure") or "").lower().endswith(RASTER):
+        note_once("Note: %s - a case with no picture of its own shows the photograph of the slide it follows (%s); name "
+                  "another with \"picture_from\", or give it its own" % (where, follows))
+        return dict(b, **{k: src[k] for k in PICTURE_KEYS if src.get(k) not in (None, "")})
+    probs.append("%s: a case slide with no picture - give it the photograph or drawing of the thing it is about, or "
+                 "\"picture_from\": \"<slide id>\" to show another slide's picture" % where)
+    return b
+
+
 def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, pool=None, taken=None, build=None,
-               recent=None, avoid=None, last=None):
+               recent=None, avoid=None, last=None, follows=None):
     """one slide's <section>: its content gathered here, its layout chosen and drawn by deck_render.py"""
     m = cs.mid(script.get("module"))
     sid, kind = s["id"], s["kind"]
     where = "%s (%s)" % (cs.place(script, sid), sid)
     base = {"id": sid, "data-script": sid, "data-track": "theory", "data-mins": ("%g" % cs.minutes(s)) if cs.minutes(s) else "",
             "data-active": active_mins(s), "data-foot": foot, "data-cue": cue_with_text(s),
-            "data-layer": layer_of(s) if layer_of(s) in LAYERS else ""}
+            "data-layer": layer_of(s) if layer_of(s) in LAYERS else "",
+            # a slide of words alone is deliberate only when its build sheet says why (audit_compose.js reads it)
+            "data-text-only-why": str(b.get("text_only_why") or "").strip()}
     probs += layer_problems(s, where)
-    act = kind == "activity" and bool(b.get("figure"))
+    # a room activity is drawn as a task with its picture beside it, unless its writer laid it out as another layout
+    act = kind == "activity" and bool(b.get("figure")) and writer_layout(s, b).get("layout") not in (None, "task")
     if kind in ("task-slide", "activity") and not act:
-        out, layout, note = task_html(script, s, b, base, m, mdir, probs, where)
+        out, layout, note = task_html(script, s, b, base, m, mdir, probs, where, figdir)
         DECK_LAYOUTS[sid] = layout
         return out
 
     field = "points" if s.get("points") else "text"
     lines = cs.lines_of(s.get(field))
+    b = borrowed_picture(s, b, build, follows, probs, where)
     fig, credit, is_photo = figure_html(mdir, figdir, s, b, probs, where)
     if notes is not None:                              # a map figure's photos still to take go on PHOTOS_TO_TAKE.md
         notes += [(where, None, "%s - %s" % (name, take)) for name, take in map_takes(fig)]
-    tiles = tiles_list(mdir, b, probs, where) if b.get("tiles") and not b.get("figure") else []
+    tiles = tiles_list(mdir, b, probs, where) if (b.get("tiles") or b.get("items")) and not b.get("figure") else []
     if tiles:
         fig, is_photo = "", False
     rel = (b.get("figure") or "").replace("\\", "/") if is_photo else ""
@@ -2564,7 +2665,14 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
             probs.append("%s: its aside %s %s" % (where, b["aside"], err))
         elif aside:
             c["aside"] = '<div class="aside">%s</div>' % photos_in(aside, mdir, probs, where)
-    c.update(writer_layout(s, b))
+    chosen = writer_layout(s, b)
+    mine = s.get("layout")
+    if chosen.get("layout") in PLAIN and mine in RICH and mine != chosen["layout"] and not deck_render.needs(mine, c):
+        # the build sheet put plain words where the writer chose a case, a number, a comparison or pins - the slide has
+        # what the writer's layout needs, so it is drawn (M01 s14: the floor to remember fell back to two bullets)
+        note_once("Note: %s - the build sheet's \"layout\": %s is not drawn; the writer's %s is" % (where, chosen["layout"], mine))
+        chosen["layout"] = mine
+    c.update(chosen)
     probs += ["%s: %s" % (where, x) for x in deck_render.check(c)]
     out, layout, notes = deck_render.render(c)
     DECK_LAYOUTS[sid] = layout
@@ -3850,7 +3958,8 @@ def compile_deck(script, build, mdir, figdir, version, approved):
     DECK_LAYOUTS.clear()
     for n, s in enumerate(screens, 1):
         b = (build.get("screens") or {}).get(s["id"]) or {}
-        slides.append(mark_slot(slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes, pool, taken, build), s["id"]))
+        slides.append(mark_slot(slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes, pool, taken, build,
+                                           follows=screens[n - 2]["id"] if n > 1 else None), s["id"]))
         n2d_built(slides[-1], s, probs, "%s (%s)" % (cs.place(script, s["id"]), s["id"]))
     for x in deck_render.variety([(cs.place(script, s["id"]), DECK_LAYOUTS.get(s["id"])) for s in screens]):
         note_once("Note: %s: %s - a note for the visual review" % (m, x))
@@ -3936,14 +4045,18 @@ def compile_deck(script, build, mdir, figdir, version, approved):
     head += [link("../" + a(x)) for x in build.get("styles", [])]
     head.append("</head>")
     rule = build.get("landing_rule") or ""
-    landing = ['<div id="landing">', '  <div class="landing-card">',
+    lead = landing_photo(script, build)
+    landing = ['<div id="landing"%s>' % (' class="has-photo"' if lead else ""), '  <div class="landing-card">',
                '    <div class="brand-chip"><img src="../assets/novikontas_logo.svg" alt="Novikontas Academy"></div>']
     if rule:
         landing.append('    <div class="landing-rule">%s</div>' % e(rule))
     landing += ['    <div class="landing-mod">%s · %s</div>' % (m, e(w["module"].format(n=script.get("module")))),
                 '    <h1 class="landing-title">%s</h1>' % e(title),
                 '    <button id="startBtn" type="button">%s<span class="btn-label">Start</span></button>' % start_icon(),
-                "  </div>", "</div>"]
+                "  </div>"]
+    if lead:                                # the module's lead photograph fills the right of the start page
+        landing.append('  <div class="landing-photo"><img src="../%s" alt=""></div>' % a(lead))
+    landing.append("</div>")
     body = ["<body>", '<a class="gbt-topback" href="../START_HERE_EXTENDED.html" hidden>Back</a>']
     body += inline + landing + [chrome_block(), '<main id="stage">', "\n\n".join(slides), "</main>",
                                 '<script src="../assets/%s"></script>' % ENGINE]
