@@ -32,6 +32,12 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
   fault in a layout or a rule is fixed in the factory once, then the other modules run (`first_ok`).
 - **Pictures before the build.** Stage 3c finds every picture in one pass; the builder only places them and never crops
   by hand (the deck fits one image to every screen).
+- **Photos fast (stage 3c), about 2 minutes a picture** - `course-visuals/scripts/photo_search.py`: `needs <course>` once
+  for the whole course (each subject searched once), then per picture `library "<words>"` first, else
+  `search "<words>" --shape ...` -> ONE look at the contact sheet -> `take <candidates.json> <n> --course ... --module N --slide sNN`.
+- **Agents never wait for pictures.** At most 2 minutes a picture on the web; a web call that hangs past 60 s is
+  dropped; place the best stand-in the course or its libraries already have, with `photo_to_take`, and move on. The
+  build never waits on a search; real photos are swapped in later.
 - **A one-slide fix rebuilds that slide.** After a PASS, `build_module.py` rebuilds and re-reviews only what changed;
   one full build before signing.
 - **Models.** Builders, picture agents and reviewers on Sonnet, in waves of `args.wave`; the session's own model only

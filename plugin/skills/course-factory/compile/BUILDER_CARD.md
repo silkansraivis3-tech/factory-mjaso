@@ -50,6 +50,9 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
   attempt: report it with the slide and the line - never hop layouts or reword to get round it.
 - **Prove each fix first** with `--slides <ids>` or the figure's studio, then build; **at most 5 full builds a job**,
   then stop and report what is left.
+- **Never wait for a picture.** At most 2 minutes a picture on the web; abandon any web call that hangs past 60 s.
+  Place the best photo the course or its libraries already have as a marked stand-in (`"photo_to_take"`) and build on.
+  The real photo is swapped in later (a changed-slide build); a build never waits on a search.
 - **Never edit a photo's description (`"shows"`, its record) or change the writer's layout to pass a check** - a check
   that fails a right picture or layout is a factory finding (above).
 - **Pins:** before building a pins slide, look at `python compile/scripts/pin_proof.py <course> --module N --slides sNN`

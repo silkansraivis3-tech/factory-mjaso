@@ -69,6 +69,12 @@ right for this need; a library picture goes into the module with the library's `
 A library AI picture may be offered after the real photos; say it is AI, so a person checks it.
 
 **4 · Level 3, INTERNET** — only after 1 and 2 have actually been searched.
+**Photos: `course-visuals/scripts/photo_search.py`, about 2 minutes a picture.** `library "<words>"` first; then
+`search "<words>" [--shape portrait|landscape]` -> ONE look at its contact sheet -> `take <candidates.json> <n> --course
+<course> --module N --slide sNN` (it writes the file, `_photo_meta.json`, the credit line and the library copy).
+Never browse Commons page by page. **Never wait for a picture:** at most 2 minutes a picture on the web, drop any web
+call that hangs past 60 s, place the best stand-in the course or its libraries already have with `photo_to_take`, and
+move on - the build never waits on a search; real photos are swapped in later.
 Authority order: manufacturer → official organisation or regulator → original manual or standard →
 recognised technical body → other credible technical source → open media repository with per-file
 licence metadata.

@@ -1,0 +1,400 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 107883859,
+    "ns": 6,
+    "title": "File:Main switchboard in large commercial building, Brisbane.jpg",
+    "index": 1,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 3366218,
+      "width": 4032,
+      "height": 3024,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg/500px-Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "thumbwidth": 500,
+      "thumbheight": 375,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg/1280px-Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg/500px-Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 375,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg/1280px-Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Main_switchboard_in_large_commercial_building%2C_Brisbane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Main_switchboard_in_large_commercial_building,_Brisbane.jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/107883859",
+      "extmetadata": {
+       "ImageDescription": {
+        "value": "Main switchboard in large commercial building, Brisbane",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Kgbo\" title=\"User:Kgbo\">Kgbo</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "commons-desc-page"
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   },
+   {
+    "pageid": 13651591,
+    "ns": 6,
+    "title": "File:Telephone Main Switchboard - geograph.org.uk - 952173.jpg",
+    "index": 3,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 65450,
+      "width": 640,
+      "height": 425,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg/500px-Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "thumbwidth": 500,
+      "thumbheight": 332,
+      "responsiveUrls": {
+       "2": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg/500px-Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 332,
+       "srcset": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Telephone_Main_Switchboard_-_geograph.org.uk_-_952173.jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/13651591",
+      "extmetadata": {
+       "ImageDescription": {
+        "value": "Telephone Main Switchboard",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "From <a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/photo/952173\">geograph.org.uk</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/profile/28270\">Malcolm Carruthers</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 2.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "commons-desc-page"
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   },
+   {
+    "pageid": 185024347,
+    "ns": 6,
+    "title": "File:Residential solar battery and main switchboard integration in Australia 01.jpg",
+    "index": 4,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 439203,
+      "width": 1440,
+      "height": 1918,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg/500px-Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "thumbwidth": 500,
+      "thumbheight": 666,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg/1280px-Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg/500px-Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 666,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg/1280px-Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Residential_solar_battery_and_main_switchboard_integration_in_Australia_01.jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/185024347",
+      "extmetadata": {
+       "ImageDescription": {
+        "value": "Residential electrical switchboard upgraded to integrate grid supply, rooftop solar inverter and battery storage system.\n<p>The installation includes smart electricity meters, main isolation switches and separate distribution boards for grid-connected and standalone circuits.\n</p>\nPhotographed in Australia.",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:DezzignProtect&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:DezzignProtect (page does not exist)\">DezzignProtect</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "commons-desc-page"
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   },
+   {
+    "pageid": 37716036,
+    "ns": 6,
+    "title": "File:Hotel Waldorf - Main switchboard.png",
+    "index": 6,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 224831,
+      "width": 491,
+      "height": 388,
+      "thumburl": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Hotel_Waldorf_-_Main_switchboard.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "thumbwidth": 500,
+      "thumbheight": 395,
+      "thumbattribs": {
+       "src": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Hotel_Waldorf_-_Main_switchboard.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 395
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Hotel_Waldorf_-_Main_switchboard.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Hotel_Waldorf_-_Main_switchboard.png",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/37716036",
+      "extmetadata": {
+       "ImageDescription": {
+        "value": "Hotel Waldorf - Main switchboard",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "\"Electrical Engineer\" (1893), vol 15, number 268, pp. 594-595 <a rel=\"nofollow\" class=\"external free\" href=\"https://books.google.com/books?id=gOVQAAAAYAAJ&amp;pg=PA594\">https://books.google.com/books?id=gOVQAAAAYAAJ&amp;pg=PA594</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "Electrical Engineer",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       }
+      },
+      "mime": "image/png"
+     }
+    ]
+   },
+   {
+    "pageid": 8982625,
+    "ns": 6,
+    "title": "File:Main switchboard, c. 1888 (Forty Years of Electrical Progress).jpg",
+    "index": 9,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 89803,
+      "width": 557,
+      "height": 778,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg/500px-Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "thumbwidth": 500,
+      "thumbheight": 698,
+      "responsiveUrls": {
+       "2": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg/500px-Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 698,
+       "srcset": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Main_switchboard%2C_c._1888_%28Forty_Years_of_Electrical_Progress%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Main_switchboard,_c._1888_(Forty_Years_of_Electrical_Progress).jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/8982625",
+      "extmetadata": {
+       "ImageDescription": {
+        "value": "Main switchboard, c. 1888 (Forty Years of Electrical Progress).jpg",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "Scan from <cite class=\"book\" style=\"font-style:normal\">[[http://philosopedia.org/index.php/Adam_Gowans_Whyte | Whyte, Adam Gowans (d. 1950)]] (1930)      <i> Forty Years of Electrical Progress</i>, <a href=\"https://en.wikipedia.org/wiki/en:London\" class=\"extiw\" title=\"w:en:London\"><span title=\"capital and largest city of England and the United Kingdom\">London</span></a>:  Ernest Benn  <small></small></cite>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Andy_Dingley\" title=\"User:Andy Dingley\">Andy Dingley</a> (scanner)",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   },
+   {
+    "pageid": 125284174,
+    "ns": 6,
+    "title": "File:Building 515 Interior Rehabilitation Electrical Installation Plan of Main Switchboard, November 4, 1980 - DPLA - 29aeff32bf08b1033e3433be1d4f86f8.tiff",
+    "index": 17,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 538884,
+      "width": 7791,
+      "height": 4896,
+      "pagecount": 1,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff/lossy-page1-500px-Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "thumbwidth": 500,
+      "thumbheight": 314,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff/lossy-page1-1280px-Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff/lossy-page1-500px-Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 314,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff/lossy-page1-1280px-Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard%2C_November_4%2C_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Building_515_Interior_Rehabilitation_Electrical_Installation_Plan_of_Main_Switchboard,_November_4,_1980_-_DPLA_-_29aeff32bf08b1033e3433be1d4f86f8.tiff",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/125284174",
+      "extmetadata": {
+       "Artist": {
+        "value": "Department of Homeland Security. U.S. Coast Guard. 3/1/2003",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "This file was contributed to Wikimedia Commons by <a href=\"https://en.wikipedia.org/wiki/en:National_Archives_and_Records_Administration\" class=\"extiw\" title=\"w:en:National Archives and Records Administration\"><span title=\"United States government agency\">National Archives and Records Administration</span></a> as part of a cooperation project. The donation was facilitated by the <a href=\"https://en.wikipedia.org/wiki/Digital_Public_Library_of_America\" class=\"extiw\" title=\"w:Digital Public Library of America\">Digital Public Library of America</a>, via its partner <a href=\"https://en.wikipedia.org/wiki/en:Digital_Public_Library_of_America\" class=\"extiw\" title=\"w:en:Digital Public Library of America\"><span title=\"American aggregation platform providing open access to digital collections from libraries, archives, and museums.\">Digital Public Library of America</span></a>.<span style=\"text-align:left\">\n<ul><li><a rel=\"nofollow\" class=\"external text\" data-mw-original-href=\"http://catalog.archives.gov/id/167072979\" href=\"https://catalog.archives.gov/id/167072979\">Record in source catalog</a></li>\n<li>DPLA identifier: <a rel=\"nofollow\" class=\"external text\" href=\"https://dp.la/item/29aeff32bf08b1033e3433be1d4f86f8\">29aeff32bf08b1033e3433be1d4f86f8</a></li>\n<li>National Archives Identifier: 167072979</li></ul>\n</span>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       }
+      },
+      "mime": "image/tiff"
+     }
+    ]
+   },
+   {
+    "pageid": 77781738,
+    "ns": 6,
+    "title": "File:Cuba (ship, 1920) Main Switchboard with Control panels for Propelling Motor and Auxiliaries pacificmarinerev1821paci 0075.jpg",
+    "index": 18,
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 49969,
+      "width": 406,
+      "height": 370,
+      "thumburl": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Cuba_%28ship%2C_1920%29_Main_Switchboard_with_Control_panels_for_Propelling_Motor_and_Auxiliaries_pacificmarinerev1821paci_0075.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "thumbwidth": 500,
+      "thumbheight": 456,
+      "thumbattribs": {
+       "src": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Cuba_%28ship%2C_1920%29_Main_Switchboard_with_Control_panels_for_Propelling_Motor_and_Auxiliaries_pacificmarinerev1821paci_0075.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 500,
+       "height": 456
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Cuba_%28ship%2C_1920%29_Main_Switchboard_with_Control_panels_for_Propelling_Motor_and_Auxiliaries_pacificmarinerev1821paci_0075.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Cuba_(ship,_1920)_Main_Switchboard_with_Control_panels_for_Propelling_Motor_and_Auxiliaries_pacificmarinerev1821paci_0075.jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/77781738",
+      "extmetadata": {
+       "ImageDescription": {
+        "value": "Cuba (ship, 1920) Main Switchboard with Control panels for Propelling Motor and Auxiliaries",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "[<a rel=\"nofollow\" class=\"external free\" href=\"https://archive.org/stream/pacificmarinerev1821paci#page/n73/mode/1up\">https://archive.org/stream/pacificmarinerev1821paci#page/n73/mode/1up</a> archive.org",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "Morse Dry Dock and Repair Company",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   }
+  ]
+ }
+}
