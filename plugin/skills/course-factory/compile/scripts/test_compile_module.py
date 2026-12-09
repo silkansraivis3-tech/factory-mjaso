@@ -763,7 +763,7 @@ CUSTOM_FIG = ('<svg viewBox="0 0 400 200" role="img" aria-label="A pump and its 
 
 def idea_starter_part(tmp):
     """a drawing slide about an idea, a sequence or numbers starts from an n2d figure (n2d_starter); a 3D slide's 2D
-    fallback on such a slide is an n2d starter too; equipment keeps the figure kit's starter"""
+    fallback on such a slide is an n2d starter too; equipment and plant start from n2d as well"""
     print("\n-- idea slides start from n2d")
     sys.path.insert(0, HERE)
     import compile_module as cm
@@ -773,8 +773,16 @@ def idea_starter_part(tmp):
     check("an idea slide is drawn by n2d: kit2d_slide says so, and its 2D fallback is an n2d starter (a form, one step a line, a brief)",
           cm.kit2d_slide({"module": 1}, proc) and fb and fb.get("form") and fb.get("steps") and fb.get("_brief"), fb)
     lay = dict(proc, id="s08", visual_kind="interactive_diagram", text="Fuel tank.\nTank connection space.\nFuel preparation room.")
-    check("... a slide whose lines are mostly equipment and spaces (a layout) keeps the figure kit's starter",
-          not cm.kit2d_slide({"module": 1}, lay) and not cm.kit2d_slide({"module": 1}, dict(proc, visual_kind="schematic")))
+    loop = dict(proc, id="s09", visual_kind="schematic", title="The HT cooling water loop",
+                text="The pump sends the water through the engine.\nThe thermostatic valve feeds part of it to the cooler.\nThe water returns to the pump.")
+    script = {"module": 1, "screens": [lay, loop, dict(loop, id="s10")]}
+    screens, out = {"s08": {}, "s09": {}, "s10": {}}, {}
+    cm.starter_figures(script, screens, tempfile.mkdtemp(prefix="n2d_st_"), out=out, fallback={"s10"})
+    names = [str(e.get(k) or "") for e in screens.values() for k in ("figure", "_2d")]
+    check("... equipment and plant (a layout, a cooling loop, a 3D slide's 2D fallback) start from n2d too: --init-build "
+          "writes no older figure-kit starter (.kit.json); the loop is a cycle",
+          not any(".kit.json" in n for n in names) and out.get("s09", {}).get("form") == "cycle"
+          and all(sp.get("form") for sp in out.values()), (screens, out))
     check("... no 2D kit is left to ship", not hasattr(cm, "KIT2D_FILES") and not hasattr(cm, "starter_kit2d"))
 
 

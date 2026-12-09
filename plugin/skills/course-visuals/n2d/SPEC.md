@@ -7,7 +7,11 @@ Next walks its steps. Open `demos.html` to see every form and scene step by step
 
 The old 2D kit is gone: a course that still names a `.kit2d.json` figure converts it once with
 `scripts/kit2d_to_n2d.py` (the build refuses it and names the command), then finishes what the starter's `"_todo"` lists.
-Plant and equipment schematics placed part by part (tanks, valves, pumps, pipes) stay in the figure kit (`../kit/`).
+**Every new 2D drawing is n2d, ship's plant included.** A line of plant parts (tank, pump, cooler, valve, engine) is a
+`path`; a loop that comes round again (a cooling circuit) is a `cycle` of its parts; the pump line and the fuel-gas
+system are scenes; a curve measured over time is a `chart` (2-4 lines) or `amounts` (1-3). The older figure kit
+(`../kit/`, `sNN.kit.json`) only renders courses built with it: the build refuses a new `.kit.json` figure unless its
+build-sheet entry says why it is kept (`"legacy_kit": "<why>"`).
 
 ## Who decides what
 
@@ -28,8 +32,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
 - **Things are pictures, never boxes.** `"is"` names a thing from the library (`things.json`, drawn by `n2d-things.js`):
   sensor, controller, screen, pc, laptop, server, switch, router, firewall, wifi, vsat, satellite, constellation, mast,
   office, globe, malware, engine, gnss, gyro, radar, ais, ecdis, conning, socket, person, manager, sponsor, attendant,
-  permit, padlock, fan, detector, manhole, document, change, plan, calendar, check, tester, cable, pump, valve, tank,
-  ship, barometer, wind. Everyday words work too ("gas detector", "project manager"). **A thing the library lacks is
+  permit, padlock, fan, detector, manhole, document, change, plan, calendar, check, tester, cable, pump, valve,
+  three_way, cooler, tank, ship, barometer, wind. Everyday words work too ("gas detector", "project manager",
+  "thermostatic valve", "HT cooler"). **A thing the library lacks is
   added to it**: draw it once in `n2d-things.js` and name it in `things.json`, and every course can then use it.
 - **Short words.** A name is at most 3 words. A tag is at most 4. An action (`steps`) is at most 4. The picture
   carries the rest.

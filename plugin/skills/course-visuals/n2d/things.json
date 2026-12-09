@@ -43,6 +43,8 @@
   "cable",
   "pump",
   "valve",
+  "three_way",
+  "cooler",
   "tank",
   "ship",
   "barometer",
@@ -103,6 +105,19 @@
   "cable tester": "tester",
   "patch cable": "cable",
   "hand radio": "attendant",
-  "standby": "attendant"
+  "standby": "attendant",
+  "three-way valve": "three_way",
+  "3-way valve": "three_way",
+  "thermostatic valve": "three_way",
+  "mixing valve": "three_way",
+  "heat exchanger": "cooler",
+  "ht cooler": "cooler",
+  "lt cooler": "cooler",
+  "central cooler": "cooler",
+  "plate cooler": "cooler",
+  "oil cooler": "cooler",
+  "diesel engine": "engine",
+  "expansion tank": "tank",
+  "cooling pump": "pump"
  }
 }

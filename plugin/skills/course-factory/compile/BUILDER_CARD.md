@@ -63,7 +63,9 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
   turn while it runs.
 
 ## What a builder must also know
-- 2D figures are words and data in the n2d starters code chose (`course-visuals/n2d/SPEC.md`), never positions.
+- 2D figures are words and data in the n2d starters code chose (`course-visuals/n2d/SPEC.md`), never positions - a
+  ship's plant too (a path, a cycle for a loop, a scene; a curve is a chart). Never write a new `.kit.json`: the older
+  figure kit only renders courses built with it.
 - Every figure spec carries `"why"` + `"why_text"` - what the figure's steps serve. When no part shows the idea, a
   `custom_figure` (an offline, self-contained file whose steps Next drives).
 - The visual review is never the builder's: the `visual-reviewer` agent reads the sheet (`walk_review.py sheet`) and signs
@@ -74,11 +76,12 @@ The answer lists only what fails (the full log's path is its last line - open it
 
 | the line says | do |
 |---|---|
-| `FIGURE sNN ... small text / label / text zone / inside / cut off` | fix the spec in the studio: `python ../course-visuals/kit/scripts/studio.py <spec> --quick` until clean, then one look with `--step all`, then one build. Fewer or shorter words, a part moved, the spec's `size` closer to the panel's shape. At most six studio runs a figure, then build and report it |
-| `spec: sNN.kit.json: NAMED / LOOSE END / INSIDE / NO GAS / AIM / GRID / TRUTH / LABEL / WAY / READOUT / JOINS <part> ...` | the figure shows a physical error: draw the thing the words name (or take the words out), end the pipe on a part, stand the part on the deck, play the vent in the step that vents, a drawing under every named caption, a leader on the part it names, the valve or pump played the way the step says, a valve on its pipe. Right on purpose? `"meaning_ok": {"LOOSE END P1": "<why>"}` - once |
+| `PRE-CHECK ... (sNN.kit.json): old 2D kit: draw it with n2d (form ...)` | write `sNN.n2d.json` in the form it names (`course-visuals/n2d/SPEC.md`), point the build sheet's `"figure"` at it and delete the `.kit.json`. Only an older course's figure kept as it is gets `"legacy_kit": "<why>"` on its entry |
+| `FIGURE sNN ... small text / label / text zone / inside / cut off` on an older course's kit figure | fix the spec in the studio: `python ../course-visuals/kit/scripts/studio.py <spec> --quick` until clean, then one look with `--step all`, then one build. Fewer or shorter words, a part moved, the spec's `size` closer to the panel's shape. At most six studio runs a figure, then build and report it |
+| `spec: sNN.kit.json: NAMED / LOOSE END / INSIDE / NO GAS / AIM / GRID / TRUTH / LABEL / WAY / READOUT / JOINS <part> ...` (an older course's kit figure) | the figure shows a physical error: draw the thing the words name (or take the words out), end the pipe on a part, stand the part on the deck, play the vent in the step that vents, a drawing under every named caption, a leader on the part it names, the valve or pump played the way the step says, a valve on its pipe. Right on purpose? `"meaning_ok": {"LOOSE END P1": "<why>"}` - once |
 | `FIGURE sNN ... empty` | crop what no step shows, spread the parts, or `"composition": "wide-left"` for a tall narrow drawing |
 | `the closer fit was applied to the spec by the build` | nothing to copy: fix only what it lists |
-| `... a fit was saved as ... candidate.kit.json` | it was not applied: fix the spec yourself |
+| `... a fit was saved as ... candidate.kit.json` (an older course's kit figure) | it was not applied: fix the spec yourself |
 | `COMPILE ... nothing built: ... starter's blanks` | fill exactly what it names in the build sheet (or `compile_module.py ... --fill-slots`) |
 | `PHASE A CLEAN MNN ... picture slot(s) still hold Phase A's stand-ins` | fill each from the needs file, then one build |
 | `COMPILE ... the words say X, the drawing's readout shows Y` | make the step's readout agree (`play`), or `"numbers_differ": "<why>"` |

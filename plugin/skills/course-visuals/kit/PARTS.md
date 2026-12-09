@@ -1,5 +1,8 @@
 # Making a part the kit does not have yet
 
+**Older courses only.** No part is added to this kit any more: a thing a new figure needs is drawn once in
+`../n2d/n2d-things.js` and named in `../n2d/things.json` (`../n2d/SPEC.md`).
+
 Writing a spec? Read CATALOGUE.md first (one line per part) - this file is the full reference.
 
 **L55, owner decision 2026-10-15:** *use the kit. If the kit has no part for what the module needs, the AI

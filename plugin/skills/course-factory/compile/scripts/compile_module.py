@@ -3493,9 +3493,8 @@ def starter_track(script, s, lines, variant="v"):
                      "draws. Draw the real thing if it has one; else keep the track and check every step's words"}
 
 
-# a drawing slide about an idea, a sequence or numbers starts from an n2d figure chosen by code (n2d_starter).
-# Equipment (schematic, cutaway) and a slide one of the tested IGF patterns or a molecule / curve starter fits keep the
-# figure kit's starter until they become 3D (L67).
+# every drawing slide starts from an n2d figure chosen by code (n2d_starter), equipment and plant included; the older
+# figure kit's starters (starter_figure, the IGF patterns) are no longer written for a new figure.
 KIT2D_STARTER_KINDS = ("chart", "comparison", "step_animation", "flow_animation", "process_animation", "interactive_diagram")
 
 
@@ -3566,42 +3565,23 @@ def starter_figures(script, build_screens, figdir, skip=(), out=None, fallback=(
         two_d = s["id"] in fallback
         if not two_d and (s["id"] in skip or cs.parse_kind(s.get("visual_kind", "")) not in STARTER_FIGURE_KINDS):
             continue
-        if not two_d and kit2d_slide(script, s):          # an idea, a sequence or numbers: code chooses the 2D figure
+        if not two_d:                                  # code chooses the 2D figure, plant included: never the older figure kit
             n2d_starter(s, build_screens[s["id"]], figdir, out)
             continue
-        spec = n2d_fallback(s) if kit2d_slide(script, s) else None    # a 3D slide's 2D fallback: an n2d figure
-        if spec:
-            name = s["id"] + N2D_SPEC
-        else:
-            spec = starter_figure(script, s, pool, taken)
-            if not spec:
-                continue
-            with_why(spec, s, "kit")                       # a starter says why it is drawn
-            name = s["id"] + KIT_SPEC
+        spec = n2d_fallback(s)                         # a 3D slide's 2D fallback: an n2d figure, or none
+        if not spec:
+            continue
+        name = s["id"] + N2D_SPEC
         entry = build_screens[s["id"]]
         note = spec.pop("_note", None)                 # what the starter was made from: the build sheet says it
         brief = spec.pop("_brief", None)
         if brief:
             entry["_brief"] = brief
-        if two_d:
-            if not os.path.isfile(os.path.join(figdir, name)):
-                entry["_2d"] = ("Keeping a 2D figure instead of the 3D scene? Its starter is written: working_claude\\figures\\%s\\%s - "
-                                "set \"figure\": \"%s\", \"composition\": \"two-col\", \"dark\": true, write the operator's reason "
-                                "in \"declined_3d\", and edit the starter (SPEC.md) - never write one from nothing."
-                                % (cs.mid(script.get("module")), name, name))
-                if out is not None:
-                    out[s["id"]] = spec
-            continue
-        entry.update({"figure": name, "composition": "two-col"})   # 2.62.1: its own Navy panel on the light slide (80 / 20)
         if not os.path.isfile(os.path.join(figdir, name)):
-            # 2.72.0: "replace the placeholder parts ... try it with studio.py before compiling" sent the first 2.72.0 proof
-            # run's builders into redrawing every figure by hand before one build (50 min, nothing built). (merge) a starter
-            # made from the slide's words or the figure library says what it was made from (2.67.0 "_note"), then the same rule
-            entry["_figure"] = ((note.rstrip(". ") + ". ") if note else
-                                ("starter = the %s pattern (a tested, physically correct figure): keep it - change only its words "
-                                 "to the script's and its steps' lines. " % spec["_pattern"].split(" ")[0]) if spec.get("_pattern") else
-                                "starter written by --init-build: one part per thing the script names, its steps lighting the "
-                                "slide's lines. ") + "BUILD it as it is; change it only for what the build prints."
+            entry["_2d"] = ("Keeping a 2D figure instead of the 3D scene? Its starter is written: working_claude\\figures\\%s\\%s - "
+                            "set \"figure\": \"%s\", \"composition\": \"two-col\", \"dark\": true, write the operator's reason "
+                            "in \"declined_3d\", and edit the starter (SPEC.md) - never write one from nothing."
+                            % (cs.mid(script.get("module")), name, name))
             if out is not None:
                 out[s["id"]] = spec
 
@@ -4520,7 +4500,7 @@ def main(argv=None):
         cf_timing.clock_start(o.course, cs.mid(o.module) if str(o.module).isdigit() else str(o.module), reset=True)
         print("Done - a starter build sheet:\n    %s\n  Next (2.73.0): build it as it is - Phase A, no agent: compile\\scripts\\"
               "build_module.py <course> --module %s --auto. Then fill only what the needs file lists (the pictures, the starter "
-              "figures to check, the 3D parts; course-visuals\\kit\\CATALOGUE.md) and build again." % (bp, o.module))
+              "figures to fill, the 3D parts; course-visuals\\n2d\\SPEC.md) and build again." % (bp, o.module))
         # 2.63.3 (item 5): the predecessor's hand-fixed drawings, where the slide's words are unchanged, instead of starters
         sheet_ = cs.load(bp)
         # (merge, 2.72.7) the course is its own predecessor only for a module it built before (its deck is there - a

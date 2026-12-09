@@ -166,13 +166,15 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
   of a sort go in `"items"`. A photo still to take is `photo_to_take` and goes on the photos-to-take list - never a stop.
 - **A drawing for what a camera cannot show:** a flow, an inside, a state, a cause, an order, numbers. Code builds it
   from words and data you write in its starter - never x/y or sizes:
-  - `sNN.n2d.json` (`course-visuals/n2d/SPEC.md`) for every 2D idea: forms path, zones, steps, options, amounts, layers,
-    timeline, cycle, tree, matrix, gantt, chart, screen (a real screenshot with callouts), map (where each part sits
-    on the ship, its real photo or the photo still to take beside it); scenes `pump_line`,
-    `fuel_gas`, `crossing`. Code picks the form from the slide's words.
+  - `sNN.n2d.json` (`course-visuals/n2d/SPEC.md`) for every 2D drawing, a ship's plant included: forms path, zones,
+    steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen (a real screenshot with
+    callouts), map (where each part sits on the ship, its real photo or the photo still to take beside it); scenes
+    `pump_line`, `fuel_gas`, `crossing`. A line of plant parts (tank, pump, cooler, valve, engine) is a path, a loop
+    that comes round (a cooling circuit) a cycle, a curve measured over time a chart. Code picks the form from the
+    slide's words.
   - `sNN.kit3d.json` (`kit3d/SPEC.md`) only when the reason is spatial - where it is, what is inside, what a wall stops.
     At least one per module where the subject allows.
-  - `sNN.kit.json` (`kit/SPEC.md`) for a ship's plant placed part by part: tanks, valves, pumps, pipes, gauges, HMI.
+  - Never a new `sNN.kit.json`: the older figure kit only renders courses built with it, and the build refuses a new one.
 - **A figure teaches a change, not a list of names.** Each step makes something happen - gas moves, a valve shuts, an
   alarm sounds when a value crosses its limit, what stops when a part fails. A figure whose steps only light names is a
   list: make it a path or scene with go / fail / flow / esd, or drop it. Steps walk the figure in reading order with the

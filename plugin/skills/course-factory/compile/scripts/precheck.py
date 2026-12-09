@@ -17,6 +17,9 @@ MUST (the build stops before its figures; build_module.py runs this first):
     more), or record in its _photo_meta.json entry why this one stays: "low_resolution_ok": "<reason>"
   * a photograph (a slide's or a task question's) an EARLIER module of the course already places - the same web address
     or the same bytes (L58: each photograph once in the course), unless a build sheet gives "reuse_why"
+  * a drawing in the older figure kit (sNN.kit.json) - every new drawing is n2d (course-visuals/n2d/SPEC.md); an older
+    course's figure kept as it is says why on its build-sheet entry, or once at the sheet's top: "legacy_kit": "<why>"
+    (a note then) - a rebuild too
 NOTE (said, never stops it):
   * a photograph this module places that a LATER module places too - the later module changes it
   * a teaching slide with more than 60 words and no picture - fine when its words read on their own (L61)
@@ -225,7 +228,66 @@ def check(course, module, rebuild=False):
                      "- a larger original would be sharper: %s"
                      % (len(soft), PHOTO_MIN_LONG, ", ".join(soft)))
     twin_must, twin_notes = course_twins(course, module)
-    return must + twin_must, notes + twin_notes
+    kit_must, kit_notes = old_kit(script, build, figdir)
+    return must + twin_must + kit_must, notes + twin_notes + kit_notes
+
+
+# ------------------------------------------------------------------ every new drawing is n2d, never the older figure kit
+N2D_FORMS = ("path", "zones", "steps", "options", "amounts", "layers", "timeline", "cycle", "tree", "matrix", "gantt", "chart",
+             "screen", "map")
+PLANT_PART = re.compile(r"pipe|pump|valve|tank|engine|cooler|exchanger|filter|gauge|compressor|boiler|fan|vessel", re.I)
+
+
+def n2d_way(s, spec):
+    """the n2d form a drawing in the older kit becomes: a curve is a chart, plant a path, cycle or scene, else what
+    figure_plan.py picks from the slide's words"""
+    types = " ".join(str(p.get("type") or "") for p in (spec or {}).get("parts") or [] if isinstance(p, dict))
+    if re.search(r"chart|curve|graph|plot", types, re.I):
+        return "chart - 2 to 4 measured lines (amounts for 1 to 3)"
+    if s and s.get("kind") == "slide":
+        sys.path.insert(0, os.path.join(SKILLS, "course-visuals", "n2d", "scripts"))
+        import figure_plan
+        form = figure_plan.choose(s)["form"]
+        if form in N2D_FORMS or form.startswith("scene:"):
+            return form.replace("scene:", "scene ")
+    if s and s.get("kind") != "slide":
+        return "map for 'tap where it sits'; else a real photograph with \"areas\" instead"
+    if PLANT_PART.search(types):
+        return "path for a line of plant parts, cycle for a loop, or the pump_line / fuel_gas scene"
+    return "the one figure_plan.py picks from the slide's words"
+
+
+def old_kit(script, build, figdir):
+    """(must, notes): every drawing the build sheet names in the older figure kit (*.kit.json). New drawings are n2d; an
+    older course keeps its figure only with "legacy_kit": "<why>" on the entry or at the sheet's top (a module built
+    before is no exception: its kit figures were drawn before n2d drew plant, so the reason is written once)"""
+    import compile_module as cm
+    import content_script as cs
+    screens = {s.get("id"): s for s in script.get("screens", [])}
+    sheet_why = str(build.get("legacy_kit") or "").strip()
+    must, kept = [], []
+    for sid, b in sorted((build.get("screens") or {}).items()):
+        if not isinstance(b, dict):
+            continue
+        rels = [b.get(k) for k in ("figure", "figure_b", "aside")]
+        rels += [t.get("figure") for t in b.get("tiles") or b.get("items") or [] if isinstance(t, dict)]
+        for rel in dict.fromkeys(str(r or "").replace("\\", "/") for r in rels):
+            if not rel.lower().endswith(cm.KIT_SPEC):
+                continue
+            if str(b.get("legacy_kit") or "").strip() or sheet_why:
+                kept.append("%s %s" % (sid, rel))
+                continue
+            try:
+                spec = json.load(io.open(os.path.join(figdir, rel), encoding="utf-8"))
+            except (OSError, ValueError):
+                spec = None
+            s = screens.get(sid)
+            must.append("%s (%s): old 2D kit: draw it with n2d (form %s) - %s.n2d.json, course-visuals\\n2d\\SPEC.md. An "
+                        "older course's figure kept as it is says why on its build-sheet entry: \"legacy_kit\": \"<why>\""
+                        % (cs.place(script, sid), rel, n2d_way(s, spec), rel[:-len(cm.KIT_SPEC)]))
+    notes = (["%d drawing(s) in the older figure kit kept as they are (legacy_kit): %s"
+              % (len(kept), ", ".join(kept[:8]) + (" ..." if len(kept) > 8 else ""))] if kept else [])
+    return must, notes
 
 
 # ------------------------------------------------------------------ L58: each photograph once in the whole course

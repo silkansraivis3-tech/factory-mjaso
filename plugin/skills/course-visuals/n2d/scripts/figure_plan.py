@@ -92,6 +92,9 @@ def _choices(s, t):
            "A machine and what flows through it: the scene shows the insides moving, which a camera cannot.")
     yield (bool(re.search(r"\b(crossing|give way|give-way|stand-on|risk of collision)\b", t)), "scene:crossing",
            "Two ships moving and the rule between them: geometry only a drawing can show.")
+    yield (str(s.get("visual_kind") or "").startswith("chart")
+           and bool(re.search(r"\b(curves?|graphs?|trends?|plotted|lines? over)\b", str(s.get("visual") or ""), re.I)), "chart",
+           "Measured lines over time compared: drawn to scale with a legend, and code measures the gap between two.")
     yield (bool(re.search(r"worked example|procedure|entry steps", str(s.get("title") or ""), re.I))
            or sum(1 for x in L if " | " in x) >= 3, "steps",
            "An order of actions: one action at a time, each a picture, the done ones ticked.")

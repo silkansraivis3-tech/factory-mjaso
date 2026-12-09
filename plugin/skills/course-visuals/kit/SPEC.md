@@ -1,5 +1,9 @@
 # Figure kit - the spec format
 
+**Older courses only.** This kit renders the `.kit.json` figures of courses built with it. Every new drawing is n2d
+(`../n2d/SPEC.md`), a ship's plant included; the build refuses a new `.kit.json` unless its build-sheet entry says why an
+older course keeps it (`"legacy_kit": "<why>"`).
+
 Writing a spec? Read CATALOGUE.md first (one line per part) - this file is the full reference.
 
 A figure is a JSON spec: **parts** placed on a canvas, and **steps** that move their values.

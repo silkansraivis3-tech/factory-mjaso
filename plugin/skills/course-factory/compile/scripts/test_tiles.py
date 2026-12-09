@@ -115,7 +115,7 @@ def main():
         sheet3 = tc.cs.load(cm.build_path(c3, 1))["screens"]
         check("the planned diagram (%s) keeps its starter drawing, not the photos only shown there before (the 2.66.5 run's M02 "
               "s03 / s07 / s12 became photo tiles)" % drawn, not sheet3[drawn].get("tiles")
-              and str(sheet3[drawn].get("figure") or "").endswith((".kit.json", ".html")), sheet3[drawn])
+              and str(sheet3[drawn].get("figure") or "").endswith((".n2d.json", ".html")), sheet3[drawn])
         check("... a slide that plans a photograph takes the one its record names", sheet3[shot].get("figure") == "assets/img/u_c.png",
               sheet3[shot])
         check("... and a fresh module is not 'seeded' from the sheet just written (the course is its own predecessor only for "

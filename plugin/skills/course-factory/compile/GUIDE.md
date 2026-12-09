@@ -6,15 +6,17 @@
 0  (2.73.0) PHASE A needs no agent: compile/scripts/phase_a.py <course> --modules 1-21 does steps 1 and 4 for every module
       in one local queue (and --auto: each photo slot whose course-catalogue pick is good takes it). A module it leaves at
       PHASE A CLEAN (exit 4) has only its pictures left: PHASE B reads working_claude\visuals\M01_VISUAL_NEEDS.md (each
-      slot's kind, shape, px size, words, candidates) and CATALOGUE.md - nothing else - fills them, and runs step 4 once.
+      slot's kind, shape, px size, words, candidates) and course-visuals\n2d\SPEC.md - nothing else - fills them, and runs
+      step 4 once.
 1  python compile/scripts/compile_module.py <course> --module 1 --init-build
-      the build sheet (working_claude\script\M01.build.json), a STARTER figure-kit spec for every drawn slide
-      (working_claude\figures\M01\sNN.kit.json: the script's parts on a grid, a step per line), the 3D starter (sNN.kit3d.json,
-      SPEC.md; declining it - "declined_3d" - edits its 2D starter) and (2.73.0) a PLACEHOLDER of its shape in every photo
-      slot and question picture - never a blank; a sheet from before 2.73.0: --fill-slots. A placeholder never ships.
-2  read course-visuals\kit\CATALOGUE.md - one line per kit part, the spec format, marks and steps. Never kit.js.
-      A question's drawing keeps its own shape on the task page; a labelling question adds a band above and below it for
-      its label boxes. A "ghost" label is still laid out (leaders go round it); a valve's OPEN / CLOSED: "state": false.
+      the build sheet (working_claude\script\M01.build.json), a STARTER n2d spec for every drawn slide, plant included
+      (working_claude\figures\M01\sNN.n2d.json: the form code chose, a step per line, "_todo" naming what to write), the
+      3D starter (sNN.kit3d.json, SPEC.md; declining it - "declined_3d" - edits its 2D starter) and (2.73.0) a PLACEHOLDER
+      of its shape in every photo slot and question picture - never a blank; a sheet from before 2.73.0: --fill-slots. A
+      placeholder never ships. Never a new .kit.json: the older figure kit only renders courses built with it.
+2  read course-visuals\n2d\SPEC.md - the forms, the scenes, the things and the steps (demos.html shows each). Never n2d.js.
+      A question's picture is a real photograph with "areas" (or a map for 'tap where it sits'); a labelling question adds
+      a band above and below it for its label boxes.
 3  fill the build sheet (each slide's picture, layout, the photos) and EDIT the starter specs - never write one from nothing
       Several photographs on one slide: "tiles": ["assets/img/a.jpg", {"photo": ..., "caption": ...}] (each opens full
       screen); cuts of one document: add "tiles_as": "strips" - never a hand-written fragment (2.67.0).
@@ -76,7 +78,8 @@
       fail, build_module.py stops after them (a figures-only round, ~1 min) and runs the rest once they are clean.
 ```
 
-- **A figure problem** is reported once per figure and part, with the step. `figure_fit.py` has already tried the fixes
+- **A figure problem** is reported once per figure and part, with the step. On an older course's kit figure (`.kit.json`)
+  `figure_fit.py` has already tried the fixes
   with one right answer: a drawing lost in empty space is cropped to what it shows; a drawing whose column got narrower
   (a layout changed) is re-fitted to it. Kept only when every audit is clean (figures\M01\_fit\ - the spec is never
   rewritten). When it gets close but not clean, (2.72.3) the build writes the attempt over the spec itself when it adds
@@ -240,14 +243,17 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   keeps 4 px clear of other shapes, lines and labels. A crossing that is meant is marked in the drawing:
   `data-may-cross`, `data-no-contain`, `data-may-overlap`. Every compiled deck also loads `gb_fit.js`, which widens a
   frame a drawing still reaches past and names it in the console - fix the drawing, then compile again.
-- **Figures from the figure kit first; a custom figure is allowed (L55).** When no kit part shows the idea well, see §2i for
-  `"custom_figure"`. `"s14": {"figure": "s14.kit.json", "dark": true}` - the spec lives in
+- **Figures from the kit first - n2d for every new 2D drawing, plant included; a custom figure is allowed (L55).** When no
+  n2d form, scene or thing shows the idea well, see §2i for `"custom_figure"`. A new figure is never a `.kit.json`: the
+  pre-check stops the build on one ("old 2D kit: draw it with n2d (form ...)") unless its entry, or the sheet's top, says
+  why an older course keeps it: `"legacy_kit": "<why>"`. **The older figure kit, for an older course's figures only:**
+  `"s14": {"figure": "s14.kit.json", "dark": true}` - the spec lives in
   `working_claude\figures\M02\` like any drawing source. The compiler puts it into the page as data with the deck's own
   step buttons (`.mediabar`: previous, next, replay), and loads `kit.css` and `kit.js` (installed by `design_system.py`
   like `gb_deck.js`) and, when the course made parts of its own, `assets\kit_parts.js` after them. Each spec step lights
   its slide line (`"line": 2` -> `[data-i="2"]` `.cur`, earlier steps `.lit`); entering the slide starts the figure at
   step 0. Check the specs first: `course-visuals\kit\scripts\check_kit.py module <module> --figures <figures\M02>`.
-- **Draw a kit figure in the studio, not in the compile (2.48.0).** `course-visuals\kit\scripts\studio.py
+- **Fix an older course's kit figure in the studio, not in the compile (2.48.0).** `course-visuals\kit\scripts\studio.py
   working_claude\figures\M03\s07.kit.json` draws the spec on its real slide (the script's words, the build sheet's
   layout, the module's styles) at 1280 × 800 and 1024 × 768, runs every drawing audit at the end of every step, and saves
   a screenshot - in seconds. Change the spec until it is clean, then compile once. The kit does the drawing work by
@@ -290,9 +296,9 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   `"generated": true` in `_photo_meta.json`. The build notes it, the contact sheet marks it, and a person checks it
   (`walk_review.py ai-check`) before the module is signed. If it cannot be made, a 2D / 3D figure. A real photo still missing is listed in `PHOTOS_TO_TAKE.md` - a list, never a stop
   and never a question to the operator. The course's own small pictures are reused, enlarged by the build (Real-ESRGAN).
-- **A 2D figure - written as words and data (n2d, 2.146.0).** Code picks what a chart, comparison, animation or
-  interactive-diagram slide gets (`course-visuals\n2d\scripts\figure_plan.py`, run by `--init-build`). The result is a path, zones,
-  steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen (2.147.0), map or a named scene, or
+- **A 2D figure - written as words and data (n2d, 2.146.0).** Code picks what every drawing slide - a schematic,
+  cutaway, chart, comparison, animation or interactive diagram, a ship's plant included - gets
+  (`course-visuals\n2d\scripts\figure_plan.py`, run by `--init-build`). The result is a path, zones, steps, options, amounts, layers, timeline, cycle, tree, matrix, gantt, chart, screen (2.147.0), map or a named scene, or
   else a real photo, the task screen or no figure, and the build sheet's
   `"_brief"` says which and why. For a figure it writes the starter `working_claude\figures\MNN\sNN.n2d.json`, with one
   step a line and `"_todo"` naming what to fill in: the things (pictures from the library), their short names, and what
@@ -301,8 +307,9 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   `"world"`. The compile checks it (`n2d_check.py`): a spec over its form's capacity, with a name over 3 words or a
   thing with no picture, is refused with the reason. Change the words: nothing is shrunk. It ships `n2d.js`; the deck's
   Next walks the steps, and `fit_gate.py` runs `N2D.audit` on each. Figures that look alike may stand side by side.
-  Courses already built keep their `.kit2d.json` figures (`course-visuals\kit2d\SPEC.md`), which build as before.
-  Equipment layouts and the tested IGF patterns keep the figure kit's starter.
+  An old `.kit2d.json` figure is converted once (`course-visuals\n2d\scripts\kit2d_to_n2d.py`). Equipment and plant
+  start from n2d too: a line of parts is a path, a loop (a cooling circuit) a cycle, the pump line and fuel gas scenes,
+  a curve a chart; `--init-build` writes no `.kit.json` starter.
 - **A `model_3d` slide (2.49.0, L46) - drawn with the 3D kit.** Do not write three.js. Write the scene as a short
   JSON spec, `working_claude\figures\MNN\sNN.kit3d.json` (parts, labels, steps: `course-visuals\kit3d\SPEC.md` is the
   format, `PARTS.md` lists every part; the finished IGF scenes are ported in `course-visuals\kit3d\examples\`), and
@@ -356,7 +363,7 @@ own line: `document.querySelector('#s04 [data-i="2"]')`. A figure script registe
   `--init-build` gives a `model_3d` slide a starter scene entry: its figure (`s05.kit3d.json` - nothing goes into `"scripts"`), a
   `"_figure"` note on how to build it, and writes the starter spec itself (a label, metres, a view, parts guessed from the
   slide's words and laid side by side, each with a label, and a `"_todo"` to place them as on board - never overwritten).
-  It also writes the slide's 2D starter spec (`sNN.kit.json`, 2.50.6), named in the entry's `"_2d"` note but not in
+  It also writes the slide's 2D starter spec (`sNN.n2d.json`, 2.50.6), named in the entry's `"_2d"` note but not in
   `"figure"`: to keep a 2D figure, point `"figure"` at it and write
   `"declined_3d"` - then edit the starter, never write a spec from nothing (M01 benchmark run 5, s05).
   **A photograph wanted is never turned 3D:** `"photo_wanted": "<who asked, why>"` - on a build sheet screen, a script
@@ -431,8 +438,10 @@ are the factory's one shared engine, `gb_answer.js` + `gb_answer.css` (course-ta
   `[data-task-hide]`) are hidden.
 - **A real photograph, or a figure-kit drawing, instead of an .svg (2.43.0).** The same `"figure"` may be
   `"assets/img/pump_room.jpg"` (a photo in the module's `assets/img` with its record in `_photo_meta.json` - use as many
-  real photographs as possible: tap the place, spot the hazard, read the instrument, label the drawing) or
-  `"m04_chart.kit.json"` (the deck's own kit spec, drawn still at its last step - never copy a kit chart into an SVG).
+  real photographs as possible: tap the place, spot the hazard, read the instrument, label the drawing), a map
+  (`.n2d.json`, form map) for 'tap where it sits', or - an older course's only - `"m04_chart.kit.json"` (the deck's own
+  kit spec, drawn still at its last step - never copy a kit chart into an SVG). A new question's picture is never a
+  `.kit.json`: the pre-check refuses it as it refuses a slide's.
   A photograph has no drawing to find places on, so each answer's place is its box in % of the photograph:
   `"areas": {"Relief valve": [62.5, 31, 12, 18]}`; a missing file, record, credit or box is reported, an image-model
   picture is refused. A tap on it stays the answer - it opens full screen by its corner button. A kit drawing's places are
@@ -456,7 +465,8 @@ are the factory's one shared engine, `gb_answer.js` + `gb_answer.css` (course-ta
   the panel** shows every position a control can take: the opposite of the one it must end in (open / closed,
   running / stopped, on / off, auto / manual ... in en, lv and ru), or `"states": {"Purge mode": ["Off", "Sweep",
   "Hold"]}`; a control may start in a position: `"start": {"Vent fan": "stopped"}`. A valve or a pump is drawn by the
-  figure kit and follows the position chosen. A control whose positions are not known is reported, never guessed.
+  task page itself (the older kit's symbol inside it - no spec to write) and follows the position chosen. A control whose
+  positions are not known is reported, never guessed.
 - **Two-part questions** - a scenario's steps, the incident's order and then its stop point - have a Check for each
   part; the question is right when every part is.
 - **A team task** (2.39.0) - a task slide with `"team": {"size", "roles", "scope"}` in the script - is marked on the
@@ -630,8 +640,9 @@ The factory never pages a slide's words with number tabs: more words than the la
 ## 2i · Every figure has a reason, custom figures, and the walk review (2.116.0)
 
 **Why (operator Aleksis Vējs, 2026-11-09, after the Project Management review: "draw the drawings 2d kit and 3d with a reason,
-dont just put it in just because").** Every kit figure (`sNN.kit.json`, `sNN.kit2d.json`), 3D model (`sNN.kit3d.json`) and
-custom figure carries `"why"` and `"why_text"` - in the spec, or in the figure's build-sheet entry:
+dont just put it in just because").** Every 3D model (`sNN.kit3d.json`), custom figure and an older course's kit figure
+(`sNN.kit.json`) carries `"why"` and `"why_text"` - in the spec, or in the figure's build-sheet entry (an n2d figure's form
+and its `"say"` are its reason):
 
 | why | what the trainee sees | the steps must |
 |---|---|---|
@@ -734,7 +745,8 @@ drawings' colours only.
 - Built only from an **approved** script; `--draft` gives a preview, marked as such, never handed over.
 - A deck changed by hand — or built by hand before the compiler — is **not overwritten**; the change
   goes into the script or the build sheet, then `--force`.
-- **A drawing fixed by hand in the deck is never undone by a rebuild (2.63.2).** When a slide's inline kit spec
+- **A drawing fixed by hand in the deck is never undone by a rebuild (2.63.2).** When a slide's inline kit spec (an
+  older course's kit figure)
   (`<script type="application/json" id="kit-sNN">`) differs from what this compile would write for it (the source spec
   after `figure_fit`) AND its section carries `data-sme` or an `<!-- SME: -->` comment, the compile stops (exit 2), names
   the slides and writes nothing. **`--force` does not skip it** - it only skips the "changed by hand" check, never a

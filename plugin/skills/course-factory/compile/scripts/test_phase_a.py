@@ -108,9 +108,10 @@ def main():
         meta = json.load(io.open(os.path.join(md, "assets", "img", "_photo_meta.json"), encoding="utf-8"))
         check("... its record says it is a placeholder - never a photo for a drawing's photo row (L57) or a duplicate (L58)",
               placeholder.is_record(meta.get("_placeholder_s01.png")) and not cm.rights_usable(meta["_placeholder_s01.png"]))
-        check("build_module counts both as slots still to fill - and the 3D starter scene whose parts are not placed (s04) - "
-              "the module is never PASS while they are there",
-              [x[0] for x in bm.phase_a_slots(c, 1)] == ["q02", "s01", "s04"], bm.phase_a_slots(c, 1))
+        check("build_module counts both as slots still to fill - and the comparison no n2d form fits (s02: a custom figure "
+              "to draw, no older-kit starter), and the 3D starter scene whose parts are not placed (s04) - the module is never "
+              "PASS while they are there",
+              [x[0] for x in bm.phase_a_slots(c, 1)] == ["q02", "s01", "s02", "s04"], bm.phase_a_slots(c, 1))
         needs = json.load(io.open(os.path.join(c, "working_claude", "visuals", "M01_VISUAL_NEEDS.json"), encoding="utf-8"))
         row = next((r for r in needs["slots"] if r["id"] == "s01"), {})
         check("the needs file: each slot's kind, shape, what it must show and the words it teaches",
@@ -133,7 +134,8 @@ def main():
         code, out = tcm.run(tcm.COMPILE, c, "--module", "1")
         page = tcm.deck(md)
         check("the compiled deck marks the placeholder's <img> data-slot, so the audits measure its real size",
-              'data-slot="s01"' in tcm.section(page, "s01") and page.count("data-slot=") == 1, tcm.section(page, "s01")[:600])
+              'data-slot="s01"' in tcm.section(page, "s01") and page.count("data-slot=") == 2
+              and 'data-slot="s02"' in tcm.section(page, "s02"), tcm.section(page, "s01")[:600])
         import drawing_check
         if drawing_check.find_browser():
             slots = os.path.join(tmp, "slots.json")

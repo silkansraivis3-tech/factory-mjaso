@@ -215,6 +215,14 @@
       return line('M50 46 V18', N, 5) + '<ellipse cx="50" cy="16" rx="24" ry="7" fill="none" stroke="' + RED + '" stroke-width="6"/>' +
         path('M10 34 L50 56 L10 78 Z', t) + path('M90 34 L50 56 L90 78 Z', t) + circ(50, 56, 7, N);
     },
+    three_way: function (t, p) {
+      return line('M50 46 V24', N, 5) + rect(38, 8, 24, 18, S, 5) + path('M8 34 L50 56 L8 78 Z', t) + path('M92 34 L50 56 L92 78 Z', t) +
+        path('M30 96 L50 56 L70 96 Z', t) + circ(50, 56, 7, N);
+    },
+    cooler: function (t, p) {
+      return rect(26, 6, 12, 18, S, 2) + rect(62, 76, 12, 18, S, 2) + rect(10, 20, 80, 60, t, 14) + rect(18, 30, 64, 40, W, 4) +
+        line('M24 40 h52 M24 50 h52 M24 60 h52', N, 3, ' opacity=".55"') + rect(4, 28, 8, 44, N, 2) + rect(88, 28, 8, 44, N, 2);
+    },
     tank: function (t, p) {
       return rect(20, 10, 60, 82, W, 6, ' stroke="' + N + '" stroke-width="4"') + rect(22, 46, 56, 44, t, 3) + line('M22 46 h56', N, 2, ' opacity=".4"');
     },
@@ -239,7 +247,10 @@
     chart: 'ecdis', 'wall socket': 'socket', crew: 'person', officer: 'person', pm: 'manager', 'project manager': 'manager',
     lock: 'padlock', lockout: 'padlock', isolate: 'padlock', ventilation: 'fan', blower: 'fan', 'gas detector': 'detector', 'gas meter': 'detector',
     entry: 'manhole', hatch: 'manhole', report: 'document', paper: 'document', 'change request': 'change', schedule: 'plan',
-    'cable tester': 'tester', 'patch cable': 'cable', 'hand radio': 'attendant', standby: 'attendant'
+    'cable tester': 'tester', 'patch cable': 'cable', 'hand radio': 'attendant', standby: 'attendant',
+    'three-way valve': 'three_way', '3-way valve': 'three_way', 'thermostatic valve': 'three_way', 'mixing valve': 'three_way',
+    'heat exchanger': 'cooler', 'ht cooler': 'cooler', 'lt cooler': 'cooler', 'central cooler': 'cooler', 'plate cooler': 'cooler',
+    'oil cooler': 'cooler', 'diesel engine': 'engine', 'expansion tank': 'tank', 'cooling pump': 'pump'
   };
 
   function find(is) {

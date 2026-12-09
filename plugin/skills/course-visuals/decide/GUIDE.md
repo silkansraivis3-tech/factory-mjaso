@@ -74,8 +74,9 @@ element is shut?** If not, the diagram is not modelling the system.
 A real system has services, headers, branches, direction and state. `[BOX] → [BOX] → [BOX]` asserts
 a linearity that almost nothing has. Build the geometry from a **typed topology** — a data structure
 naming each element, its kind, its endpoints and its state — and render from that, so the same model
-can be re-laid-out, re-stated and checked: the figure kit's plant parts (`kit/SPEC.md`: pipes that carry flow, valves
-open or shut, pumps running or stopped) or n2d's `path` form and `pump_line` scene.
+can be re-laid-out, re-stated and checked: n2d's `path` form (a line of plant parts, what travels, what fails), its
+`cycle` form (a loop such as a cooling circuit) and its scenes (`pump_line`, `fuel_gas`: valves open or shut, pumps
+running or stopped) - `n2d/SPEC.md`. The older figure kit only renders courses built with it.
 
 ### The animation gate
 

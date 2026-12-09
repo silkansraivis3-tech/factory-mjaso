@@ -10,7 +10,7 @@ module's script and build sheet, to find out which pictures were missing - for e
 one row per picture slot still to fill - its kind, its shape and its REAL size in px at 1280x800, 1024x768 and 1280x720
 (measured by the audits on the placeholder, data-slot), the words of the slide it teaches, what it must show, and up to five
 candidates from the course photo catalogue (scripts\\photo_catalogue.py) with their match scores; then the figures still at
-their starter and the 3D scenes whose parts are not placed. Phase B reads this, course-visuals\\kit\\CATALOGUE.md and the
+their starter and the 3D scenes whose parts are not placed. Phase B reads this, course-visuals\\n2d\\SPEC.md and the
 catalogue rows - nothing else - fills the slots, and runs ONE build.
 
 --auto: a SLIDE's photo slot whose catalogue pick scored photo_catalogue.AUTO or more and is 800 px or more (each picture
@@ -96,7 +96,7 @@ def rows_of(course, module):
                                    "shows": p["shows"]})
             except (OSError, ValueError):
                 pass
-        elif fig.endswith(".kit.json") and e.get("_figure"):
+        elif fig.endswith((".kit.json", ".n2d.json")) and e.get("_figure"):
             figs.append({"id": s["id"], "where": cs.place(script, s["id"]), "spec": os.path.join(figdir, fig), "shows": p["shows"]})
     return rows, figs, scenes, picked
 
@@ -110,7 +110,7 @@ def write(course, module):
             "scenes_to_place": scenes, "auto_picked": picked}
     io.open(jp, "w", encoding="utf-8", newline="\n").write(json.dumps(data, ensure_ascii=False, indent=1))
     L = ["# %s - the pictures still to fill (Phase B)" % m, "",
-         "*Written by the build (2.73.0) - read this, `course-visuals\\kit\\CATALOGUE.md` and the candidates below; not the guides. "
+         "*Written by the build (2.73.0) - read this, `course-visuals\\n2d\\SPEC.md` and the candidates below; not the guides. "
          "Fill each slot in the build sheet (`working_claude\\script\\%s.build.json`), then ONE build: "
          "`build_module.py <course> --module %s` (only the changed slides are judged). Internal - never shipped.*" % (m, module), ""]
     if not (rows or figs or scenes):
@@ -132,7 +132,7 @@ def write(course, module):
                      "missing ones are in `visuals\\PHOTOS_TO_FIND.md`")
         L.append("")
     if figs:
-        L += ["## Figures at their starter - check each teaches its slide (edit in the studio, never from nothing)", ""]
+        L += ["## Figures at their starter - check each teaches its slide (write its words and data, never from nothing)", ""]
         L += ["- %s (%s): `%s` - %s" % (f["where"], f["id"], f["spec"], f["shows"]) for f in figs] + [""]
     if scenes:
         L += ["## 3D scenes whose parts are not placed yet (course-visuals\\kit3d\\SPEC.md)", ""]

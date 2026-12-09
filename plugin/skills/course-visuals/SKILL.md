@@ -214,23 +214,24 @@ modification is permitted, whether attribution is required. **Legally usable ass
 and packaged locally** — the tablet has no network and the app 403s every external host.
 **4 CREATE** — **from the engines first (L55).** Anything with topology, labels, state, flow or
 sequence is drawn from a spec first; when nothing shows it, a custom figure is allowed (below). Two engines draw
-ideas and space, and the figure kit draws plant:
+every new figure:
 
 | Engine | Draws | Spec |
 |---|---|---|
-| **n2d** (`n2d/`) | every 2D idea: a path things travel, zones and walls, a procedure, options, measured amounts, layers, a timeline, a cycle, a tree, a matrix, a gantt, a chart, a real screenshot with callouts, a ship map whose numbers open each part's real photo, the pump-line and fuel-gas scenes | `sNN.n2d.json`, words and data only |
+| **n2d** (`n2d/`) | every 2D drawing, a ship's plant included: a path things travel (a line of tanks, pumps, coolers, valves, an engine), zones and walls, a procedure, options, measured amounts, layers, a timeline, a cycle (a loop such as a cooling circuit), a tree, a matrix, a gantt, a chart (curves over time), a real screenshot with callouts, a ship map whose numbers open each part's real photo, the pump-line and fuel-gas scenes | `sNN.n2d.json`, words and data only |
 | **kit3d** (`kit3d/`) | what is spatial: where a thing is, what is inside it, what a wall stops in 3D - the studio look with cutaways, flow along the pipes and numbered stops | `sNN.kit3d.json`, parts in metres |
-| **figure kit** (`kit/`) | a ship's plant placed part by part - tanks, valves, pumps, pipes that carry flow, gauges and HMI screens the trainee reads | `sNN.kit.json` |
 
-The figure kit stays beside n2d because 650 built IGF figures and the compile's library patterns are drawn with it,
-and n2d has no placed plant schematic; a new plant figure that fits an n2d scene uses the scene.
+The older figure kit (`kit/`, `sNN.kit.json`) is kept only to render courses built with it (650 IGF figures). A new
+figure is never drawn with it: the build refuses a `.kit.json` figure unless its build-sheet entry says why an older
+course keeps it (`"legacy_kit": "<why>"`). A plant part n2d lacks is added to `n2d/n2d-things.js` and
+`n2d/things.json`; a system it lacks becomes a new n2d scene.
 
 **What every figure shows.** A figure teaches a change, not a list of names: the gas moving through the line, the
 valve open then shut, the alarm when the value crosses its limit, what stops when a part fails. Labels sit on the
-part they name; machines are drawn as the machine (a kit part), never a named rectangle; sizes keep their real
+part they name; machines are drawn as the machine (an n2d thing), never a named rectangle; sizes keep their real
 proportions (a tank is bigger than its valve); colour means one thing everywhere - Amber is "now", the brand's green
-is good, its red is hazard - and comes from the brand tokens, never a hex in a spec. A part the kit lacks is made
-into the kit when it will be reused (below). **A 3D model is a 3D-kit spec**,
+is good, its red is hazard - and comes from the brand tokens, never a hex in a spec. A thing the library lacks is made
+into it when it will be reused (below). **A 3D model is a 3D-kit spec**,
 `sNN.kit3d.json` (`kit3d/SPEC.md`, `kit3d/PARTS.md`; made from the nine hand-made IGF scenes): parts in metres,
 labels on the parts, steps the deck's Next walks - full screen, clickable labels, the build-ahead and the poster
 come with it; never a hand-written three.js file per slide. **A 2D figure is an n2d spec**, `sNN.n2d.json`
@@ -249,19 +250,19 @@ only where the reason is `spatial` ("draw the drawings 2d kit and 3d with a reas
 a generated illustration only when a realistic scene is the right medium. **Never generated imagery
 in place of a structured technical schematic.**
 
-> **The figure kit (L55):** *use the kit; if there is no element in the kit, the AI creates the
+> **The kit (L55):** *use the kit; if there is no element in the kit, the AI creates the
 > element, puts it in the kit, and asks for a merge after the module is complete.*
-> 1. **Write the spec.** `kit/SPEC.md` lists the seven families and every part. A step names the slide line it
->    lights (`"line": 2`); an alarm is a mark on a value, so it fires when the value crosses it - never a second picture.
-> 2. **A part is missing?** Make it to `kit/PARTS.md` in the module's `assets/kit_parts.js` (status `new`, kit helpers,
->    tokens only, an `example` spec), run `kit/scripts/check_kit.py module <module> --figures <figures/MNN>`, use it.
-> 3. **The module is complete** (QA passed, deck compiled) → `kit/scripts/kit_parts.py promote <module> --factory
->    <factory-mjaso clone>`; **ask the operator once**, then the same command with `--pr` makes the branch, the commit,
->    the push and the pull request itself; the owner merges.
->    A part is the thing, or the shape of an idea (the Concepts family, `kit/SPEC.md`) - never a table: an idea with no
->    kit part and no photo gets a new part, not a `grid_table`. In an orchestrated build module agents never touch the factory's `kit.js` - the
->    orchestrator promotes every module's parts together at assembly and merges duplicates.
-> 4. **Review surface:** `kit/GALLERY.html` shows every part moving; a promoted part shows there with its example.
+> 1. **Write the spec.** `n2d/SPEC.md` lists the forms, the scenes and the things. A step names the slide line it
+>    lights (`"line": 2`); a limit is a line on the chart, so a value crosses it - never a second picture.
+> 2. **A thing is missing?** Draw it once in `n2d/n2d-things.js` and name it in `n2d/things.json` (tokens only);
+>    `n2d/scripts/test_n2d.py` checks the two agree. A system shown again and again becomes a scene in `n2d/n2d.js`
+>    with a card in `n2d/demos.html`.
+> 3. **The module is complete** → the new thing or scene goes to the factory with the module's other factory changes;
+>    in an orchestrated build module agents list what they need and the orchestrator adds it once.
+> 4. **Review surface:** `n2d/demos.html` walks every form and scene step by step.
+>
+> The older figure kit (`kit/SPEC.md`, `kit/PARTS.md`, `kit/GALLERY.html`) is read only to keep an older course's
+> `.kit.json` figures rendering; nothing new is added to it.
 
 Two escalations, and neither is silent:
 

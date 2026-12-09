@@ -1230,6 +1230,33 @@ window.N2D_DEMOS = [
   }
  },
  {
+  "topic": "Marine engineering - cycle",
+  "title": "The engine's HT cooling loop",
+  "lines": [
+   "The pump drives the cooling water through the engine.",
+   "The hot water leaves the engine for the thermostatic valve.",
+   "The valve sends part of it through the cooler and the rest past it.",
+   "The mixed water returns to the pump, and round again."
+  ],
+  "spec": {
+   "form": "cycle",
+   "say": "The HT water goes round: pump, engine, thermostatic valve, cooler, and back to the pump.",
+   "centre": "HT water",
+   "stages": [
+    {"id": "pump", "is": "cooling pump", "name": "HT pump"},
+    {"id": "eng", "is": "diesel engine", "name": "Engine"},
+    {"id": "valve", "is": "thermostatic valve", "name": "Thermostatic valve"},
+    {"id": "cool", "is": "ht cooler", "name": "HT cooler"}
+   ],
+   "steps": [
+    {"line": 1, "at": "eng"},
+    {"line": 2, "at": "valve"},
+    {"line": 3, "at": "cool", "tag": {"valve": "Part bypasses"}},
+    {"line": 4, "round": true}
+   ]
+  }
+ },
+ {
   "topic": "Project management - cycle",
   "title": "Plan, do, check, act",
   "lines": [
