@@ -165,6 +165,39 @@ def main():
         check("the same layout forced on 4 slides in a row is a note - the compiler picks each slide's layout itself",
               code == 0 and "forces the layout steps on 4 slides in a row (d1 ... d4)" in out, out)
 
+        print("\n-- L58 across the course: a slide's or a question's photograph another module places too (SCMA M04 s01 = M05 q04)")
+        import precheck
+        c, md = course(tmp, "twins", sheet={"s01": {"figure": "assets/img/big.png"}}, photos={"big.png": (2000, 1500)})
+        sdir = os.path.join(c, "working_claude", "script")
+        mods = os.path.dirname(md)
+        m2 = os.path.join(mods, "module02", "assets", "img")
+        os.makedirs(m2)
+        shutil.copyfile(os.path.join(md, "assets", "img", "big.png"), os.path.join(m2, "m02_q04.png"))
+        io.open(os.path.join(m2, "m02_q04.png"), "ab").write(b"\0")          # saved again: other bytes, the same web address
+        tc.cs.save(os.path.join(m2, "_photo_meta.json"), {"m02_q04.png": {"url_or_origin": "https://EXAMPLE.org/big.png?utm_source=x"}})
+        tc.cs.save(os.path.join(sdir, "M02.build.json"), {"module": 2, "screens": {"q04": {"figure": "assets/img/m02_q04.png"},
+                                                                                  "s02": {"figure": "assets/img/_placeholder_s02.png"}}})
+        fin = os.path.join(mods, "module03")
+        os.makedirs(os.path.join(fin, "assets", "img", "_unused"))
+        os.makedirs(os.path.join(fin, "presentation"))
+        io.open(os.path.join(fin, "presentation", "index.html"), "w", encoding="utf-8").write('<section data-block="FINAL">')
+        shutil.copyfile(os.path.join(md, "assets", "img", "big.png"), os.path.join(fin, "assets", "img", "_unused", "m13_f01.png"))
+        tc.cs.save(os.path.join(sdir, "FINAL.build.json"), {"module": "final", "screens": {"f01": {"figure": "assets/img/m13_f01.png"}}})
+        must, notes = precheck.course_twins(c, 2)
+        check("the later module's question: a must naming both modules and places, matched by its web address however written",
+              len(must) == 1 and "M02 q04" in must[0] and "M01 s01" in must[0] and "L58" in must[0] and "reuse_why" in must[0], must)
+        must, notes = precheck.course_twins(c, "final")
+        check("the final assessment's question (no record, waiting in _unused): the same bytes are the same photograph",
+              len(must) == 1 and "FINAL f01" in must[0] and "M01 s01" in must[0], (must, notes))
+        must, notes = precheck.course_twins(c, 1)
+        check("the earlier module keeps it: a note naming each later place, never a must",
+              must == [] and len(notes) == 2 and any("M02 q04" in x for x in notes) and any("FINAL f01" in x for x in notes), (must, notes))
+        tc.cs.save(os.path.join(sdir, "M02.build.json"), {"module": 2, "screens": {"q04": {"figure": "assets/img/m02_q04.png",
+                                                                                          "reuse_why": "the same valve, asked"}}})
+        check("\"reuse_why\" in the build sheet lets it stand", precheck.course_twins(c, 2) == ([], []), precheck.course_twins(c, 2))
+        code, out = run(PRE, c, "--module", "1")
+        check("the pre-check says it (a note in the earlier module)", code == 0 and "FINAL f01" in out and "L58" in out, out)
+
         print("\n-- build_module.py runs it first: nothing is built on a module that could not pass")
         c, md = course(tmp, "stop", sheet={"s01": {"figure": "assets/img/tiny.png"}}, photos={"tiny.png": (400, 300)})
         t = time.time()

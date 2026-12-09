@@ -90,6 +90,7 @@ def main():
     pull_part()
     loop_part()
     draft_part()
+    draft_stop_part()
     print("\n%s" % ("ALL PASS" if not FAILS else "%d FAILED" % len(FAILS)))
     return 1 if FAILS else 0
 
@@ -248,6 +249,47 @@ def draft_part():
           "walking = not (slots_left or o.no_walk)\n" in src, "")
     check("... and a draft is still never walked by the gate, nor passed: it stays a FAIL with the approval among its fails",
           "skip=bool(slots_left) or o.no_walk or o.draft or o.quick or bool(changed))" in src)
+
+
+def draft_stop_part():
+    """a build without --draft of a script that is not approved stops in the first second (SCMA: it failed the compile and
+    the words check after minutes)"""
+    import json
+    import shutil
+    import subprocess
+    import tempfile
+    import time
+    import content_script as cs
+    print("-- a draft script refused at once")
+    tmp = tempfile.mkdtemp(prefix="bm_dstop_")
+    try:
+        course = os.path.join(tmp, "c")
+        path = cs.paths(course, 1)["script"]
+        os.makedirs(os.path.dirname(path))
+        check("no script yet: no stop here (the compiler says what is missing)", b.draft_stop(course, 1) is None)
+        script = {"module": 1, "status": "draft", "screens": [{"id": "s01", "text": "A"}]}
+        io.open(path, "w", encoding="utf-8").write(json.dumps(script))
+        said = b.draft_stop(course, 1) or ""
+        check("a draft script: 'script is draft - approve first' with the approve command",
+              "script is draft - approve first" in said and "content_script.py approve" in said and "--module 1" in said
+              and "not approved" in said and "--draft" in said, said)
+        script.update(status="approved")
+        script["approved_hash"] = cs.content_hash(script)
+        io.open(path, "w", encoding="utf-8").write(json.dumps(script))
+        check("an approved script builds", b.draft_stop(course, 1) is None, b.draft_stop(course, 1))
+        script["screens"][0]["text"] = "A changed"
+        io.open(path, "w", encoding="utf-8").write(json.dumps(script))
+        said = b.draft_stop(course, 1) or ""
+        check("... changed since its approval: stopped too", "approve first" in said and "changed since its approval" in said, said)
+        t = time.time()
+        p = subprocess.run([sys.executable, os.path.join(HERE, "build_module.py"), course, "--module", "1", "--inner", "--no-pull"],
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
+        check("the build stops on it before anything is built (exit 2, in seconds)",
+              p.returncode == 2 and "script is draft - approve first" in p.stdout and time.time() - t < 30
+              and not os.path.isdir(os.path.join(course, "working_claude", "_build")),
+              (p.returncode, p.stdout[-300:], p.stderr[-300:]))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def pull_part():
@@ -563,7 +605,7 @@ def changed_part():
         shutil.rmtree(tmp, ignore_errors=True)
     src = io.open(b.__file__, encoding="utf-8").read()
     check("a changed-slides build measures every size in one wave and leaves the course pages, the package and the walk "
-          "to the whole build", "if o.full or changed:" in src and "not fast and not changed" in src
+          "to the whole build", "if every_size(o.quick):" in src and "not fast and not changed" in src
           and "fast or changed" in src and "o.quick or bool(changed)" in src, "")
 
 
@@ -571,8 +613,11 @@ def quick_part():
     """--quick: 1280x800 only while fixing; a clean quick build is never a finished module"""
     import io
     import subprocess
-    check("a quick build has no second wave of sizes; a full one has", not b.later_sizes(True, False) and b.later_sizes(False, False))
-    check("--full never waits for a second wave", not b.later_sizes(False, True))
+    check("a quick build measures 1280x800 only; every other build every size at once", not b.every_size(True) and b.every_size(False))
+    src_ = io.open(os.path.join(HERE, "build_module.py"), encoding="utf-8").read()
+    check("... no size waits for 1280x800 to be clean: one build shows every size's faults (SCMA M06-M08)",
+          "run_checks(jobs, pkg_cmd)" in src_ and "if every_size(o.quick):\n            jobs.update(every)" in src_
+          and "1280x800 is not clean yet" not in src_, "")
     line = b.quick_line("M01", 120.0)
     check("a clean quick build says what was not checked and that the module is not finished, and is no PASS line",
           "1024x768" in line and "1280x720" in line and "NOT FINISHED" in line and not line.startswith("PASS")

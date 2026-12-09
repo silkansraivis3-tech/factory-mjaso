@@ -15,7 +15,10 @@ MUST (the build stops before its figures; build_module.py runs this first):
   * a picture the build sheet names that is not there (figure, figure_b, inset, aside, a photograph inside a drawing)
   * a photograph under 800 px on its long side - enlarging cannot make it sharp: find a larger original (1600 px or
     more), or record in its _photo_meta.json entry why this one stays: "low_resolution_ok": "<reason>"
+  * a photograph (a slide's or a task question's) an EARLIER module of the course already places - the same web address
+    or the same bytes (L58: each photograph once in the course), unless a build sheet gives "reuse_why"
 NOTE (said, never stops it):
+  * a photograph this module places that a LATER module places too - the later module changes it
   * a teaching slide with more than 60 words and no picture - fine when its words read on their own (L61)
   * a photograph of 800-1599 px - the compile enlarges it (L62), a larger original would be sharper
   * the same template forced on three slides in a row or more - the compiler chooses and varies the look (L62); a
@@ -221,7 +224,86 @@ def check(course, module, rebuild=False):
         notes.append("%d photograph(s) found under %d px (the size it was found at - the compile's enlargement is not judged; L62) "
                      "- a larger original would be sharper: %s"
                      % (len(soft), PHOTO_MIN_LONG, ", ".join(soft)))
-    return must, notes
+    twin_must, twin_notes = course_twins(course, module)
+    return must + twin_must, notes + twin_notes
+
+
+# ------------------------------------------------------------------ L58: each photograph once in the whole course
+PLACEHOLDER = re.compile(r"(?:^|/)_placeholder_[^/]+\.png$")
+
+
+def sheet_photos(build):
+    """(screen id, picture, reuse_why given) of every photograph a build sheet places - a slide's or a question's picture,
+    its inset, its tiles"""
+    for sid, b in sorted((build.get("screens") or {}).items()):
+        if not isinstance(b, dict):
+            continue
+        ins = b.get("inset") if isinstance(b.get("inset"), dict) else {}
+        rels = [b.get(k) for k in ("figure", "figure_b", "aside")] + [ins.get("photo")]
+        rels += [(t.get("photo") or t.get("figure")) if isinstance(t, dict) else t for t in b.get("tiles") or b.get("items") or []]
+        why = bool(str(b.get("reuse_why") or "").strip())
+        for rel in dict.fromkeys(str(r or "").replace("\\", "/") for r in rels):
+            if rel.lower().endswith(PHOTO_EXT) and not PLACEHOLDER.search(rel):
+                yield sid, rel, why
+
+
+def photo_keys(mdir, rel):
+    """what makes two files of two modules one photograph: the web address it came from (however it is written), or the
+    same bytes - either is enough. Empty: the file is not there (the checks above say so)"""
+    import hashlib
+    import compile_module as cm
+    from photo_search import url_key
+    here = os.path.join(mdir, rel)
+    path = here if os.path.isfile(here) else parked(mdir, rel)
+    if not path:
+        return set()
+    meta = cm.photo_meta(mdir, os.path.relpath(path, mdir).replace("\\", "/"))
+    u = str(meta.get("url_or_origin") or "").strip()
+    keys = {"u:" + url_key(u)} if re.match(r"https?://", u, re.I) else set()
+    try:
+        keys.add("h:" + hashlib.sha256(io.open(path, "rb").read()).hexdigest())
+    except OSError:
+        pass
+    return keys
+
+
+def course_twins(course, module):
+    """(must, notes): a photograph this module places that another module of the course places too - each named by its
+    module and slide or question. The later module (the final assessment last) changes it: a must there, a note in the
+    earlier one. Either place giving "reuse_why" in its build sheet lets it stand. SCMA 2026-12-09: M04 s01 = M05 q04, and
+    M01 s07 = FINAL f01 - the compiler's L58 compares the decks only, never a task's picture"""
+    import glob
+    import content_script as cs
+    import compile_module as cm
+    me = cs.mid(module)
+    uses = []                                   # (module id, screen id, picture, reuse_why given, its keys)
+    for p in sorted(glob.glob(os.path.join(cs.paths(course, module)["dir"], "*.build.json"))):
+        mid = os.path.basename(p)[:-len(".build.json")]
+        if not re.match(r"^(M\d+|FINAL)$", mid):
+            continue
+        try:
+            build = json.load(io.open(p, encoding="utf-8"))
+            mdir, _ = cm.module_folder(course, "final" if mid == "FINAL" else int(mid[1:]))
+        except (OSError, ValueError):
+            continue
+        for sid, rel, why in sheet_photos(build) if mdir else []:
+            uses.append((mid, sid, rel, why, photo_keys(mdir, rel)))
+
+    def rank(mid):
+        return 10 ** 6 if mid == "FINAL" else int(mid[1:])
+    must, notes = [], []
+    for mine in [r for r in uses if r[0] == me]:
+        for other in [r for r in uses if r[0] != me and r[4] & mine[4]]:
+            if mine[3] or other[3]:
+                continue
+            if rank(other[0]) < rank(me):
+                must.append("%s %s: its photograph %s is the one %s %s already shows (%s) - a photograph is shown once in "
+                            "the course (L58): choose a different one, or say why it repeats in the build sheet's "
+                            "\"reuse_why\"" % (me, mine[1], mine[2], other[0], other[1], other[2]))
+            else:
+                notes.append("%s %s: its photograph %s is shown again by %s %s (%s) - L58: the later module changes it, "
+                             "or says why in its \"reuse_why\"" % (me, mine[1], mine[2], other[0], other[1], other[2]))
+    return list(dict.fromkeys(must)), list(dict.fromkeys(notes))
 
 
 def main(argv=None):

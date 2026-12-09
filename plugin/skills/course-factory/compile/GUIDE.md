@@ -31,8 +31,10 @@
       A module ALREADY BUILT is rebuilt as a fix, not here: scripts/fix.py rebuild <course> --modules 1 (fix/GUIDE.md 3b).
       Fail fast, narrow while iterating, whole for the verdict: when the figures or the compile fail, the audits, the fit
       walks, the task pages and the package do not run (the answer says "NOT RUN"; --full runs every stage anyway). The audits
-      and the fit walk run at 1280x800 first; 1024x768, 1280x720 (and any --viewport) run once 1280x800 is clean - or at once
-      with --full - and PASS / MODULE CLEAN need all three. `--slides s05,s08` (seconds, nothing built) is the iteration path.
+      and the fit walk run at 1280x800, 1024x768, 1280x720 and 1920x1080 (and any --viewport) at once, each size's findings
+      said even when another size failed, and PASS / MODULE CLEAN need every size (`--quick`: 1280x800 only).
+      `--slides s05,s08` (seconds, nothing built) is the iteration path. A build without `--draft` of a script that is not
+      approved (or changed since its approval) stops in the first second: "script is draft - approve first".
       `--draft` (script not approved): the approval and what follows from it (words check, course pages, "draft - not
       packaged") are expected, never counted toward "SAME FINDING 3 BUILDS"; the deck and the task pages are walked, so
       `walk_review.py prepare` works on a draft ("DRAFT CLEAN"); a draft is never packaged, uploaded or PASS. `build_module.py`

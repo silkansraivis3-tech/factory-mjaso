@@ -47,8 +47,8 @@ Every hidden browser takes a slot of one pool for the whole computer (browser_sl
 Fast to fail, narrow while iterating, whole for the verdict:
   - the figures or the compile failed: the audits, the fit walks, the task pages and the package do not run (only the words and
     the navigation, which read files) - they would measure a deck that is about to change. --full runs every stage anyway;
-  - the audits and the fit walk run at 1280x800 first; 1024x768, 1280x720, 1920x1080 (and any --viewport) run once 1280x800 is clean, or at
-    once with --full. PASS and MODULE CLEAN still need every size;
+  - the audits and the fit walk run at 1280x800, 1024x768, 1280x720, 1920x1080 (and any --viewport) at once, and every
+    size's findings are said even when another size failed - one build shows every fault. PASS and MODULE CLEAN need every size;
   - --quick: while fixing - the audits and the fit walk at 1280x800 only, and it says that 1024x768 and 1280x720 were not
     checked. It never prints PASS, gives no walk review and no package verdict (exit 5, QUICK CLEAN); a full build finishes the module;
   - --slides s05,s08: those slides only, in seconds (the iteration path: lay them out in memory, audit them at the sizes);
@@ -125,9 +125,11 @@ def quick_line(m, secs):
             "not finished until a full build (no --quick) passes (%.0f s)" % (m, secs))
 
 
-def later_sizes(quick, full):
-    """whether the other sizes' checks follow 1280x800 in this build: never in a quick build"""
-    return not quick and not full
+def every_size(quick):
+    """whether this build measures every size at once: always but in a quick build (1280x800 only). A size that fails
+    never holds back the others - one build shows every fault (SCMA M06-M08: "1280x800 not clean, so 1024x768, 1280x720
+    and 1920x1080 were never run", a build more for each size)"""
+    return not quick
 
 
 def gate_jobs(jobs):
@@ -823,6 +825,26 @@ def short_audits(out):
     return lines
 
 
+def draft_stop(course, module):
+    """a build without --draft of a script that is not approved, or changed since its approval -> the line that stops it in
+    the first second (the compile refused it, or the words check failed on it, minutes later). None: approved, or no
+    script yet (the compiler says what is missing)"""
+    import content_script as cs
+    try:
+        path = cs.paths(course, module)["script"]
+        script = cs.load(path) if os.path.isfile(path) else None
+    except (ValueError, OSError):                # a module name the compiler judges, an unreadable script: it says why
+        return None
+    if script is None:
+        return None
+    if script.get("status") == "approved" and script.get("approved_hash") == cs.content_hash(script):
+        return None
+    why = "changed since its approval" if script.get("status") == "approved" else "not approved"
+    return ("Stopped - script is draft - approve first (content_script.py approve <course> --module %s --by \"<name>\"): "
+            "the content script of %s is %s, and the deck is built only from approved words (L29). For a preview build, "
+            "add --draft." % (module, cs.mid(module), why))
+
+
 def pull_first(course):
     """Every build pulls the experts' answers first, so what the script is checked against is what the editor holds now.
     A course with no portal.json has nothing to pull. -> 0 to go on, 2 when the pull asks which course in preparation it is
@@ -939,6 +961,11 @@ def build(argv=None):
     import workspace
     import content_script as cs
     course = workspace.work_folder(o.course, create=False)
+    if not (o.draft or o.slides or o.layout_round or o.auto_round):
+        stop = draft_stop(course, o.module)
+        if stop:
+            print(stop)
+            return 2
     if not (o.no_pull or o.slides or o.layout_round or o.auto_round):      # a round of a build already pulled
         stop = pull_first(course)
         if stop:
@@ -1003,12 +1030,17 @@ def build(argv=None):
             phase_a = False
         built = os.path.isfile(os.path.join(mdir, "presentation", "index.html"))
         must, pre_notes = precheck.check(course, o.module, rebuild=built and (was_passed or not phase_a))
-        if must:
-            print("FAIL %s - nothing built: the pre-check found %d thing(s) to fix first (precheck.py; --no-precheck skips it)"
-                  % (cs.mid(o.module), len(must)))
-            print("\n".join("  - " + x for x in must))
-            print("\n".join("  note: " + x for x in pre_notes or []))
-            return 1
+    elif not o.no_precheck and str(o.module).lower() == "final" and o.layout_round == 0:
+        import precheck                  # the final assessment: L58 across the course (its questions' photographs)
+        must, pre_notes = precheck.course_twins(course, o.module)
+    else:
+        must = []
+    if must:
+        print("FAIL %s - nothing built: the pre-check found %d thing(s) to fix first (precheck.py; --no-precheck skips it)"
+              % (cs.mid(o.module), len(must)))
+        print("\n".join("  - " + x for x in must))
+        print("\n".join("  note: " + x for x in pre_notes or []))
+        return 1
     slots_left = [] if o.draft else phase_a_slots(course, o.module)      # 2.73.0 - Phase A: placeholders still in
     # 2.62.1 - every hidden browser of this build writes its real seconds (cf_timing.py); a round the layout retry
     # replaces keeps its own log (_build\M01_build.round1.log) - both were lost when a round was slow (IGF M02 v262)
@@ -1168,7 +1200,7 @@ def build(argv=None):
     # the checks that read files run (the words, the navigation); --full runs every stage anyway
     real = [f for f in fails if f not in expected]
     fast = stops_before_checks(real, o.full)
-    ak1, ak2, later = None, None, None
+    ak1, ak2 = None, None
     if os.path.isfile(deck) and not fast:
         # 2.57.0 - a slide audited clean and unchanged in everything it loads is not measured again (--full: every slide)
         a = [PY, os.path.join(MEASURE, "run_audits.py"), deck, "--quiet", "--cache", os.path.join(logdir, "%s_audits_clean.json" % m)]
@@ -1177,20 +1209,18 @@ def build(argv=None):
         ak2 = "audits 1280x800 %s" % " ".join(sizes)
         # the deck walked with Next to every slide's last step (fit_gate.py, Playwright): the audits measure each slide as
         # it opens, and an answer or a last line that arrives later was never measured - one job a size, side by side
-        # 1280x800 first (the tablets' own size): the other sizes run once it is clean, or at once with --full - the
-        # same fault at three sizes is one fault to fix, and a build that fails at 1280x800 stops there
+        # every size at once, each size's findings said, whether or not another size failed: one build shows every fault.
+        # --quick measures 1280x800 (the tablets' own size) only
         every = {ak2: a + sum((["--viewport", v] for v in sizes), [])}
         fit = lambda v: fit_job(course, o.module, deck, v, o.no_walk, os.path.join(logdir, "%s_fit_%s_clean.json" % (m, v)), o.full)  # noqa: E731
         every.update({"fit %s (every Next)" % v: fit(v) for v in sizes})
-        if o.full or changed:
+        if every_size(o.quick):
             jobs.update(every)
             jobs["fit 1280x800 (every Next)"] = fit("1280x800")
         else:
             ak1 = "audits 1280x800"
             jobs[ak1] = a
             jobs["fit 1280x800 (every Next)"] = fit("1280x800")
-            if later_sizes(o.quick, o.full):
-                later = lambda: every                                     # noqa: E731
 
     if not o.no_course_pages and not fast and not changed:
         jobs["course pages (compile_course.py)"] = [PY, os.path.join(HERE, "compile_course.py"), course]
@@ -1210,12 +1240,8 @@ def build(argv=None):
                      "that first (--slides s05,s08 checks single slides in seconds; --full runs every stage regardless)"
                      % " and the ".join(f for f in ("figures", "compile") if f in real))
 
-    results, took, early = run_checks(jobs, pkg_cmd, None, later)
-    jobs.update({k: v for k, v in (later() if later and ak2 in results else {}).items()})    # what the second wave ran
+    results, took, early = run_checks(jobs, pkg_cmd)
     ak = ak2 if ak2 in results else ak1
-    if later and ak1 in results and ak2 not in results:
-        notes.append("%s were not run: 1280x800 is not clean yet (they run once it is, or with --full; the verdict PASS needs "
-                     "every size)" % ", ".join(sizes))
     t = timed("the checks, at the same time (wall clock)", t)
     stages += [("  " + k, took[k]) for k in list(jobs) + ["course package"] if k in took]
     if early:

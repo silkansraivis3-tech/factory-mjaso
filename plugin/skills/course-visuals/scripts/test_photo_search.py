@@ -128,10 +128,14 @@ def test_fetch_retry():
             raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {"Retry-After": "1"}, None)
         return _Resp(b"ok")
 
-    P.urllib.request.urlopen, P.time.sleep, P._pace = fake, (lambda s: None), (lambda: None)
+    held = []
+    real_hold = P._hold_off
+    P.urllib.request.urlopen, P.time.sleep, P._pace = fake, (lambda s: None), (lambda *a, **k: True)
+    P._hold_off = held.append
     try:
         got = P.fetch("https://example.invalid/x")
         check("fetch: a 429 is waited out and asked again", got == b"ok" and len(calls) == 2, calls)
+        check("fetch: a 429's Retry-After holds back every process (the shared hold-off)", held == [1.0], held)
         check("fetch: sends the factory's User-Agent", calls[0] == P.USER_AGENT, calls)
         calls.clear()
 
@@ -146,6 +150,62 @@ def test_fetch_retry():
             check("fetch: a 404 is not retried", len(calls) == 1, calls)
     finally:
         P.urllib.request.urlopen, P.time.sleep, P._pace = real_open, real_sleep, real_pace
+        P._hold_off = real_hold
+
+
+class _Clock:
+    """a fake clock shared by simulated processes: sleeping records the wait (each process sleeps on its own) and never
+    moves the clock; the test moves it"""
+    def __init__(self, t):
+        self.t, self.slept = t, []
+
+    def time(self):
+        return self.t
+
+    def sleep(self, s):
+        self.slept.append(round(s, 3))
+
+
+def test_pace(tmp):
+    """three agents searched at once and Commons answered 429: every process books its turn in one shared file, and a
+    Retry-After told to one holds back all of them"""
+    import subprocess
+    import time as real_time
+    real_file, real_time_mod = P.PACE_FILE, P.time
+    P.PACE_FILE = os.path.join(tmp, "pace.json")
+    clock = _Clock(1000.0)
+    P.time = clock
+    try:
+        a1 = P._pace()                     # process A asks
+        a2 = P._pace()                     # process B at the same moment: the next second is its
+        clock.t = 1000.2
+        a3 = P._pace()                     # A again, 0.2 s later: after B's turn
+        check("pace: two processes at once get turns a second apart, the third ask after both",
+              a1 and a2 and a3 and clock.slept == [1.0, 1.8], clock.slept)
+        clock.slept.clear()
+        clock.t = 1000.5
+        P._hold_off(30.0)                  # A was told Retry-After: 30
+        clock.t = 1000.6
+        check("pace: a turn that would come after the deadline is not booked",
+              P._pace(deadline=1010.0) is False and clock.slept == [], clock.slept)
+        P._pace()                          # B, which was never told
+        check("pace: a Retry-After one process was given holds back the other too", clock.slept == [29.9], clock.slept)
+    finally:
+        P.PACE_FILE, P.time = real_file, real_time_mod
+    check("Retry-After in seconds or as an HTTP date; anything else is no answer",
+          P.retry_after("120") == 120.0 and P.retry_after(None) is None and P.retry_after("soon") is None
+          and P.retry_after("Wed, 21 Oct 2015 07:28:00 GMT") == 0.0, "")
+    # two real processes, three requests each, side by side: together never more than one a second
+    pace = os.path.join(tmp, "pace2.json")
+    code = ("import sys,time; sys.path.insert(0, %r); import photo_search as P\n"
+            "for _ in range(3):\n    P._pace(); print(repr(time.time()))\n" % HERE)
+    env = dict(os.environ, CF_PHOTO_PACE_FILE=pace)
+    procs = [subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, env=env) for _ in range(2)]
+    t0 = real_time.time()
+    stamps = sorted(float(x) for p in procs for x in p.communicate(timeout=60)[0].split())
+    gaps = [round(b - a, 2) for a, b in zip(stamps, stamps[1:])]
+    check("pace: two real processes together ask at most once a second (6 asks, every gap >= 0.95 s)",
+          len(stamps) == 6 and min(gaps) >= 0.95 and real_time.time() - t0 < 30, gaps)
 
 
 def test_search(tmp):
@@ -284,6 +344,7 @@ def main():
         test_parse()
         test_helpers()
         test_fetch_retry()
+        test_pace(tmp)
         cands = test_search(tmp)
         test_take(tmp, cands)
         test_library(tmp)

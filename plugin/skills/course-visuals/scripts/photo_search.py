@@ -17,7 +17,8 @@
 
 The way to use it: library first, then search -> one look at the contact sheet -> take; about 2 minutes a picture.
 Nothing waits on the web: every request gives up after REQUEST_TIMEOUT seconds and a search stops at --budget.
-Requests go one at a time, at most one a second across every process on this computer, and back off on 429 / 503.
+Requests go one at a time, at most one a second across every process on this computer (each books its turn in one shared
+file), and back off on 429 / 503: a Retry-After holds every process back, not only the one that was told.
 """
 from __future__ import annotations
 
@@ -63,7 +64,8 @@ STOP = set("a an and the of in on at to for with from by its it is are be as or 
 # ---------------------------------------------------------------- the web, politely
 
 def _lock(name: str, stale: float = 20.0):
-    """a lock file in the temp folder; another process waits for it (a lock older than `stale` s is broken)"""
+    """a lock file in the temp folder (or beside `name` when it is a full path); another process waits for it (a lock older
+    than `stale` s is broken)"""
     path = os.path.join(tempfile.gettempdir(), name + ".lock")
     t0 = time.time()
     while True:
@@ -90,32 +92,80 @@ def _unlock(path):
             pass
 
 
-def _pace():
-    """wait until INTERVAL has passed since the last request made by any process on this computer"""
-    stamp = os.path.join(tempfile.gettempdir(), "novikontas_photo_search.last")
-    lk = _lock("novikontas_photo_search")
+PACE_FILE = os.environ.get("CF_PHOTO_PACE_FILE") or os.path.join(tempfile.gettempdir(), "novikontas_photo_search.pace.json")
+RETRY_AFTER_MAX = 300.0         # the longest Retry-After waited out; a search's own --budget still ends it sooner
+
+
+def _pace_state() -> dict:
     try:
-        try:
-            with open(stamp) as f:
-                last = float(f.read().strip() or 0)
-        except (OSError, ValueError):
-            last = 0.0
-        wait = last + INTERVAL - time.time()
-        if wait > 0:
-            time.sleep(min(wait, INTERVAL))
-        with open(stamp, "w") as f:
-            f.write(repr(time.time()))
+        with open(PACE_FILE) as f:
+            st = json.load(f)
+        return {"next": float(st.get("next") or 0), "until": float(st.get("until") or 0)}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {"next": 0.0, "until": 0.0}
+
+
+def _pace_write(st: dict) -> None:
+    with open(PACE_FILE, "w") as f:
+        json.dump(st, f)
+
+
+def _pace(deadline: float | None = None) -> bool:
+    """wait for this request's turn: every process on this computer books the next free second in one shared file (under a
+    lock held only to book, never while waiting), so all of them together ask Commons at most once every INTERVAL s, and
+    none before a Retry-After another process was given has passed. False: the turn comes after `deadline` (nothing booked)"""
+    lk = _lock(PACE_FILE)
+    try:
+        st = _pace_state()
+        now = time.time()
+        turn = max(now, st["next"], st["until"])
+        if deadline and turn > deadline:
+            return False
+        st["next"] = turn + INTERVAL
+        _pace_write(st)
+    finally:
+        _unlock(lk)
+    if turn > now:
+        time.sleep(turn - now)
+    return True
+
+
+def _hold_off(seconds: float) -> None:
+    """a 429 / 503: no process on this computer asks again for `seconds` (the server's Retry-After, or our backoff)"""
+    lk = _lock(PACE_FILE)
+    try:
+        st = _pace_state()
+        st["until"] = max(st["until"], time.time() + seconds)
+        _pace_write(st)
     finally:
         _unlock(lk)
 
 
+def retry_after(value) -> float | None:
+    """a Retry-After header in seconds: a number, or an HTTP date; None when it is neither"""
+    if not value:
+        return None
+    value = str(value).strip()
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        return max(0.0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
+
+
 def fetch(url: str, deadline: float | None = None) -> bytes:
-    """GET with the factory's User-Agent, paced, retried with backoff on 429 / 503 / a dropped line"""
+    """GET with the factory's User-Agent, paced across processes, retried with backoff on 429 / 503 / a dropped line; a
+    429's Retry-After is waited out in full by every process on this computer"""
     err = None
     for i in range(RETRIES):
         if deadline and time.time() > deadline:
             break
-        _pace()
+        if not _pace(deadline):
+            break
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as r:
@@ -124,12 +174,13 @@ def fetch(url: str, deadline: float | None = None) -> bytes:
             err = e
             if e.code not in (429, 500, 502, 503, 504):
                 raise
-            ra = e.headers.get("Retry-After") if e.headers else None
-            wait = float(ra) if ra and ra.isdigit() else 2.0 * 2 ** i
+            ra = retry_after(e.headers.get("Retry-After") if e.headers else None)
+            wait = min(ra, RETRY_AFTER_MAX) if ra is not None else min(2.0 * 2 ** i, 20.0)
+            if e.code in (429, 503):
+                _hold_off(wait)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             err = e
-            wait = 2.0 * 2 ** i
-        wait = min(wait, 20.0)
+            wait = min(2.0 * 2 ** i, 20.0)
         if deadline and time.time() + wait > deadline:
             break
         time.sleep(wait)
