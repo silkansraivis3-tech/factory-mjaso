@@ -14,6 +14,8 @@ really painted behind each element:
 audit_contrast.js on a drawing's parts (measure/fixtures/drawing_contrast_parts.html, 2.150.1): a picture of a thing
 ([data-picture]) is seen as one object; a sheen is light; an outline is seen against what is outside it; a line where it
 runs, never against a card drawn over it.
+audit_contrast.js on a stepped custom figure (measure/fixtures/deck_contrast_custom_steps.html): a part a spotlight step
+dims is judged as its own step shows it; a part faint at every stop still fails.
 audit_compose.js (compose_ground.html at 1920 x 1080, 1916 x 1193, 1280 x 800, 1024 x 768): a ground photograph covers
 the slide; one drawn whole leaves a band and is found. compose_empty.html: a teaching slide 40 % empty is a must-fix.
 audit_compose.js (measure/fixtures/compose_band.html): a photograph drawn whole and pushed to one side leaves an empty
@@ -81,6 +83,11 @@ def main():
               "device in two layers is one picture; a white sheen is light, not a mark; an outline round dark oil is seen against "
               "the white outside it; a line under a card is judged where it runs; an amber ring and a bent grey line still fail",
               sorted(p.get("low") or []) == ["mark:circle", "mark:path", "picture:pale 2"], p)
+
+        s = run(exe, prof, FIX / "deck_contrast_custom_steps.html") or {}
+        check("a custom figure whose steps dim the parts they are not on (SCMA M02 s13): each part is judged as its step "
+              "shows it, so the groups dimmed at the last stop pass; a part faint at every stop still fails",
+              s.get("verdict") == "FAIL n=1" and (s.get("low") or {}).get("spot") == ["label:Always faint"], s)
 
         b = run(exe, prof, FIX / "compose_band.html") or {}
         check("a photograph drawn whole and pushed right leaves an empty band (IT M01 s01)",

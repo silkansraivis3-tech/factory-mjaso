@@ -28,7 +28,8 @@
    outline under 1.5 : 1 - a quiet area, not a mark), a sheen or a shade (white or
    black thinner than CONFIG.light), gradients and patterns, anything hidden or
    nearly transparent. A stepping slide is judged at its last step, its fades
-   finished.
+   finished; a custom figure's part ([data-custom-fig]) at the brightest its step
+   showed it - a spotlight step dims the parts it is not on.
 
    HOW TO RUN
      serve over http, then in the page:
@@ -61,6 +62,7 @@ var AuditContrast = (function (w, d) {
     skipSel: "#chrome,#overview,#cue,#progress,#blockTag,#landing,.slide-kind,[data-low-contrast],svg.kit",
     marks: "line,path,polyline,polygon,rect,circle,ellipse",
     pictureSel: "[data-picture]",
+    customSel: "[data-custom-fig]",
     pictureBody: 0.12,   /* a picture shows its shape when parts covering this share of its box stand out */
     txtSample: 40
   };
@@ -91,10 +93,22 @@ var AuditContrast = (function (w, d) {
     return hit;
   }
   function isSvg(el) { return el.namespaceURI === "http://www.w3.org/2000/svg"; }
-  function alphaOf(el) {
+  function rawAlpha(el) {
     var a = 1, n = el;
     while (n && n.nodeType === 1) { a *= parseFloat(w.getComputedStyle(n).opacity) || 0; n = n.parentNode; }
     return a;
+  }
+  /* a custom figure's step dims the parts it is not on (a spotlight): a part is judged as it is when its step lights it -
+     the brightest it has been at the slide's stops so far - the way a kit or n2d figure is judged at its last step */
+  function alphaOf(el) {
+    var a = rawAlpha(el);
+    if (el.__acShown && el.closest && el.closest(CONFIG.customSel)) { a = Math.max(a, el.__acShown); }
+    return a;
+  }
+  function remember(slide) {
+    each(slide.querySelectorAll(CONFIG.customSel + " *"), function (el) {
+      el.__acShown = Math.max(el.__acShown || 0, rawAlpha(el));
+    });
   }
 
   /* the colour painted under (x, y) below `el`: {c: colour} or {pic: true} over a picture, {unknown: true}.
@@ -228,6 +242,7 @@ var AuditContrast = (function (w, d) {
     if (slide.getAnimations) {
       each(slide.getAnimations({ subtree: true }), function (a) { try { a.finish(); } catch (e) { /* endless: left */ } });
     }
+    remember(slide);
     var cls = " " + (slide.getAttribute("class") || "") + " ";
     var out = { id: slide.id, title: slide.getAttribute("data-title") || "",
                 ground: /\s(dark|photo)\s/.test(cls) ? "dark" : "light", low: [], checked: 0, onPicture: 0, tints: 0 };

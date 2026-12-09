@@ -55,7 +55,34 @@ def run_custom(lines, steps, want, back=0):
     return got == want, got
 
 
+def run_own_parts():
+    """a custom figure lighting its own data-k groups (SCMA M02 s13): they are its steps, not the slide's stops - the
+    deck neither counts them as stops nor dims them; before the fix groups 1 and 2 never showed at full ink"""
+    li = "".join('<li data-k="%d">line %d</li>' % (i, i + 1) for i in range(3))
+    path = os.path.join(tempfile.mkdtemp(), "t.html")
+    css = os.path.abspath(os.path.join(ASSETS, "..", "..", "course-module-ui", "templates", "deck.css")).replace("\\", "/")
+    page = CUSTOM.replace("<ul>", '<link rel="stylesheet" href="file:///%s"><ul>' % css.replace("%", "%%"), 1).replace(
+        '<script type="application/json"', '<svg>%s</svg><script type="application/json"' % "".join(
+            '<g data-k="%d"><text y="20">part %d</text></g>' % (k, k) for k in (1, 2, 3)), 1)
+    open(path, "w", encoding="utf8").write(page % (li, '[{"line":1},{"line":2},{"line":3}]', 3, ASSETS.replace("\\", "/")))
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page()
+        pg.goto("file:///" + path.replace("\\", "/"))
+        pg.evaluate("GB_HOOKS.s1.enter()")
+        seen, more = [], None
+        for _ in range(3):
+            seen.append(pg.evaluate("""[n, [].map.call(document.querySelectorAll('svg [data-k]'), function (g) {
+                return (g.getAttribute('class') || '') + getComputedStyle(g).opacity; }).join(' ')]"""))
+            more = pg.evaluate("GB_HOOKS.s1.step(1)")
+        b.close()
+    want = [[1, "1 1 1"], [2, "1 1 1"], [3, "1 1 1"]]
+    return seen == want and more is False, [seen, more]
+
+
 fails = 0
+ok, got = run_own_parts()
+print("ok  " if ok else "FAIL", "custom figure's own data-k parts are its steps, not the slide's stops", got)
+fails += not ok
 for name, args in {
     "points slide, one step per line": (4, '[{"line":1},{"line":2},{"line":3},{"line":4}]', [1, 2, 3, 4]),
     "two steps on one line": (3, '[{"line":1},{"line":2},{"line":2},{"line":3}]', [1, 3, 4]),

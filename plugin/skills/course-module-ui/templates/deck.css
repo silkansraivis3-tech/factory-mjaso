@@ -139,9 +139,10 @@ body.dark-active #counter b{color:var(--navy)}
 .note{color:var(--dim-l)}
 .dark .note{color:var(--on-navy)}
 
-/* stepped reveal: what is not reached yet waits faint; the line now is full ink */
+/* stepped reveal: what is not reached yet waits faint; the line now is full ink (a custom figure's own data-k parts are
+   its steps, which it lights itself) */
 .slide[data-at] [data-k]{transition:opacity .25s ease}
-.slide[data-at] [data-k]:not(.cur):not(.lit){opacity:.22}
+.slide[data-at] [data-k]:not(.cur):not(.lit):not([data-custom-fig] [data-k]){opacity:.22}
 .slide[data-at] .pts>li.cur::before{background:var(--amber)}
 .slide[data-at] .steps>li.cur::before{color:var(--amber-ink)}
 .dark[data-at] .steps>li.cur::before{color:var(--amber)}
@@ -149,7 +150,7 @@ body.dark-active #counter b{color:var(--navy)}
 .slide [data-i].cur{background:var(--amber-wash-l)}
 .slide.dark [data-i].cur{background:var(--amber-wash-d)}
 .slide .kit-tap{min-height:44px}
-.slide [data-k].reveal:not(.cur):not(.lit){opacity:0}
+.slide [data-k].reveal:not(.cur):not(.lit):not([data-custom-fig] [data-k]){opacity:0}
 
 /* pictures */
 .pic{grid-area:pic;position:relative;min-width:0;min-height:0;margin:0;overflow:hidden}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a custom figure whose steps dim the parts they are not on (audit_contrast.js)</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  .slide{display:none;position:absolute;inset:0;background:#fff}
+  .slide.active{display:block}
+  svg{width:900px;height:400px;display:block}
+  #btnNext{position:fixed;right:0;bottom:0}
+</style></head>
+<body>
+<main id="stage">
+<!-- 1. a custom figure stepped as the deck steps it (SCMA M02 s13): each stop lights one group and dims the rest to 0.3,
+     so at the last stop groups 1 and 2 read 1.8 : 1 - judged as shown, they pass. A part dim at every stop still fails. -->
+<section class="slide active" id="spot"><div class="fill fig custom-fig" data-custom-fig>
+  <svg viewBox="0 0 900 400" style="color:#1f2a37">
+    <g data-k="1"><rect x="20" y="20" width="60" height="60" fill="none" stroke="currentColor" stroke-width="3"/>
+      <text x="100" y="60" font-size="26" font-weight="700" fill="#d9480f">360°</text></g>
+    <g data-k="2"><rect x="300" y="20" width="60" height="60" fill="none" stroke="currentColor" stroke-width="3"/>
+      <text x="380" y="60" font-size="26" fill="currentColor">Earth terminal</text></g>
+    <g data-k="3"><text x="600" y="60" font-size="26" fill="#c92a2a">No earth here</text></g>
+    <g opacity="0.3"><text x="20" y="300" font-size="26" fill="#1f2a37">Always faint</text></g>
+  </svg>
+</div></section>
+<section class="slide" id="end"><p style="font-size:24px;color:#0A2463">The end.</p></section>
+</main>
+<button id="btnNext">Next</button>
+<pre id="out"></pre>
+<script src="../scripts/audit_contrast.js"></script>
+<script>
+  var all = document.querySelectorAll(".slide"), at = 0, n = 1, N = 3;
+  function render() {
+    [].forEach.call(document.querySelectorAll("#spot [data-k]"), function (el) {
+      el.setAttribute("opacity", +el.getAttribute("data-k") === n ? 1 : 0.3);
+    });
+  }
+  render();
+  document.getElementById("btnNext").addEventListener("click", function () {
+    if (at === 0 && n < N) { n++; render(); return; }
+    if (at < all.length - 1) { all[at].classList.remove("active"); at++; all[at].classList.add("active"); }
+  });
+  AuditContrast.CONFIG.settleMs = 30;
+  AuditContrast.all().then(function (res) {
+    var o = {verdict: res.verdict, low: {}};
+    res.problems.forEach(function (p) {
+      o.low[p.id] = p.low.map(function (x) { return x.what + ":" + (x.txt || x.sel); });
+    });
+    document.getElementById("out").textContent = JSON.stringify(o);
+  });
+</script>
+</body></html>

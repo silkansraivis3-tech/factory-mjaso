@@ -712,10 +712,12 @@ var GBZoom = (function (w, d) {
   }
 
   /* a stop is every element sharing a data-k number ("0 2" = shown at both); the stop now gets .cur, the ones before
-     .lit; the slide carries data-at and, on its last stop, data-last */
+     .lit; the slide carries data-at and, on its last stop, data-last. A custom figure's own data-k parts are its steps,
+     not the slide's stops: the figure lights them itself */
+  function stops(s) { return [].filter.call(qa('[data-k]', s), function (x) { return !x.closest('[data-custom-fig]'); }); }
   function walker(s) {
-    each(qa('[data-k]', s), function (x) { var ks = x.getAttribute('data-k').split(' '); if (ks.length > 1) { x.setAttribute('data-ks', ' ' + ks.join(' ') + ' '); x.setAttribute('data-k', ks[0]); } });
-    var marks = qa('[data-k]', s), n = +s.getAttribute('data-stops') || 0, i = 0, fns = [];
+    each(stops(s), function (x) { var ks = x.getAttribute('data-k').split(' '); if (ks.length > 1) { x.setAttribute('data-ks', ' ' + ks.join(' ') + ' '); x.setAttribute('data-k', ks[0]); } });
+    var marks = stops(s), n = +s.getAttribute('data-stops') || 0, i = 0, fns = [];
     if (!n) { each(marks, function (x) { n = Math.max(n, +x.getAttribute('data-k') + 1); }); }
     each(PARTS, function (f) { var g = f(s); if (g) { fns.push(g); } });
     pickers(s);
@@ -742,7 +744,7 @@ var GBZoom = (function (w, d) {
   }
 
   each(qa('.slide'), function (s) {
-    if (!s.id || !(q('[data-k]', s) || s.hasAttribute('data-stops'))) { return; }
+    if (!s.id || !(stops(s).length || s.hasAttribute('data-stops'))) { return; }
     walker(s);
   });
 })(window, document);

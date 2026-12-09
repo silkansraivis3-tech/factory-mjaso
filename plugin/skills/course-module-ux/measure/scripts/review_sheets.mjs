@@ -261,7 +261,7 @@ async function deck(tiles, failures) {
       var ps=s.querySelectorAll('.lt-part'), on=0; for (var j=0;j<ps.length;j++) if (ps[j].classList.contains('on')) on=j;
       var src=[].map.call(s.querySelectorAll('script[type="application/json"],img'),function(e){return e.tagName==='IMG'?e.getAttribute('src'):e.textContent;}).join('|');
       var stops=+s.getAttribute('data-stops')||0;       // the slide's own stops, counted as gb_steps.js counts them (walker)
-      if (!stops) [].forEach.call(s.querySelectorAll('[data-k]'),function(x){ stops=Math.max(stops,(+x.getAttribute('data-k')||0)+1); });
+      if (!stops) [].forEach.call(s.querySelectorAll('[data-k]'),function(x){ if (!x.closest('[data-custom-fig]')) stops=Math.max(stops,(+x.getAttribute('data-k')||0)+1); });
       return { id: s.id, i: all.indexOf(s)+1, of: all.length, title: s.getAttribute('data-title')||'', steps: f&&f.steps?f.steps():0, stops: stops,
                parts: ps.length, part: on + 1, lines: f && f.steps && f.steps() ? s.querySelectorAll('[data-i]').length : 0,
                last: !!(document.getElementById('btnNext')||{}).disabled, src: src }; })()`);
