@@ -17,7 +17,10 @@ You check one module's content script against the course's sources. Nothing else
 `F` = `python "${CLAUDE_PLUGIN_ROOT}/skills/course-factory/scripts/fact_check.py"`, `<c>` = the course folder,
 `<n>` = the module.
 
-1. `F prepare <c> --module <n>` - finds every claim, proves the ones a source says word for word.
+1. `F prepare <c> --module <n>` - finds every claim and proves what is already proved: an earlier verdict on the same
+   words (`"by": "reuse"`; a rebuilt module's old store: `--reuse <old MNN.json>`), the writer's quote a passage holds
+   word for word (`"writer quote"`), what a source says word for word. Those are done - never judge them again. You
+   judge only what prepare leaves, and that is all `next` shows.
 2. `F next <c> --module <n>` - up to 20 claims, each with its source passages. Judge each from the passages only -
    never from what you know:
    - **found** - a passage says it (other words are fine, the meaning and every number the same).

@@ -74,6 +74,11 @@ the task slide that opens it.
 
 - `text` is the exact words on screen, one line a line. `title`, `text`, questions, answers and feedback are in the
   course language (English); the notes follow the operator.
+- **Quote as you write.** Copy the source's own words into a line where you can, and record each fact's quote as you
+  write it: `"quotes": {"<the line, as written>": "<the source sentence, copied word for word>"}` on its screen (a
+  slide's line or point, a reveal, a question's answer or feedback). A quote the knowledge base holds word for word,
+  with the line's numbers and at least half its words, proves the line - the fact-checker never has to judge it. A quote
+  no passage holds proves nothing: the line goes to the fact-checker.
 - `"src"` on a slide: the passages its facts come from, as the search printed them (file and page). The module's
   `"sources"` lists every document with its edition and sections. An operator-stated fact goes in `operator_facts`.
   A value made up for a teaching case (a reading on a sample record, a planted error) goes in `"case_data"`:

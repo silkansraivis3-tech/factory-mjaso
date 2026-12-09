@@ -2,7 +2,10 @@
 # -*- coding: utf-8 -*-
 """Every claim of a module's content script proved in the course's own sources - the fact-checker agent's tool (L4).
 
-    fact_check.py prepare <course> --module 1         every claim, searched; what a source says word for word is proved here
+    fact_check.py prepare <course> --module 1 [--reuse <old store>] [--dry]
+                                                      every claim, searched; what is already proved is proved here: an
+                                                      earlier verdict on the same words, the writer's quote, a source's
+                                                      own words (--dry: counts only, nothing written)
     fact_check.py next    <course> --module 1 [--n 20] the next claims to judge, each with its source passages (JSON)
     fact_check.py search  <course> --module 1 "<words>" [--top 5]   one more search of the knowledge base
     fact_check.py judge   <course> --module 1 --file <verdicts.json>  the agent's verdicts, each quote checked
@@ -24,6 +27,13 @@ are not claims. A claim is known by its words: an unchanged line keeps its verdi
 A slide's figure (the build sheet's n2d or 2D kit spec) is held to the same: what it says, an action with its reading,
 an option's rating, a tag, a chart's measured points. Its unproven lines are listed for the builder, who changes the
 figure's spec; the compile reports a figure line not judged or not proved.
+
+WHAT IS PROVED BEFORE THE AGENT READS IT
+The agent judges only what is new. prepare carries over an earlier verdict - found or not a claim - on the same words in
+the same kind of field (moved to another screen, a rebuilt script, the store's history of dropped lines, or an old
+store named with --reuse) while the source it cites still holds its quote. It accepts the writer's quote, recorded on the
+screen as "quotes": {"<the line>": "<the source's words>"}, when a passage holds it word for word and it holds the
+line's numbers and half its words. What a source sentence says word for word is proved as before.
 
 The verdicts are in working_claude/fact_check/MNN.json. content_script.py's check refuses the approval while a claim of
 a course with a knowledge base is not judged, or one judged not found or partly is still in the script. Exit 0, 1
@@ -50,6 +60,9 @@ import content_script as cs  # noqa: E402
 import workspace  # noqa: E402
 
 PROVED_SHARE = 0.8          # a passage sentence holding this share of a claim's words, and all its numbers, proves it
+WRITER_SHARE = 0.5          # a writer's quote holds this share of its line's words and all its numbers: it is that line's
+REUSED = ("found", "not_a_claim")
+SAME_KIND = {"points": "text"}   # a slide's points are its text's words
 PASSAGE_CHARS = 450
 VERDICTS = ("found", "partly", "not_found", "not_a_claim")
 NUM = re.compile(r"\d{1,3}(?:[ ,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?")
@@ -99,6 +112,15 @@ def norm(text):
 
 def claim_id(sid, field, text):
     return hashlib.sha1(("%s|%s|%s" % (sid, field, norm(text))).encode("utf-8")).hexdigest()[:10]
+
+
+def same_claim(field, text):
+    """a claim's words and the kind of field it stands in, whatever its screen - an earlier verdict on it carries over"""
+    return "%s|%s" % (SAME_KIND.get(field, field), norm(text))
+
+
+def unbullet(line):
+    return re.sub(r"^\s*[-*•]\s*", "", line or "").strip()
 
 
 INSTRUCTION = re.compile(r"^(?:in pairs|in teams|pairs|write|tap|look|find|choose|mark|drag|match|sort|discuss|open|turn|"
@@ -320,6 +342,27 @@ class Index:
                         return True
         return False
 
+    def says(self, quote, src=""):
+        """the passage that holds the quote word for word -> its src, or None. A src naming a source file of the index is
+        searched in that file only; one the index does not name, in every passage"""
+        q = norm(quote).replace(" ", "")
+        if len(q) < 10:
+            return None
+        if getattr(self, "_texts", None) is None:
+            self._texts = []
+            for kb, _ in self.kbs:
+                with io.open(os.path.join(kb, "search_index", "chunks.jsonl"), encoding="utf-8") as f:
+                    for line in f:
+                        if line.strip():
+                            rec = json.loads(line)
+                            a, b = rec.get("page_start"), rec.get("page_end")
+                            self._texts.append((rec.get("source_filename") or "", "%s p.%s" % (
+                                rec.get("source_filename"), a if a == b or not b else "%s-%s" % (a, b)),
+                                norm(rec.get("text") or "").replace(" ", "")))
+        name = re.split(r"\s+p{1,2}\.\s*\d", src or "")[0].strip().lower()
+        rows = [t for t in self._texts if name and t[0].lower() == name] or self._texts
+        return next((s for _, s, t in rows if q in t), None)
+
     @staticmethod
     def _top(hits, top):
         out, seen = [], set()
@@ -357,31 +400,92 @@ def passage(claim, text):
     return re.sub(r"\s+", " ", text[lo:lo + PASSAGE_CHARS]).strip()
 
 
-def prepare(course, module, index=None):
-    """every claim searched; the ones a source sentence says word for word are proved. -> (store, new, proved here)"""
+def old_rows(path, module):
+    """the judged rows of an earlier store (a file, or a folder holding MNN.json) - its claims and its history"""
+    if os.path.isdir(path):
+        path = os.path.join(path, "%s.json" % cs.mid(module))
+    try:
+        st = json.load(io.open(path, encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return []
+    if isinstance(st, list):
+        return [r for r in st if isinstance(r, dict)]
+    return [r for part in ("claims", "history") for r in (st.get(part) or {}).values() if isinstance(r, dict)]
+
+
+def writer_quotes(script):
+    """{(screen, line's words): quote} - the source's words the writer recorded beside a line"""
+    out = {}
+    for s in script.get("screens", []):
+        for line, quote in (s.get("quotes") or {}).items() if isinstance(s.get("quotes"), dict) else []:
+            if isinstance(quote, str) and quote.strip():
+                out[(s.get("id"), norm(unbullet(line)))] = quote.strip()
+    return out
+
+
+def prepare(course, module, index=None, reuse=(), counts=None, save=True):
+    """every claim searched; what is already proved is proved here: an earlier verdict on the same words whose source still
+    holds its quote, the writer's quote a passage holds word for word, a source sentence saying it word for word.
+    -> (store, new, proved here); `counts`, if given, gets how each was proved"""
     script = cs.load(cs.paths(course, module)["script"])
     st = load_store(course, module)
     kbs = course_kbs(course)
     if not kbs:
         return st, 0, 0
     index = index or Index(kbs)
-    old, st["claims"], new, auto = st.get("claims") or {}, {}, 0, 0
+    old, hist = st.get("claims") or {}, st.get("history") or {}
+    pool = {}
+    for r in list(old.values()) + list(hist.values()) + [r for p in reuse for r in old_rows(p, module)]:
+        if r.get("verdict") in REUSED and r.get("text") and (r["verdict"] == "not_a_claim" or r.get("quote")):
+            pool.setdefault(same_claim(r.get("field"), r["text"]), r)
+    quotes = writer_quotes(script)
+    c = counts if counts is not None else {}
+    for k in ("reused", "writer", "words", "stale", "writer_refused"):
+        c.setdefault(k, 0)
+    st["claims"], new, auto = {}, 0, 0
     for cid, sid, field, n, text in claims_of(script) + figure_claims(course, module):
-        if cid in old:
-            st["claims"][cid] = dict(old[cid], line=n)
+        prev = old.get(cid)
+        if prev and prev.get("verdict"):
+            st["claims"][cid] = dict(prev, line=n)
             continue
-        new += 1
-        hits = index.search(text, 3)
-        row = {"screen": sid, "field": field, "line": n, "text": text,
-               "passages": [{"src": h["src"], "text": passage(text, h["text"])} for h in hits]}
-        for h in hits:
-            share, has, s = best_sentence(text, h["text"])
-            if share >= PROVED_SHARE and has:
-                row.update(verdict="found", quote=s[:300], source=h["src"], by="the words match")
-                auto += 1
-                break
+        new += 0 if prev else 1
+        row = {"screen": sid, "field": field, "line": n, "text": text}
+        was, wq = pool.get(same_claim(field, text)), quotes.get((sid, norm(text)))
+        if was and was["verdict"] == "not_a_claim":
+            row.update(verdict="not_a_claim", why=was.get("why") or "", by="reuse")
+            c["reused"] += 1
+        elif was and index.says(was["quote"], was.get("source")):
+            row.update(verdict="found", quote=was["quote"], source=was.get("source") or "", by="reuse")
+            c["reused"] += 1
+        elif wq:
+            want, got = set(stems(text)), set(stems(wq))
+            src = (numbers(text) <= numbers(wq) and want and len(want & got) >= WRITER_SHARE * len(want)) and index.says(wq)
+            if src:
+                row.update(verdict="found", quote=wq, source=src, by="writer quote")
+                c["writer"] += 1
+            else:
+                row["writer_quote"] = "refused - not in the sources word for word, or not this line's words and numbers"
+                c["writer_refused"] += 1
+        c["stale"] += 1 if was and not row.get("verdict") else 0
+        if not row.get("verdict"):
+            hits = None if prev and prev.get("passages") else index.search(text, 3)
+            row["passages"] = prev["passages"] if hits is None else [{"src": h["src"], "text": passage(text, h["text"])} for h in hits]
+            for h in hits or []:
+                share, has, s = best_sentence(text, h["text"])
+                if share >= PROVED_SHARE and has:
+                    row.update(verdict="found", quote=s[:300], source=h["src"], by="the words match")
+                    c["words"] += 1
+                    break
+        auto += 1 if row.get("verdict") else 0
         st["claims"][cid] = row
-    save_store(course, module, st)
+    for cid, r in old.items():              # a line gone from the script keeps its verdict for when its words come back
+        if cid not in st["claims"] and r.get("verdict") in REUSED and r.get("text"):
+            hist[same_claim(r.get("field"), r["text"])] = {k: r[k] for k in ("field", "text", "verdict", "quote", "source", "why")
+                                                           if k in r}
+    if hist:
+        st["history"] = hist
+    if save:
+        save_store(course, module, st)
     return st, new, auto
 
 
@@ -512,6 +616,8 @@ def main(argv=None):
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--file")
     ap.add_argument("--apply", action="store_true", help="fixes: apply the change list - an unattended build only")
+    ap.add_argument("--reuse", action="append", default=[], help="prepare: an earlier store (or its folder) whose verdicts carry over")
+    ap.add_argument("--dry", action="store_true", help="prepare: count what would be proved, write nothing")
     a = ap.parse_args(argv)
     course = workspace.work_folder(a.course, create=False)
     if not os.path.isfile(cs.paths(course, a.module)["script"]):
@@ -521,10 +627,16 @@ def main(argv=None):
         print("Nothing to check against - the course has no knowledge base with a search index (kb_tool.py find / sources).")
         return 2
     if a.cmd == "prepare":
-        st, new, auto = prepare(course, a.module)
+        n = {}
+        st, new, auto = prepare(course, a.module, reuse=a.reuse, counts=n, save=not a.dry)
         left = sum(1 for r in st["claims"].values() if not r.get("verdict"))
-        print("Module %s: %d claim(s), %d new - %d proved here (a source says them word for word); %d for the fact-checker "
-              "(next).\n    %s" % (a.module, len(st["claims"]), new, auto, left, store_path(course, a.module)))
+        print("Module %s: %d claim(s), %d new - %d proved here: %d by an earlier verdict on the same words, %d by the writer's "
+              "quote, %d a source says word for word; %d for the fact-checker (next).%s%s\n    %s"
+              % (a.module, len(st["claims"]), new, auto, n["reused"], n["writer"], n["words"], left,
+                 "\n    %d earlier verdict(s) whose quote the sources no longer hold: judged again" % n["stale"] if n["stale"] else "",
+                 "\n    %d writer's quote(s) refused - not in the sources word for word, or not the line's words and numbers"
+                 % n["writer_refused"] if n["writer_refused"] else "",
+                 "dry run - nothing written" if a.dry else store_path(course, a.module)))
         return 1 if left else 0
     if a.cmd == "next":
         st, _, _ = prepare(course, a.module)            # a line changed since: judged again

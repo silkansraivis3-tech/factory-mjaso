@@ -12,7 +12,10 @@ Pinned:
   * fixes cuts a line found nowhere and rewrites one found partly - a change list content_script propose accepts; a
     question's answer is never changed, only listed;
   * the approval: a course with a knowledge base is refused while a claim is not judged or one not proved is still in
-    the script; a changed line is judged again; a course without a knowledge base is not checked.
+    the script; a changed line is judged again; a course without a knowledge base is not checked;
+  * prepare proves what is already proved: an earlier verdict on the same words (another screen, the store's history, an
+    old store with --reuse) while its source still holds the quote, and the writer's quote a passage holds word for word
+    with the line's numbers - a quote no passage holds is refused; --dry writes nothing.
 """
 from __future__ import annotations
 
@@ -316,6 +319,65 @@ def main():
         io.open(os.path.join(figdir, "s01.n2d.json"), "w", encoding="utf-8").write(json.dumps(spec))
         check("... and once the spec no longer draws it, nothing is reported", cm.figure_proof_problems(c, 1, script) == [],
               cm.figure_proof_problems(c, 1, script))
+
+        print("\n-- what is already proved is not judged again: an earlier verdict, the writer's quote")
+        cold = "Semi-refrigerated ships cool the cargo and so carry lighter tanks."
+        brass = "Brass fittings are never fitted where ammonia is carried, as it attacks copper and zinc."
+        forty = "Type C tanks are designed for about 40 bar gauge."
+        two = {"module": 2, "title": "Gas tankers 2", "operator_language": "en", "status": "draft", "screens": [
+            {"id": "s01", "kind": "slide", "title": "Cold", "text": cold, "notes": "- Pairs.", "minutes": 3}]}
+        cs.save(cs.paths(c, 2)["script"], two)
+        st, _, _ = fc.prepare(c, 2)
+        cid = next(k for k, r in st["claims"].items() if r["text"] == cold)
+        check("a reworded line goes to the agent", not st["claims"][cid].get("verdict"), st["claims"][cid])
+        fc.judge(c, 2, [{"id": cid, "verdict": "found", "quote": "A semi-refrigerated ship cools the cargo, so its tanks can be lighter",
+                         "source": "Handout.pdf p.6"}])
+        two["screens"] = [{"id": "s07", "kind": "slide", "title": "Cold", "points": ["- " + cold, brass, forty], "notes": "- Pairs.",
+                           "minutes": 3, "quotes": {brass: "Ammonia attacks copper and zinc, so brass fittings are never used in ammonia service",
+                                                    forty: "Type C tanks are designed for about 40 bar gauge"}}]
+        cs.save(cs.paths(c, 2)["script"], two)
+        before = io.open(fc.store_path(c, 2), encoding="utf-8").read()
+        n = {}
+        st, _, _ = fc.prepare(c, 2, counts=n, save=False)
+        by = {r["text"]: r for r in st["claims"].values()}
+        check("--dry writes nothing", io.open(fc.store_path(c, 2), encoding="utf-8").read() == before)
+        check("the agent's verdict on the same words carries over to another screen and field kind (text -> points), with its quote",
+              by[cold].get("verdict") == "found" and by[cold].get("by") == "reuse" and "semi-refrigerated" in by[cold]["quote"]
+              and n["reused"] == 1, (by[cold], n))
+        check("the writer's quote a passage holds word for word proves its line, without the agent",
+              by[brass].get("verdict") == "found" and by[brass].get("by") == "writer quote" and by[brass]["source"] == "Guide.pdf p.40"
+              and n["writer"] == 1, (by[brass], n))
+        check("... a writer's quote no passage holds is refused: the line goes to the agent with its passages",
+              not by[forty].get("verdict") and by[forty].get("passages") and n["writer_refused"] == 1, (by[forty], n))
+        two["screens"][0]["quotes"] = {forty: "Type C tanks are pressure vessels designed for about 18 bar gauge"}
+        cs.save(cs.paths(c, 2)["script"], two)
+        n = {}
+        st, _, _ = fc.prepare(c, 2, counts=n, save=False)
+        check("... and so is a real quote that does not hold the line's numbers (18 bar is no proof of 40 bar)",
+              not next(r for r in st["claims"].values() if r["text"] == forty).get("verdict") and n["writer_refused"] == 1, n)
+        st, _, _ = fc.prepare(c, 2)
+        check("a line dropped from the script keeps its verdict in the store's history",
+              any(r["text"] == cold and r["verdict"] == "found" for r in fc.load_store(c, 2).get("history", {}).values()),
+              fc.load_store(c, 2).get("history"))
+        old = os.path.join(tmp, "old_M03.json")
+        io.open(old, "w", encoding="utf-8").write(json.dumps({"claims": {
+            "a": {"field": "text", "text": "Type C tanks are always painted bright orange.", "verdict": "found",
+                  "quote": "Type C tanks are always painted bright orange", "source": "Handout.pdf p.5"},
+            "b": {"field": "text", "text": "Ammonia tankers carry brass fittings in every cargo line.", "verdict": "found",
+                  "quote": "Ammonia attacks copper and zinc", "source": "Guide.pdf p.40"},
+            "c": {"field": "text", "text": "The example ship A carries 3,500 m3 of LPG at sea.", "verdict": "not_a_claim",
+                  "why": "an example made up for the task"}}}))
+        three = {"module": 3, "title": "Gas tankers 3", "operator_language": "en", "status": "draft", "screens": [
+            {"id": "s01", "kind": "slide", "title": "Old", "text": "Type C tanks are always painted bright orange.\n"
+             "The example ship A carries 3,500 m3 of LPG at sea.", "minutes": 3}]}
+        cs.save(cs.paths(c, 3)["script"], three)
+        n = {}
+        st, _, _ = fc.prepare(c, 3, reuse=[old], counts=n)
+        by = {r["text"]: r for r in st["claims"].values()}
+        check("an old store named with --reuse carries its verdicts: a line set aside as no claim stays set aside",
+              by["The example ship A carries 3,500 m3 of LPG at sea."].get("verdict") == "not_a_claim" and n["reused"] == 1, (by, n))
+        check("... a found whose quote the sources no longer hold is not carried: the line is judged again",
+              not by["Type C tanks are always painted bright orange."].get("verdict") and n["stale"] == 1, (by, n))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
