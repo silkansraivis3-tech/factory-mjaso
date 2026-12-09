@@ -671,7 +671,9 @@ window.__rv = (function(){
     },
     /* on a question with a picture: every choice and the question's own words above the Check bar, at the window's size
        (nothing is scrolled to find them) - the picture is what has to give way. A list that scrolls by design (a document to
-       check, a long order, the claims of a critique) is not judged here */
+       check, a long order, the claims of a critique) is not judged here: beside a picture the question is not answered on
+       (.instrument), what is under the bar with the picture taken away too is the list's own length, not the picture's
+       (SCMA M05 q10: seven long cards to build a plan ran under the bar at 1024 x 768 with no picture at all) */
     reach: function(){
       var sec = document.querySelector('.scr.on[data-script]'), dock = document.getElementById('dock'), out = [];
       if (!sec || !dock || dock.classList.contains('off') || getComputedStyle(dock).display === 'none') return out;
@@ -679,11 +681,22 @@ window.__rv = (function(){
       var top = dock.getBoundingClientRect().top, vh = window.innerHeight;
       window.scrollTo(0, 0);
       var vis = function(e){ var r = e.getBoundingClientRect(); return !!(e.getClientRects().length && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'); };
-      $$('.stem, .opt, .chip, .zone, .row, .hot', sec).forEach(function(e){
-        if (!vis(e) || e.closest('.why') || e.closest('.part:not(.on)') || e.classList.contains('hot') && e.tagName.toLowerCase() === 'line') return;
+      var low = function(e){ var r = e.getBoundingClientRect(); return r.bottom > top + 1; };
+      var under = $$('.stem, .opt, .chip, .zone, .row, .hot', sec).filter(function(e){
+        return vis(e) && !e.closest('.why') && !e.closest('.part:not(.on)') && !(e.classList.contains('hot') && e.tagName.toLowerCase() === 'line') && low(e);
+      });
+      var pic = [].slice.call(sec.children).filter(function(c){ return c.classList.contains('instrument'); })[0];
+      if (pic && under.length) {             /* the question as it is laid out with no picture: taken out, its layout too */
+        var nx = pic.nextSibling, dp = sec.getAttribute('data-pic');
+        sec.removeChild(pic); sec.removeAttribute('data-pic');
+        var own = under.filter(low);
+        sec.insertBefore(pic, nx); if (dp !== null) sec.setAttribute('data-pic', dp);
+        under = under.filter(function(e){ return own.indexOf(e) < 0; });
+      }
+      under.forEach(function(e){
         var r = e.getBoundingClientRect(), t = (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) || e.className;
-        if (r.bottom > top + 1 && r.top < vh) out.push('"' + t + '" is under the Check bar at ' + window.innerWidth + ' x ' + vh + ' (its foot ' + Math.round(r.bottom) + ' px, the bar starts at ' + Math.round(top) + ' px)');
-        else if (r.top >= vh) out.push('"' + t + '" is below the screen at ' + window.innerWidth + ' x ' + vh + ' (starts at ' + Math.round(r.top) + ' px)');
+        if (r.top < vh) out.push('"' + t + '" is under the Check bar at ' + window.innerWidth + ' x ' + vh + ' (its foot ' + Math.round(r.bottom) + ' px, the bar starts at ' + Math.round(top) + ' px)');
+        else out.push('"' + t + '" is below the screen at ' + window.innerWidth + ' x ' + vh + ' (starts at ' + Math.round(r.top) + ' px)');
       });
       return out;
     },

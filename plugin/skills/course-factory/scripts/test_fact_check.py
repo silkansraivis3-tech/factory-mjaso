@@ -319,6 +319,22 @@ def main():
         io.open(os.path.join(figdir, "s01.n2d.json"), "w", encoding="utf-8").write(json.dumps(spec))
         check("... and once the spec no longer draws it, nothing is reported", cm.figure_proof_problems(c, 1, script) == [],
               cm.figure_proof_problems(c, 1, script))
+        # SCMA M05 s09: a chart's "m³/h" read "mÂ³/h" - next's output went through a console that read it as cp1252
+        spec["steps"][0]["read"] = "12 m³/h"
+        io.open(os.path.join(figdir, "s01.n2d.json"), "w", encoding="utf-8").write(json.dumps(spec, ensure_ascii=False))
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            fc.main(["next", c, "--module", "1"])
+        rows = json.loads(buf.getvalue())
+        flow = [r for r in rows if r["field"] == "figure" and "m³/h" in r["claim"]]
+        check("a figure line with m³/h is read as UTF-8, and next prints it as ASCII JSON (no console turns it into mÂ³/h)",
+              flow and buf.getvalue().isascii(), buf.getvalue()[:400])
+        vf = os.path.join(tmp, "verdicts.json")
+        io.open(vf, "w", encoding="utf-8-sig").write(json.dumps(
+            [{"id": flow[0]["id"], "verdict": "not_a_claim", "why": "a made-up reading"}] if flow else [], ensure_ascii=False))
+        check("... and judge reads a verdict file saved as UTF-8 with its mark (as a Windows tool writes it)",
+              fc.main(["judge", c, "--module", "1", "--file", vf]) == 0)
 
         print("\n-- what is already proved is not judged again: an earlier verdict, the writer's quote")
         cold = "Semi-refrigerated ships cool the cargo and so carry lighter tanks."

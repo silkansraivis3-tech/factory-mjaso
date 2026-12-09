@@ -288,6 +288,10 @@ body.dark-active #counter b{color:var(--navy)}
    line under it, on a hairline */
 .L-compare{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kick" "head" "body"}
 .L-compare h2{max-width:none}
+/* the words under the pictures - a question and its reveal - take their own row below the tiles: in the tiles' row the
+   reveal lay over the middle photograph and was cut (SCMA M05 s25). Their room is kept before the reveal shows */
+.L-compare:has(>.words){grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"kick" "head" "body" "under"}
+.L-compare>.words{grid-area:under;padding-top:.7em}
 .cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));grid-template-rows:minmax(0,1fr);
   gap:var(--gap);min-height:0}
 .col{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
@@ -319,6 +323,9 @@ body.dark-active #counter b{color:var(--navy)}
 .dark.L-number .lead+.lead{color:var(--on-navy)}
 .L-number.solo .words{align-items:center;text-align:center}
 .L-number.solo .big{font-size:clamp(120px,24vmin,280px)}      /* a number with no picture: the value is the visual */
+/* a range or a set ("20-80 %", "18/16/13") is one value on one line: as large as its --nc characters fit the words' column */
+.big[style*="--nc"]{white-space:nowrap;font-size:min(clamp(96px,16vmin,210px),calc(40vw / (var(--nc) * .62)))}
+.L-number.solo .big[style*="--nc"]{font-size:min(clamp(120px,24vmin,280px),calc(80vw / (var(--nc) * .62)))}
 
 /* ---------- 8 table: a table beside its picture */
 .L-table{--pw:34vw}

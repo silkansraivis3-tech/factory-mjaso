@@ -1790,7 +1790,33 @@
       h.style.width = (100 * w / pr.width) + '%'; h.style.height = (100 * t / pr.height) + '%';
     });
   }
-  W.addEventListener('resize', function () { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); fitTaps(qs[cur].sec); } });
+  /* a picture shown with a question that is not answered on it gives way (SCMA M05 q10, check m05): while a choice, a card,
+     a place or a gap of the question - or the picture itself - is under the Check bar, the picture is drawn smaller: beside
+     the answers it leaves them more width, above them more height. Never under PIC_LEAST px high; its full size is a tap
+     away (data-zoom) */
+  var PIC_LEAST = 140;
+  function fitPic(sec) {
+    var ins = null;
+    each(sec.children, function (c) { if (has(c, 'instrument')) { ins = c; } });
+    var ga = ins && $('.ga', ins);
+    if (!ga || !dock || has(dock, 'off')) { return; }
+    ga.style.removeProperty('--gaw');
+    var lim = dock.getBoundingClientRect().top - (W.pageYOffset || 0), ar = parseFloat(ga.style.getPropertyValue('--ar')) || 1.6;
+    function foot() {                                  /* the lowest answer, or the picture itself where it sits under them */
+      var b = ga.getBoundingClientRect().bottom;
+      each($$('.opt, .chip, .zone, .row, .gap', sec), function (e) {
+        if (!e.getClientRects().length || e.closest('.why') || e.closest('.part:not(.on)')) { return; }
+        b = Math.max(b, e.getBoundingClientRect().bottom);
+      });
+      return b;
+    }
+    for (var i = 0; i < 16 && foot() > lim; i++) {
+      var w = ga.getBoundingClientRect().width * 0.9;
+      if (w / ar < PIC_LEAST) { break; }
+      ga.style.setProperty('--gaw', Math.round(w) + 'px');
+    }
+  }
+  W.addEventListener('resize', function () { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); fitTaps(qs[cur].sec); fitPic(qs[cur].sec); } });
   /* 2.63.3 - placed again once the course font is in and kit.js has laid its words out with it (two frames later): under
      load the font came after the first placing, and the leaders were placed and judged on the fallback font's words (IGF
      M02 check m01 / m06 passed in the busy 2.63.2 build and failed on a quiet PC - the tablet is the quiet one) */
@@ -1798,7 +1824,7 @@
     var raf = W.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
     (D.fonts && D.fonts.ready ? D.fonts.ready : { then: function (f) { f(); } }).then(function () { raf(function () { raf(fn); }); });
   }
-  function replace() { if (cur >= 0 && qs[cur]) { placeParts(qs[cur].sec); fitTaps(qs[cur].sec); } }
+  function replace() { if (cur >= 0 && qs[cur]) { fitPic(qs[cur].sec); placeParts(qs[cur].sec); fitTaps(qs[cur].sec); } }
   if (D.fonts && D.fonts.addEventListener) { D.fonts.addEventListener('loadingdone', function () { settled(replace); }); }
   function neutralSpot(sec) {
     var ga = $('.ga', sec), r = ga.getBoundingClientRect();

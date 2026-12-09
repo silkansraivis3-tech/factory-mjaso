@@ -642,18 +642,20 @@ def main(argv=None):
         st, _, _ = prepare(course, a.module)            # a line changed since: judged again
         rows = [dict(id=cid, screen=r["screen"], field=r["field"], claim=r["text"], passages=r.get("passages") or [])
                 for cid, r in st["claims"].items() if not r.get("verdict")][:a.n]
-        print(json.dumps(rows, ensure_ascii=False, indent=1) if rows else "[] - every claim is judged: run fixes")
+        # ASCII JSON (m + backslash-u00b3 + /h): a console that reads the output as cp1252 showed a figure's "m³/h" as "mÂ³/h", and the
+        # quote copied from it was refused - escaped, the claim and its passages read the same through any console
+        print(json.dumps(rows, ensure_ascii=True, indent=1) if rows else "[] - every claim is judged: run fixes")
         return 0
     if a.cmd == "search":
         if not (a.words or "").strip():
             print("Stopped - search needs the words to look for")
             return 2
         hits = Index(course_kbs(course)).search(a.words, a.top)
-        print(json.dumps([{"src": h["src"], "text": passage(a.words, h["text"])} for h in hits], ensure_ascii=False, indent=1))
+        print(json.dumps([{"src": h["src"], "text": passage(a.words, h["text"])} for h in hits], ensure_ascii=True, indent=1))
         return 0
     if a.cmd == "judge":
         try:
-            verdicts = json.load(io.open(a.file, encoding="utf-8"))
+            verdicts = json.load(io.open(a.file, encoding="utf-8-sig"))     # UTF-8, with or without the mark Windows tools write
         except (OSError, ValueError, TypeError) as err:
             print("Stopped - --file is a JSON list of {id, verdict, quote, source, fix} (not_a_claim: {id, verdict, why}): %s" % err)
             return 2

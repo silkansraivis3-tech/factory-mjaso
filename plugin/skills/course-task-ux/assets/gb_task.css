@@ -166,17 +166,23 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-pic="beside"]:has(>.opts-say:not(.do)) .instrument .ga{--gaw:min(100%,calc((100vh - 340px) * var(--ar,1.6)))}
   .scr[data-pic="beside"] .opts{grid-column:2;margin:0;max-width:none}
   /* sort / put in order / match with a picture (2.49.1, IGF M06 q09): the drop zones went under the Check bar when the
-     photo sat above them. Sort: the picture (only as tall as the cards' row, 240 px at 1280 x 800) and the cards share
-     one row, the groups run full width under them. Order and match: the picture takes the first column over both rows,
-     the places and the cards sit beside it */
+     photo sat above them. The layout of the same question without a picture, and the picture under the first column:
+     sort - the cards, the picture under them, the groups stacked beside both; order and match - the places, the picture
+     under them, the cards beside both. A picture over the cards or beside the groups still ran the last card or group
+     under the bar at 1024 x 768; there the picture takes room the taller column leaves (gb_task.js fitPic) */
   /* 2.138.0 - the "drag each card" line takes row 2 under the heading; the picture and the cards start in row 3 */
   .scr[data-pic="beside"]>.opts-say.do{grid-row:2}
-  .scr[data-pic="beside"][data-mech="categorise"] .instrument{grid-column:1;grid-row:3}
-  .scr[data-pic="beside"][data-mech="categorise"] .instrument .ga{--gaw:min(100%,calc((100vh - 560px) * var(--ar,1.6)))}
-  .scr[data-pic="beside"][data-mech="categorise"]>.tray{grid-column:2;grid-row:3;margin:0;max-width:none}
-  .scr[data-pic="beside"][data-mech="categorise"]>.grps{grid-column:1/-1}
-  .scr[data-pic="beside"]:is([data-mech="order"],[data-mech="match"]) .instrument{grid-row:3 / span 2}
-  .scr[data-pic="beside"]:is([data-mech="order"],[data-mech="match"])>:is(.tray,.rows){grid-column:2;margin:0;max-width:none}
+  .scr[data-pic="beside"]:is([data-mech="categorise"],[data-mech="order"],[data-mech="match"]) .instrument{grid-column:1;grid-row:4;margin-top:10px}
+  .scr[data-pic="beside"]:is([data-mech="categorise"],[data-mech="order"],[data-mech="match"]) .instrument .ga{--gaw:min(100%,calc((100vh - 420px) * var(--ar,1.6)))}
+  .scr[data-pic="beside"][data-mech="categorise"].on{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+  .scr[data-pic="beside"][data-mech="categorise"]>.tray{grid-column:1;grid-row:3;margin:0;max-width:none}
+  .scr[data-pic="beside"][data-mech="categorise"]>.tray .chip{min-height:50px}
+  .scr[data-pic="beside"][data-mech="categorise"]>.grps{grid-column:2;grid-row:3 / span 2;grid-template-columns:1fr;gap:10px;margin:0}
+  .scr[data-pic="beside"][data-mech="categorise"]>.grps:has(.grp:nth-child(3)){grid-template-columns:1fr 1fr}
+  .scr[data-pic="beside"][data-mech="categorise"] .grp .zone{min-height:80px}
+  .scr[data-pic="beside"]:is([data-mech="order"],[data-mech="match"]).on{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+  .scr[data-pic="beside"]:is([data-mech="order"],[data-mech="match"])>.rows{grid-column:1;grid-row:3;margin:0;max-width:none}
+  .scr[data-pic="beside"]:is([data-mech="order"],[data-mech="match"])>.tray{grid-column:2;grid-row:3 / span 2;margin:0;max-width:none}
   /* tap the place on a drawing that is not wide (2.46.0, IGF M03): the drawing takes the screen's whole height and the
      explanation sits beside it - it left half the screen empty, the explanation's room kept under it */
   .scr[data-pic="side"].on{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);column-gap:20px;align-items:start}
@@ -198,17 +204,25 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-pic="lab"]>.why{grid-column:2;grid-row:3;margin:0;flex-direction:column;align-self:center}
   /* steps, a gap or two halves with a picture over them (a photograph 330 px high above three steps ran the second and
      third choices under the Check bar at both tablet sizes, so only A could be tapped): the picture beside the steps, as
-     it sits beside single choices. The steps take the right column; the question, its line
-     and the verdict run the full width. */
-  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on{
-    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:20px;align-items:start}
-  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>*{grid-column:1/-1}
-  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>.instrument{
-    grid-column:1;grid-row:span 12;margin:0;max-width:none}
-  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>.instrument .ga{
-    --gaw:min(100%,calc((100vh - 310px) * var(--ar,1.6)))}
-  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"]):not([data-pic]):has(>.instrument).on>:is(.part,.cg){grid-column:2}
-  /* a long list to put in order, build or match (6 rows or more): the numbered places beside the cards, so the cards
+     it sits beside single choices. What comes before the picture (the question, its line) runs the full width; all that
+     comes after it - the steps, the gaps, the two halves, the places and cards of a plan or a timeline, the verdict - takes
+     the right column. The picture's column is as wide as the screen's height lets it be, never more than a third of the
+     screen (SCMA M05 q10, check m05: a plan's places and both halves of a choice went under the Check bar) */
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"],[data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on{
+    display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:start}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"],[data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>*{grid-column:1/-1}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"],[data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument{
+    grid-column:1;grid-row:span 20;margin:0;max-width:none}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"],[data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument .ga{
+    --gaw:min(33vw,calc((100vh - 310px) * var(--ar,1.6)))}
+  .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"],[data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{
+    grid-column:2;margin-left:0;margin-right:0;max-width:none}
+  /* ... a long list to put in order, build or match with a picture: the picture under the numbered places, the cards
+     beside both - the cards are the taller column, so the picture takes room the screen had left empty */
+  .scr[data-many="1"]:has(>.instrument).on>.instrument{grid-column:1;grid-row:5;margin:10px 0 0;max-width:none}
+  .scr[data-many="1"]:has(>.instrument).on>.instrument .ga{--gaw:min(100%,calc((100vh - 480px) * var(--ar,1.6)))}
+  .scr[data-many="1"]:has(>.instrument).on>.tray:not(.unused){grid-row:3 / span 3}
+  .scr[data-many="1"]:has(>.instrument).on>.tray.unused{grid-row:4 / span 2}  /* a long list to put in order, build or match (6 rows or more): the numbered places beside the cards, so the cards
      are on the screen without scrolling at 1280 x 800 (2.46.0, IGF M03 - 8 rows) */
   .scr[data-many="1"].on,.scr[data-many] .part.lay.on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
     column-gap:20px;align-items:start}
@@ -240,6 +254,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray)>.rows{grid-column:1;grid-row:span 2;margin:0}
   .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray)>.tray{grid-column:2;margin:0}
   .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order):has(>.tray.spent)>.rows{grid-column:1/-1}
+  /* ... beside a picture the cards, not the empty places, get the wider half: the narrower screen wrapped them a line longer */
+  .scr[data-mech="timeline"]:not([data-many]):has(>.instrument) .part.on:has(>.rows.order):has(>.tray){grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}
   .scr[data-mech="timeline"]:not([data-many]) .part.on:has(>.rows.order)>.tray.spent{display:none}
   /* categorise with no picture: the cards to sort on the left, the bins stacked on the right - cards over bins ran the
      bins under the Check bar at 1024 x 768 (walk M01 sc1 q05N, eight cards). Stays one screen high. */

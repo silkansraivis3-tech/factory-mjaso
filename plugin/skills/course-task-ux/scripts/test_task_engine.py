@@ -67,6 +67,19 @@ def engine_part():
     check("GB_MECH holds swipe, critique, calc and map - the mechanics interact_formats.py builds", mech == {"swipe", "critique", "calc", "map"}
           and set(fm.TYPES) == {"true_false", "critique", "calculate", "where_it_sits"}, mech)
     check("the set runner builds every part from its CONTROLS registry", "var CONTROLS = [" in js and "each(CONTROLS," in js)
+    # SCMA M05 q10 / check m05: a picture over a plan's places or a choice's two halves ran them under the Check bar
+    css = io.open(os.path.join(ASSETS, "gb_task.css"), encoding="utf-8").read()
+    check("a picture beside a question gives way: the engine draws it smaller while an answer (or the picture) is under the "
+          "Check bar, on showing the question and on a resize", "function fitPic(sec)" in js and re.search(
+              r"function replace\(\) \{[^}]*fitPic\(qs\[cur\]\.sec\)", js) and re.search(r"addEventListener\('resize'[^\n]*fitPic\(", js))
+    beside = re.search(r'\n *(\.scr:is\([^\n{]*):not\(\[data-pic\]\):not\(\[data-many\]\):has\(>\.instrument\)\.on>\.instrument~\*\{', css)
+    check("... and the picture sits beside the steps, gaps, two halves, plan and timeline - everything after it in the "
+          "right column", beside and all('[data-mech="%s"]' % m in beside.group(1) for m in
+                                        ("scenario", "cloze", "choose_and_justify", "build_the_plan", "timeline")), beside)
+    check("... and beside a long list (data-many) or cards to sort, order or match it sits under the first column",
+          '.scr[data-many="1"]:has(>.instrument).on>.instrument{grid-column:1;grid-row:5' in css
+          and re.search(r'\.scr\[data-pic="beside"\]:is\(\[data-mech="categorise"\],\[data-mech="order"\],\[data-mech="match"\]\) '
+                        r'\.instrument\{grid-column:1;grid-row:4', css))
     ds = json.load(io.open(os.path.join(rt.SKILLS, "course-module-ui", "knowledge", "design-system.json"), encoding="utf-8"))
     task_files = sorted(f["name"] for f in ds["files"] if f["from"].startswith("course-task-ux/"))
     check("the installer copies the two task files and nothing else of the task skill", task_files == ["gb_task.css", "gb_task.js"], task_files)

@@ -229,7 +229,8 @@ def feedback_part(md, tmp):
     bad = os.path.join(tmp, "faulty_module")
     shutil.copytree(md, bad)
     css = ('<style>.why.on,.why.on *{background:#0a2463 !important;color:#16284d !important;font-size:12px !important}'
-           '.scr[data-script] .opt{margin-top:420px !important}'
+           '.scr[data-script]:not(:has(>.instrument)) .opt{margin-top:420px !important}'
+           '.scr[data-script]>.instrument{min-height:1400px !important}'
            '.hot{width:20px !important;height:20px !important;min-width:0 !important;min-height:0 !important}'
            '.why.on{border-left:6px solid #d9473b !important}.opt.right{box-shadow:inset 6px 0 0 #1e9e6e !important}'
            '.opt.right::after,.opt.wrong::after{content:"\\2713" !important}.why .brief{display:none !important}'

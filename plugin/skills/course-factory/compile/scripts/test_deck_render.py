@@ -353,6 +353,32 @@ def main():
     check("number: a first line that is only the value IS the big value (its own field) - never shown twice",
           '<p class="big" data-script-field="text" data-i="1">1<small> MΩ</small></p>' in w and w.count("MΩ") == 1
           and w.count('class="lead"') == 1, w)
+    # SCMA M05 s05 / s28: "20-80 %" and "18/16/13" showed only the first number big, the rest on a small line under it
+    for first, val, unit in (("20-80 %", "20-80", "<small> %</small>"), ("18/16/13", "18/16/13", ""), ("4–20 mA", "4–20", "<small> mA</small>")):
+        out, lay, _ = dr.render(slide(layout="number", fig=IMG, is_photo=True, aspect=1.33, lines=lines(first, "what it means")))
+        w = out[out.index('<div class="words">'):]
+        nc = ' style="--nc:%d"' % len(val) if len(val) > 4 else ""
+        check("number: a range or a set of numbers (%s) is the big value as a whole, on one line" % first,
+              lay == "number" and '<p class="big"%s data-script-field="text" data-i="1">%s%s</p>' % (nc, val, unit) in w
+              and w.count('class="lead"') == 1, w)
+    out, _, _ = dr.render(slide(layout="number", fig=IMG, is_photo=True, aspect=1.33, lines=lines("20-80 % of the travel", "below 10 % it struggles")))
+    w = out[out.index('<div class="words">'):]
+    check("... and a range that starts a line is drawn whole, the line showing only its meaning",
+          '<p class="big" style="--nc:5" data-script-ignore aria-hidden="true">20-80<small>%</small></p>' in w
+          and '<span class="said">20-<span class="nb">80 %</span> </span>of the travel' in w, w)
+    check("... and deck.css keeps a long value on one line, sized to its characters",
+          re.search(r'\.big\[style\*="--nc"\]\{white-space:nowrap;font-size:min\(', css), "")
+    # SCMA M05 s25: compare with a question and its reveal - the words shared the tiles' grid area, the reveal lay over the
+    # middle photograph and was cut
+    tiles = [{"name": n, "line": "a line", "img": '<img src="x.jpg" alt="">', "aspect": 1.3} for n in ("A", "B", "C")]
+    out, lay, _ = dr.render(slide(layout="compare", tiles=tiles, ask="Which one?", reveal_lines=["A - because"],
+                                  lines=lines("A | one", "B | two", "C | three")))
+    check("compare: the question and its reveal come after the tiles, in their own block",
+          lay == "compare" and out.index('class="cols"') < out.index('<div class="words">') < out.index('class="ask"')
+          < out.index('class="answer reveal"'), out[:900])
+    check("... and deck.css gives that block its own row under the tiles, never the tiles' area",
+          re.search(r'\.L-compare:has\(>\.words\)\{grid-template-rows:auto auto minmax\(0,1fr\) auto;grid-template-areas:"kick" "head" "body" "under"\}', css)
+          and re.search(r"\.L-compare>\.words\{grid-area:under", css), "")
     out, _, _ = dr.render(slide(layout="case", fig=IMG, is_photo=True, aspect=1.3, claim="A claim.", claim_is=True, lines=few))
     check("case: the picture of the thing beside the words (a picture column), the claim with its vote right under it",
           "side" in tag(out).split('"')[1].split() and "data-side=" in tag(out) and '<div class="band">' not in out
