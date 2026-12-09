@@ -72,6 +72,13 @@ def wc(text):
     return len(re.findall(r"\S+", text or ""))
 
 
+def said_already(line, said):
+    """a short line whose words (nearly all) are already in the slide's words beside it"""
+    w = lambda x: re.findall(r"[\w°%]+", (x or "").lower())
+    have, own = set(w(said)), w(line)
+    return bool(own) and sum(x in have for x in own) >= 0.8 * len(own)
+
+
 def mark(x):
     """a line's words, the short term before ": " or " - " in bold; the words themselves unchanged. A "label | value"
     line outside a table shows its label in bold and the bar as a dash (deck.css .lt-sep) - never a bare "|" """
@@ -511,11 +518,16 @@ def render(c):
         cols = []
         for t, ls in zip(tiles, groups):
             # each thing: its photograph in its own shape, its name, one line (the build sheet's "items") and the slide's words
+            # the slide's own words already saying the tile's name or its line show them once (SCMA M02 s05: "PVC" and
+            # "70 °C at the conductor" over "PVC | 70 °C at the conductor")
             under = "".join('<p data-script-field="%s" data-i="%d">%s</p>' % (field, i, mark(x)) for i, x in ls)
-            line = '<p class="line" data-script-ignore>%s</p>' % e(t["line"]) if t.get("line") else ""
-            cols.append('<div class="col"><div class="pic photo%s"%s data-script-ignore>%s</div><div class="lab"><h3 data-script-ignore>%s</h3>%s%s</div></div>'
+            said = " ".join(x for _, x in ls)
+            cap = t.get("caption") or ""
+            line = '<p class="line" data-script-ignore>%s</p>' % e(t["line"]) if t.get("line") and not said_already(t["line"], said) else ""
+            cap = "" if ls and cap and re.match(r"\s*%s\s*(?:\||:|\s-\s)" % re.escape(cap.strip()), said, re.I) else cap
+            cols.append('<div class="col"><div class="pic photo%s"%s data-script-ignore>%s</div><div class="lab">%s%s%s</div></div>'
                         % (" keep", ' style="aspect-ratio:%.4f"' % t["aspect"] if t.get("aspect") else "", t["img"],
-                           e(t.get("caption") or ""),
+                           "<h3 data-script-ignore>%s</h3>" % e(cap) if cap or not ls else "",
                            line, under))
         body = head(c) + ['<div class="cols" style="--n:%d">' % max(1, len(cols))] + cols + ["</div>"]
         if rest or c.get("ask"):     # the words under the pictures, then the question and its answer

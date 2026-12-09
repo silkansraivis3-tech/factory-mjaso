@@ -672,6 +672,34 @@ var GBZoom = (function (w, d) {
       };
       s.__figSync = function () { if (at >= 0) { run(at, total); } };
       return run;
+    },
+    /* a custom figure (its own GB_HOOKS step): Next walks the lines, so the figure is stepped to the step whose line is
+       lit - by its declared steps' lines, else one step per stop - and to its end on the last stop */
+    function (s) {
+      var cf = q('[data-custom-fig]', s), hk = H[s.id], js = cf && q('script[data-custom-steps]', cf);
+      if (!cf || !hk || !hk.step) { return null; }
+      var st = [], pos = 0, at = -1, total = 0, ask = !!q('.ask[data-k]', s), named = false, i;
+      try { st = JSON.parse(js ? js.textContent : '[]') || []; } catch (e) { st = []; }
+      for (i = 0; i < st.length; i++) { if (st[i] && st[i].line != null) { named = true; } }
+      var want = function (k, n) {
+        var seen = ask ? n - 2 : n, c = 0, j, top;
+        if (k >= n - 1) { return Infinity; }
+        if (!named) { return k; }
+        for (j = 0; j < st.length; j++) {
+          top = st[j].line == null ? 0 : Math.max.apply(Math, [].concat(st[j].line).map(Number));
+          if (st[j].reveal || top > Math.min(k + 1, seen)) { break; }
+          c = j + 1;
+        }
+        return c;
+      };
+      var run = function (k, n) {
+        var c = want(k, n), guard = 200;
+        at = k; total = n;
+        while (pos < c && guard-- && hk.step(1)) { pos++; }
+        while (pos > c && guard-- && hk.step(-1)) { pos--; }
+      };
+      s.__figReset = function () { pos = 0; if (at >= 0) { run(at, total); } };
+      return run;
     }
   ];
 
@@ -706,7 +734,7 @@ var GBZoom = (function (w, d) {
     each(marks, function (x) { x.addEventListener('click', function () { go(+x.getAttribute('data-k')); }); });
     var old = H[s.id] || {};
     H[s.id] = {
-      enter: function () { go(0); if (old.enter) { old.enter(); } if (s.__figSync) { w.setTimeout(s.__figSync, 0); } },
+      enter: function () { go(0); if (old.enter) { old.enter(); } if (s.__figReset) { s.__figReset(); } if (s.__figSync) { w.setTimeout(s.__figSync, 0); } },
       leave: function () { if (old.leave) { old.leave(); } },
       step: function (dir) { var k = i + dir; if (k < 0 || k >= n) { return false; } go(k); return true; }
     };

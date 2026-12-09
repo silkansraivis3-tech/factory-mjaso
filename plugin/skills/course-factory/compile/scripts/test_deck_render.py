@@ -403,6 +403,16 @@ def main():
     check("compare: 2-4 real things side by side, each its photo (in its own shape), its name and one line",
           lay == "compare" and out.count('class="col"') == 4 and out.count('<p class="line" data-script-ignore>One line.</p>') == 4
           and out.count('class="pic photo keep"') == 4 and 'data-items="4"' in out, out[:700])
+    out, _, _ = dr.render(slide(layout="compare", tiles=[dict(TILE, caption="PVC", line="70 °C at the conductor"),
+                                                         dict(TILE, caption="XLPE", line="90 °C; more current at the same size")],
+                                lines=lines("PVC | 70 °C at the conductor", "XLPE | 90 °C; more current than PVC at the same size")))
+    check("compare: a tile's name and line already in the slide's words under it show once (SCMA M02 s05)",
+          "<h3" not in out and 'class="line"' not in out and out.count("<b>PVC</b>") == 1 and out.count("<b>XLPE</b>") == 1, out[-900:])
+    out, _, _ = dr.render(slide(layout="compare", tiles=[dict(TILE, caption="Float", line="Rides the level"),
+                                                         dict(TILE, caption="Radar", line="Times the echo")],
+                                lines=lines("Cheap and simple", "No moving parts")))
+    check("compare: a name and line the slide's words do not say stay",
+          out.count("<h3") == 2 and out.count('class="line"') == 2, out[-900:])
 
     # a number and its unit stay together, and mm2 / m3 are written with their small 2 and 3 - every layout, words unchanged
     out, _, _ = dr.render(slide(layout="case", title="A cooled room: 35 °C instead of 45 °C?", lines=lines("Cable 20 mm | 314 mm2"),

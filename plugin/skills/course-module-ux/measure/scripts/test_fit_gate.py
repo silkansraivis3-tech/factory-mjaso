@@ -190,6 +190,21 @@ def main():
           state["vote_opacity"] == "1" and state["vote_ok_filled"], state)
     check("a step already read keeps its words at full strength, not faded to .85 (steel over the pale ground was 4.33:1), and 4.5:1 on its card (s07)",
           state["step_opacity"] == "1" and state["step_ratio"] >= 4.5, state)
+    print("-- two number-unit spans on two lines of a tight title (SCMA M02 s14)")
+    nb_dir = Path(tempfile.mkdtemp(prefix="nb_"))
+    try:
+        t = 'Gap <span class="nb">0.55 mm</span> <span class="nb"%s>0.4 mm</span> limit'
+        (nb_dir / "deck.html").write_text(
+            "<!doctype html><meta charset=utf-8><style>.slide{display:none;width:1200px;height:700px}.slide.active{display:block}"
+            "h2{font:800 54px Arial;line-height:1;width:260px}.nb{white-space:nowrap}</style><body>"
+            '<section class="slide active" id="a"><h2>%s</h2></section><section class="slide" id="b"><h2>%s</h2></section>'
+            % (t % "", t % ' style="position:relative;top:-50px"'), encoding="utf-8")
+        nb = nb_dir / "deck.html"
+        check("two number-unit spans on stacked lines of one title are not a collision; one moved onto the other still is",
+              [collide_verdict(nb, 0), collide_verdict(nb, 1)[:12]] == ["VERDICT: PASS", "VERDICT: FAI"],
+              [collide_verdict(nb, 0), collide_verdict(nb, 1)])
+    finally:
+        shutil.rmtree(nb_dir, ignore_errors=True)
     print("-- the walk review's input (2.116.0): every stop saved at 1280x800 only")
     import json
     wd = tempfile.mkdtemp(prefix="walk_")

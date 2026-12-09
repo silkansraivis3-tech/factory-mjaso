@@ -34,7 +34,8 @@
         part of it away. A line hidden whole is not judged (a hidden part).
 
      Checks 1 and 2 ignore true nesting — a DOM ancestor/descendant pair, or
-     one box fully inside another.
+     one box fully inside another. Check 1 also ignores two plain inlines of
+     one block (flowOf): its lines stack them.
 
    HOW TO RUN
      Only DEFINES the probe. Async — MUST be awaited:
@@ -164,6 +165,22 @@
     return Array.prototype.filter.call(el.childNodes, function (n) {
       return n.nodeType === 3 && n.textContent.trim();
     });
+  }
+  /* the block whose lines an element's words run in: itself unless it is a plain inline (a span, a b) laid in place.
+     Two inlines of one block sit on its stacked lines and never print over each other, though a heading set tighter
+     than its font's own height makes their rects on two lines overlap by a few px (two number-unit spans in a title) */
+  function flowOf(el) {
+    var e = el, st;
+    while (e && e.parentElement) {
+      st = getComputedStyle(e);
+      if (st.display !== "inline" || st.position !== "static" || st.transform !== "none") { return e; }
+      e = e.parentElement;
+    }
+    return e;
+  }
+  function sameFlow(A, B) {
+    var a = flowOf(A), b = flowOf(B);
+    return a === b && a !== A && a !== B;
   }
   /* The box an element is actually visible within, after every scrolling or hidden
      ancestor has had its say.
@@ -357,6 +374,7 @@
       for (var j = i + 1; j < texts.length; j++) {
         var A = texts[i], B = texts[j];
         if (A.el.contains(B.el) || B.el.contains(A.el)) { continue; }
+        if (sameFlow(A.el, B.el)) { continue; }
         var worst = null;
         for (var a = 0; a < A.ink.length; a++) {
           for (var b2 = 0; b2 < B.ink.length; b2++) {

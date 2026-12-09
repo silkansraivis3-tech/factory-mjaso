@@ -327,6 +327,11 @@ def task_link_part(tmp):
                                                     "Turn it to show the tank.", "Zoom in on the valve.", "The pump starts in rotation.")]
     check("a cue asks the picture to turn only when it names the picture - groups that rotate between stations do not",
           turns == [False, True, True, True, False], turns)
+    drags = [bool(cm.CUE_DRAG.search(x)) for x in ("Drag the slider to 60 %.", "Have them drag each label onto the pump.",
+                                                    "Dragging the handle opens the valve.", "If the brake drags, the drum heats.",
+                                                    "Ask what drag force acts on the hull.", "A dragging brake wears the lining.")]
+    check("a cue asks the picture to be dragged only for 'drag the ...' - a brake that drags does not (SCMA M02)",
+          drags == [True, True, True, False, False, False], drags)
     h = cm.slide_html(sc, sc["screens"][0], 1, 1, {"figure": "assets/fig/x.svg"}, tmp, tmp, "f", [])
     check("an activity laid out with its figure still opens its simulator task page (data-task-href)",
           'data-task-href="../tasks/sim1_simulator_run.html"' in h, h[:300])

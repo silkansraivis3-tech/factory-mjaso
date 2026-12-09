@@ -1163,7 +1163,8 @@ FLAT_KIND = "schematic"
 CUE_TURN = re.compile(r"(?i)\b(?:spin\w*|pinch\w*|zoom\w*"
                       r"|(?:turn|rotat\w*)\s+(?:it|the\s+(?:3d\s+)?(?:model|scene|view|section|hull|tank|picture|image|drawing)s?)\b"
                       r"|rotation\s+of\s+the\s+(?:model|scene|view)\b|cut\b[^.;\n]{0,30}\bopen\b)")
-CUE_DRAG = re.compile(r"(?i)\bdrag\w*")
+CUE_DRAG = re.compile(r"(?i)\bdrag(?:ging)?\s+(?:it|them|the|a|an|each|every|this|that|one|its|your|across|along|over|to|into|onto)\b"
+                      r"|\bdrag\s*(?:-|and|&)\s*drop")
 CUE_TAP_PART = re.compile(r"(?i)\b(?:tap|click)\w*\s+(?:on\s+)?(?:each|every|a|the)\s+(?:\w+\s+)?(?:part|space|component)s?\b")
 CUE_TAP = re.compile(r"(?i)\b(?:tap|click)(?:s|ped|ping)?\b")
 TAP_MARK = re.compile(r"<button\b|\bonclick=|role=\"button\"|\bdata-tap\b|addEventListener\(\s*['\"](?:click|pointerup|pointerdown)", re.I)
