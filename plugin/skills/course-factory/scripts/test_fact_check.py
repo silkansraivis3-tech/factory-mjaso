@@ -273,6 +273,25 @@ def main():
               and ("s01", "Painted green on every ship") in figs and not any("Open the valve" in t for _, t in figs), figs)
         check("... a 2D kit figure's caption is one; its part label is not",
               ("s02", "Ammonia attacks copper and zinc fittings") in figs and not any(t == "Cargo tank" for _, t in figs), figs)
+        io.open(os.path.join(figdir, "s04.n2d.json"), "w", encoding="utf-8").write(json.dumps({
+            "form": "steps", "say": "Cold stays cold", "steps": [{"line": 1, "is": "tank", "do": "Open"}]}))
+        cs.save(os.path.join(cs.paths(c, 1)["dir"], "M01.build.json"),
+                {"screens": {"s01": {"figure": "s01.n2d.json"}, "s02": {"figure": "s02.kit2d.json"},
+                             "s04": {"figure": "s04.n2d.json", "figures": {"A": "s04.n2d.json"}}}})
+        figs4 = [(sid, t) for _, sid, _, _, t in fc.figure_claims(c, 1)]
+        check("a figure's say is always a claim, however short, and a compare's figures are read too (named twice, claimed once)",
+              ("s04", "Cold stays cold") in figs4 and figs4.count(("s04", "Cold stays cold")) == 1, figs4)
+        cs.save(os.path.join(cs.paths(c, 1)["dir"], "M01.build.json"),
+                {"screens": {"s01": {"figure": "s01.n2d.json"}, "s02": {"figure": "s02.kit2d.json"}}})
+        rec = fc.claims_of({"screens": [{"id": "a01", "kind": "activity", "title": "Measure", "record": [
+            {"id": "ir", "ask": "Insulation resistance at 60 s", "kind": "number", "unit": "MOhm", "min": 1, "limit": ">= 1 MOhm"},
+            {"id": "v", "ask": "Test voltage", "kind": "number", "unit": "V", "min": 450, "max": 550, "expected": 500},
+            {"id": "note", "ask": "What I noticed", "kind": "text"}]}]})
+        got = [(f, t) for _, _, f, _, t in rec]
+        check("an activity's record limits and expected values are claims, a free-text field is not",
+              ("record", "Insulation resistance at 60 s: limit >= 1 MOhm") in got
+              and ("record", "Test voltage: limit 450 to 550 V") in got and ("record", "Test voltage: expected 500 V") in got
+              and len(got) == 3, got)
         opt = fc.n2d_lines({"form": "options", "options": [{"name": "Type C"}, {"name": "Membrane"}],
                             "qualities": [{"name": "Secondary barrier", "values": [0, 3], "words": ["None", "Full"]}],
                             "x": {}, "steps": [{"line": 1, "tag": {"1": "Hull carries the load"}}]})

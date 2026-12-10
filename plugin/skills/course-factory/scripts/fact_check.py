@@ -140,6 +140,31 @@ def field_lines(s, field):
     return [str(x) for x in v] if isinstance(v, list) else cs.lines_of(cs.as_text(v))
 
 
+def record_claims(s):
+    """the lines an activity's "record" states as fact: each reading's limit (its own wording, else made from "min" / "max"
+    and the unit) and the value it expects ("expected", "expect", "value") - numbers a trainee is judged against"""
+    out = []
+    for f in s.get("record") or []:
+        if not isinstance(f, dict):
+            continue
+        ask, unit = str(f.get("ask") or f.get("id") or "").strip(), str(f.get("unit") or "").strip()
+        lo, hi = f.get("min"), f.get("max")
+        limit = str(f.get("limit") or "").strip()
+        if not limit and lo not in (None, "") and hi not in (None, ""):
+            limit = "%s to %s %s" % (_num(lo), _num(hi), unit)
+        elif not limit and lo not in (None, ""):
+            limit = "at least %s %s" % (_num(lo), unit)
+        elif not limit and hi not in (None, ""):
+            limit = "at most %s %s" % (_num(hi), unit)
+        if limit:
+            out.append("%s: limit %s" % (ask, re.sub(r"\s+", " ", limit).strip()))
+        for key in ("expected", "expect", "value"):
+            if f.get(key) not in (None, ""):
+                out.append("%s: expected %s %s" % (ask, _num(f[key]) if not isinstance(f[key], str) else f[key], unit if not isinstance(f[key], str) else ""))
+                break
+    return [re.sub(r"\s+", " ", x).strip() for x in out]
+
+
 def claims_of(script):
     """[(id, screen, field, line number, words)] - every claim of the script"""
     out = []
@@ -161,6 +186,9 @@ def claims_of(script):
             for n, x in enumerate(cs.lines_of(s.get("notes")), 1):
                 if NUM.search(x):
                     add(sid, "notes", n, x)
+        elif k == "activity":
+            for n, x in enumerate(record_claims(s), 1):
+                add(sid, "record", n, x)
         elif k in cs.TASKS:
             _, right, _ = cs.read_answer(s)
             for n, x in enumerate(right, 1):
@@ -282,18 +310,25 @@ def figure_claims(course, module):
         return []
     figdir, out = workspace.claude_path(course, "figures", m), []
     for sid, b in sorted((build.get("screens") or {}).items()):
-        rel = str((b or {}).get("figure") or "").replace("\\", "/")
-        if not rel.lower().endswith(FIGURE_SPECS):
-            continue
-        try:
-            spec = json.load(io.open(os.path.join(figdir, rel), encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        lines = n2d_lines(spec) if rel.lower().endswith(".n2d.json") else kit_lines(spec)
-        for n, x in enumerate(lines, 1):
-            x = re.sub(r"\s+", " ", x).strip()        # an action drawn is no instruction to the room: four words or a number
-            if x and not x.endswith("?") and (len(x.split()) >= 4 or NUM.search(x)):
-                out.append((claim_id(sid, "figure", x), sid, "figure", n, x))
+        b = b or {}
+        shown = b.get("figures") if isinstance(b.get("figures"), dict) else {}      # a compare's figures, one over each column
+        refs = [b.get("figure")] + [v for _, v in sorted(shown.items())]
+        n = 0
+        for rel in dict.fromkeys(str(r or "").replace("\\", "/") for r in refs):
+            if not rel.lower().endswith(FIGURE_SPECS):
+                continue
+            try:
+                spec = json.load(io.open(os.path.join(figdir, rel), encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            lines = n2d_lines(spec) if rel.lower().endswith(".n2d.json") else kit_lines(spec)
+            say = re.sub(r"\s+", " ", str(spec.get("say") or "")).strip() if isinstance(spec, dict) else ""
+            for x in lines:
+                n += 1
+                x = re.sub(r"\s+", " ", x).strip()        # an action drawn is no instruction to the room: four words or a number
+                # the figure's "say" is its point, a statement whatever its length - always judged
+                if x and not x.endswith("?") and (len(x.split()) >= 4 or NUM.search(x) or x == say):
+                    out.append((claim_id(sid, "figure", x), sid, "figure", n, x))
     return out
 
 
@@ -555,7 +590,7 @@ def fixes(course, module):
     by_field, asks = {}, []
     for row in st["claims"].values():
         if row.get("verdict") in ("partly", "not_found") and row.get("fix"):
-            if row["field"] in ("answer", "feedback", "figure"):
+            if row["field"] in ("answer", "feedback", "figure", "record"):
                 asks.append(row)
             else:
                 by_field.setdefault((row["screen"], row["field"]), []).append(row)
