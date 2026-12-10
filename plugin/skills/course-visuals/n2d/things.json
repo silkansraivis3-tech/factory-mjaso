@@ -48,6 +48,12 @@
   "tank",
   "ship",
   "barometer",
+  "battery",
+  "dial_gauge",
+  "terminal_box",
+  "type_plate",
+  "stop_button",
+  "start_button",
   "wind"
  ],
  "alias": {
@@ -118,6 +124,26 @@
   "oil cooler": "cooler",
   "diesel engine": "engine",
   "expansion tank": "tank",
-  "cooling pump": "pump"
+  "cooling pump": "pump",
+  "battery bank": "battery",
+  "cell": "battery",
+  "cells": "battery",
+  "accumulator": "battery",
+  "ups": "battery",
+  "pressure gauge": "dial_gauge",
+  "gauge": "dial_gauge",
+  "meter": "dial_gauge",
+  "junction box": "terminal_box",
+  "terminals": "terminal_box",
+  "terminal strip": "terminal_box",
+  "nameplate": "type_plate",
+  "name plate": "type_plate",
+  "rating plate": "type_plate",
+  "motor plate": "type_plate",
+  "stop": "stop_button",
+  "stop button": "stop_button",
+  "emergency stop": "stop_button",
+  "start": "start_button",
+  "start button": "start_button"
  }
 }

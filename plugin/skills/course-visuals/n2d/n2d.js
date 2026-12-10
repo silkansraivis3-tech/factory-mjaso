@@ -463,9 +463,12 @@
         show: function (st, fwd) {
           stopRuns();
           tags.forEach(function (t2) { t2.parentNode.parentNode.removeChild(t2.parentNode); }); tags = [];
-          var lost = {};
-          Object.keys(st.fail).forEach(function (id) { var R = reach(id, {}); Object.keys(R).forEach(function (x) { if (x !== id) lost[x] = 1; }); });
+          var lost = {}, byFail = {}, nearCut = {};
+          Object.keys(st.fail).forEach(function (id) { var R = reach(id, {}); Object.keys(R).forEach(function (x) { if (x !== id) lost[x] = byFail[x] = 1; }); });
           if (Object.keys(st.cut).length) ids.forEach(function (id) { var R = reach(id, st.cut); if (!sinks.some(function (sk) { return R[sk]; })) lost[id] = 1; });
+          /* a cut leaves every thing upstream of it unable to reach the end: all are washed amber, but only the one at the cut
+             wears the "!" - a rung opened at Stop is not a fault at Supply (SCMA M12 s06) */
+          Object.keys(st.cut).forEach(function (k) { nearCut[k.split('>')[0]] = 1; });
           var animInf = fwd && st.bug ? chainIds(st.bug) : [];
           ids.forEach(function (id) {
             var v = TV[id], on = !!st.shown[id], f = !!st.fail[id], ls = !!lost[id] && !f, inf = !!st.inf[id];
@@ -473,7 +476,7 @@
             v.pic.style.filter = f ? 'grayscale(1)' : 'none';     /* a failed thing greys out; its drawing keeps full strength, so it is still seen 3 : 1 */
             v.disc.setAttribute('fill', f ? C.ghost : inf ? C.warnWash : ls ? C.amberWash : pale(v.tone, 0.86));
             ring(v.ring, st.mark[id] ? ew * 1.2 : st.at[id] ? ew * 0.9 : 0);      /* a step always shows something new: the thing it reaches is ringed */
-            scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
+            scaleShow(v.b.fail, f); scaleShow(v.b.alarm, ls && (!!byFail[id] || !!nearCut[id])); scaleShow(v.b.bug, inf && animInf.indexOf(id) < 0);
           });
           L.forEach(function (l) {
             var v = LV[l.key], on = st.shown[l.a] && st.shown[l.b], lit = !!st.lit[l.key], wr = !!st.wrong[l.key], cut = !!st.cut[l.key] || wr;

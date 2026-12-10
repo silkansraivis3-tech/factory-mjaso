@@ -453,6 +453,24 @@ TICKS = """async () => { const out = [];
   }
   return out; }"""
 
+# SCMA M12 s06: a control rung cut at Stop and at the overload - the "!" badges are shown by the thing at the cut only
+RUNG = """async () => { const out = [];
+  const host = document.createElement('div'); host.style.cssText = 'position:relative;width:900px;height:420px'; document.body.appendChild(host);
+  const spec = { form: 'path', say: 'A rung opens.', things: [{ id: 'r', is: 'socket', name: 'Supply' }, { id: 'p', is: 'stop_button', name: 'Stop' },
+    { id: 's', is: 'start_button', name: 'Start' }, { id: 'o', is: 'sensor', name: 'Overload' }, { id: 'c', is: 'controller', name: 'Coil' }],
+    links: ['r>p>s>o>c'], steps: [{ line: 1, go: 'r>p>s>o>c' }, { line: 2, cut: 'p>s', tag: { p: 'Opens' } }] };
+  const f = N2D.mount(host, spec); f.go(1, true); await new Promise(r => setTimeout(r, 300));
+  const shown = [...host.querySelectorAll('g.tz')].filter(g => g.querySelector(':scope > circle') && g.querySelector(':scope > rect') && g.style.opacity === '1' && g.style.transform === 'scale(1)');
+  if (shown.length !== 1) out.push('a cut at Stop shows ' + shown.length + ' "!" badges, not 1');
+  host.remove();
+  for (const k of ['battery', 'dial_gauge', 'terminal_box', 'type_plate', 'stop_button', 'start_button']) {
+    if (!N2THINGS.has(k) || N2THINGS.draw(k, '#1F78C8').length < 80) out.push(k + ' is not drawn');
+  }
+  const bat = N2THINGS.draw('battery', '#1F78C8');
+  if (!/M19 25 h12 M25 19 v12/.test(bat) || !/M69 25 h12/.test(bat) || (bat.match(/<rect/g) || []).length < 8) out.push('the battery lacks its + and - posts or its cells');
+  if (N2THINGS.draw('stop_button', '#1F78C8') === N2THINGS.draw('start_button', '#1F78C8')) out.push('Stop and Start are drawn alike');
+  return out; }"""
+
 AUDIT ="""async () => { const out = []; const F = window.__demos.figs();
   for (let i = 0; i < F.length; i++) { const f = F[i];
     for (let n = 0; n < f.count; n++) { f.go(n, true); await new Promise(r => setTimeout(r, 40));
@@ -560,6 +578,9 @@ def test_browser():
         found = pg.evaluate(TICKS)
         check("a chart's y ticks carry the decimals their step needs (never '1, 1, 1, 0, 0'), a reading that is not zero is never "
               "shown as 0, and the limit's name is clear of the last point's circle", not found, found[:6])
+        found = pg.evaluate(RUNG)
+        check("a cut puts the '!' only on the thing at the cut (a rung opened at Stop is no fault at Supply), the new things "
+              "draw (battery with its + and - posts), and Stop and Start are not drawn alike", not found, found[:6])
         lingering = pg.evaluate(HIGHLIGHT_OFF)
         check("a highlight a step turns off is gone at once (no ring shrinking, no lit line sliding back)", not lingering,
               lingering[:6])

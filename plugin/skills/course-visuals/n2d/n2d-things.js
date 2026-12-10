@@ -234,6 +234,39 @@
       for (var a = -120; a <= 120; a += 20) { var r = a * Math.PI / 180; s += line('M' + (50 + 28 * Math.sin(r)).toFixed(1) + ' ' + (50 - 28 * Math.cos(r)).toFixed(1) + ' L' + (50 + 34 * Math.sin(r)).toFixed(1) + ' ' + (50 - 34 * Math.cos(r)).toFixed(1), N, 2); }
       return s + line('M50 50 L30 34', t, 4) + circ(50, 50, 4, N);
     },
+    /* a bank of cells in a case, its + post on the left and its - post on the right, each marked in white on the post */
+    battery: function (t, p) {
+      return rect(8, 34, 84, 54, N, 6) + [0, 1, 2].map(function (i) { return rect(14 + i * 26, 42, 22, 38, t, 3) + rect(14 + i * 26, 42, 22, 9, p, 3); }).join('') +
+        rect(12, 14, 26, 22, S, 3) + rect(62, 14, 26, 22, S, 3) +
+        line('M19 25 h12 M25 19 v12', W, 4) + line('M69 25 h12', W, 4);
+    },
+    /* a round gauge: a navy rim, a scale from lower left to lower right with a green run and a red end, a needle */
+    dial_gauge: function (t, p) {
+      var s = circ(50, 50, 44, N) + circ(50, 50, 37, W);
+      for (var a = 135; a <= 405; a += 45) { var r = a * Math.PI / 180; s += line('M' + (50 + 31 * Math.cos(r)).toFixed(1) + ' ' + (50 + 31 * Math.sin(r)).toFixed(1) + ' L' + (50 + 36 * Math.cos(r)).toFixed(1) + ' ' + (50 + 36 * Math.sin(r)).toFixed(1), N, 2.5); }
+      return s + arcs(50, 50, [24], 140, 265, GOOD, 6) + arcs(50, 50, [24], 330, 400, RED, 6) + line('M50 50 L68 30', t, 5) + circ(50, 50, 5, N) + rect(38, 66, 24, 8, p, 2);
+    },
+    /* an enclosure with its lid off: a strip of screw terminals, a wire to each from above and below */
+    terminal_box: function (t, p) {
+      var s = rect(6, 10, 88, 80, N, 7) + rect(12, 16, 76, 68, p, 3);
+      for (var i = 0; i < 5; i++) {
+        var x = 18 + i * 14;
+        s += line('M' + (x + 4) + ' 16 V42 M' + (x + 4) + ' 84 V58', i % 2 ? S : A, 3) + rect(x - 1, 42, 10, 16, t, 2) + circ(x + 4, 50, 3, N);
+      }
+      return s;
+    },
+    /* a machine's rating plate: a screwed-on steel plate, a heading line and rows of data in two columns */
+    type_plate: function (t, p) {
+      return rect(6, 20, 88, 60, N, 6) + rect(10, 24, 80, 52, '#C9D1DC', 4) + circ(17, 31, 3, S) + circ(83, 31, 3, S) + circ(17, 69, 3, S) + circ(83, 69, 3, S) +
+        line('M28 34 h44', t, 5) + line('M18 46 h22 M46 46 h34 M18 56 h22 M46 56 h28 M18 66 h22 M46 66 h34', N, 3.5, ' opacity=".75"');
+    },
+    /* a red mushroom-head stop and a green flat-cap start on their bases: two buttons never drawn alike */
+    stop_button: function (t, p) {
+      return rect(20, 66, 60, 24, N, 4) + rect(40, 52, 20, 16, S) + path('M18 54 a32 28 0 0 1 64 0 Z', RED) + line('M30 46 a22 20 0 0 1 20 -12', W, 4, ' opacity=".7"');
+    },
+    start_button: function (t, p) {
+      return rect(20, 66, 60, 24, N, 4) + rect(30, 38, 40, 28, GOOD, 8) + rect(26, 62, 48, 6, S, 2) + line('M40 46 h20', W, 4, ' opacity=".7"');
+    },
     wind: function (t, p) { return line('M8 36 H62 a12 12 0 1 0 -12 -12 M8 54 H80 a12 12 0 1 1 -12 12 M8 72 H50', t, 7); },
     question: function (t, p) { return circ(50, 50, 42, t) + '<text x="50" y="66" text-anchor="middle" font-size="48" font-weight="800" fill="' + W + '">?</text>'; }
   };
@@ -250,7 +283,11 @@
     'cable tester': 'tester', 'patch cable': 'cable', 'hand radio': 'attendant', standby: 'attendant',
     'three-way valve': 'three_way', '3-way valve': 'three_way', 'thermostatic valve': 'three_way', 'mixing valve': 'three_way',
     'heat exchanger': 'cooler', 'ht cooler': 'cooler', 'lt cooler': 'cooler', 'central cooler': 'cooler', 'plate cooler': 'cooler',
-    'oil cooler': 'cooler', 'diesel engine': 'engine', 'expansion tank': 'tank', 'cooling pump': 'pump'
+    'oil cooler': 'cooler', 'diesel engine': 'engine', 'expansion tank': 'tank', 'cooling pump': 'pump',
+    'battery bank': 'battery', cell: 'battery', cells: 'battery', accumulator: 'battery', ups: 'battery', 'pressure gauge': 'dial_gauge',
+    gauge: 'dial_gauge', meter: 'dial_gauge', 'junction box': 'terminal_box', terminals: 'terminal_box', 'terminal strip': 'terminal_box',
+    nameplate: 'type_plate', 'name plate': 'type_plate', 'rating plate': 'type_plate', 'motor plate': 'type_plate',
+    stop: 'stop_button', 'stop button': 'stop_button', 'emergency stop': 'stop_button', start: 'start_button', 'start button': 'start_button'
   };
 
   function find(is) {

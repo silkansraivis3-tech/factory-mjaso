@@ -33,7 +33,8 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   sensor, controller, screen, pc, laptop, server, switch, router, firewall, wifi, vsat, satellite, constellation, mast,
   office, globe, malware, engine, gnss, gyro, radar, ais, ecdis, conning, socket, person, manager, sponsor, attendant,
   permit, padlock, fan, detector, manhole, document, change, plan, calendar, check, tester, cable, pump, valve,
-  three_way, cooler, tank, ship, barometer, wind. Everyday words work too ("gas detector", "project manager",
+  three_way, cooler, tank, ship, barometer, battery (a bank of cells, + and - posts), dial_gauge, terminal_box,
+  type_plate, stop_button (red mushroom head), start_button (green flat cap), wind. Everyday words work too ("gas detector", "project manager",
   "thermostatic valve", "HT cooler"). **A thing the library lacks is
   added to it**: draw it once in `n2d-things.js` and name it in `things.json`, and every course can then use it.
 - **Short words.** A name is at most 3 words. A tag is at most 4. An action (`steps`) is at most 4. The picture
