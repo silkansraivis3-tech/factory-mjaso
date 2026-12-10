@@ -180,6 +180,10 @@
     "marking criteria"
    ],
    [
+    "_bench\\.html$|practical_tasks_instructor",
+    "the instructor's sheet of a hands-on practical, or the instructor's practical book - set-up, expected readings, critical criteria"
+   ],
+   [
     "instructor[_-]analysis",
     "the instructor's analysis of a case"
    ],

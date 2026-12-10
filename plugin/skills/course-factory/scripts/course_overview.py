@@ -49,7 +49,8 @@ KIND = "course-overview"
 VERSION = 1
 # materials group -> the folder it sits in. The folder names must not be tasks, handout, documents, assets or assessment:
 # the importer copies a path with one of them in it to the trainees (TRAINEE_PATH below, package-core.mjs line 177)
-FOLDERS = {"programme": "programme", "project": "project-work", "plan": "course-plan", "day-sheets": "day-sheets"}
+FOLDERS = {"programme": "programme", "project": "project-work", "plan": "course-plan", "day-sheets": "day-sheets",
+           "practical-books": "practical-books"}
 TRAINEE_PATH = re.compile(r"(^|/)(tasks|handout|documents|assets|assessment)/", re.I)
 SOURCE_DOC = re.compile(r"source_files[/\\]([^/\\\[\]\n;,]+?\.(?:docx?|pdf|md))", re.I)
 HOURS = ("theory", "practical", "total")
@@ -182,6 +183,10 @@ def material_rows(course):
             m = re.search(r"<title>([^<]+)", open(page, encoding="utf-8", errors="replace").read(4000)) if os.path.isfile(page) else None
             out.append(("day-sheets", short(html.unescape(m.group(1))) if m else nice(os.path.splitext(f)[0]),
                         os.path.join(root, "day-sheets", f)))
+    for who in ("instructor", "trainee"):        # the practical tasks of the course, both books (compile/scripts/bench_print.py)
+        pdf = os.path.join(root, "practical-books", "practical_tasks_%s.pdf" % who)
+        if os.path.isfile(pdf):
+            out.append(("practical-books", "Practical tasks - %s book" % who, pdf))
     return out
 
 

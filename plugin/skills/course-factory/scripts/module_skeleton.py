@@ -712,6 +712,12 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                                  af.label(fmt), ", ".join(sids), fmt, fd.get("write") or "",
                                  cs.RULES["debrief"]["min_questions"], cs.RULES["debrief"]["max_questions"],
                                  ", ".join("%s %s" % (r["kind"], r["min"]) for r in rows_)))
+            if fmt in ("demonstration", "planted-defect", "fault-finding"):      # done at the real equipment: the bench sheet's fields
+                a.update(instrument="", equipment=[], record=[])
+                a["to_write"] += (" At the real equipment: \"instrument\" the real tool the trainee uses, \"equipment\" the rig, "
+                                  "\"setup\" what the instructor prepares, \"record\" the readings the trainee writes on the tablet "
+                                  "([{\"id\", \"ask\", \"kind\": \"number\", \"unit\", \"min\" / \"max\" or \"limit\"}], a verdict "
+                                  "a \"choice\") - limits from the sources; \"criteria\" with the critical items; \"mistakes\".")
             screens.append(a)
         set_id = "SC%d" % (bi + 1)
         screens.append(task_slide(set_id, sc_sets[bi], sc_min[bi]))

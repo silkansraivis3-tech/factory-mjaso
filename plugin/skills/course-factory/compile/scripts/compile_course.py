@@ -471,6 +471,14 @@ def main(argv=None):
     if am_written:
         print("Built %d file(s) of the additional materials (%s)" % (len(am_written), additional_materials.FOLDER))
     probs += am_probs
+    # the practical tasks of the whole course on paper: the trainee book (ships with the trainee material) and the instructor
+    # book (the overview lists it for the instructor); the module build already wrote each task's own sheets
+    import bench_print
+    bk_written, bk_probs = bench_print.course_books(course, root, pdf=not o.no_pdf)
+    built += bk_written
+    if bk_written:
+        print("Built the practical books (%d file(s)): %s" % (len(bk_written), os.path.join(additional_materials.FOLDER, bench_print.BOOKS)))
+    probs += bk_probs
     # 2.138.0 - the course's whole picture for LND (programme outline with hours, main ILOs, the programme document, project
     # cards, course plan, day sheets): after the additional materials, because it copies their files. A course with no
     # programme topics gets no overview and a plain line - the package check stops it too

@@ -854,6 +854,10 @@ def validate(script):
             sys.path.insert(0, os.path.join(SKILL, "compile", "scripts"))
             import sim_tasks
             probs += ["simulator task " + p for p in sim_tasks.spec(s)[1]]
+        elif s.get("kind") == "activity" and any(s.get(k) for k in ("record", "instrument", "equipment", "hands_on")):
+            sys.path.insert(0, os.path.join(SKILL, "compile", "scripts"))
+            import bench_sheets                  # the bench sheet is built from these fields: found here, not at the build
+            probs += ["hands-on task " + p for p in bench_sheets.spec(s)[1]]
         if s.get("kind") == "slide" and s.get("active") and s["active"] not in ACTIVE:
             probs.append("%s: unknown kind of active learning %r - use one of: %s" % (sid, s["active"], ", ".join(ACTIVE)))
         if s.get("kind") == "activity" and s.get("format") and not af.get(str(s["format"])):
@@ -3386,7 +3390,27 @@ def activity_findings(course, script):
         have = ", ".join(sorted({af.label(f) for f in pool})) or "none"
         picks = "; ".join("[%s] %s" % (k, af.label(k)) for k in p["picks"] if af.FORMATS[k]["drafts"] != "feature")
         add(FAIL, "a_type_unserved", sid=p["sid"], tt=tt, src=p["source"], have=have, picks=picks)
-    return found + sim_findings(course, script)
+    return found + sim_findings(course, script) + equipment_findings(script)
+
+
+INSTRUMENT_WORDS = re.compile(r"\b(multimeters?|insulation testers?|megger|megohmmeters?|oscilloscopes?|clamp meters?|ammeters?|"
+                              r"voltmeters?|manometers?|pressure gauges?|thermometers?|calibrators?|gas detectors?|analy[sz]ers?)\b", re.I)
+
+
+@gated
+def equipment_findings(script):
+    """a module that teaches an instrument has at least one activity where the trainee uses the real one and records readings
+    (a_no_real_equipment): an activity with "instrument" or "equipment" and "record" fields. A self-check never stands in for it."""
+    if str(script.get("module")).lower() == "final":
+        return []
+    screens = script.get("screens", [])
+    taught = sorted({m.group(1).lower() for s in screens if s.get("kind") == "slide"
+                     for m in INSTRUMENT_WORDS.finditer(" ".join(str(s.get(f) or "") for f in ("title", "text", "notes")))})
+    if not taught:
+        return []
+    if any(s.get("kind") == "activity" and s.get("record") and (s.get("instrument") or s.get("equipment")) for s in screens):
+        return []
+    return [finding(script, None, "", RULED, "a_no_real_equipment", what=", ".join(taught[:3]))]
 
 
 def blocking(findings):
