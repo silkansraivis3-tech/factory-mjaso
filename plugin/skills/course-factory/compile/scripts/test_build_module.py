@@ -18,6 +18,8 @@ sys.path.insert(0, HERE)
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import build_module as b  # noqa: E402
 
+os.environ["CF_FACTORY_CHANGE"] = "test_build_module builds in a working tree"     # the factory freeze is test_factory_freeze.py's
+
 FAILS = []
 
 

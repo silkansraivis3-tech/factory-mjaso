@@ -951,6 +951,8 @@ def build(argv=None):
     ap.add_argument("--auto-round", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--no-pull", action="store_true", help="no pull of the experts' answers from the training app before the "
                                                            "build (offline work, tests)")
+    ap.add_argument("--factory-change", metavar="WHY", default="", help="build although the factory is not the commit the course "
+                    "is pinned to, or has edits not committed (factory_freeze.py); the reason is written into the log")
     ap.add_argument("--no-precheck", action="store_true", help="skip the pre-check (precheck.py: missing pictures, photographs "
                                                                "under 800 px, dense text with no picture ...) - 2.65.0")
     o = ap.parse_args(argv)
@@ -978,6 +980,11 @@ def build(argv=None):
     m = cs.mid(o.module) if str(o.module).isdigit() else str(o.module)
     logdir = workspace.claude_path(course, "_build")
     os.makedirs(logdir, exist_ok=True)
+    import factory_freeze
+    fz_ok, fz_msg, fz_record = factory_freeze.gate(course, o.factory_change) if not o.slides else (True, "", {})
+    if not fz_ok:
+        print(fz_msg)
+        return 2
     import cf_timing                 # 2.65.0 - the module's clock (gold standard 30-40 min), if --init-build did not start it
     if o.layout_round == 0:
         cf_timing.clock_start(course, m, since="its first build run")
@@ -1054,6 +1061,7 @@ def build(argv=None):
                 except OSError:
                     pass
     log = io.open(os.path.join(logdir, "%s_build.log" % m), "w", encoding="utf-8")
+    log.write("===== %s\n" % factory_freeze.stamp(fz_record.get("commit"), fz_record.get("dirty"), o.factory_change))
     say, fails, notes = [], [], ["Pre-check: " + x for x in pre_notes or []]
     stages = []                      # 2.52.0: (stage, seconds) - written into the log, so a slow stage is seen
 
@@ -1322,7 +1330,7 @@ def build(argv=None):
                      "build log lists the slowest runs" % slowest)
     try:                                   # what the next run may skip (2.56.0 - a figures-only round)
         io.open(os.path.join(logdir, "%s_last.json" % m), "w", encoding="utf-8").write(json.dumps(dict(
-            {"inputs": key, "fails": fails,
+            {"inputs": key, "fails": fails, "factory": fz_record,
              "only_figures": bool(fails) and set(fails) <= {"figures", "compile"} and ("compile" not in fails or drawing_only)},
             **whole_record(last, key, keys, (passed or (o.no_course_pages and fails == ["course package"]))
                            and not (changed or o.quick or o.draft or slots_left),
