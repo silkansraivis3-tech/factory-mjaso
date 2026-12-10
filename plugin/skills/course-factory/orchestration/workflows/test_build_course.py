@@ -77,8 +77,9 @@ def main():
           and "FULL SIZE" in look and "last-stop tile" in look and "sign-visual" in look and "--built-by" in look, look[:200])
     pics = prompt_of("pictures")
     check("a picture pass finds every picture before the build, libraries first, never a hand crop",
-          "ASSETS.json" in pics and "visual-sourcer" in pics and "Never crop by hand" in pics
-          and JS.index("agent(pictures(n)") < JS.index("agent(build(n)"), pics[:200])
+          "photo_search.py library" in pics and "visual-sourcer" in pics and "Never crop by hand" in pics
+          and pics.index("subject libraries first") < pics.index("then the web")
+          and JS.index("agent(pictures(n)") < JS.index("agent(pictureCheck(n)") < JS.index("agent(build(n)"), pics[:200])
     one = re.search(r"async function oneModule.*?\n\}\n", JS, re.S)
     one = one.group(0) if one else ""
     check("each module's own turn builds, then looks, then fixes, before it returns - the look is never left to the whole course",

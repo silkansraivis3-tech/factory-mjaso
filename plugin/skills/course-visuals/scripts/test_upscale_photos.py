@@ -88,6 +88,7 @@ def main():
         code, out = run(UP, c, "--modules", "1", env=env)
         check("run again: nothing is done twice", "0 enlarged" in out, out)
         tc.build_of(c, lambda b: b["screens"].update({"s01": {"figure": "assets/img/ship_small.png"}}))
+        tc.pass_pictures(c)
         code, out = run(PRE, c, "--module", "1")
         check("the pre-check: an enlarged photograph is judged at the size it was found, said - never a stop",
               code == 0 and "made sharp by the local enlarger (Real-ESRGAN)" in out and "ship_small.png from 400x300" in out, out)
