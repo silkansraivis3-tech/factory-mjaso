@@ -79,6 +79,16 @@ def main():
     check("a picture pass finds every picture before the build, libraries first, never a hand crop",
           "ASSETS.json" in pics and "visual-sourcer" in pics and "Never crop by hand" in pics
           and JS.index("agent(pictures(n)") < JS.index("agent(build(n)"), pics[:200])
+    one = re.search(r"async function oneModule.*?\n\}\n", JS, re.S)
+    one = one.group(0) if one else ""
+    check("each module's own turn builds, then looks, then fixes, before it returns - the look is never left to the whole course",
+          one.index("agent(build(n)") < one.index("agent(look(n") < one.index("agent(build(n, v.fails") < one.index("return { module: n, stage: 5")
+          and "done: !!(v && v.signed" in one, one[:200])
+    check("the look leads with gate 9 and demands the full-size check of every unit in question",
+          look.index("gate 9 first") < look.index("sheet") and "for EVERY unit the sheet raises any question on" in look, look[:200])
+    check("the writer, picture and builder briefs carry the list of faults seen in earlier modules",
+          all("${SEEN}" in prompt_of(k) for k in ("write", "pictures", "build")) and "SEEN_IN_EARLIER_MODULES.md" in JS)
+    check("the package step runs the order check", 'walk_review.py" order' in JS)
     check("the first module is built alone and the run stops for the owner's look, unless first_ok",
           "A.first_ok" in JS and "the owner looks at the first module" in JS)
     check("two looks at most: one fix round, one more look", JS.count("agent(look(") == 2 and "never a third" in JS)

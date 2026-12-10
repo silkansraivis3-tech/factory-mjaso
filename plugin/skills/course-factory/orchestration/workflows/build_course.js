@@ -42,6 +42,8 @@ const AGENTS = A.factory ? `${A.factory}/../../agents` : '<the plugin folder>/ag
 const C = `${A.master}/course`
 const NOTES = A.notes ? `\n\nTHE OPERATOR SAYS, FOR THIS RUN: ${A.notes}` : ''
 const AI_BY = A.ai ? `AI (${A.ai.session}) for ${A.ai.for}` : ''
+const SEEN = `\n\nSEEN IN EARLIER MODULES: if ${C}/working_claude/SEEN_IN_EARLIER_MODULES.md exists, read it first - the faults the
+visual reviewers found in the modules built before this one. This module must not have them.`
 const SONNET = { model: 'sonnet', effort: 'medium' }
 const two = (n) => String(n).padStart(2, '0')
 const ONE_SHELL = 'Run every command in the FOREGROUND with the longest timeout the shell allows; never end your turn while one runs.'
@@ -115,7 +117,7 @@ factory; never a rule file (the check reads the rules and prints findings). Cour
     python "${F}/scripts/module_skeleton.py" make "${C}" --module ${n}
     python "${F}/kb/scripts/kb_tool.py" search <the KB> "<words>" --course "${C}"     for every fact; cite it in "src"
     python "${F}/scripts/content_script.py" check "${C}" --module ${n}               until no gate fails
-${ONE_SHELL} gates_failing = the gate fails check still prints. approved = false.${NOTES}`
+${ONE_SHELL} gates_failing = the gate fails check still prints. approved = false.${SEEN}${NOTES}`
 const review = (n, who) => `Act as the ${who} agent: read ${AGENTS}/${who}.md and do exactly what it says for module ${n} of
 ${A.master} (script: ${C}/working_claude/script/M${two(n)}.json). Return its change list as "said".`
 const carryOut = (n, fc, tr) => `The two reviewers of module ${n} left these change lists. Carry out each item in the script
@@ -142,7 +144,7 @@ nothing else of the factory.
     python "${F}/compile/scripts/build_module.py" "${A.master}" --module ${n} --no-course-pages
 until it prints MODULE CLEAN (or PASS). ${ONE_SHELL}
 ${fails ? `The visual reviewer failed these - fix exactly them, then build again:\n${fails}\n` : ''}Never run walk_review.py: the
-review is someone else's. clean = it printed MODULE CLEAN or PASS. builder = "build:${n} (workflow builder)".${NOTES}`
+review is someone else's. clean = it printed MODULE CLEAN or PASS. builder = "build:${n} (workflow builder)".${SEEN}${NOTES}`
 const VIS = {
   type: 'object', required: ['signed', 'fails'],
   properties: { signed: { type: 'boolean' }, fails: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } },
@@ -155,16 +157,20 @@ then the course's found_sources), then the web (Wikimedia Commons, the makers' o
 with its credit. Save each into ${C}/modules/module${two(n)}/assets/img with its credit in _photo_meta.json, and name it in the
 build sheet (${C}/working_claude/script/M${two(n)}.build.json) as the slide's "figure". Never crop by hand - the deck fits one
 image to every screen. Each photo once in the course. What is not found in about five minutes is a "photo_to_take" with the
-best stand-in. ${ONE_SHELL} found = how many placed; to_take = the slides left as photo_to_take.${NOTES}`
+best stand-in. ${ONE_SHELL} found = how many placed; to_take = the slides left as photo_to_take.${SEEN}${NOTES}`
 const PICS = {
   type: 'object', required: ['found'],
   properties: { found: { type: 'number' }, to_take: { type: 'array', items: { type: 'string' } } },
 }
-const look = (n, builders) => `You did NOT build or fix module ${n}. Review it from its contact sheet for the module as a whole
-(variety, rhythm, the same point twice), and judge every slide at FULL SIZE before you pass or fail it: open each slide's
-last-stop tile (sNN_kK.png, the highest K) once. Never judge a fault from the small sheet alone.
+const look = (n, builders) => `You did NOT build or fix module ${n}. Review it as the owner would: gate 9 first - a slide that does not
+teach is a fail (the wrong subject or a shore photo on a ship slide, a half-empty slide, a question that only repeats the
+slide before it, the right option plainly the longest, a box standing in for a machine) - then gates 5 and 6.
     python "${UX}/walk_review.py" sheet "${A.master}" --module ${n}
-Read the brief it names (visual_brief.md), each sheet once and each slide's last-stop tile once.
+Read the brief it names (visual_brief.md) and each contact sheet once: it shows the module as a whole (variety, rhythm,
+the same point twice). The tiles are too small to judge a slide by: open each slide's last-stop tile (sNN_kK.png, the
+highest K) at FULL SIZE for EVERY unit the sheet raises any question on, and for every picture of a thing and every
+question with options. A fail you did not open at full size is not allowed; a pass of a slide you doubted and did not open
+is not allowed either.
 Write your JSON exactly as the brief says to a file beside the brief (visual.json), with "reviewed_by":
 "visual:${n} (workflow reviewer)", then:
     python "${UX}/walk_review.py" sign-visual "${A.master}" --module ${n} --review <that file> ${builders.map((b) => `--built-by "${b}"`).join(' ')}
@@ -183,13 +189,15 @@ async function oneModule(n) {
   let b = await agent(build(n),{ label: `build:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
   if (!b || !b.clean) return { module: n, stage: 4, build: b }
   let v = await agent(look(n, builders), { label: `visual:${n}`, phase: 'Review', schema: VIS, ...SONNET })
-  if (v && v.fails && v.fails.length) {                       /* one fix round, one more look - never a third */
+  if (v && v.fails && v.fails.length) {                       /* one fix round, one more look - never a third; the slot takes the next module only after this */
     builders.push(`fix:${n} (workflow fixer)`)
     b = await agent(build(n, v.fails.join('\n')).replace(`build:${n} (workflow builder)`, builders[1]),
       { label: `fix:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
     v = await agent(look(n, builders), { label: `visual2:${n}`, phase: 'Review', schema: VIS, ...SONNET })
   }
-  return { module: n, stage: 5, build: b, visual: v, pictures: pics, for_operator: (v && v.fails) || [] }
+  const open = (v && v.fails) || []
+  /* done only when the look is signed with no open fail; what is left goes to a named person (walk_review.py accept) */
+  return { module: n, stage: 5, done: !!(v && v.signed && !open.length), build: b, visual: v, pictures: pics, for_operator: open }
 }
 
 if (!A.first_ok && A.modules.length > 1) {                    /* the owner looks at the first module before the rest */
@@ -216,13 +224,15 @@ const pack = built.length ? await agent(`Run, in the FOREGROUND, and report the 
 ${built.map((n) => `    python "${F}/compile/scripts/build_module.py" "${A.master}" --module ${n}`).join('\n')}
     python "${F}/scripts/gold_standard.py" score "${C}"
     python "${F}/scripts/course_overview.py" "${C}"
+    python "${UX}/walk_review.py" order "${A.master}"
     python "${F}/scripts/check_course_package.py" "${A.master}"
-Fix nothing. Say which modules printed PASS and whether the package check passed.`, { label: 'package', phase: 'Package', ...SONNET }) : null
+Fix nothing. Say which modules printed PASS, whether walk_review order passed and whether the package check passed.`, { label: 'package', phase: 'Package', ...SONNET }) : null
 
 return {
   intake: { skipped: intake.skipped || [] },
   modules: results,
   waiting_for_expert: results.filter((r) => r && r.stage === 3).map((r) => r.module),
+  not_done: results.filter((r) => r && r.stage === 5 && !r.done).map((r) => r.module),
   not_built: results.filter((r) => r && (r.stage === 4 || r.error)).map((r) => r.module),
   for_operator: results.filter((r) => r && r.for_operator && r.for_operator.length).map((r) => ({ module: r.module, fails: r.for_operator })),
   ai_decided: A.ai ? `every approval in this run is signed "${AI_BY}"; ${C}/working_claude/AI_ACCEPTED_SUB_ILOS.md lists the Sub-ILOs` : '',

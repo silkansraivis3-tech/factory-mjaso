@@ -69,7 +69,9 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
 - Every figure spec carries `"why"` + `"why_text"` - what the figure's steps serve. When no part shows the idea, a
   `custom_figure` (an offline, self-contained file whose steps Next drives).
 - The visual review is never the builder's: the `visual-reviewer` agent reads the sheet (`walk_review.py sheet`) and signs
-  it (`walk_review.py sign-visual`). Never run `walk_review.py` - a builder's own signature is refused.
+  it (`walk_review.py sign-visual`) right after your first clean build, before the next module is built. Never run
+  `walk_review.py` - a builder's own signature is refused. Its fails come back to you: fix exactly them. If
+  `working_claude/SEEN_IN_EARLIER_MODULES.md` exists, read it first: the faults found in earlier modules are not made again.
 
 ## Reading its answer - one line per problem, with its fix and file
 The answer lists only what fails (the full log's path is its last line - open it only when a line is not enough).
