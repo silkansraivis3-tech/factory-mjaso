@@ -218,7 +218,8 @@ def instructor_section(sp, module_label, code):
 
 def _doc(title, body, font, logo, comment="", back=False):
     """a page of the module (back: the hidden link the Android Back button clicks) or a book (no link)"""
-    top = '<a class="gbt-topback" href="../START_HERE_EXTENDED.html" hidden>Back</a>' if back else ""
+    top = ('<a class="gbt-topback" href="%s" hidden>Back</a><script>var b=document.querySelector(".gbt-topback");b.addEventListener("click",'
+           'function(v){v.preventDefault();try{if(history.length>1)history.back();}catch(x){}});</script>' % back) if back else ""
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><!-- %s --><title>%s</title><style>%s</style></head><body>%s%s</body></html>\n"
             % (comment, e(title), CSS % {"font": font, "logo": logo}, top, body))
 
@@ -232,13 +233,14 @@ def instructor_page(script, sp, code, version, approved, w):
     m = cs.mid(script.get("module"))
     sec, gaps = instructor_section(sp, m, code)
     return _doc("%s %s instructor sheet" % (m, code), sec, "../assets/raleway-variable.ttf", "../assets/novikontas_logo.svg",
-                _stamp(version, m, sp["id"], "Instructor only - never on a trainee tablet.", approved), back=True), gaps
+                _stamp(version, m, sp["id"], "Instructor only - never on a trainee tablet.", approved),
+                back="../START_HERE_EXTENDED.html"), gaps
 
 
 def trainee_page(script, sp, code, version, approved, w):
     m = cs.mid(script.get("module"))
     return _doc("%s %s practical task" % (m, code), trainee_section(sp, m, code), "../assets/raleway-variable.ttf",
-                "../assets/novikontas_logo.svg", _stamp(version, m, sp["id"], "Trainee print.", approved), back=True)
+                "../assets/novikontas_logo.svg", _stamp(version, m, sp["id"], "Trainee print.", approved), back="#")
 
 
 # ------------------------------------------------------------------ the course's two books
