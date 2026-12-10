@@ -71,5 +71,24 @@ check("unlabel takes the tag box off with its number, and keeps the part's own s
       "tagr" not in bare and "<text" not in bare and 'class="hit"' in bare and "data-label" not in bare, bare)
 check("\"all\" takes the tag boxes off too", "tagr" not in tp.svg_unlabel(TAG, {"unlabel": "all"}, [], "q01", "d.svg"))
 
+# a 2D figure (.n2d.json) with a question: shown at its last step beside it; never tapped on (no "no viewBox")
+import json  # noqa: E402
+import tempfile  # noqa: E402
+tmp = tempfile.mkdtemp(prefix="n2dtask_")
+spec = {"form": "path", "say": "A reading travels to shore.", "things": [{"id": "s", "is": "sensor", "name": "Sensor"},
+        {"id": "o", "is": "office", "name": "Office ashore"}], "links": ["s>o"], "steps": [{"line": 1, "go": "s>o"}]}
+with open(os.path.join(tmp, "path.n2d.json"), "w", encoding="utf-8") as fh:
+    json.dump(spec, fh)
+pr = []
+q = {"id": "t01", "mechanic": "read_instrument"}
+shown = tp.figure_for(q, {"figure": "path.n2d.json"}, tmp, tmp, pr, "q01", show_only=True)
+page = shown.html(False, "t01") if shown else ""
+check("a 2D figure shown with a question is drawn by n2d.js, still, at its last step", shown is not None and shown.kind == "n2d" and not pr
+      and 'data-n2d="#n2-t01"' in page and "data-n2d-end" in page and '"form":"path"' in page, (pr, page[:200]))
+pr = []
+tapped = tp.figure_for({"id": "t02", "mechanic": "hotspot"}, {"figure": "path.n2d.json"}, tmp, tmp, pr, "q02")
+check("... but on a tap-the-place question it is refused in plain words, not as 'no viewBox'",
+      tapped is None and len(pr) == 1 and "no viewBox" not in pr[0] and "has none to tap" in pr[0], pr)
+
 print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

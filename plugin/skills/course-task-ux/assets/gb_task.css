@@ -284,6 +284,8 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
    scroll up under the top bar to bring them into view */
 .scr[data-mech="hotspot"]:not([data-pic])>.stage .ga{--gaw:min(100%,calc((100vh - 410px) * var(--ar,1.6)))}
 .ga svg.taskfig,.ga img.taskfig{display:block;width:100%;height:auto;background:var(--white);border-radius:var(--r-m)}
+/* a 2D figure (n2d) shown with a question: still, at its last step, in the picture's frame */
+.ga .n2d-still{position:relative;width:100%;aspect-ratio:var(--ar,1.6);background:var(--white);border-radius:var(--r-m)}
 /* a figure-kit drawing is the deck's dark screen in a task too (kit.css: "a monitor in the room"): drawn for a dark
    ground, it read inverted on white - a closed valve pale grey, an open one solid (2.46.0) */
 .ga svg.taskfig.kit{background:var(--deep-2)}

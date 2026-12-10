@@ -2741,6 +2741,7 @@
       if (!spec) { host.__n2 = 'bad'; return; }
       try { host.__n2 = mount(host, spec); }
       catch (err) { host.__n2 = 'bad'; host.textContent = 'This figure could not be drawn: ' + (err.message || err); return; }
+      if (host.hasAttribute('data-n2d-end')) host.__n2.go(host.__n2.count - 1, true);    /* a still, as the last Next leaves it (a task page) */
       var slide = host.closest('.slide');
       if (slide && slide.id) deck(host.__n2, slide);
     });

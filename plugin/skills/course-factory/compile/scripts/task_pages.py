@@ -788,9 +788,28 @@ def kit_fig(q, b, text, rel, probs, where, bands, side=0.0, fit=False):
 TRY = {}            # {spec file name: spec} - drawn instead of the file and its fits: figure_fit.py measuring a candidate
 
 
-def figure_for(q, b, mdir, figdir, probs, where, bands=False, wrap=False, side=0.0):
+def n2d_still(q, body, rel, figdir, mdir, probs, where):
+    """a Fig of kind "n2d": a figure written as words and data (course-visuals/n2d), drawn by n2d.js at its last step, as the
+    deck's last Next shows it - for a picture shown WITH a question, not tapped on. None, with the reason in probs"""
+    spec_probs = []
+    fig_html = cm.n2d_figure(body, {"id": q["id"]}, spec_probs, where, figdir, mdir)
+    if spec_probs:
+        probs += spec_probs
+        return None
+    m = re.search(r'<div class="n2d-stage" data-n2d="#([^"]+)"></div><script type="application/json" id="[^"]+">(.*?)</script>', fig_html, re.S)
+    if not m:
+        probs.append("%s: its 2D figure %s could not be drawn on the task page" % (where, rel))
+        return None
+    sid, data = m.group(1), m.group(2)
+    markup = ('<div class="n2d-still" data-n2d="#%s" data-n2d-end></div><script type="application/json" id="%s">%s</script>'
+              % (sid, sid, data))
+    return Fig("n2d", cm.slug(rel), (0.0, 0.0, 16.0, 10.0), lambda shared, uid: markup)
+
+
+def figure_for(q, b, mdir, figdir, probs, where, bands=False, wrap=False, side=0.0, show_only=False):
     """a Fig: a drawing, a real photograph or a figure-kit drawing - or None, with the reason in probs. `side`: the label
-    rows reach that many drawing units past it on either side (label_side, 2.50.6)"""
+    rows reach that many drawing units past it on either side (label_side, 2.50.6). `show_only`: the picture is shown with the
+    question and not tapped on or labelled, so a 2D figure (.n2d.json) can be drawn there"""
     rel = (b.get("figure") or "").strip().replace("\\", "/")
     if not rel:
         probs.append("%s: '%s' is answered on a picture - put its drawing or photograph in the build sheet (\"figure\")" % (where, q.get("mechanic")))
@@ -806,6 +825,12 @@ def figure_for(q, b, mdir, figdir, probs, where, bands=False, wrap=False, side=0
         fit = json.dumps(TRY[name], ensure_ascii=False) if name in TRY else (
             cm.fitted(figdir, name, body, "task", q["id"]) if figdir else None)
         return kit_fig(q, b, fit or body, rel, probs, where, bands, side, fit=bool(fit))
+    if rel.lower().endswith(cm.N2D_SPEC):
+        if show_only:
+            return n2d_still(q, body, rel, figdir, mdir, probs, where)
+        probs.append("%s: '%s' is answered on a drawing with places on it, and the 2D figure %s has none to tap or label - use a "
+                     "photograph or an .svg drawing there (a 2D figure can be shown beside a question)" % (where, q.get("mechanic"), rel))
+        return None
     if body is None:                                   # a photograph: shipped in the module folder
         return photo_fig(q, b, rel, mdir, probs, where, bands, wrap, side)
     bare = svg_unlabel(body, b, probs, where, rel)
@@ -985,9 +1010,10 @@ def picture(q, b, mdir, figdir, figs, probs, where):
     """a picture beside a task that is not answered on it (set the value, find the fault, the panel): optional"""
     if not (b.get("figure") or "").strip():
         return []
-    fig = figure_for(q, b, mdir, figdir, probs, where)
+    fig = figure_for(q, b, mdir, figdir, probs, where, show_only=True)
     if not fig:
         return []
+    figs["_n2d"] = figs.get("_n2d") or fig.kind == "n2d"
     figs["_pic"] = True
     figs["_kit"] = figs.get("_kit") or fig.kind == "kit"
     return [instrument_box(fig, q["id"])]
@@ -1262,10 +1288,11 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
     elif m == "read_instrument":
         # 2.68.0 - no label bands: only a labelling question has labels to put in them; on a question that reads or taps
         # the drawing they were blank (gas M15 m05: 54 % blank because a labelling question shared its drawing)
-        fig = figure_for(q, b, mdir, figdir, probs, where)
+        fig = figure_for(q, b, mdir, figdir, probs, where, show_only=True)
         if fig:
             figs["_pic"] = True
             figs["_kit"] = figs.get("_kit") or fig.kind == "kit"
+            figs["_n2d"] = figs.get("_n2d") or fig.kind == "n2d"
             out.append(instrument_box(fig, sid))
             extra = ' data-pic="beside"'       # the picture beside the choices, never over four stacked ones (gb_task.css)
         out += opt_buttons(sid, q)
