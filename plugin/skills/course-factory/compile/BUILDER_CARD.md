@@ -104,6 +104,13 @@ The answer lists only what fails (the full log's path is its last line - open it
 
 Anything the table does not cover: `compile/GUIDE.md`, only the section it names.
 
+## A factory bug
+Never edit the factory: your build reads it, and so does every other builder. If a failure is the factory's (a rule or
+layout that is wrong, not your module), after one attempt write it down - `python -I compile/scripts/factory_freeze.py
+queue add <course> "<finding>" --file <factory file> --module N --slide sNN` - and report it. The orchestrator fixes the
+queue between rounds. If the build says "Stopped - the factory ... pinned", the factory moved: report it, do not use
+`--factory-change`.
+
 ## Stop
 At **PASS**, or **`FAIL MNN - course package`** with **`MODULE CLEAN`** under it (the package is judged after assembly),
 or when the build says **`STOP`** (everything it prints has failed three builds running): report it with its FAIL line and

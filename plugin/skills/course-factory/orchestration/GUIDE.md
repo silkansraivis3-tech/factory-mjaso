@@ -26,6 +26,14 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
   layout and focus (build sheet, `_photo_meta.json`) and the build of that slide in one command; a step that stops says so.
 - **No KB, no script.** Stage 1 builds the knowledge base from `source_files/`; a decline counts only when there is no
   source file at all.
+- **The factory is frozen during a run.** A course is built with one factory commit, pinned in
+  `working_claude/FACTORY_PIN.json` (the first build on a clean tree pins it); `build_module.py` stamps every log and
+  `_last.json` with the commit and a dirty flag, and refuses to build on another commit or an uncommitted tree unless
+  started with `--factory-change "<why>"`. A factory bug a builder meets goes to `working_claude/FACTORY_FIXES.md`
+  (`factory_freeze.py queue add <course> "<finding>" --file F --module N --slide sNN`), never into the factory the
+  builds read. Between rounds the orchestrator fixes the whole queue in a separate factory worktree or branch, runs the
+  tests, merges, moves the pin once (`factory_freeze.py pin <course>`), then rebuilds only what `factory_freeze.py stale
+  <course>` lists (modules whose last build used another commit).
 - **One agent, one folder.** A module's agents write only `modules/moduleNN/` and `working_claude/script/MNN.*`; the
   course pages, the package and the publish are the orchestrator's alone (stage 6).
 - **The owner looks at the first module before the rest are built.** Pass 2 builds the first module alone and stops; a
