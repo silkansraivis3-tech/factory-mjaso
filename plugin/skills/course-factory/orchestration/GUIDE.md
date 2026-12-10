@@ -38,8 +38,11 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
   the file's hash; the pre-check refuses a module whose pictures lack a passing, current one (a named person's `accept`
   with a reason is the only escape; placeholders and `photo_to_take` stand-ins are only flagged).
 - **Photos fast (stage 3c), about 2 minutes a picture** - `course-visuals/scripts/photo_search.py`: `needs <course>` once
-  for the whole course (each subject searched once), then per picture `library "<words>"` first, else
-  `search "<words>" --shape ...` -> ONE look at the contact sheet -> `take <candidates.json> <n> --course ... --module N --slide sNN`.
+  for the whole course (each subject searched once), then per picture `library "<words>"` first (every subject library,
+  aboard before neutral before ashore, cleared before credited), else the web only for what the libraries lack:
+  `search "<words>" --shape ...` -> ONE look at the contact sheet -> `take <candidates.json> <n> --course ... --module N --slide sNN --subject <library id>`
+  (every web photo taken joins the subject library). When a course is finished, `photo_search.py harvest <course> --subject <library id>`
+  adds its used photos to that library once each (never on a course still being built).
 - **Agents never wait for pictures.** At most 2 minutes a picture on the web; a web call that hangs past 60 s is
   dropped; place the best stand-in the course or its libraries already have, with `photo_to_take`, and move on. The
   build never waits on a search; real photos are swapped in later.

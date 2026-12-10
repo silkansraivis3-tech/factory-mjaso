@@ -152,9 +152,11 @@ const VIS = {
 const pictures = (n) => `Picture pass for module ${n} of ${A.master}, before its build. Act as the visual-sourcer agent: read
 ${AGENTS}/visual-sourcer.md and follow it. From the approved script (${C}/working_claude/script/M${two(n)}.json) list every
 slide and task that shows a thing (its "picture", "visual", a case or question about a thing, a task's rig), and find each
-picture in ONE pass: the course libraries first (the Gas Library index G:/My Drive/Course Libraries/Gas Library/assets/ASSETS.json,
-then the course's found_sources), then the web (Wikimedia Commons, the makers' own pages). A web photo of any licence is used
-with its credit. Save each into ${C}/modules/module${two(n)}/assets/img with its credit in _photo_meta.json, and name it in the
+picture in ONE pass: the subject libraries first - python course-visuals/scripts/photo_search.py library "<words>" searches every
+library on G:/My Drive/Course Libraries (aboard photos before neutral before ashore, cleared before credited; one a subject check
+failed is left out) - then the course's found_sources, then the web (Wikimedia Commons, the makers' own pages) only for what the
+libraries lack. A web photo of any licence is used with its credit; take it with photo_search.py take ... --subject <the course's
+library id> so it joins that library (a library photo is placed with use_asset.py and its credit kept). Save each into ${C}/modules/module${two(n)}/assets/img with its credit in _photo_meta.json, and name it in the
 build sheet (${C}/working_claude/script/M${two(n)}.build.json) as the slide's "figure". Never crop by hand - the deck fits one
 image to every screen. Each photo once in the course. What is not found in about five minutes is a "photo_to_take" with the
 best stand-in. Write "picked_by": "pictures:${n} (workflow picker)" in each record. ${ONE_SHELL} found = how many placed; to_take = the slides left as photo_to_take.${SEEN}${NOTES}`
