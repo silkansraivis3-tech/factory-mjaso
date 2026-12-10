@@ -49,6 +49,11 @@ def main():
     check("a place called neutral fails", "must be aboard" in pc.failing(dict(GOOD, ship_context="neutral")))
     check("a component may be neutral", pc.failing(dict(GOOD, ship_context="neutral", subject_kind="component")) == "")
     check("no ship context fails", "no ship context" in pc.failing(dict(GOOD, ship_context="")))
+    check("a drawing or a screenshot needs no ship context and passes without one",
+          all(pc.failing(dict(GOOD, subject_kind=k, ship_context="")) == "" for k in pc.NO_SHIP))
+    check("... but a drawing flagged wrong, or not the subject, still fails",
+          "wrong-subject" in pc.failing(dict(GOOD, subject_kind="drawing", ship_context="", wrong_subject=["other"]))
+          and "not the thing" in pc.failing(dict(GOOD, subject_kind="screen", ship_context="", subject_match="no")))
     check("the checker is never the picker", "is the picker" in pc.failing(dict(GOOD, checked_by="AGENT a")))
     check("a verdict with no checker named fails", "no checker" in pc.failing(dict(GOOD, checked_by="")))
 
@@ -90,6 +95,22 @@ def main():
         code, out = run("accept", c, "--module", "1", "--file", rel, "--by", "Aleksis", "--reason", "the only photograph of this ship")
         check("accept by a named person stands", code == 0 and pc.state(c, "M01", rel, os.path.join(md, rel), ["s01"])[0] == "accepted", out)
 
+        print("\n-- a course built before the check existed, and drawings")
+        meta["ship.jpg"].pop("picked_by")
+        tc.cs.save(meta_p, meta)
+        code, out = run(*base, "--checker", "checker B")
+        rec = pc.load(c, "M01")[rel]
+        check("record on a picture with no picker is not refused: picker 'unrecorded', with a note",
+              code == 0 and rec["picked_by"] == pc.UNRECORDED and "no picker" in rec["note"] and "passes" in out, (out, rec))
+        code, out = run("record", c, "--module", "1", "--file", rel, "--checker", "checker B", "--sees", "a wiring diagram",
+                        "--subject-match", "yes", "--subject-kind", "drawing")
+        check("a drawing is recorded with no ship context and passes", code == 0 and "passes" in out
+              and pc.load(c, "M01")[rel]["ship_context"] == "", out)
+        code, out = run(*base[:-2], "--checker", "checker B")
+        check("a photograph still needs its ship context", code == 2 and "--ship-context" in out, out)
+        meta["ship.jpg"]["picked_by"] = "picker A"
+        tc.cs.save(meta_p, meta)
+
         print("\n-- a changed file needs a new look")
         run(*base, "--checker", "checker B")
         p = os.path.join(md, rel)
@@ -117,6 +138,11 @@ def main():
         got = cm.photo_topic_problems(script, s, b, md, "s01")
         check("once the checker saw a recording studio, the gate flags the picture although the picker wrote ship words",
               len(got) == 1 and "recording studio" in got[0], got)
+        s_abs = dict(s, title="Keeping the ship's power safe", text=[])
+        run("record", c, "--module", "1", "--file", rel, "--checker", "checker B", "--sees", "a ship's main switchboard in a control room",
+            "--subject-match", "yes", "--subject-kind", "place", "--ship-context", "aboard")
+        check("a photograph the checker passed (the subject, aboard) is not sent back for sharing no word with an abstract title",
+              cm.photo_topic_problems(script, s_abs, b, md, "s01") == [], cm.photo_topic_problems(script, s_abs, b, md, "s01"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n" + "=" * 72 + "\n%d passed, %d failed" % (len(PASS), len(FAIL)))

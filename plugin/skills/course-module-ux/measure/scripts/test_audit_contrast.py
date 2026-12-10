@@ -110,6 +110,9 @@ def main():
                   and "label | meaning" in k["s24"]["finding"] and k["s24"]["cover"] < 0.45
                   and (k.get("table") or {}).get("finding", 1) is None and (k.get("worked") or {}).get("finding", 1) is None
                   and k.get("task") is None and k.get("plain") is None, k)
+            check("%s: a section slide (a big photograph, a title, a few words) is not asked to fill 55 %% of its column, and "
+                  "a stepping slide is not judged before its last stop" % size.replace(",", " x "),
+                  (k.get("section") or {}).get("finding", 1) is None and k.get("early") is None, k)
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

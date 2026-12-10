@@ -413,6 +413,11 @@ def photo_topic_problems(script, s, b, mdir, where):
     # the independent checker's words when it has looked at this very file; the picker's own "shows" never stands in for them
     import picture_check
     seen = picture_check.checker_sees(mdir, rel)
+    # a picture the checker looked at is judged by that verdict (the thing the slide names, no wrong-subject flag), not by
+    # whether its words share a word with an abstract title (a control room under "Keeping the ship's power safe")
+    verdict = picture_check.checker_verdict(mdir, rel)
+    if verdict and verdict.get("subject_match") == "yes" and not [f for f in verdict.get("wrong_subject") or [] if f]:
+        return []
     if seen:
         meta = dict(meta, shows=seen)
     got = cs.slide_mix.photo_topic(meta, s.get("title"), s.get("text"), cs.picture_of(s)["shows"], first)

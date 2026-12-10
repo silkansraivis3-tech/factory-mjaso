@@ -426,6 +426,33 @@ REGRESSION = """async () => { const out = [];
     sec.remove(); }
   return out; }"""
 
+# fractional data on both chart forms: the y ticks are distinct, the reading keeps its decimals, the limit's name is off the points
+TICKS = """async () => { const out = [];
+  const mk = (spec, w, h) => { const host = document.createElement('div'); host.style.cssText = 'position:relative;width:' + w + 'px;height:' + h + 'px'; document.body.appendChild(host); return [N2D.mount(host, spec), host]; };
+  const yTicks = host => [...host.querySelectorAll('text[text-anchor="end"]')].map(t => t.textContent.trim()).filter(t => /^-?[0-9.]+$/.test(t));
+  const specs = [
+    ['amounts', { form: 'amounts', say: 'A trip.', x: { name: 'PSM' }, y: { name: 'Trip time', unit: 's' }, limit: { value: 0.3, name: 'Limit' },
+      series: [{ name: 'Relay', pts: [[1, 1.2], [2, 0.6], [5, 0.3], [10, 0.15]] }], steps: [{ upto: 10 }] }],
+    ['amounts', { form: 'amounts', say: 'A rise.', x: { name: 'Min' }, y: { name: 'Temp', unit: 'C' },
+      series: [{ name: 'T', pts: [[0, 60.2], [5, 60.6], [10, 61.3]] }], steps: [{ upto: 10 }] }],
+    ['chart', { form: 'chart', say: 'Two.', x: { name: 'Min' }, y: { name: 'Temp', unit: 'C' }, limit: { value: 60.8, name: 'Set point' },
+      series: [{ id: 'a', name: 'PV', pts: [[0, 60.1], [5, 60.5], [10, 60.8]] }, { id: 'b', name: 'SP', pts: [[0, 60.8], [10, 60.8]] }], steps: [{ upto: 10 }] }]];
+  for (const [kind, spec] of specs) {
+    const [f, host] = mk(spec, 640, 340); f.go(f.count - 1, true); await new Promise(r => setTimeout(r, 120));
+    const t = yTicks(host);
+    if (new Set(t).size !== t.length) out.push(kind + ': y ticks repeat: ' + t.join(', '));
+    const rd = [...host.querySelectorAll('text')].map(x => x.textContent.trim()).filter(x => /^[0-9.]+ (s|C)$/.test(x));
+    if (rd.some(x => /^0 /.test(x))) out.push(kind + ': a reading shows 0: ' + rd.join(', '));
+    if (kind === 'chart') {
+      const lim = [...host.querySelectorAll('text')].find(x => x.textContent.trim() === 'Set point');
+      const lr = lim && lim.getBoundingClientRect();
+      host.querySelectorAll('circle').forEach(c => { const r = c.getBoundingClientRect(), cr = +c.getAttribute('r');
+        if (lr && r.width < 20 && Math.min(r.right, lr.right) - Math.max(r.left, lr.left) > 1 && Math.min(r.bottom, lr.bottom) - Math.max(r.top, lr.top) > 1) out.push('the limit name lies on a point circle'); });
+    }
+    host.remove();
+  }
+  return out; }"""
+
 AUDIT ="""async () => { const out = []; const F = window.__demos.figs();
   for (let i = 0; i < F.length; i++) { const f = F[i];
     for (let n = 0; n < f.count; n++) { f.go(n, true); await new Promise(r => setTimeout(r, 40));
@@ -530,6 +557,9 @@ def test_browser():
         found = pg.evaluate(REGRESSION)
         check("years on an amounts axis step in whole years, every figure label is 18 px or more, the ring of a cycle stage "
               "is clear of its name", not found, found[:6])
+        found = pg.evaluate(TICKS)
+        check("a chart's y ticks carry the decimals their step needs (never '1, 1, 1, 0, 0'), a reading that is not zero is never "
+              "shown as 0, and the limit's name is clear of the last point's circle", not found, found[:6])
         lingering = pg.evaluate(HIGHLIGHT_OFF)
         check("a highlight a step turns off is gone at once (no ring shrinking, no lit line sliding back)", not lingering,
               lingering[:6])

@@ -102,7 +102,10 @@ var AuditCompose = (function (w, d) {
     /* a side layout (deck.css .side: a picture column beside the words): the words column's own content - title, words,
        a figure inside it - covers at least this share of the column's height. The photo half fills nothing of the
        words half */
-    wordsColumn: 0.55
+    wordsColumn: 0.55,
+    wordsColumnSection: 0.10,
+    wordsColumnShort: 0.40,
+    wordsShortLine: 6
   };
 
   function each(a, f) { Array.prototype.forEach.call(a, f); }
@@ -341,11 +344,25 @@ var AuditCompose = (function (w, d) {
       ") - grow it into the body: larger type, the answer in the free space, or a picture" : null;
   }
 
+  /* what the words column of this slide must cover: a section slide is a big photograph, a title and a few words, so it
+     needs only wordsColumnSection; a slide whose lines are all short (wordsShortLine words or fewer) needs
+     wordsColumnShort; any other, wordsColumn */
+  function columnNeed(slide) {
+    if (slide.getAttribute("data-layout") === "section") { return CONFIG.wordsColumnSection; }
+    var lines = slide.querySelectorAll(".words li, .words tr, .words p:not(.ask)");
+    if (!lines.length) { return CONFIG.wordsColumn; }
+    var longest = 0;
+    each(lines, function (l) { longest = Math.max(longest, (l.textContent || "").trim().split(/\s+/).length); });
+    return longest <= CONFIG.wordsShortLine ? CONFIG.wordsColumnShort : CONFIG.wordsColumn;
+  }
+
   /* {cover, finding}: the share of a side layout's words column (the slide's content box beside its .pic) that the
      column's own content spans top to bottom; finding when under CONFIG.wordsColumn. null for any other slide, and for a
      task slide (its code, time and group beside the tablet: an activity announcement, spare by design) */
   function wordsColumn(slide) {
     if (!/\bside\b/.test(slide.className || "") || slide.getAttribute("data-layout") === "task") { return null; }
+    /* a stepping slide shows its words a step at a time: judged when all of it shows, as emptyBody is */
+    if (slide.hasAttribute("data-stops") && !slide.hasAttribute("data-last")) { return null; }
     var pic = null;
     each(slide.children, function (c) { if (!pic && /\bpic\b/.test(c.className || "") && visible(c)) { pic = c; } });
     if (!pic) { return null; }
@@ -363,9 +380,10 @@ var AuditCompose = (function (w, d) {
       y0 = Math.min(y0, Math.max(r.y, top)); y1 = Math.max(y1, Math.min(r.y + r.h, bottom));
     });
     var cover = y1 > y0 ? (y1 - y0) / (bottom - top) : 0;
-    return { cover: round(cover), finding: cover >= CONFIG.wordsColumn ? null :
+    var need = columnNeed(slide);
+    return { cover: round(cover), need: need, finding: cover >= need ? null :
       "the words column is " + Math.round((1 - cover) * 100) + "% empty (its content " + Math.round(Math.max(0, y1 - y0)) +
-      " px of " + Math.round(bottom - top) + " px, needs " + Math.round(CONFIG.wordsColumn * 100) + "%) - say more on the " +
+      " px of " + Math.round(bottom - top) + " px, needs " + Math.round(need * 100) + "%) - say more on the " +
       "slide (a table of label | meaning rows), or use a layout without a words column" };
   }
 

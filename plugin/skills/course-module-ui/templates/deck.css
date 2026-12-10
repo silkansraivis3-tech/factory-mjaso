@@ -195,7 +195,11 @@ body.dark-active #counter b{color:var(--navy)}
   .side.fit[data-fit="third"]{--pw-lo:26vw;--pw-hi:44vw}
   .side.fit[data-fit="half"]{--pw-lo:34vw;--pw-hi:56vw}
   .side.fit[data-fit="most"]{--pw-lo:44vw;--pw-hi:66vw}
-  .L-case.side.fit[data-fit]:has(.opts){--pw:38vw}      /* a case with choices: the words take the wider column, so each choice stays on one line */
+  /* a case with choices: the words take the wider column, so each choice stays on one line - yet the share still sets the
+     picture's width (third, half, most: 34, 38, 46 vw), never one width for all (SCMA M05 s26: 38 % of its photo shown) */
+  .L-case.side.fit[data-fit]:has(.opts){--pw:38vw}
+  .L-case.side.fit[data-fit="third"]:has(.opts){--pw:34vw}
+  .L-case.side.fit[data-fit="most"]:has(.opts){--pw:46vw}
 }
 .side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
 /* a photograph bleeds to the slide's edges; a drawing keeps a margin */

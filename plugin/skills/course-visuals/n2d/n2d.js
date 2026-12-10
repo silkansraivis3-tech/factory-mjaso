@@ -784,6 +784,24 @@
     for (var v = lo; v <= hi + step * 0.01; v += step) t.push(+v.toFixed(6));
     return { lo: lo, hi: hi, step: step, ticks: t };
   }
+  /* decimals the ticks need: as many as the step does (a step of 0.5 is "0.5", never "1"), never fewer than the spec's own */
+  function stepDec(step, given) {
+    var d = 0;
+    while (d < 4 && Math.abs(step * Math.pow(10, d) - Math.round(step * Math.pow(10, d))) > 1e-6) d++;
+    return Math.max(given || 0, d);
+  }
+  /* decimals a reading needs: the ticks', and as many as the data's own values carry (to 3) */
+  function readDec(vals, dec) {
+    var d = dec;
+    vals.forEach(function (v) { var k = dec; while (k < 3 && Math.abs(v * Math.pow(10, k) - Math.round(v * Math.pow(10, k))) > 1e-6) k++; d = Math.max(d, k); });
+    return d;
+  }
+  /* a number as shown: a value that is not zero never reads as "0" (0.4 s with no decimals) - decimals are added until it does not */
+  function fmtVal(v, dec) {
+    var t = v.toFixed(dec);
+    for (var k = dec + 1; +t === 0 && Math.abs(v) > 1e-9 && k <= 4; k++) t = v.toFixed(k);
+    return t;
+  }
   var AMOUNTS = {
     check: function (s) {
       var P = [], S = s.series || [];
@@ -805,7 +823,7 @@
       if (s.limit) ys.push(s.limit.value);
       var wx = whole(xs), X = nice(Math.min.apply(null, xs), Math.max.apply(null, xs), 6, wx), Y = nice(Math.min.apply(null, ys), Math.max.apply(null, ys), 5, whole(ys));
       X.lo = Math.min.apply(null, xs); X.hi = Math.max.apply(null, xs);
-      var pad = base * 0.8, tick = Math.max(18, base * 0.82), dec = s.y && s.y.decimals || 0;
+      var pad = base * 0.8, tick = Math.max(18, base * 0.82), dec = stepDec(Y.step, s.y && s.y.decimals), rdec = readDec(ys, dec);
       var yl = Math.max.apply(null, Y.ticks.map(function (v) { return tw(v.toFixed(dec), tick, 700); }));
       var twoLines = W < 460, spanRoom = s.steps.some(function (x) { return x.span; }) ? (twoLines ? Math.max(tw('−00 ' + ((s.y && s.y.unit) || ''), base * 1.15, 900), tw('in 00 ' + ((s.x && s.x.unit) || ''), base * 1.15, 900)) : tw('−00 ' + ((s.y && s.y.unit) || '') + ' in 00 ' + ((s.x && s.x.unit) || ''), base * 1.15, 900)) + base * 1.2 : base * 0.6;
       var top = pad + base * 4.1, left = pad + yl + base * 1.3, right = W - pad - spanRoom, bottom = H - pad - base * 2.5;
@@ -837,7 +855,8 @@
           return S.some(function (q) {
             for (var i = 1; i < q.pts.length; i++) for (var k = 0; k <= 40; k++) {
               var a = q.pts[i - 1], b = q.pts[i], x = px(a[0] + (b[0] - a[0]) * k / 40), y = py(a[1] + (b[1] - a[1]) * k / 40);
-              if (x > x0 - 8 && x < x1 + 8 && y > ltop - 8 && y < lbot + 8) return true;
+              var mg = Math.max(8, base * 0.5);          /* the moving point's circle is as wide as this */
+              if (x > x0 - mg && x < x1 + mg && y > ltop - mg && y < lbot + mg) return true;
             }
             return false;
           });
@@ -886,7 +905,7 @@
       function place(u) {
         clipR.setAttribute('width', Math.max(0, px(u) - 0 + base * 0.1).toFixed(1));
         var y = yAt(u); tip.setAttribute('cx', px(u).toFixed(1)); tip.setAttribute('cy', py(y).toFixed(1));
-        setText(read, y.toFixed(dec) + unit);
+        setText(read, fmtVal(y, rdec) + unit);
       }
       return {
         show: function (st, fwd) {
@@ -903,7 +922,7 @@
               E('path', { d: 'M' + px(b) + ' ' + py(ya) + ' V' + (py(yb) + (d < 0 ? -base * 0.5 : base * 0.5)), stroke: C.warn, 'stroke-width': base * 0.28, 'stroke-linecap': 'round' }, g2);
               var ah = base * 0.6, yy = py(yb), dir = d < 0 ? 1 : -1;
               E('path', { d: 'M' + (px(b) - ah) + ' ' + (yy - dir * ah * 1.1) + ' L' + px(b) + ' ' + yy + ' L' + (px(b) + ah) + ' ' + (yy - dir * ah * 1.1) + ' Z', fill: C.warn }, g2);
-              var lb1 = (d > 0 ? '+' : '−') + Math.abs(d).toFixed(dec) + unit, lb2 = 'in ' + (b - a) + (s.x && s.x.unit ? ' ' + s.x.unit : ''), lbl = twoLines ? [lb1, lb2] : [lb1 + ' ' + lb2];
+              var lb1 = (d > 0 ? '+' : '−') + fmtVal(Math.abs(d), rdec) + unit, lb2 = 'in ' + (b - a) + (s.x && s.x.unit ? ' ' + s.x.unit : ''), lbl = twoLines ? [lb1, lb2] : [lb1 + ' ' + lb2];
               text(g2, px(b) + base * 0.7, (py(ya) + py(yb)) / 2 + base * 0.4 - (lbl.length - 1) * base * 0.55, lbl, base * 1.15, { anchor: 'start', fill: C.warn, wt: 900 });
               spanBox = { x0: px(b) + base * 0.7, x1: px(b) + base * 0.7 + Math.max.apply(null, lbl.map(function (l) { return tw(l, base * 1.15, 900); })), y0: (py(ya) + py(yb)) / 2 + base * 0.4 - (lbl.length - 1) * base * 0.55 - base * 1.15, y1: (py(ya) + py(yb)) / 2 + base * 0.4 + (lbl.length - 1) * base * 0.6 + base * 0.3 };
               scaleShow(g2, false); setTimeout(function () { scaleShow(g2, true); }, 30);
@@ -2137,10 +2156,11 @@
       return st;
     },
     build: function (cx, s) {
-      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, S = s.series, pad = base * 0.8, dec = s.y && s.y.decimals || 0, unit = s.y && s.y.unit ? ' ' + s.y.unit : '';
+      var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, S = s.series, pad = base * 0.8, unit = s.y && s.y.unit ? ' ' + s.y.unit : '';
       var xs = [], ys = []; S.forEach(function (q) { q.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
       if (s.limit) ys.push(s.limit.value);
       var X0 = Math.min.apply(null, xs), X1 = Math.max.apply(null, xs), Y = nice(Math.min.apply(null, ys), Math.max.apply(null, ys), 5, whole(ys)), tick = Math.max(18, base * 0.8);
+      var dec = stepDec(Y.step, s.y && s.y.decimals), rdec = readDec(ys, dec);
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       // the legend: each line's colour and dash with its name, in rows across the top
       var f8 = Math.max(18, base * 0.8), f78 = Math.max(18, base * 0.78);
@@ -2175,6 +2195,8 @@
           var x = q.pts[k - 1][0] + (q.pts[k][0] - q.pts[k - 1][0]) * j / 8, y = q.pts[k - 1][1] + (q.pts[k][1] - q.pts[k - 1][1]) * j / 8;
           trace.push(box(px(x), py(y), base * 0.4, base * 0.4));
         }
+        // each point's circle is part of the line: a word never lies on one (the limit's name over the last point, M06 s10)
+        q.pts.forEach(function (p) { trace.push(box(px(p[0]), py(p[1]), base * 0.9, base * 0.9)); });
       });
       if (s.limit) {
         var ly2 = py(s.limit.value);
@@ -2209,7 +2231,7 @@
               var a = byId[st.gap[0]], b = byId[st.gap[1]], x = st.gap[2], va = yOf(S[a].pts, x), vb = yOf(S[b].pts, x), d = va - vb, xx = px(x);
               var g2 = E('g', { 'class': 'tz' }, gGap), y0 = py(va), y1 = py(vb);
               E('path', { d: 'M' + xx + ' ' + y0 + ' V' + y1 + ' M' + (xx - base * 0.4) + ' ' + y0 + ' h' + base * 0.8 + ' M' + (xx - base * 0.4) + ' ' + y1 + ' h' + base * 0.8, stroke: C.warn, 'stroke-width': base * 0.2, 'stroke-linecap': 'round' }, g2);
-              var words = (S[a].short || S[a].name) + ' − ' + (S[b].short || S[b].name) + ' = ' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(dec) + unit;
+              var words = (S[a].short || S[a].name) + ' − ' + (S[b].short || S[b].name) + ' = ' + (d > 0 ? '+' : d < 0 ? '−' : '') + fmtVal(Math.abs(d), rdec) + unit;
               var sz = base * 0.9, w = tw(words, sz, 900) + sz * 1.2, h = sz * 1.6, ym = (y0 + y1) / 2;
               var at = placeBox([[xx + w / 2 + base * 0.6, ym], [xx - w / 2 - base * 0.6, ym], [xx + w / 2 + base * 0.6, ym + h * 1.4], [xx - w / 2 - base * 0.6, ym + h * 1.4],
                 [xx + w / 2 + base * 0.6, ym - h * 1.4], [xx - w / 2 - base * 0.6, ym - h * 1.4], [xx, Math.min(y0, y1) - h], [xx, Math.max(y0, y1) + h]], w, h, taken, W, H);

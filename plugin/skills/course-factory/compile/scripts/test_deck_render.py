@@ -194,6 +194,11 @@ def main():
     check("... and on a 4:3 screen the lean column (FIT_LEAN, FIT_BOUNDS_43), the words first",
           four3 and float(four3.group(1)) == dr.FIT_LEAN and b43 == {k: tuple(map(float, v)) for k, v in dr.FIT_BOUNDS_43.items()},
           (four3 and four3.group(0), b43))
+    case43 = {k: re.search(r'\.L-case\.side\.fit\[data-fit%s\]:has\(\.opts\)\{--pw:([\d.]+)vw\}' % ("" if k == "half" else '="%s"' % k), css)
+              for k in ("third", "half", "most")}
+    check("a case with choices on a 4:3 screen: the share still sets the picture's width (third < half < most), never one width for all",
+          all(case43.values()) and float(case43["third"].group(1)) < float(case43["half"].group(1)) < float(case43["most"].group(1)),
+          {k: v and v.group(1) for k, v in case43.items()})
     # pins: M01 s13 showed 76 % and s02's pin 1 sat on blank wall - the generic ".pic>div" rule made the pin box the
     # column's shape, so the pins (in % of the box) left their parts
     pinrule = re.search(r"\.L-pins \.pic>\.pinbox\{([^}]*)\}", css)
