@@ -38,6 +38,7 @@ LOGO = FIX.parent / "deck_logo_overhang.html"
 FLOOR = FIX.parent / "deck_svg_floor.html"
 TAP = FIX.parent / "deck_tap_hitbox.html"
 PINBOX = FIX.parent / "deck_pinbox.html"
+SPLIT = FIX.parent / "deck_split_word.html"
 PASS, FAIL = [], []
 
 
@@ -96,6 +97,13 @@ def main():
         tp = run(exe, prof, "", TAP)
         check("a 26 px label with a 44 px hit box passes; the same label without one, or whose box takes no tap, fails",
               bool(tp) and tp.get("tap") == 2 and tp.get("sels") == ["26x90", "26x90"], tp)
+        # 3.1.2 - a word broken inside itself in a table cell ("Efficien/cy") fails the slide; a hyphenated compound may break
+        sp = run(exe, prof, "?broken", SPLIT)
+        check("a table cell that breaks a word across lines fails split; a hyphenated compound does not",
+              bool(sp) and (sp.get("split") or 0) >= 1 and "Self-regulating" not in sp.get("words", [])
+              and sp.get("verdict") == "VERDICT: FAIL n=%d" % sp.get("split"), sp)
+        sp = run(exe, prof, "", SPLIT)
+        check("the same table with room for its words passes split", bool(sp) and sp.get("split") == 0, sp)
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))

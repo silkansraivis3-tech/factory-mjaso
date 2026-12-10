@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a table label cell that breaks a word inside itself (audit_deck.js split)</title>
+<style>
+  html,body{margin:0;height:100%}
+  .slide{display:none;position:absolute;inset:0;overflow:hidden;font:20px/1.2 sans-serif}
+  .slide.active{display:block}
+  table{border-collapse:collapse;width:100%}
+  .col{position:absolute;left:40px;top:40px;width:200px}
+  td{text-align:left;vertical-align:top;padding:0 1em 0 0}
+  /* the 3.1.1 rule: a cell breaks a word that does not fit its column */
+  body.broken td{overflow-wrap:anywhere}
+  /* a hyphenated compound may break at its own hyphen */
+  .ok td:first-child{width:5em}
+</style></head>
+<body>
+<main id="stage">
+  <section class="slide" id="s1">
+    <div class="col"><table><tbody>
+      <tr><td>Verdict</td><td>fit for use</td></tr>
+      <tr><td>Efficiency</td><td>high</td></tr>
+      <tr><td>Self-regulating</td><td>pressure-controlled</td></tr>
+    </tbody></table></div>
+  </section>
+</main>
+<pre id="out"></pre>
+<script>
+  /* the first column is squeezed: the table is wider than its column and its cells may break a word */
+  if (location.search.indexOf("broken") >= 0) { document.body.classList.add("broken"); }
+  document.querySelector(".col").style.width = location.search.indexOf("broken") >= 0 ? "110px" : "260px";
+</script>
+<script src="../scripts/audit_deck.js"></script>
+<script>
+  AuditDeck.all().then(function (res) {
+    var words = [];
+    (res.failingSlides || []).forEach(function (s) { (s.split || []).forEach(function (f) { words.push(f.txt); }); });
+    document.getElementById("out").textContent = JSON.stringify({split: (res.totals || {}).split, words: words, verdict: res.verdict});
+  });
+</script>
+</body></html>

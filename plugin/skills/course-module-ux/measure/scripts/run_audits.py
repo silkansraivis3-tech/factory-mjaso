@@ -172,6 +172,8 @@ def finding(kind, f):
         return "drawing text too small%s %s px on screen" % (quote(f.get("txt")), f.get("effPx", f.get("declaredPx")))
     if kind == "scroll":
         return "scrolls %s by %s px" % (sel, f.get("overflowPx"))
+    if kind == "split":
+        return 'word broken across lines%s in %s' % (quote(f.get("txt")), sel)
     if kind == "collide":
         return "labels collide %s / %s" % (f.get("a"), f.get("b"))
     return "%s %s" % (kind, sel)
@@ -193,7 +195,7 @@ def summarise(name, rec):
     lines = []
     if name == "deck":
         for s in r.get("failingSlides") or []:
-            bits = [finding(k, f) for k in ("low", "small", "spill", "tap", "strip", "svgSmall", "scroll", "collide") for f in s.get(k) or []]
+            bits = [finding(k, f) for k in ("low", "small", "spill", "tap", "strip", "svgSmall", "scroll", "collide", "split") for f in s.get(k) or []]
             # a line a stepping figure selects that does not look selected (IGF M05, 2026-10-19)
             bits += ["selected line looks unselected: %s (= %s)" % (m.get("txt") or m.get("sel"), m.get("looksLike"))
                      for m in s.get("mark") or []]

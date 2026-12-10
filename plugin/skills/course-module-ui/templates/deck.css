@@ -334,10 +334,13 @@ body.dark-active #counter b{color:var(--navy)}
 .L-table{--pw:34vw}
 .L-table h2{max-width:20ch}
 .L-table .words{gap:.4em;min-width:0}
-/* a table never runs past its column over the photograph beside it, whatever the picture's share (SCMA M02 s14): its cells
-   break a word that is wider than the column */
+/* a table never runs past its column over the photograph beside it, whatever the picture's share (SCMA M02 s14): the
+   words column is never narrower than its table's longest word (min-content), so it is the picture that gives way, and a
+   word is never broken inside itself ("Readi/ng", SCMA 3.1.1) */
+.L-table.side{grid-template-columns:minmax(min-content,1fr) minmax(0,var(--pw))}
+.L-table.side[data-side="left"]{grid-template-columns:minmax(0,var(--pw)) minmax(min-content,1fr)}
 .L-table .tbl{max-width:100%}
-.L-table .tbl th,.L-table .tbl td{overflow-wrap:anywhere}
+.L-table .tbl th,.L-table .tbl td{overflow-wrap:normal;word-break:normal;hyphens:manual}
 .L-table .answer{padding-top:.4em}
 .L-table .answer p{margin:0}
 .tbl{width:100%;border-collapse:collapse;line-height:1.22;font-size:1em}

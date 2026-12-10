@@ -194,10 +194,12 @@ def main():
     check("... and on a 4:3 screen the lean column (FIT_LEAN, FIT_BOUNDS_43), the words first",
           four3 and float(four3.group(1)) == dr.FIT_LEAN and b43 == {k: tuple(map(float, v)) for k, v in dr.FIT_BOUNDS_43.items()},
           (four3 and four3.group(0), b43))
-    check("a table never runs past its column over the photograph (SCMA M02 s14, M03 s21, s28): the words column may shrink and "
-          "the cells break a word wider than it",
+    check("a table never runs past its column over the photograph (SCMA M02 s14, M03 s21, s28): the words column is never "
+          "narrower than its longest word, so the picture gives way and no cell breaks a word (3.1.2)",
           re.search(r"\.L-table \.words\{[^}]*min-width:0", css) and re.search(r"\.L-table \.tbl\{max-width:100%\}", css)
-          and re.search(r"\.L-table \.tbl th,\.L-table \.tbl td\{overflow-wrap:anywhere\}", css))
+          and re.search(r"\.L-table\.side\{grid-template-columns:minmax\(min-content,1fr\) minmax\(0,var\(--pw\)\)\}", css)
+          and re.search(r"\.L-table \.tbl th,\.L-table \.tbl td\{overflow-wrap:normal;word-break:normal", css)
+          and "overflow-wrap:anywhere" not in css)
     case43 = {k: re.search(r'\.L-case\.side\.fit\[data-fit%s\]:has\(\.opts\)\{--pw:clamp\(([\d.]+)vw,calc\(100vh \* var\(--par\) \* \.42\),[\d.]+vw\)\}' % ("" if k == "half" else '="%s"' % k), css)
               for k in ("third", "half", "most")}
     check("a case with choices on a 4:3 screen: the share still sets the picture's width (third < half < most), never one width for all",
