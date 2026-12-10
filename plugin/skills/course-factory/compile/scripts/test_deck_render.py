@@ -119,6 +119,19 @@ def main():
           and '<dt>Hand in</dt><dd data-script-field="report">The checklist</dd>' in out
           and '<p class="fails"><b data-script-ignore>Fails if missed:</b> <span data-script-field="criteria" data-i="1">Own lock</span>'
           '<span data-script-field="criteria" data-i="2">Detector proved</span></p>' in out and "Done when" not in out, out)
+    # SCMA M12: a03's report form printed raw ("HAND IN {'id'..."), a04's hand-in ended "... five headings and"
+    form = [{"id": "rd", "ask": "Reading of the decisive test", "kind": "number"}, {"id": "dec", "ask": "Decision", "kind": "choice"}]
+    out, _, _ = dr.render(slide(layout="task", kind="activity", task=dict(full, report=form), lines=lines("1 Run.", "2 Report.")))
+    check("task: a simulator's report form is named with its size, never printed raw",
+          "<dt>Hand in</dt><dd data-script-ignore>The report form (2 items)</dd>" in out and "{" not in tag(out) and "'id'" not in out, out[:900])
+    check("a clause cut short never ends on a joining word",
+          dr.first_clause("The root-cause report with its five headings and the feedback line.") == "The root-cause report with its five headings"
+          and dr.first_clause("The checklist, signed.") == "The checklist")
+    out, _, _ = dr.render(slide(layout="task", kind="activity", task=full,
+                                lines=lines("Each trainee takes one fault.", "1 Write the report.", "2 Swap with a partner.", "3 Defend it.")))
+    check("task: a lead line, then steps numbered from 1 - the lead above the list, each script number its own badge (SCMA M12 a04 '02 1 Write')",
+          '<p class="lead" data-script-field="text" data-i="1">Each trainee' in out and out.count('<span class="n">') == 3
+          and '<span class="n">1</span> Write' in out and out.index('class="lead"') < out.index('<ol class="steps">'), out[:1200])
     # SCMA M01 a01: about 150 words on the task slide - roles, five steps, a hand-in sentence, four fail sentences, safety
     a01 = dict(full, meta=[("time", "45 min"), ("group", "Pairs")],
                roles="A isolates and issues the permit, B checks and countersigns; swap halfway.",
@@ -272,6 +285,8 @@ def main():
           [pick(fig=IMG, is_photo=True, aspect=a, lines=lines("Two tanks on the open deck"))[1] == "photo-full"
            for a in (4 / 3, 16 / 9, 1.9, 1.3)] == [True, True, False, False])
     check("... a panorama with a sequence is a band", pick(fig=IMG, is_photo=True, aspect=2.6, lines=lines("Hose on", "Transfer"))[1] == "band")
+    check("... a 2.2:1 photo is not a band: the band box would show under 3/4 of it (SCMA M09 s10)",
+          pick(fig=IMG, is_photo=True, aspect=2.2, lines=lines("Hose on", "Transfer"))[1] != "band")
     check("... a photo with spots is pins", pick(fig=IMG, is_photo=True, aspect=1.5, spots={1: (10, 20)}, lines=few)[1] == "pins")
     check("... a wide drawing is figure-stage", pick(fig=SVG, fig_ar=2.0, lines=lines("The fuel's path"))[1] == "figure-stage")
     check("... a picture with many words is steps", pick(fig=SVG, fig_ar=1.2, lines=lots)[1] == "steps")

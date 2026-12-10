@@ -88,6 +88,7 @@ assert BUILT == set(cs.USES), "every way of answering an approved script can hol
 ON_PICTURE = {"hotspot", "spot_the_hazard", "label_diagram"}
 # the ways of answering that are not answered ON a picture but may show one above their controls ("figure" in the build sheet)
 ABOVE = {"match", "categorise", "order", "cloze", "choose_and_justify", "scenario", "spot_the_error", "build_the_plan", "timeline"}
+IP_ABOVE = {"critique", "calculate", "true_false"}   # of the GB_MECH ways, those that may show the build sheet's "figure": inside the lab (first column, beside the claims, left of the card), never over it - gb_task.css
 BESIDE_ABOVE = ("categorise", "order", "match")      # of those, the ways of answering that lay their picture beside on landscape
 DEFAULT_PASS = 70
 # 2.46.0 (IGF M01-M03): a drawing to tap that is narrower than this (width / height) takes the screen's height with the
@@ -1238,6 +1239,8 @@ def question_html(n, q, b, mdir, figdir, figs, probs, w=None):
     extra = ""
     if m in ip.TYPES:                                   # 2.74.0 - true or false, a colleague, work it out, predict, explore, investigate, 3D
         lines, extra = ip.question_html(n, q, b, mdir, figdir, probs, w, shuffle, opt_buttons)
+        if m in IP_ABOVE and lines:                     # the thing the claims or the sum are about, inside the lab's first column (gb_task.css), never over it
+            lines = lines[:1] + picture(q, b, mdir, figdir, figs, probs, where) + lines[1:]
         figs["_3d"] = figs.get("_3d") or ip.needs_3d(q, b)
         figs["_n2d"] = figs.get("_n2d") or ip.needs_n2d(q)
         out += lines + q_sure(q, w) + [q_why(q), "  </section>"]

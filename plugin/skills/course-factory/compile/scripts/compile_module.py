@@ -2522,7 +2522,8 @@ def task_html(script, s, b, base, m, mdir, probs, where, figdir=None):
          "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind, "n": 1,
          "task": {"code": code, "code_shown": opens, "meta": meta, "before": cs.lines_of(s.get("before")), "pic": pic,
                   "tablet": tablet, "pic_kind": pic_kind, "aspect": aspect, "roles": roles,
-                  "report": cs.as_text(s.get("report")).strip() if s.get("report") else "", "fails": crit,
+                  "report": (s["report"] if isinstance(s.get("report"), list)    # a simulator's report form: the deck names it
+                             else cs.as_text(s.get("report")).strip() if s.get("report") else ""), "fails": crit,
                   "done": cs.as_text(s.get("observe")).strip() if s.get("observe") else "",
                   "safety": cs.as_text(s.get("safety")).strip() if s.get("safety") else "",
                   "standin": first_sentence(s.get("visual")) or s.get("visual") if take and pic and not tablet else ""}}

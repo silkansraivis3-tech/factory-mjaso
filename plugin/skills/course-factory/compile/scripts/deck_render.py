@@ -40,7 +40,7 @@ FIT_LEAN = 0.42                                                          # the c
 
 WIDE = 1.3          # a photograph at least this wide takes most of a side
 FULL = (1.32, 1.8)  # a photograph 4:3 to 16:9 fills the slide in photo-full: 3/4 of it shows on every screen (fit_gate)
-PANORAMA = 2.0      # and this wide runs as a band
+PANORAMA = 2.4      # and this wide runs as a band: the band box is about 3.1:1 at 16:9, and fit_gate wants ~3/4 of the photo shown
 STAGE_AR = 1.6      # a drawing this wide goes across the slide
 
 STEP_NUM = re.compile(r"^(\d{1,2})[.)]?\s+(?=\S)")
@@ -187,6 +187,8 @@ def grow(words):
 
 CLAUSE = re.compile(r"\s*(?:[,;:.]\s|\s[-–—]\s|\s(?:with|on|before|after|at|in|for|by|from|to|until|when|while|so)\s)")
 BREAK = re.compile(r"\s*(?:[,;:.]\s|\s[-–—]\s|\.$)")
+DANGLING = {"and", "or", "but", "the", "a", "an", "its", "their", "his", "her", "of", "with", "to", "in", "on", "at",
+            "for", "from", "by", "as", "into", "each", "every", "any", "this", "that", "these", "those", "is", "are"}
 
 
 def short_item(x, most=6):
@@ -199,8 +201,12 @@ def short_item(x, most=6):
 def first_clause(x, most=8):
     """a field's first clause, at most `most` words - a line, never a paragraph"""
     m = BREAK.search(x)
-    head = x[:m.start()] if m and m.start() > 0 else x
-    return " ".join(head.split()[:most]).rstrip(",;:.")
+    head = (x[:m.start()] if m and m.start() > 0 else x).split()
+    cut = head[:most]
+    if len(head) > most:        # cut short: never end on "and", "the", "its" ("... five headings and")
+        while len(cut) > 1 and cut[-1].lower() in DANGLING:
+            cut.pop()
+    return " ".join(cut).rstrip(",;:.")
 
 
 def first_sentence(x):
@@ -285,11 +291,11 @@ def settled(c, layout):
 
 
 # ------------------------------------------------------------------ parts
-def items(lines, field, tag="li", k0=0, step=True, cls=""):
+def items(lines, field, tag="li", k0=0, step=True, cls="", off=0):
     out = []
     for j, (i, x) in enumerate(lines):
         m = STEP_NUM.match(x)
-        if m and int(m.group(1)) != i:                  # a number that is not this line's own step number ("0 mA means ...") is words, not a step badge
+        if m and int(m.group(1)) != i - off:            # a number that is not this line's own step number ("0 mA means ...") is words, not a step badge
             m = None
         words = ('<span class="n">%s</span> %s' % (e(m.group(1)), mark(x[m.end():]))) if m else mark(x)
         out.append('<%s%s data-script-field="%s" data-i="%d"%s>%s</%s>' % (
@@ -619,7 +625,7 @@ def case_words(c, lines, field):
     return out, answer_block(c, k + 1)
 
 
-TASK_WORDS = {"time": "Time", "group": "Group", "where": "Where", "questions": "Tasks", "hand_in": "Hand in",
+TASK_WORDS = {"time": "Time", "group": "Group", "where": "Where", "questions": "Tasks", "hand_in": "Hand in", "form": "The report form (%d items)",
               "fails": "Fails if missed:", "done": "Done when:", "safety": "Safety", "before": "Before you start"}
 TASK_MAX_WORDS = 70      # words a task slide shows; the full roles, criteria and hand-in are on the task page and the form
 
@@ -646,12 +652,20 @@ def task_body(c, t, lines, field, cls):
         k, v = x if isinstance(x, (tuple, list)) else ("", x)
         meta.append("<div>%s<dd>%s</dd></div>" % ("<dt>%s</dt>" % e(TASK_WORDS.get(k, k)) if k else "", e(v)))
         said.append(v)
-    if t.get("report"):
+    if isinstance(t.get("report"), list):     # a simulator task's report is a form on the tablet: name it, never print its fields
+        hand = TASK_WORDS["form"] % len(t["report"])
+        meta.append('<div><dt>%s</dt><dd data-script-ignore>%s</dd></div>' % (TASK_WORDS["hand_in"], e(hand)))
+    elif t.get("report"):
         hand = first_clause(t["report"])
         meta.append('<div><dt>%s</dt><dd data-script-field="report">%s</dd></div>' % (TASK_WORDS["hand_in"], e(hand)))
         said.append(hand)
     steps = []
-    if len(lines) >= 2:
+    nums = [STEP_NUM.match(x) for _, x in lines]
+    if len(lines) >= 3 and not nums[0] and [int(m.group(1)) if m else 0 for m in nums[1:]] == list(range(1, len(lines))):
+        # a lead line, then steps the writer numbered from 1 (SCMA M12 a04 showed "02 1 Write ..."): the lead stands above the list
+        steps = items(lines[:1], field, "p", step=False, cls="lead") + \
+            ['<ol class="steps">'] + items(lines[1:], field, step=False, off=1) + ["</ol>"]
+    elif len(lines) >= 2:
         steps = ['<ol class="steps">'] + items(lines, field, step=False) + ["</ol>"]
     else:
         steps = words_block(lines, field, False)

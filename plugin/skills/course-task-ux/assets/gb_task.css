@@ -1250,6 +1250,29 @@ body:not(.sim):not(.sim-sheet) .q .num{font-size:26px}
 .gi-calc{grid-template-rows:auto auto 1fr;align-items:stretch}
 .gi-calc>.cl-calc{grid-row:1 / span 3}
 .gi-calc>.cl-sheet{height:100%}
+/* the build sheet's picture sits in the lab's first column (calculate) or beside the claims (critique), capped in height, so
+   the keypad and every claim stay on the screen at 1280 x 800 and 1024 x 768 */
+.gi-calc:has(>.instrument){grid-template-columns:minmax(0,.8fr) minmax(0,1.05fr) minmax(0,1.1fr)}
+.gi-calc:has(>.instrument)>*{grid-column:2}
+.gi-calc:has(>.instrument)>.instrument{grid-column:1;grid-row:1 / span 3;margin:0;max-width:none}
+.gi-calc:has(>.instrument)>.cl-calc{grid-column:3}
+.gi-calc>.instrument .ga{--gaw:min(100%,calc(min(300px,max(160px,100vh - 520px)) * var(--ar,1.6)))}
+.gi-crit:has(>.instrument){max-width:none;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);column-gap:22px;align-items:start}
+.gi-crit>.instrument{grid-column:1;grid-row:1 / span 12;margin:0;max-width:none}
+.gi-crit>.instrument .ga{--gaw:min(100%,calc(min(300px,max(150px,100vh - 400px)) * var(--ar,1.6)))}
+.gi-crit:has(>.instrument)>:not(.instrument){grid-column:2}
+.gi-swipe:has(>.instrument){grid-template-columns:minmax(0,.9fr) 130px minmax(0,1.5fr) 130px;grid-template-areas:"pic f deck t" "fb fb fb fb" "nav nav nav nav"}
+.gi-swipe>.instrument{grid-area:pic;margin:0;max-width:none}
+.gi-swipe>.instrument .ga{--gaw:min(100%,calc(240px * var(--ar,1.6)))}
+.gi-swipe:has(>.instrument) .sw-side{height:240px;font-size:20px}
+@media (max-width:900px){
+  .gi-calc:has(>.instrument){grid-template-columns:minmax(0,1fr)}
+  .gi-calc:has(>.instrument)>*,.gi-calc:has(>.instrument)>.instrument,.gi-calc:has(>.instrument)>.cl-calc{grid-column:1;grid-row:auto}
+  .gi-crit:has(>.instrument){display:block}
+  .gi-crit>.instrument{margin:0 0 10px}
+  .gi-swipe:has(>.instrument){grid-template-columns:1fr 1fr;grid-template-areas:"pic pic" "deck deck" "f t" "fb fb" "nav nav"}
+  .gi-swipe:has(>.instrument) .sw-side{height:80px}
+}
 .cl-sheet td,.cl-sheet th{vertical-align:middle}
 .cl-sheet th{height:56px;position:static}
 

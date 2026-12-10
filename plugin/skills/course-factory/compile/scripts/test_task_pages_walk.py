@@ -92,6 +92,26 @@ check("the line is on the page, straight under the question",
       '</h1>\n    <p class="opts-say">%s</p>' % W["one_say"] in one, one[:400])
 lab = tp.question_html(2, calc, {}, tmp, tmp, {"_bands": set()}, [], W)
 check("... an interactive one too (work it out)", '<p class="opts-say">Work it out from what is on the screen.' in lab, lab[:400])
+os.makedirs(os.path.join(tmp, "assets", "fig"), exist_ok=True)
+with open(os.path.join(tmp, "assets", "fig", "meter.svg"), "w", encoding="utf-8") as f:
+    f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ccc"/></svg>')
+probs = []
+pic_lab = tp.question_html(3, calc, {"figure": "assets/fig/meter.svg"}, tmp, tmp, {"_bands": set()}, probs, W)
+check("a work-it-out task shows the build sheet's picture inside its lab, first, not over it (SCMA FINAL f08 f13)",
+      -1 < pic_lab.find('data-lab="calc"') < pic_lab.find('class="instrument"') and not probs, (probs, pic_lab[:700]))
+check("... a critique (picture beside the claims) and a true-or-false (picture left of the card) the same, each with its own CSS",
+      {"critique", "calculate", "true_false"} <= tp.IP_ABOVE and ".gi-crit:has(>.instrument)" in CSS
+      and ".gi-calc:has(>.instrument)>.instrument{grid-column:1" in CSS and ".gi-swipe:has(>.instrument){grid-template-columns" in CSS
+      and ".gi-swipe>.instrument{grid-area:pic" in CSS)
+tf = tp.question_html(5, {"id": "q05", "mechanic": "true_false", "question": "True or false?", "answer": "A is on => why a\nB is on => why b\nC is on* => why c\nD is on* => why d",
+                         "feedback": "f"}, {"figure": "assets/fig/meter.svg"}, tmp, tmp, {"_bands": set()}, [], W)
+check("... true-or-false markup: the picture is the lab's first child, before the cards",
+      -1 < tf.find('data-lab="swipe"') < tf.find('class="instrument"') < tf.find('class="sw-card'), tf[:700])
+crit = tp.question_html(4, {"id": "q04", "mechanic": "critique", "question": "Check the notes.", "answer": "Valves open => closed* | shut\nPump stops => * | runs | idles\nFan is on => off* | idle", "feedback": "f"},
+                        {"figure": "assets/fig/meter.svg"}, tmp, tmp, {"_bands": set()}, [], W)
+check("... critique markup: the picture is the lab's first child", 'data-lab="critique">\n<div class="instrument"' in crit.replace('\n    <div', '\n<div').replace('\n<div class="instrument"', '\n<div class="instrument"') or
+      -1 < crit.find('data-lab="critique"') < crit.find('class="instrument"') < crit.find('class="cr-claim"'), crit[:700])
+check("... and none when the build sheet names none", 'class="instrument"' not in lab, lab[:700])
 check("CSS: the line spans the picture's layouts (tap the picture, label the drawing)",
       '.scr[data-pic="side"]>.opts-say' in CSS and '.scr[data-pic="lab"]>.opts-say{grid-row:2}' in CSS)
 
