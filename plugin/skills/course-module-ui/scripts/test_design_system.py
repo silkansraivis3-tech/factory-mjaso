@@ -290,6 +290,11 @@ def main():
               os.path.exists(os.path.join(m, "assets", "gb_deck.js")))
         code, out = tool("install", m, "--update")
         check("--update restores the factory's file", states(m)[1]["deck.css"] == "OK", out)
+        old = os.path.join(m, "assets", "raleway-variable.ttf")
+        open(old, "wb").write(b"x")
+        tool("install", m, "--update")
+        check("the retired Raleway file is taken out of a module on an update, Inter is in", not os.path.exists(old)
+              and os.path.exists(os.path.join(m, "assets", "inter-variable.ttf")))
 
         print("\n-- a copy the factory has since improved is OUTDATED, not CHANGED")
         recp = os.path.join(tmp, "course", "working_claude", "modules", "m1", "design_system.json")

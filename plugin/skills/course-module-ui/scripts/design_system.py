@@ -107,6 +107,9 @@ def read_record(module, spec):
         return {}
 
 
+RETIRED = ("raleway-variable.ttf",)
+
+
 def install(module, start_deck=False, update=False):
     spec = load_list()
     if inside_android_project(module):
@@ -142,6 +145,11 @@ def install(module, start_deck=False, update=False):
                 continue
         shutil.copyfile(item["src"], target)
         copied.append(item["name"])
+
+    if not blocked:
+        for old in RETIRED:                              # the course font was Raleway before 3.1.0: the old file goes
+            if os.path.isfile(os.path.join(dest, old)):
+                os.remove(os.path.join(dest, old))
 
     if blocked:
         print("Stopped before changing anything that was already there.\n\n"
