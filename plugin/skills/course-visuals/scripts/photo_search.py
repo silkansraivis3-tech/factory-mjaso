@@ -2,15 +2,20 @@
 """Find a real photo on Wikimedia Commons in a couple of minutes, and file it with its credit.
 
   python photo_search.py library "<words>" [--course <course>]
-      the shared libraries first (Marine Electrical, Gas and every other library's ASSETS.json): matches with paths
+      the shared libraries first (Marine Electrical, Gas and every other library's ASSETS.json): matches with paths,
+      aboard before neutral before ashore, then cleared before credited; a photo the subject check failed is left out
+  python photo_search.py harvest <course> --subject <library id or name> [--dry-run]
+      a finished course's used real photos (every module's _photo_meta.json and the credits file) into the subject
+      library, once per photograph (same page, same bytes or a near-identical picture); AI pictures are left out
   python photo_search.py search "<words>" [--n 12] [--min-px 1600] [--shape portrait|landscape|square|any] [--out <dir>]
       bitmaps at least min-px on the long side, in the shape asked (the words as given, then widened by leaving words
       out until --n are found, at most 8 queries); their thumbnails on ONE numbered contact sheet
       (contact_sheet.png) and candidates.json in --out
   python photo_search.py take <candidates.json> <n> --course <course> --module N --slide sNN [--name <word>]
-        [--shows "<what it shows>"] [--library <assets folder>]
+        [--shows "<what it shows>"] [--subject <library id>] [--ship-context aboard|neutral|ashore] [--tags a,b]
+        [--library <assets folder>]
       the photo into modules/moduleNN/assets/img/mNN_<slide>_<word>.jpg with its _photo_meta.json record
-      (WEB_CREDITED), its line in found_sources/photos/web/WEB_PHOTO_CREDITS.md and a copy in the shared library;
+      (WEB_CREDITED), its line in found_sources/photos/web/WEB_PHOTO_CREDITS.md and a copy in the subject's library (--subject; else the shared one);
       refused when another module of the course already uses the same photo
   python photo_search.py needs <course> [--modules 2-12] [--json]
       every photo the scripts ask for (working_claude/script/MNN.json), one line per subject with the slides it serves
@@ -55,6 +60,13 @@ LIBRARIES = r"G:\My Drive\Course Libraries"
 SHARED_LIBRARY = os.path.join(LIBRARIES, "Marine Electrical Library", "assets")
 CREDITS_HEAD = ("# Web photo credits\n\n| file | shows | maker / owner | source page URL | image URL | licence | px |\n"
                 "|---|---|---|---|---|---|---|\n")
+ABOARD_WORDS = set("ship vessel aboard onboard board bridge deck engine-room cargo-hold forecastle bunker tanker "
+                   "bulk-carrier ferry offshore seagoing".split())
+ASHORE_WORDS = set("shore ashore factory plant laboratory workshop warehouse showroom product catalogue "
+                   "power-station building".split())
+SHIP_RANK = {"aboard": 0, "neutral": 1, "ashore": 2}
+RIGHTS_RANK = {"cleared": 0, "credited": 1}
+DHASH_NEAR = 4                  # bits of 64 two pictures may differ by and still be the same photograph
 STOP = set("a an and the of in on at to for with from by its it is are be as or into onto its this that one two three "
            "four five ship ship's ships photo photograph picture clean original no marks mark painted numbers number "
            "tiles tile view seen shown showing shows such where which who when beside not any some their his her "
@@ -436,8 +448,49 @@ def course_name(course: str) -> str:
     return os.path.basename(os.path.dirname(c)) if os.path.basename(c).lower() == "course" else os.path.basename(c)
 
 
-def add_to_library(lib: str, src: str, fname: str, meta: dict, course: str, module: int, dest: str) -> str:
-    """a copy of the photo and its record in the library's ASSETS.json (the Gas Library's shape); returns the id"""
+def ship_context_of(text: str) -> str:
+    """aboard / neutral / ashore from the words describing a photo; a shore word beats a ship word"""
+    have = set(re.findall(r"[a-z][a-z-]*", str(text or "").lower()))
+    if have & ASHORE_WORDS:
+        return "ashore"
+    return "aboard" if have & ABOARD_WORDS else "neutral"
+
+
+def rights_status_of(rec: dict) -> str:
+    """cleared = a free licence stated (public domain, CC, GFDL); credited = used with its credit, rights not cleared"""
+    low = str(rec.get("licence") or "").lower()
+    free = _free_of_credit(low) or low.startswith(("cc ", "cc-", "gfdl", "free art"))
+    return "cleared" if free or str(rec.get("rights_state") or "").startswith("CLEARED") and low else "credited"
+
+
+def dhash_of(path: str) -> str | None:
+    """a 64-bit difference hash of the picture as hex: the same photograph at another size is a near neighbour"""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            g = im.convert("L").resize((9, 8), Image.LANCZOS)
+        px = list(g.getdata())
+        bits = 0
+        for r in range(8):
+            for c in range(8):
+                bits = (bits << 1) | (px[r * 9 + c] > px[r * 9 + c + 1])
+        return "%016x" % bits
+    except Exception:
+        return None
+
+
+def same_picture(a: dict, sha: str, dh: str | None) -> bool:
+    if sha and a.get("sha256") == sha:
+        return True
+    ah = a.get("dhash")
+    flat = "0" * 16
+    return bool(dh and ah and dh != flat and ah != flat and bin(int(dh, 16) ^ int(ah, 16)).count("1") <= DHASH_NEAR)
+
+
+def add_to_library(lib: str, src: str, fname: str, meta: dict, course: str, module: int, dest: str,
+                   ship_context: str | None = None, tags: list[str] | None = None) -> str:
+    """a copy of the photo and its record in the library's ASSETS.json (the Gas Library's shape); returns the id.
+    The same photo (same page, same bytes or a near-identical picture) is one entry with one more use."""
     os.makedirs(os.path.join(lib, "photos"), exist_ok=True)
     idx_path = os.path.join(lib, "ASSETS.json")
     lk = _lock("novikontas_lib_" + hashlib.sha1(idx_path.lower().encode()).hexdigest()[:12])
@@ -446,39 +499,76 @@ def add_to_library(lib: str, src: str, fname: str, meta: dict, course: str, modu
         key = url_key(meta["source"])
         use = {"course": course_name(course), "module": "module%02d" % module, "name_in_course": fname,
                "used_in": meta["used_in"], "path": os.path.abspath(dest)}
+        with open(src, "rb") as f:
+            data = f.read()
+        sha, dh = hashlib.sha256(data).hexdigest(), dhash_of(src)
         for a in idx["assets"]:
-            if url_key(a.get("page_url")) == key:
-                a.setdefault("used_in", []).append(use)
+            if url_key(a.get("page_url")) == key or same_picture(a, sha, dh):
+                if not any(u.get("course") == use["course"] and u.get("name_in_course") == fname
+                           for u in a.setdefault("used_in", [])):
+                    a["used_in"].append(use)
                 if use["course"] not in a.setdefault("courses", []):
                     a["courses"].append(use["course"])
+                if not a.get("dhash") and dh:
+                    a["dhash"] = dh
                 _write_json(idx_path, idx)
                 return a["id"]
         ids = {a.get("id") for a in idx["assets"]}
         aid, k = slug(meta["title"], 60), 2
         while aid in ids:
             aid, k = "%s_%d" % (slug(meta["title"], 57), k), k + 1
-        target = os.path.join(lib, "photos", aid + ".jpg")
-        shutil.copyfile(src, target)
-        with open(target, "rb") as f:
-            data = f.read()
-        idx["assets"].append({
+        shutil.copyfile(src, os.path.join(lib, "photos", aid + ".jpg"))
+        shows = meta["shows"]
+        rec = {
             "id": aid, "file": "assets/photos/%s.jpg" % aid, "kind": "photo", "ai_generated": False,
-            "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "topics": [],
-            "description": meta["description"], "teaching_purpose": "", "shows": [meta["shows"]],
-            "rights_state": "WEB_CREDITED", "licence": meta["licence"], "licence_url": meta["licence_url"],
-            "credit": meta["owner"], "author": meta["author"], "source": "Wikimedia Commons",
-            "page_url": meta["source"], "attribution_required": meta["attribution_required"],
-            "visually_verified": None, "caption_caveat": None, "generated_by": None, "folder_note": None,
-            "used_in": [use], "courses": [use["course"]], "_full_meta": dict(meta, downloaded=date.today().isoformat()),
-            "px": meta["px"]})
+            "sha256": sha, "dhash": dh, "bytes": len(data), "topics": [],
+            "description": meta["description"], "teaching_purpose": "", "shows": [shows],
+            "ship_context": ship_context or ship_context_of(" ".join([shows, meta["description"]])),
+            "equipment_tags": list(tags) if tags else words_of(shows)[:8],
+            "rights_state": meta.get("rights_state") or "WEB_CREDITED", "licence": meta["licence"],
+            "licence_url": meta["licence_url"], "credit": meta["owner"], "author": meta["author"],
+            "source": "Wikimedia Commons", "page_url": meta["source"],
+            "attribution_required": meta["attribution_required"],
+            "visually_verified": None, "subject_verdict": None, "caption_caveat": None, "generated_by": None,
+            "folder_note": None, "used_in": [use], "courses": [use["course"]],
+            "_full_meta": dict(meta, downloaded=date.today().isoformat()), "px": meta["px"]}
+        rec["rights_status"] = rights_status_of(rec)
+        idx["assets"].append(rec)
         _write_json(idx_path, idx)
         return aid
     finally:
         _unlock(lk)
 
 
+def subject_assets(subject: str | None) -> str | None:
+    """the assets folder of the subject library named by id, name or path word in LIBRARIES.json; None if none"""
+    if not subject:
+        return None
+    want = subject.strip().lower()
+    reg = _read_json(os.path.join(LIBRARIES, "LIBRARIES.json"), {}) or {}
+    for e in reg.get("libraries", []):
+        names = {str(e.get("id", "")).lower(), str(e.get("name", "")).lower(), str(e.get("path", "")).lower()}
+        if want in names:
+            root = e.get("path", "")
+            root = root if os.path.isabs(root) else os.path.join(LIBRARIES, root)
+            return os.path.join(root, "assets")
+    return None
+
+
+def library_for(course: str, subject: str | None) -> str:
+    """where a photo of this course goes: the subject's library, else the shared default"""
+    if subject:
+        found = subject_assets(subject)
+        if not found:
+            raise SystemExit("no subject library %r in %s - make it with subject_library.py create" % (
+                subject, os.path.join(LIBRARIES, "LIBRARIES.json")))
+        return found
+    return default_library(course)
+
+
 def take(cands_path: str, n: int, course: str, module: int, slide: str, name: str | None = None,
-         shows: str | None = None, library: str | None = None, raw: bytes | None = None) -> dict:
+         shows: str | None = None, library: str | None = None, raw: bytes | None = None,
+         subject: str | None = None, ship_context: str | None = None, tags: list[str] | None = None) -> dict:
     res = _read_json(cands_path, {})
     cand = next((c for c in res.get("candidates", []) if c.get("n") == n), None)
     if not cand:
@@ -508,8 +598,8 @@ def take(cands_path: str, n: int, course: str, module: int, slide: str, name: st
     head = not os.path.exists(cr)
     with open(cr, "a", encoding="utf-8") as f:
         f.write((CREDITS_HEAD if head else "") + credit_row(fname, meta))
-    lib = library or default_library(course)
-    aid = add_to_library(lib, dest, fname, meta, course, module, dest) if lib != "-" else None
+    lib = library or library_for(course, subject)
+    aid = add_to_library(lib, dest, fname, meta, course, module, dest, ship_context, tags) if lib != "-" else None
     return {"file": dest, "meta": meta, "library": lib if aid else None, "library_id": aid}
 
 
@@ -551,14 +641,92 @@ def library_find(words: str, indexes: list[str]) -> list[dict]:
                 continue
             text = " ".join(str(a.get(k) or "") for k in ("id", "description", "teaching_purpose", "file"))
             text += " " + " ".join(a.get("shows") or [] if isinstance(a.get("shows"), list) else [str(a.get("shows"))])
+            tags = a.get("equipment_tags") or []
+            text += " " + " ".join(str(t) for t in tags)
+            verdict = a.get("subject_verdict") or {}
+            if str(verdict.get("verdict") or "").lower() in ("fail", "wrong", "wrong_subject", "rejected"):
+                continue
             have = set(words_of(text))
             got = [w for w in want if w in have or any(h.startswith(w) for h in have)]
             if len(got) >= need and want:
+                ctx = a.get("ship_context") or ship_context_of(text)
+                rs = a.get("rights_status") or rights_status_of(a)
                 hits.append({"score": len(got), "path": os.path.normpath(os.path.join(root, a.get("file", ""))),
                              "library": os.path.basename(root), "id": a.get("id"), "px": a.get("px", ""),
                              "licence": a.get("licence", ""), "rights_state": a.get("rights_state", ""),
+                             "rights_status": rs, "ship_context": ctx,
+                             "subject_verdict": verdict.get("verdict") if verdict else None,
+                             "courses": a.get("courses") or [],
                              "description": strip_html(a.get("description"))[:140]})
-    return sorted(hits, key=lambda h: -h["score"])
+    return sorted(hits, key=lambda h: (SHIP_RANK.get(h["ship_context"], 1), RIGHTS_RANK.get(h["rights_status"], 1),
+                                       -h["score"]))
+
+
+# ---------------------------------------------------------------- harvest
+
+def credits_rows(course: str) -> dict:
+    """file name -> {shows, owner, page, image, licence} from found_sources/photos/web/WEB_PHOTO_CREDITS.md"""
+    path = os.path.join(course, "found_sources", "photos", "web", "WEB_PHOTO_CREDITS.md")
+    rows = {}
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return rows
+    for ln in lines:
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if len(cells) >= 6 and re.search(r"\.(jpe?g|png)$", cells[0], re.I):
+            rows[cells[0]] = {"shows": cells[1], "owner": cells[2], "page": cells[3], "image": cells[4],
+                              "licence": cells[5]}
+    return rows
+
+
+def harvest(course: str, subject: str | None = None, library: str | None = None, dry_run: bool = False) -> dict:
+    """add the course's used real photos (every module's _photo_meta.json, credits file for what the record lacks)
+    to the subject library, once per photograph; returns counts and the lines a person reads"""
+    lib = library or library_for(course, subject)
+    credits = credits_rows(course)
+    out = {"library": lib, "seen": 0, "added": 0, "known": 0, "skipped": [], "lines": []}
+    for mp in sorted(glob.glob(os.path.join(course, "modules", "module*", "assets", "img", "_photo_meta.json"))):
+        img = os.path.dirname(mp)
+        mod = os.path.basename(os.path.dirname(os.path.dirname(img)))
+        num = int(re.sub(r"\D", "", mod) or 0)
+        for fname, rec in sorted((_read_json(mp, {}) or {}).items()):
+            if not isinstance(rec, dict):
+                continue
+            src = os.path.join(img, fname)
+            why = ("AI picture" if rec.get("ai_generated") or rec.get("real_photo") is False
+                   else "file missing" if not os.path.isfile(src) else "")
+            cr = credits.get(fname, {})
+            page = next((u for u in (rec.get("source"), rec.get("url_or_origin"), cr.get("page"))
+                         if str(u or "").startswith("http")), "")
+            if not why and not page:
+                why = "no source page"
+            if why:
+                out["skipped"].append("%s/%s: %s" % (mod, fname, why))
+                continue
+            out["seen"] += 1
+            shows = rec.get("shows") or cr.get("shows") or rec.get("description") or rec.get("title") or fname
+            owner = rec.get("owner") or rec.get("author") or cr.get("owner") or "not stated"
+            licence = rec.get("licence") or (cr.get("licence") if cr.get("licence") != "not stated" else "")
+            w, h = rec.get("width"), rec.get("height")
+            meta = {"title": rec.get("title") or os.path.splitext(fname)[0], "description": rec.get("description") or shows,
+                    "shows": shows, "source": page, "author": rec.get("author") or owner, "owner": owner,
+                    "licence": licence, "licence_url": rec.get("licence_url") or "",
+                    "attribution_required": bool(rec.get("attribution_required", not _free_of_credit(licence))),
+                    "rights_state": rec.get("rights_state") or "WEB_CREDITED", "real_photo": True,
+                    "url_or_origin": rec.get("url_or_origin") or cr.get("image") or page,
+                    "px": rec.get("px") or ("%sx%s" % (w, h) if w and h else cr.get("px", "")),
+                    "used_in": rec.get("used_in") or "M%02d" % num}
+            if dry_run:
+                out["added"] += 1
+                continue
+            idx = _read_json(os.path.join(lib, "ASSETS.json"), {}) or {}
+            before = len(idx.get("assets", []))
+            aid = add_to_library(lib, src, fname, meta, course, num, src, rec.get("ship_context"), rec.get("equipment_tags"))
+            after = len((_read_json(os.path.join(lib, "ASSETS.json"), {}) or {}).get("assets", []))
+            out["added" if after > before else "known"] += 1
+            out["lines"].append("%s  %s/%s -> %s" % ("new  " if after > before else "known", mod, fname, aid))
+    return out
 
 
 # ---------------------------------------------------------------- needs
@@ -644,10 +812,18 @@ def main(argv=None) -> int:
     t.add_argument("--name")
     t.add_argument("--shows")
     t.add_argument("--library", help="the shared library's assets folder; - for none")
+    t.add_argument("--subject", help="the course's subject library (id or name in LIBRARIES.json); the photo is filed there")
+    t.add_argument("--ship-context", choices=("aboard", "neutral", "ashore"), help="default: read from the words")
+    t.add_argument("--tags", help="equipment tags, comma separated; default: the words of --shows")
     lb = sub.add_parser("library")
     lb.add_argument("words")
     lb.add_argument("--course", help="also the course's own photo_library beside it")
     lb.add_argument("--json", action="store_true")
+    hv = sub.add_parser("harvest")
+    hv.add_argument("course")
+    hv.add_argument("--subject", help="the subject library (id or name in LIBRARIES.json)")
+    hv.add_argument("--library", help="an assets folder instead of --subject")
+    hv.add_argument("--dry-run", action="store_true")
     nd = sub.add_parser("needs")
     nd.add_argument("course")
     nd.add_argument("--modules")
@@ -670,7 +846,8 @@ def main(argv=None) -> int:
             os.path.join(os.path.dirname(r["contact_sheet"]), "candidates.json")))
         return 0
     if a.cmd == "take":
-        r = take(a.candidates, a.n, a.course, a.module, a.slide, a.name, a.shows, a.library)
+        r = take(a.candidates, a.n, a.course, a.module, a.slide, a.name, a.shows, a.library, subject=a.subject,
+                 ship_context=a.ship_context, tags=[t.strip() for t in a.tags.split(",") if t.strip()] if a.tags else None)
         print("saved %s (%s, %s)" % (r["file"], r["meta"]["px"], r["meta"]["licence"]))
         if r["library"]:
             print("library: %s  id %s" % (r["library"], r["library_id"]))
@@ -681,11 +858,21 @@ def main(argv=None) -> int:
         if a.json:
             print(json.dumps(hits, ensure_ascii=False, indent=1))
         for h in [] if a.json else hits[:20]:
-            print("%d  %s  [%s %s %s]\n   %s" % (h["score"], h["path"], h["px"], h["licence"], h["rights_state"],
-                                                 h["description"]))
+            print("%d  %s  [%s %s %s | %s, %s%s]\n   %s" % (
+                h["score"], h["path"], h["px"], h["licence"], h["rights_state"], h["ship_context"], h["rights_status"],
+                ", subject " + h["subject_verdict"] if h["subject_verdict"] else "", h["description"]))
         if not hits and not a.json:
             print("nothing in the libraries for %r - search the web" % a.words)
         return 0 if hits else 1
+    if a.cmd == "harvest":
+        if not (a.subject or a.library):
+            raise SystemExit("harvest needs --subject <library id or name> (or --library <assets folder>)")
+        r = harvest(a.course, a.subject, a.library, a.dry_run)
+        for ln in r["lines"] + ["skipped " + x for x in r["skipped"]]:
+            print(ln)
+        print("%s: %d photos seen, %d %s, %d already in the library, %d skipped" % (
+            r["library"], r["seen"], r["added"], "would be added" if a.dry_run else "added", r["known"], len(r["skipped"])))
+        return 0
     if a.cmd == "needs":
         gs = needs(a.course, parse_modules(a.modules))
         if a.json:

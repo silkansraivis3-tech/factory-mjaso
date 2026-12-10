@@ -11,6 +11,9 @@ portrait at 1600 px+, a tiff, a png and three photos too small). Pinned:
   * take writes the course's WEB_CREDITED record (one the deck's credit check accepts), the credit line and one
     library entry per photo, the second use added to it;
   * a 429 is waited out, a 404 is not retried; the User-Agent names no person;
+  * library ranks aboard before neutral before ashore, cleared before credited, and drops a photo the subject check
+    failed; take files a photo in the subject's library with its context, tags, rights status and hash; harvest adds a
+    finished course's real photos once each (same page, bytes or near-identical picture) and leaves AI pictures out;
   * needs groups the same subject across modules once and leaves figures and borrowed pictures out.
 """
 from __future__ import annotations
@@ -304,6 +307,126 @@ def test_library(tmp):
     check("library: a shows string is read too", [h["id"] for h in P.library_find("cooling pump", idx)] == ["pump"])
 
 
+def picture(w, h, seed):
+    """a JPEG with real structure (a flat one has no difference hash)"""
+    import random
+    from PIL import Image
+    rnd = random.Random(seed)
+    base = Image.new("L", (8, 8))
+    base.putdata([rnd.randrange(256) for _ in range(64)])
+    b = io.BytesIO()
+    base.resize((w, h), Image.BICUBIC).convert("RGB").save(b, "JPEG")
+    return b.getvalue()
+
+
+def test_library_ranking(tmp):
+    root = os.path.join(tmp, "Lib R")
+    mk = lambda i, ctx, rs, **kw: dict({"id": i, "file": "assets/photos/%s.jpg" % i, "kind": "photo",
+                                        "ai_generated": False, "description": "steering gear hydraulic ram",
+                                        "shows": ["steering gear"], "ship_context": ctx, "rights_status": rs}, **kw)
+    write(os.path.join(root, "assets", "ASSETS.json"), {"assets": [
+        mk("a_shore_cleared", "ashore", "cleared"), mk("b_ship_credited", "aboard", "credited"),
+        mk("c_ship_cleared", "aboard", "cleared"), mk("d_neutral", "neutral", "cleared"),
+        mk("e_wrong", "aboard", "cleared", subject_verdict={"verdict": "fail", "note": "a car"}),
+        {"id": "f_old", "file": "assets/photos/f_old.jpg", "kind": "photo", "ai_generated": False,
+         "shows": ["steering gear on the vessel's deck"], "licence": "CC BY-SA 4.0", "rights_state": "WEB_CREDITED"}]})
+    hits = P.library_find("steering gear", [os.path.join(root, "assets", "ASSETS.json")])
+    ids = [h["id"] for h in hits]
+    check("ranking: aboard, then neutral, then ashore; cleared before credited",
+          ids == ["c_ship_cleared", "f_old", "b_ship_credited", "d_neutral", "a_shore_cleared"], ids)
+    check("ranking: a photo the subject check failed is left out", "e_wrong" not in ids)
+    check("ranking: an old record gets its context and rights read from its words",
+          hits[1]["ship_context"] == "aboard" and hits[1]["rights_status"] == "cleared", hits[1])
+    check("context: a shore word beats a ship word",
+          P.ship_context_of("ship's pump, shore product photo") == "ashore" and P.ship_context_of("a valve") == "neutral")
+    check("rights: free licence cleared, a maker photo credited only",
+          P.rights_status_of({"licence": "CC BY 4.0"}) == "cleared" and P.rights_status_of({"licence": ""}) == "credited"
+          and P.rights_status_of({"licence": "Maker's own", "rights_state": "WEB_CREDITED"}) == "credited")
+
+
+def test_subject_and_fields(tmp):
+    parent = os.path.join(tmp, "Course Libraries")
+    write(os.path.join(parent, "LIBRARIES.json"), {"libraries": [
+        {"id": "marine-electrical", "name": "Marine Electrical Library", "path": "Marine Electrical Library"}]})
+    old = P.LIBRARIES
+    P.LIBRARIES = parent
+    try:
+        want = os.path.join(parent, "Marine Electrical Library", "assets")
+        check("subject: found by id or by name", P.subject_assets("marine-electrical") == want
+              and P.subject_assets("Marine Electrical Library") == want and P.subject_assets("gas") is None)
+        try:
+            P.library_for("c", "gas")
+            check("subject: an unknown subject is refused", False)
+        except SystemExit as e:
+            check("subject: an unknown subject is refused", "subject_library.py create" in str(e), e)
+        course = os.path.join(tmp, "Course S", "course")
+        img = os.path.join(course, "modules", "module01", "assets", "img")
+        os.makedirs(img)
+        open(os.path.join(img, "m01_s01_a.jpg"), "wb").write(picture(1600, 1000, 1))
+        cands = os.path.join(tmp, "cands_s.json")
+        write(cands, {"candidates": [{"n": 1, "title": "File:Steering gear.jpg", "page_url": "https://commons.wikimedia.org/wiki/File:Steering_gear.jpg",
+                                      "original_url": "https://upload.wikimedia.org/x/Steering_gear.jpg", "width": 1600,
+                                      "height": 1000, "size": "1600x1000", "bytes": 1000, "licence": "CC BY 4.0",
+                                      "artist": "Someone", "description": "Steering gear on a ship"}]})
+        r = P.take(cands, 1, course, 1, "s02", raw=picture(1600, 1000, 1), subject="marine-electrical",
+                   tags=["steering gear"])
+        a = json.load(open(os.path.join(want, "ASSETS.json"), encoding="utf-8"))["assets"][0]
+        check("take: filed in the subject's library with the new fields",
+              r["library"] == want and a["ship_context"] == "aboard" and a["equipment_tags"] == ["steering gear"]
+              and a["rights_status"] == "cleared" and a["subject_verdict"] is None and len(a["dhash"]) == 16
+              and a["courses"] == ["Course S"], a)
+    finally:
+        P.LIBRARIES = old
+    return course
+
+
+def test_harvest(tmp):
+    course = os.path.join(tmp, "Course H", "course")
+    lib = os.path.join(tmp, "Lib H", "assets")
+    page = lambda n: "https://commons.wikimedia.org/wiki/File:%s.jpg" % n
+    for mod, files in (("module01", {"m01_s01_a.jpg": (1, "Alpha"), "m01_s02_b.jpg": (2, "Beta")}),
+                       ("module02", {"m02_s05_a2.jpg": (1, "Alpha again"), "m02_s06_ai.jpg": (3, "Gen")})):
+        img = os.path.join(course, "modules", mod, "assets", "img")
+        meta = {}
+        for f, (seed, title) in files.items():
+            open(os.path.join(img, f) if os.path.isdir(img) else (os.makedirs(img) or os.path.join(img, f)), "wb").write(
+                picture(1200 if "a2" not in f else 600, 800 if "a2" not in f else 400, seed))
+            meta[f] = {"title": title, "source": "Wikimedia Commons", "url_or_origin": page(title.split()[0]),
+                       "author": "Maker " + title, "licence": "CC BY-SA 4.0", "rights_state": "CLEARED_FREE_LICENCE",
+                       "shows": "a ship's steering gear " + title, "width": 1200, "height": 800,
+                       "used_in": "M0%s presentation" % mod[-1]}
+        if mod == "module02":
+            meta["m02_s06_ai.jpg"]["ai_generated"] = True
+            meta["m02_s07_gone.jpg"] = dict(meta["m02_s06_ai.jpg"], ai_generated=False)
+        write(os.path.join(img, "_photo_meta.json"), meta)
+    cr = os.path.join(course, "found_sources", "photos", "web")
+    os.makedirs(cr)
+    open(os.path.join(cr, "WEB_PHOTO_CREDITS.md"), "w", encoding="utf-8").write(
+        P.CREDITS_HEAD + "| m01_s01_a.jpg | the credits line | O | %s | i | CC BY-SA 4.0 | 1200x800 |\n" % page("Alpha"))
+    check("credits_rows: the table read by file name", P.credits_rows(course).get("m01_s01_a.jpg", {}).get("owner") == "O")
+    before = os.path.exists(os.path.join(lib, "ASSETS.json"))
+    dry = P.harvest(course, library=lib, dry_run=True)
+    check("harvest: a dry run writes nothing", not before and not os.path.exists(os.path.join(lib, "ASSETS.json"))
+          and dry["added"] == 3, dry)
+    r = P.harvest(course, library=lib)
+    idx = json.load(open(os.path.join(lib, "ASSETS.json"), encoding="utf-8"))["assets"]
+    check("harvest: three photographs, the second use of Alpha is a use and not an entry",
+          len(idx) == 2 and r["added"] == 2 and r["known"] == 1, (len(idx), r["added"], r["known"]))
+    alpha = next(a for a in idx if "alpha" in a["id"])
+    check("harvest: both uses kept, course named, hash and rights set",
+          len(alpha["used_in"]) == 2 and alpha["courses"] == ["Course H"] and len(alpha["sha256"]) == 64
+          and alpha["rights_status"] == "cleared" and alpha["ship_context"] == "aboard"
+          and alpha["page_url"] == page("Alpha") and os.path.isfile(os.path.join(lib, "photos", alpha["id"] + ".jpg")), alpha)
+    check("harvest: the AI picture and the missing file are skipped with a reason",
+          sorted(x.split(": ")[1] for x in r["skipped"]) == ["AI picture", "file missing"], r["skipped"])
+    again = P.harvest(course, library=lib)
+    idx2 = json.load(open(os.path.join(lib, "ASSETS.json"), encoding="utf-8"))["assets"]
+    check("harvest: run twice, nothing doubles", len(idx2) == 2 and again["added"] == 0
+          and sum(len(a["used_in"]) for a in idx2) == 3, again)
+    check("harvest: the course folder is not written to",
+          not os.path.exists(os.path.join(course, "photo_library")))
+
+
 def test_needs(tmp):
     course = os.path.join(tmp, "needs_course")
     sd = os.path.join(course, "working_claude", "script")
@@ -348,6 +471,9 @@ def main():
         cands = test_search(tmp)
         test_take(tmp, cands)
         test_library(tmp)
+        test_library_ranking(tmp)
+        test_subject_and_fields(tmp)
+        test_harvest(tmp)
         test_needs(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
