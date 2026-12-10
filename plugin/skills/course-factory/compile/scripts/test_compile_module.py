@@ -130,7 +130,25 @@ def new_course(tmp, sc, build=True):
                         # 2.116.0: the L57 photo row under a drawing is no longer unasked - the sheet asks for it ("photo_row")
                         "s04": {"figure": "hull.svg", "dark": True, "photo_row": True,
                                 "declined_3d": "the fixture's hull section stays a flat drawing"}}})
+    pass_pictures(c)
     return c, md
+
+
+def pass_pictures(course, mid="M01"):
+    """a passing subject verdict (picture_check.py) for every picture file in the course's modules that has none yet - the
+    fixtures are not about the check; the tests of the check itself write their own"""
+    import glob
+    import picture_check as pc
+    data = pc.load(course, mid)
+    sheet = os.path.join(course, "working_claude", "script", mid + ".build.json")
+    every = sorted(json.load(io.open(sheet, encoding="utf-8")).get("screens", {})) if os.path.isfile(sheet) else []
+    for p in glob.glob(os.path.join(course, "modules", "module*", "assets", "img", "**", "*.*"), recursive=True):
+        rel = ("assets/img/" + p.replace("\\", "/").split("assets/img/", 1)[1]).replace("/_unused/", "/")
+        if os.path.basename(p).startswith("_") or p.endswith(".json") or pc.key(rel) in data:
+            continue
+        data[pc.key(rel)] = {"sha256": pc.sha(p), "slots": every, "sees": PHOTO_META["ship.jpg"]["shows"], "subject_match": "yes", "subject_kind": "component",
+                             "ship_context": "aboard", "wrong_subject": [], "picked_by": "fixture picker", "checked_by": "fixture checker"}
+    pc.save(course, mid, data)
 
 
 def final_script(variants=("FA", "FB")):

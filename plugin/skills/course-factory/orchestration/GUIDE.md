@@ -32,6 +32,11 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
   fault in a layout or a rule is fixed in the factory once, then the other modules run (`first_ok`).
 - **Pictures before the build.** Stage 3c finds every picture in one pass; the builder only places them and never crops
   by hand (the deck fits one image to every screen).
+- **A second agent looks at the pictures (stage 3c, before the build).** The picker never judges its own picks:
+  `plugin/agents/picture-checker.md` runs `scripts/picture_check.py` and records, for each new or changed picture, what it
+  sees, whether that is what the slide names, aboard / ashore / neutral, and any wrong-subject flag. Verdicts are kept with
+  the file's hash; the pre-check refuses a module whose pictures lack a passing, current one (a named person's `accept`
+  with a reason is the only escape; placeholders and `photo_to_take` stand-ins are only flagged).
 - **Photos fast (stage 3c), about 2 minutes a picture** - `course-visuals/scripts/photo_search.py`: `needs <course>` once
   for the whole course (each subject searched once), then per picture `library "<words>"` first, else
   `search "<words>" --shape ...` -> ONE look at the contact sheet -> `take <candidates.json> <n> --course ... --module N --slide sNN`.

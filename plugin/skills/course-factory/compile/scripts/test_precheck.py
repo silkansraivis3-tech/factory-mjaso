@@ -42,7 +42,13 @@ def check(name, ok, detail=""):
 ENV = dict(os.environ, CF_BROWSER_SLOT_DIR=tempfile.mkdtemp(prefix="precheck_slots_"), CF_COLD_WAIT="0")
 
 
+AUTO = [True]       # a passing subject verdict for each picture before a run - off in the tests of the check itself
+
+
 def run(*args):
+    for a in args[1:3] if AUTO[0] else ():
+        if os.path.isdir(os.path.join(str(a), "modules")):
+            tc.pass_pictures(a)
     p = subprocess.run([sys.executable] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV)
     return p.returncode, p.stdout + p.stderr
 
@@ -279,6 +285,46 @@ def main():
         code, out = run(FIX, "rebuild", c, "--modules", "1")
         check("... a module the pre-check stops (a picture that is not there) is not rebuilt, and says why",
               code == 1 and "Module 1: not rebuilt - the pre-check found" in out and "Nothing rebuilt." in out, out[-600:])
+        print("\n-- the independent subject check of the pictures (picture_check.py)")
+        import picture_check as pc
+        AUTO[0] = False
+        c, md = course(tmp, "subject", sheet={"s01": {"figure": "assets/img/ship.jpg"}})
+        shutil.rmtree(os.path.join(c, "working_claude", "picture_checks"))       # the fixture's own passing verdict
+        code, out = run(PRE, c, "--module", "1")
+        check("a shipped picture with no subject verdict stops the build",
+              code == 1 and "ship.jpg (on s01) has no subject verdict" in out, out)
+        pic = os.path.join(md, "assets", "img", "ship.jpg")
+        good = {"sha256": pc.sha(pic), "slots": ["s01"], "sees": "a gas-fuelled ship at a bunkering quay", "subject_match": "yes",
+                "subject_kind": "place", "ship_context": "aboard", "wrong_subject": [], "picked_by": "picker A", "checked_by": "checker B"}
+
+        def verdict(**kw):
+            pc.save(c, "M01", {"assets/img/ship.jpg": dict(good, **kw)})
+            return run(PRE, c, "--module", "1")
+        code, out = verdict()
+        check("... a passing verdict by another agent lets it through", code == 0, out)
+        for name, kw, words in (
+                ("a studio flag", dict(wrong_subject=["studio"]), "wrong-subject flag: studio"),
+                ("a picture that is not the slide's subject", dict(subject_match="no"), "not the thing the slide names"),
+                ("a place seen ashore", dict(ship_context="ashore"), "ashore, not aboard"),
+                ("a room or panel called neutral", dict(ship_context="neutral"), "must be aboard, not neutral"),
+                ("a checker who is the picker", dict(checked_by="Picker A"), "the checker is the picker"),
+                ("a verdict made for another file", dict(sha256="0" * 64), "out of date"),
+                ("a verdict that did not cover the slide", dict(slots=["s09"]), "out of date")):
+            code, out = verdict(**kw)
+            check("... " + name + " stops it", code == 1 and words in out, out)
+        code, out = verdict(subject_kind="component", ship_context="neutral")
+        check("... a component that looks the same at sea and ashore may be neutral", code == 0, out)
+        pc.save(c, "M01", {"assets/img/ship.jpg": dict(good, subject_match="no", accepted={"by": "Aleksis", "reason": "the only photograph there is"})})
+        code, out = run(PRE, c, "--module", "1")
+        check("... a named person's accept with a reason is the escape", code == 0, out)
+        pc.save(c, "M01", {"assets/img/ship.jpg": dict(good, subject_match="no", accepted={"by": "", "reason": "x"})})
+        code, out = run(PRE, c, "--module", "1")
+        check("... an accept with no name is no escape", code == 1 and "not the thing the slide names" in out, out)
+        c, md = course(tmp, "standin", sheet={"s01": {"figure": "assets/img/_placeholder_s01.png"}}, photos={"_placeholder_s01.png": (1700, 1200)})
+        code, out = run(PRE, c, "--module", "1")
+        check("a Phase A placeholder is flagged in a note, not looked at",
+              "subject verdict" not in out.split("PRE-CHECK notes")[0] and "Phase A placeholders or photo_to_take stand-ins" in out, out)
+        AUTO[0] = True
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n" + "=" * 72 + "\n%d passed, %d failed" % (len(PASS), len(FAIL)))

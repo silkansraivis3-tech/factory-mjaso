@@ -157,10 +157,18 @@ then the course's found_sources), then the web (Wikimedia Commons, the makers' o
 with its credit. Save each into ${C}/modules/module${two(n)}/assets/img with its credit in _photo_meta.json, and name it in the
 build sheet (${C}/working_claude/script/M${two(n)}.build.json) as the slide's "figure". Never crop by hand - the deck fits one
 image to every screen. Each photo once in the course. What is not found in about five minutes is a "photo_to_take" with the
-best stand-in. ${ONE_SHELL} found = how many placed; to_take = the slides left as photo_to_take.${SEEN}${NOTES}`
+best stand-in. Write "picked_by": "pictures:${n} (workflow picker)" in each record. ${ONE_SHELL} found = how many placed; to_take = the slides left as photo_to_take.${SEEN}${NOTES}`
 const PICS = {
   type: 'object', required: ['found'],
   properties: { found: { type: 'number' }, to_take: { type: 'array', items: { type: 'string' } } },
+}
+const pictureCheck = (n) => `Subject check of the pictures of module ${n} of ${A.master}, before its build. You did NOT pick them.
+Read ${AGENTS}/picture-checker.md and follow it: ${F}/scripts/picture_check.py queue "${A.master}" --module ${n}, look at each
+picture it lists once, and record what you see with picture_check.py record, checker "picture-check:${n} (workflow checker)".
+${ONE_SHELL} checked = pictures recorded; failed = each picture whose verdict does not pass, with the reason.${NOTES}`
+const CHECKED = {
+  type: 'object', required: ['checked', 'failed'],
+  properties: { checked: { type: 'number' }, failed: { type: 'array', items: { type: 'string' } } },
 }
 const look = (n, builders) => `You did NOT build or fix module ${n}. Review it as the owner would: gate 9 first - a slide that does not
 teach is a fail (the wrong subject or a shore photo on a ship slide, a half-empty slide, a question that only repeats the
@@ -185,6 +193,12 @@ async function oneModule(n) {
   const done = await agent(carryOut(n, fc, tr), { label: `script-fix:${n}`, phase: 'Script', schema: SCRIPT })
   if (!done || !done.approved) return { module: n, stage: 3, script: done || s, next: 'the expert approves the script' }
   const pics = await agent(pictures(n), { label: `pictures:${n}`, phase: 'Build', schema: PICS, ...SONNET })
+  const seen = await agent(pictureCheck(n), { label: `picture-check:${n}`, phase: 'Build', schema: CHECKED, ...SONNET })
+  if (seen && seen.failed && seen.failed.length) {            /* one more pass of the picker for the failed ones, then a new look */
+    await agent(`${pictures(n)}\n\nOnly these failed the independent subject check - replace each with a picture of what its slide names, aboard a ship:\n${seen.failed.join('\n')}`,
+      { label: `pictures2:${n}`, phase: 'Build', schema: PICS, ...SONNET })
+    await agent(pictureCheck(n), { label: `picture-check2:${n}`, phase: 'Build', schema: CHECKED, ...SONNET })
+  }
   const builders = [`build:${n} (workflow builder)`]
   let b = await agent(build(n),{ label: `build:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
   if (!b || !b.clean) return { module: n, stage: 4, build: b }
