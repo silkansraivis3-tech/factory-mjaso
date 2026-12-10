@@ -25,7 +25,9 @@ BUDGET = {k: v["words"] for k, v in SPEC.items()}         # words of screen text
 SIDES, SHARES, TONES = ("left", "right"), ("third", "half", "most"), ("light", "dark")
 MAX_SHARE = 1 / 3.0                                      # no layout on more than about a third of a module (a note)
 SLIDE_WORDS = 35                                         # words on screen a slide carries; past it a note
-PIN_EDGE = 3.0                                           # a pin stays at least this many % inside the photograph's edge
+MAX_STOPS = 5                                            # Nexts a slide needs at most
+FIG_STOPS = 4                                           # lines a drawing's steps may walk one stop each, beside the ask and its answer
+PIN_EDGE = 3.0                                          # a pin stays at least this many % inside the photograph's edge
 PIN_SPAN = 0.05                                          # the room kept round the outer pins when the photo is cropped
 SIDE_LAYOUTS = ("section", "pins", "steps", "table", "task", "number", "case")    # a picture column beside the words
 SHARE_LAYOUTS = SIDE_LAYOUTS
@@ -291,7 +293,7 @@ def settled(c, layout):
 
 
 # ------------------------------------------------------------------ parts
-def items(lines, field, tag="li", k0=0, step=True, cls="", off=0):
+def items(lines, field, tag="li", k0=0, step=False, cls="", off=0):
     out = []
     for j, (i, x) in enumerate(lines):
         m = STEP_NUM.match(x)
@@ -303,7 +305,20 @@ def items(lines, field, tag="li", k0=0, step=True, cls="", off=0):
     return out
 
 
-def words_block(lines, field, step=True, steps=None, lead=True):
+def figure_line_steps(fig):
+    """how many steps of the slide's drawing name a slide line (and are not the answer's): the steps that light a line as
+    the drawing changes"""
+    n = 0
+    for m in re.finditer(r'<script type="application/json"[^>]*>(.*?)</script>', fig or "", re.S):
+        try:
+            steps = json.loads(m.group(1).replace("<\\/", "</")).get("steps") or []
+        except (ValueError, AttributeError):
+            continue
+        n += sum(1 for s in steps if isinstance(s, dict) and s.get("line") is not None and not s.get("reveal"))
+    return n
+
+
+def words_block(lines, field, step=False, steps=None, lead=True):
     """a lead line and its points, or numbered steps"""
     if not lines:
         return []
@@ -319,7 +334,7 @@ def words_block(lines, field, step=True, steps=None, lead=True):
     return ['<ul class="pts">'] + items(lines, field, step=step) + ["</ul>"]
 
 
-def table_block(lines, field, step=True):
+def table_block(lines, field, step=False):
     rows = []
     for j, (i, x) in enumerate(lines):
         cells = [cv.strip() for cv in x.split(" | ")]
@@ -447,7 +462,11 @@ def render(c):
             notes.append("no layout chosen - drawn as %s; write the layout in the script" % chosen)
         lay = chosen
     lines, field = c.get("lines") or [], c.get("field") or "text"
-    step = not c.get("fig_walks") and not c.get("static") and len(lines) >= 2
+    # a slide opens whole: its lines show at once, one stop. A line is its own stop only where it teaches in order - the
+    # writer's "build" (a sequence that builds up), or a drawing that lights a line at each of its steps beside a question
+    step = not c.get("static") and 2 <= len(lines) and (
+        bool(c.get("build")) or
+        bool(c.get("ask") and c.get("fig_walks") and len(lines) <= FIG_STOPS and figure_line_steps(c.get("fig")) >= 2))
     words = c.get("words", 0)
     if lay == "task" and not words:       # a task slide counts its own words: few of them are set larger
         t = c.get("task") or {}
@@ -479,18 +498,19 @@ def render(c):
         cls.append("grow")
         style = ";".join(x for x in (style, "--grow:%.2f" % g) if x)
 
-    # an ask and its reveal are approved words: every layout shows them, after the lines (stepped when there is an ask)
-    stp = step or bool(c.get("ask"))
+    # an ask and its reveal are approved words: every layout shows them with the lines, then one Next shows the answer
+    stp = step
+    kq = len(lines) if stp else 0       # the stop the question is on: after the stepped lines, else the first
     if lay == "photo-full":
         body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, stp, lead=False) + \
-            asked(c, len(lines)) + ["</div>", "</div>"]
+            asked(c, kq) + ["</div>", "</div>"]
     elif lay == "section":
         if share == "most" and c.get("fig"):
             body = [pic(c), '<div class="cap">'] + head(c) + ['<div class="words">'] + words_block(lines, field, stp, lead=False) + \
-                asked(c, len(lines)) + ["</div>", "</div>"]
+                asked(c, kq) + ["</div>", "</div>"]
         else:
             body = head(c) + [pic(c, keep=True), '<div class="words">'] + words_block(lines, field, stp, lead=False) + \
-                asked(c, len(lines)) + ["</div>"]
+                asked(c, kq) + ["</div>"]
     elif lay == "pins":
         # the pins in percent of the photograph itself, in a box of the photo's own shape (.pinbox), so they stay on their
         # parts at every screen size; the spots are in the photo's own pixels (px_w: the width they were given in)
@@ -505,17 +525,18 @@ def render(c):
         hide = "reveal" if c.get("ask") else ""
         leg = ['<li%s data-script-field="%s" data-i="%d"%s>%s</li>' % (' class="%s"' % hide if hide else "", field, i,
                ' data-k="%d"' % (j + 1) if (j + 1) in spots or step else "", pin_label(x, j + 1)) for j, (i, x) in enumerate(lines)]
+        kend = len(lines) + 1 if step else max(spots or [0]) + 1       # the answer after the last pin (or the last stepped line)
         ask = ['<p class="lead" data-script-field="ask" data-k="0">%s</p>' % e(c["ask"])] if c.get("ask") else []
         body = ['<div class="pic photo" data-script-ignore>%s%s</div>' % (fig, pins)] + head(c) + ['<div class="words">'] + ask + \
-            ['<ol class="legend">'] + leg + ["</ol>"] + answer_block(c, len(lines) + 1) + ["</div>"]
+            ['<ol class="legend">'] + leg + ["</ol>"] + answer_block(c, kend) + ["</div>"]
     elif lay == "figure-stage":
         legend = len(lines) >= 2 and all(wc(x) <= 12 for _, x in lines)
         style = "--n:%d" % max(1, min(len(lines), 5))
         w = (['<ol class="legend">'] + items(lines, field, step=stp) + ["</ol>"]) if legend else words_block(lines, field, stp, lead=False)
-        body = head(c) + [pic(c, "" if c.get("is_photo") else "")] + ['<div class="words">'] + w + asked(c, len(lines)) + extra(c) + ["</div>"]
+        body = head(c) + [pic(c, "" if c.get("is_photo") else "")] + ['<div class="words">'] + w + asked(c, kq) + extra(c) + ["</div>"]
     elif lay == "steps":
-        q, ans = over_answer(c, len(lines))
-        body = head(c) + [pic(c, keep=True), '<div class="words">'] + words_block(lines, field, step or bool(q)) + q + extra(c) + \
+        q, ans = over_answer(c, kq)
+        body = head(c) + [pic(c, keep=True), '<div class="words">'] + words_block(lines, field, stp) + q + extra(c) + \
             ["</div>"] + ans
         if not c.get("fig"):
             notes.append("no visual - every layout carries a picture; give the slide one, or write it as a table, case or recap")
@@ -539,7 +560,7 @@ def render(c):
                            line, under))
         body = head(c) + ['<div class="cols" style="--n:%d">' % max(1, len(cols))] + cols + ["</div>"]
         if rest or c.get("ask"):     # the words under the pictures, then the question and its answer
-            body += ['<div class="words">'] + words_block(rest, field, stp, lead=False) + asked(c, len(rest)) + ["</div>"]
+            body += ['<div class="words">'] + words_block(rest, field, stp, lead=False) + asked(c, len(rest) if stp else 0) + ["</div>"]
     elif lay == "number":
         val, unit = first_number(lines)
         # the value very large with its meaning under it, the picture of the thing beside them
@@ -547,20 +568,20 @@ def render(c):
             cls.append("solo")
         body = head(c) + [pic(c, keep=True), '<div class="words">'] + number_lines(lines, field) + asked(c, 0) + extra(c) + ["</div>"]
     elif lay == "table":
-        q, ans = over_answer(c, len(lines))      # a worked example on a table: the rows, then the question, then the answer
-        body = head(c) + [pic(c, keep=True), '<div class="words">'] + table_block(lines, field, step or bool(q)) + q + extra(c) + \
+        q, ans = over_answer(c, kq)      # a worked example on a table: the rows, then the question, then the answer
+        body = head(c) + [pic(c, keep=True), '<div class="words">'] + table_block(lines, field, stp) + q + extra(c) + \
             ["</div>"] + ans
     elif lay == "case":
         # the picture of the thing beside its facts; the question and the room's answers right under them, the answer at
         # the foot of the words column - never over the picture, which fills its own column whole
         if not c.get("fig"):
             cls.append("solo")
-        words, ans = case_words(c, lines, field)
+        words, ans = case_words(c, lines, field, stp)
         body = head(c) + [pic(c, keep=True), '<div class="words">'] + words + ans + ["</div>"]
     elif lay == "band":
         style = "--n:%d" % max(1, min(len(lines), 5))
         body = head(c) + [pic(c), '<div class="words">'] + ['<ol class="steps">'] + items(lines, field, step=stp) + ["</ol>"] + \
-            asked(c, len(lines)) + ["</div>"]
+            asked(c, kq) + ["</div>"]
     elif lay == "task":
         body, shown = task_body(c, c["task"], lines, field, cls)
         if shown > TASK_MAX_WORDS:
@@ -573,6 +594,11 @@ def render(c):
                 for j, r in enumerate(rows)]
         body = head(c) + ['<div class="words">', '<ol class="steps">'] + rows + ["</ol>", "</div>"]
 
+    stops = {k for x in body for k in re.findall(r'\bdata-k="(\d+)"', x)}
+    if len(stops) > MAX_STOPS + 1:
+        notes.append("%d stops on one slide (%d Nexts) - a slide needs about %d at most: let its lines show at once, or step "
+                     "fewer of them" % (len(stops), len(stops) - 1, MAX_STOPS))
+
     data["items"] = len(c.get("tiles") or []) if lay == "compare" else len(c.get("spots") or {}) if lay == "pins" else len(lines) or None
     style = ";".join(x for x in (style, c.get("style")) if x) or None
     out = section_tag(c, lay, cls, data, style) + "\n  " + "\n  ".join(x for x in body if x) + "\n</section>"
@@ -584,7 +610,7 @@ def facts(lines, field, step):
     return ['<ul class="facts">'] + items(lines, field, step=step) + ["</ul>"] if lines else []
 
 
-def case_words(c, lines, field):
+def case_words(c, lines, field, stp=False):
     """-> ([the case's words in reading order: the facts (or the claim), the question, the room's answers right under
     it], [the answer as short labelled lines]) - the answer goes at the foot of the words column, under the choices"""
     out = []
@@ -619,8 +645,8 @@ def case_words(c, lines, field):
             ans = ['<div class="answer reveal%s"%s data-k="1">' % (" why" if why else "", start)] + \
                 answer_lines(why, "why", split=False) + answer_lines(rev, "reveal") + ["</div>"]
         return out, ans
-    out += facts(lines, field, True)
-    k = len(lines)
+    out += facts(lines, field, stp)
+    k = len(lines) if stp else 0
     out.append('<p class="ask" data-script-field="ask" data-k="%d">%s</p>' % (k, e(c.get("ask"))))
     return out, answer_block(c, k + 1)
 

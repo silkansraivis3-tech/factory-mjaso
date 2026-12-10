@@ -237,11 +237,31 @@ def main():
                        ("section", {"fig": IMG, "is_photo": True, "aspect": 1.3, "share": "most"})):
         out, got, _ = dr.render(slide(layout=lay, lines=lines("CAT IV 300 V", "CAT III 600 V"), ask="Which do you stop?",
                                       reveal="CAT IV 300 V - stop.", reveal_lines=["CAT IV 300 V - stop."], **extra))
-        check("%s: its ask and its reveal are on the slide, the ask after the lines, the answer the last stop" % lay,
-              # the ask follows the stepped lines; under compare's pictures and beside a number the lines do not step
-              got == lay and 'data-script-field="ask" data-k="%d"' % (0 if lay in ("compare", "number") else 2) in out
-              and re.search(r'class="answer (over )?reveal" data-k="%d"' % (1 if lay in ("compare", "number") else 3), out)
-              and 'data-script-field="reveal"' in out, out[-700:])
+        check("%s: its ask and its reveal are on the slide with the lines, the answer the next stop - two stops" % lay,
+              got == lay and 'data-script-field="ask" data-k="0"' in out
+              and re.search(r'class="answer (over )?reveal" data-k="1"', out)
+              and 'data-script-field="reveal"' in out and sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1"], out[-700:])
+    # a slide opens whole: a plain list is one stop, an ask and its reveal two (fewer-clicks rule)
+    for lay, extra in (("steps", {"fig": IMG, "is_photo": True, "aspect": 1.3}), ("table", {"fig": IMG, "is_photo": True, "aspect": 1.3}),
+                       ("recap", {}), ("band", {"fig": IMG, "is_photo": True, "aspect": 2.6}), ("section", {"fig": IMG, "is_photo": True, "aspect": 1.3})):
+        ls = lines("Alpha | one", "Bravo | two", "Charlie | three", "Delta | four", "Echo | five", "Foxtrot | six")
+        out, _, _ = dr.render(slide(layout=lay, lines=ls, recap=lay == "recap", **extra))
+        check("%s: a plain list of six lines shows whole - no stop at all, one view" % lay, "data-k=" not in out, out[:400])
+    out, _, _ = dr.render(slide(layout="case", lines=lines("A", "B", "C", "D"), ask="Which?", reveal="B.", reveal_lines=["B."]))
+    check("case: facts shown at once, the question, then the answer on one Next",
+          sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1"] and 'class="facts"' in out, out)
+    LINED = SVG + '<script type="application/json" id="n2-s05">{"steps":[{"line":1},{"line":2},{"line":3}]}</script>'
+    out, _, _ = dr.render(slide(layout="steps", fig=LINED, fig_walks=True, lines=lines("One", "Two", "Three"), ask="Why?",
+                                reveal="Because.", reveal_lines=["Because."]))
+    check("a drawing that lights its lines beside a question: a stop a line, the question, its answer",
+          sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1", "2", "3", "4"], out)
+    out, _, notes = dr.render(slide(layout="steps", fig=LINED, fig_walks=True, lines=lines("1", "2", "3", "4", "5", "6"), ask="Why?",
+                                    reveal="Because.", reveal_lines=["Because."]))
+    check("... but past four lines the lines show whole and only the answer is a Next",
+          sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1"], out)
+    out, _, notes = dr.render(slide(layout="steps", fig=IMG, is_photo=True, aspect=1.3, build=True, lines=lines("1", "2", "3", "4", "5", "6", "7")))
+    check("the writer's \"build\" steps a list one line a stop - and a note says it is too many Nexts",
+          len(set(re.findall(r'data-k="(\d+)"', out))) == 7 and any("Nexts" in x for x in notes), (out[:300], notes))
     # M01 s19: "Next walks its lines twice" - the answer's lines carried data-i 0.., so a figure step lighting line 1 lit an
     # answer line too, and n2d_check counted them as slide lines
     out, _, _ = dr.render(slide(layout="steps", fig=SVG, fig_walks=True, lines=lines("One", "Two", "Three"), ask="PI?",
@@ -306,13 +326,13 @@ def main():
     check("the picture's side alternates by slide when the writer gave none", 'data-side="right"' in sides[0] and 'data-side="left"' in sides[1], sides)
 
     # the contract the engine, the editor and the checks read
-    out, lay, notes = dr.render(slide(layout="steps", fig=SVG, fig_ar=1.2, lines=lots))
+    out, lay, notes = dr.render(slide(layout="steps", fig=SVG, fig_ar=1.2, build=True, lines=lots))
     t = tag(out)
     check("the section is .slide with its layout class and data-layout", 'class="slide L-steps' in t and 'data-layout="steps"' in t, t)
     check("the cue and the title stay on the section", 'data-cue="Say: the cue."' in t and 'data-title="T"' in t and 'id="s05"' in t, t)
     check("every approved line is marked for the editor and numbered in script order",
           re.findall(r'data-script-field="text" data-i="(\d+)"', out) == [str(i) for i in range(1, 9)], out)
-    check("lines walk on Next: one stop each", re.findall(r'data-k="(\d+)"', out) == [str(i) for i in range(8)], out)
+    check("a \"build\" list walks on Next: one stop each", re.findall(r'data-k="(\d+)"', out) == [str(i) for i in range(8)], out)
     check("the title is marked for the editor", '<h2 data-script-field="title">The fuel tank</h2>' in out)
     check("more words than the layout holds: dense, and a note says how many", " dense" in t and any("80 words" in x for x in notes), (t, notes))
     out, _, _ = dr.render(slide(layout="steps", fig=SVG, fig_ar=1.2, fig_walks=True, lines=lots))

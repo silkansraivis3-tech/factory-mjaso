@@ -133,6 +133,18 @@ tone - and no one layout is on more than a third of the module's teaching slides
 | `task` | a task: its code, what to do, how long, the photo of the place or the tablet | a task slide or room activity | side, share, tone | 1-5 | 60 |
 | `recap` | what to take away, numbered across the slide | `"recap": true` | tone | 3-6 | 70 |
 
+**A slide opens whole - one click, not one a line.** A slide's words (a list, a table, steps, compare tiles, a number, a
+task) all show at once: one stop. The deck adds a stop only where something is revealed or a drawing teaches in order:
+
+- a question and its answer: the `"ask"` shows with the words, then one Next shows the `"reveal"` (a `case`'s choices, then
+  its answer);
+- a drawing that lights its parts in order: a `pins` photo (one pin and its line per Next), or a figure whose steps name
+  lines (`"line"`) beside an `"ask"` - at most 4 lines walk one stop each;
+- a slide never needs more than about 5 Nexts.
+
+Do not write a slide so that each point waits for its own Next. A genuine build-up (a sequence the room must see grow,
+one item at a time) is the rare case: set `"build": true` on the slide in the build sheet, and keep it to 5 lines or fewer.
+
 The fields a layout reads:
 
 - **Points.** Where `text` is the full sentence, put the screen words in `"points"` (2-6 short points); the screen shows

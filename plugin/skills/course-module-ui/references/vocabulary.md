@@ -69,7 +69,9 @@ third of a module.
 - `.words` - the words' column: a `.lead` line, then `.pts` (points) or `.steps` (numbered); a `.note` is smaller.
   A term before ": " is bold. `.lt-sep` is the hidden " | " between table cells, so a row still says its approved words;
   outside a table a "label | value" line shows its value in `.lt-v`, the bar drawn as a dash before it.
-- Stepped reveals: every line carries `data-k`; Next lights one stop at a time - the line now `.cur`, the ones before
+- Stepped reveals: a slide's lines carry no `data-k` - the slide opens whole, one stop. Only the answer (`.reveal`), a
+  pin and its line, a drawing's lined steps beside a question, or a writer's `"build": true` list carry `data-k`;
+  Next lights one stop at a time - the line now `.cur`, the ones before
   `.lit`, the rest faint. `.reveal` waits hidden until its stop (the answer, the names of pins). A figure that steps
   with its lines (`data-i`) keeps them unmarked and lights them itself. `.picked` is what the room tapped.
 - A 3D scene: `.gb-fs3d` is its box, `.gb-fs3d-btn` the button that fills the screen with it (`.gb-fs3d-on` while it

@@ -113,7 +113,7 @@ BATCH = 4
 MAX_ROUNDS = 2
 SALT = "walk"       # the walk's part of a fingerprint: no checker script is in it - a factory update is no change of a slide
 RUBRIC = [
-    "Something visibly changes on each Next (the lit line, the figure, the question or its answer) - a stop that looks like the one before it is a fail.",
+    "Something visibly changes on each Next (the lit line, the figure, the question or its answer) - a stop that looks like the one before it is a fail. A slide whose words all show at once, with no Next to press, is correct: do not ask for its lines to be stepped.",
     "The picture shows what the lit line says (a bar rises when the line says it rises; the highlighted part is the part named).",
     "Nothing is empty, hidden, cut, duplicated or contradictory - an empty chart or axis, a label off the edge, the same thing drawn twice, a figure that says one thing while the words say another.",
     "A trainee would know what to do / what the slide teaches - the slide has one point and it is readable from the sheet.",

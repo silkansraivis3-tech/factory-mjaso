@@ -2658,7 +2658,7 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
          "lines": list(enumerate(lines, 1)), "field": field, "words": words,
          "fig": fill(fig) if fig and not is_photo else fig, "is_photo": is_photo, "panel": panel, "is_3d": is_3d(s) or "data-kit3d" in (fig or ""),
          "aspect": photo_aspect(mdir, rel) if rel else None, "fig_ar": fig_aspect(fig), "fig_walks": walks,
-         "static": bool(b.get("static")) or kind == "activity", "tiles": tiles, "spots": spots,
+         "static": bool(b.get("static")) or kind == "activity", "build": bool(b.get("build")), "tiles": tiles, "spots": spots,
          "px_w": spot_width(mdir, m, rel) if spots else 0, "recap": bool(s.get("recap")),
          "claim": s.get("claim"), "claim_is": claim_is, "options": options, "correct": scenario_right(s),
          "why_lines": cs.lines_of(s.get("why")) if s.get("choices") else [], "asks": cs.lines_of(s.get("asks")),
