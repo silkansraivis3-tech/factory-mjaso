@@ -932,6 +932,34 @@ def visual_part(tmp):
     check("the builder cannot sign its own module's visual review", wr.sign_visual(course3, 1, p, BUILDER)[0] == 2)
 
 
+def early_part(tmp):
+    print("\n-- the look comes right after the module's first build, and what it found goes to the modules still to come")
+    course, deck = fixture(tmp, "early")
+    brief_rc, _ = wr.module_sheet(course, 1)
+    brief = Path(wr.walk_dir(course, 1), "visual_brief.md").read_text(encoding="utf-8")
+    check("the brief leads with gate 9 and the standard, and asks for the full-size look at any question",
+          brief_rc == 0 and brief.index("gate 9 first") < brief.index("## Judge at full size")
+          and brief.index("- gate 9:") < brief.index("- gate 5:") and "never failed unopened" in brief, brief[:300])
+    check("one module built and not yet looked at is on time", wr.early_look(course)[0] == 0)
+    add_module(course, 2)
+    os.utime(str(deck), (1, 1))                       # module 1 was built first, module 2 after it
+    rc, lines = wr.early_look(course)
+    check("a second module built before the first had a visual review fails the order check, naming both",
+          rc == 1 and "M01" in "\n".join(lines) and "M02" in "\n".join(lines), lines)
+    p = os.path.join(tmp, "early.json")
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [
+        {"unit": "s03", "gate": 9, "what": "a shore photo on a ship slide"},
+        {"unit": "s02", "gate": 5, "what": "the label runs off"}]}), encoding="utf-8")
+    wr.sign_visual(course, 1, p, BUILDER)
+    check("a review with open fails is not a clean look: the order check still fails", wr.early_look(course)[0] == 1)
+    seen = Path(wr._work(course), "working_claude", wr.SEEN_FILE).read_text(encoding="utf-8")
+    check("signing a review writes the list of faults seen, gate 9 first, for the next writer and builder",
+          seen.index("shore photo") < seen.index("label runs off") and "M01" in seen, seen)
+    wr.accept(course, 1, "Operator", "fixture")
+    check("accepted by a named person, module 1's look counts and the order check passes",
+          wr.early_look(course)[0] == 0, wr.early_look(course))
+
+
 def ai_part(tmp):
     print("\n-- an AI picture: marked on the sheet, listed in the brief, and no pass until a person checked it")
     course, _deck = fixture(tmp, "ai")
@@ -1079,6 +1107,7 @@ def main():
     try:
         visual_part(tmp)
         gate9_part(tmp)
+        early_part(tmp)
         ai_part(tmp)
         walk_tasks_cli_part()
         faults_part(tmp)

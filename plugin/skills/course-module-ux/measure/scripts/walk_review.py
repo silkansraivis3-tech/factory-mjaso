@@ -6,6 +6,8 @@ reviewer, before a module is done.
 THE VISUAL REVIEW (the default - one contact sheet a module):
     python walk_review.py sheet <course> --module N
     python walk_review.py sign-visual <course> --module N --review visual.json --built-by "<who built it>"
+    python walk_review.py order <course>        (1 when a module was built after one that had no clean visual review)
+    python walk_review.py seen <course>         (working_claude/SEEN_IN_EARLIER_MODULES.md; sign-visual keeps it current)
   sheet makes the module's contact sheet (every slide at its last stop, every task page's first question and last
   screen; twelve tiles a picture) for variety and rhythm, and visual_brief.md: the units to judge, each with its own
   picture at full size (every hard gate is judged there, never on a tile), gates 5, 6 and 9 as the fails (gate 9: the
@@ -1112,6 +1114,11 @@ def module_sheet(course, module, out_path=None, width=600, judge_all=False):
     found = faults(course, d.module, {s for s in covered if not d.is_task(s)})
     gated = mix_gates(deck_mix(d.path))
     lines = ["# Visual review - %s" % d.name, "",
+             "**The standard: a slide that does not teach is a fail - gate 9 first.** Judge as a trainee, and as the instructor "
+             "who must teach from it: is the picture the right thing, at the right scale, on a ship; is the slide full; does "
+             "the question only repeat the slide before it; is the right option the longest; is a box standing in for a "
+             "machine. Any unit the sheet raises a question on is opened at full size before you pass or fail it - never "
+             "decided from its tile, and never failed unopened.", "",
              "%d picture(s), %d tiles: every slide at its last stop and every task page (its first question as asked, and "
              "its last screen), labelled, in module order. The sheet is for the module as a whole - variety and rhythm "
              "only; its tiles are too small to judge a slide by:" % (len(paths), len(ims)), ""] + ["- `%s`" % p for p in paths]
@@ -1124,9 +1131,11 @@ def module_sheet(course, module, out_path=None, width=600, judge_all=False):
     else:
         lines += ["Nothing to judge: every unit has a verdict for what it shows now. Return the JSON with no fails."]
     lines += ["", "## Hard-gate fails (only these block the module)", ""]
-    lines += ["- gate %d: %s" % (g, w) for g, w in sorted(VISUAL_GATES.items())]
-    lines += ["  - **%s** - %s" % r for r in SLIDE_GATES]
-    lines += ["  - **%s** (a gate in this module) - %s" % r for r in gated]
+    for g, w in sorted(VISUAL_GATES.items(), reverse=True):      # gate 9 leads
+        lines.append("- gate %d: %s" % (g, w))
+        if g == 9:
+            lines += ["  - **%s** - %s" % r for r in SLIDE_GATES]
+            lines += ["  - **%s** (a gate in this module) - %s" % r for r in gated]
     reasons = text_only_reasons(course, d.module)
     if reasons:
         lines += ["", "Slides kept words only, with the builder's reason (fail one under gate 9 when its reason does not "
@@ -1203,7 +1212,63 @@ def sign_visual(course, module, review_path, built_by=None):
     if pending:
         lines = lines + ["walk_review: NOT DONE - %s: %s not checked by a person; ai-check <course> --module %s --by \"<name>\"" % (
             d.name, ", ".join(pending), d.module)]
+    lines = lines + ["walk_review: the list for the next writers and builders: %s" % seen_earlier(course)]
     return (rc or 1 if pending else rc), lines
+
+
+SEEN_FILE = "SEEN_IN_EARLIER_MODULES.md"
+SEEN_MAX = 12
+
+
+def seen_earlier(course):
+    """-> the path of working_claude/SEEN_IN_EARLIER_MODULES.md: the faults the visual reviewers found in the modules reviewed
+    so far, one line each (gate 9 first, the same words once), for the writer and builder briefs of the modules still to come"""
+    found, seen_words = [], set()
+    for p in sorted(glob.glob(os.path.join(build_dir(course), "M[0-9][0-9]_visual_notes.json"))):
+        for f in (load_json(p, {}) or {}).get("fails") or []:
+            what = str(f.get("what") or "").strip()
+            key = re.sub(r"\W+", " ", what.lower())
+            if what and key not in seen_words:
+                seen_words.add(key)
+                found.append((-int(f.get("gate") or 0), "gate %s, %s: %s" % (f.get("gate"), os.path.basename(p)[:3], what)))
+    lines = ["# Seen in earlier modules", "",
+             "Faults the visual reviewers found in modules already built. Do not make them again.", ""]
+    lines += ["- " + t for _g, t in sorted(found, key=lambda x: x[0])[:SEEN_MAX]] or ["- (none yet)"]
+    path = os.path.join(_work(course), "working_claude", SEEN_FILE)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return path
+
+
+def built_modules(course):
+    """-> [(number, deck path)] of every module that has a built deck, in the order they were built"""
+    out = []
+    for pat, rx in (("module[0-9][0-9]", r"module(\d+)$"), ("M[0-9][0-9]_*", r"M(\d+)_")):
+        for d in glob.glob(os.path.join(_work(course), "modules", pat)):
+            m = re.match(rx, os.path.basename(d))
+            deck = _deck_in(d) if m and os.path.isdir(d) else None
+            if deck:
+                out.append((int(m.group(1)), deck))
+    return sorted(out, key=lambda x: (os.path.getmtime(x[1]), x[0]))
+
+
+def early_look(course):
+    """-> (exit code, [lines]). 1 when a module was built and the next one built after it before the first had a visual
+    review signed with no open fail (a person's accept counts): the visual review belongs to the module's own turn"""
+    mods = built_modules(course)
+    late = []
+    for k, (n, _deck) in enumerate(mods):
+        if k == len(mods) - 1:
+            break                                           # the newest one may still be waiting for its look
+        if not load_json(os.path.join(build_dir(course), "M%02d_visual_notes.json" % n)):
+            late.append("M%02d: no visual review, and module M%02d was built after it" % (n, mods[k + 1][0]))
+        elif not verify(course, n)[0]:
+            late.append("M%02d: visual review not signed clean, and module M%02d was built after it" % (n, mods[k + 1][0]))
+    if late:
+        return 1, ["walk_review: NOT EARLY - a module is looked at right after its first clean build, before the next is built:"] + [
+            "  " + x for x in late]
+    return 0, ["walk_review: every module built so far was looked at before the next was built (%d built)" % len(mods)]
 
 
 def choices(module):
@@ -1473,9 +1538,9 @@ def how_run(env=None, tty=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=("sheet", "sign-visual", "ai-check", "prepare", "faults", "sign", "verify", "accept", "reopen",
-                                    "walk-tasks"))
+                                    "walk-tasks", "seen", "order"))
     ap.add_argument("course", help="the course root or its course\\ folder")
-    ap.add_argument("--module", required=True)
+    ap.add_argument("--module")
     ap.add_argument("--slides")
     ap.add_argument("--stale", action="store_true", help="prepare: only the slides with no verdict for what they show now "
                                                          "(the default; kept so older commands still run)")
@@ -1490,6 +1555,15 @@ def main(argv=None):
     slides = [x for x in (o.slides or "").split(",") if x.strip()] or None
     # the accept and the reopen are the operator's own: the factory cannot tell who runs them, so it records how
     how = how_run()
+    if o.cmd == "seen":
+        print(seen_earlier(o.course))
+        return 0
+    if o.cmd == "order":
+        rc, lines = early_look(o.course)
+        print("\n".join(lines))
+        return rc
+    if not o.module:
+        ap.error("--module is needed for %s" % o.cmd)
     if o.cmd == "sheet":
         rc, lines = module_sheet(o.course, o.module, judge_all=o.all)
     elif o.cmd == "sign-visual":

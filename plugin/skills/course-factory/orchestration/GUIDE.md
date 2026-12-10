@@ -43,6 +43,10 @@ folder; `workspace.py` names it). Scripts are under the course-factory skill fol
 - **Models.** Builders, picture agents and reviewers on Sonnet, in waves of `args.wave`; the session's own model only
   for design, rules and the outcomes stage.
 - **A reviewer is never the builder.** `walk_review.py sign-visual` refuses a builder's name.
+- **A module is looked at right after its first clean build, not after the course.** The next module in a builder's queue
+  starts only when this one's review is signed with no open fail (or a named person accepted it). Each signed review
+  refreshes `working_claude/SEEN_IN_EARLIER_MODULES.md`, which the writer, picture and builder briefs read, so one fault
+  is not made twelve times. `walk_review.py order <master>` fails a course where a module was built after one with no clean look.
 - **Two looks, never a third.** Stage 5: the first review, one fix round by the builder, one review of the new sheet.
   What still fails goes on the operator's list (`walk_review.py accept` / `reopen` are the operator's own).
 - **Fixes after the build** are not this workflow: `fix/GUIDE.md`, one sweep, one check.
