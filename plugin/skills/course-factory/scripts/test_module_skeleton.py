@@ -146,6 +146,10 @@ def main():
               and max(cs.minutes(s) for s in sc if s["kind"] == "slide" and not s.get("active") and not s.get("recap"))
               <= ms.SK["plain_slide_max_minutes"], (doing, plain))
         mc_t = next(i for i, s in enumerate(sc) if s.get("opens") == "MC")
+        first = next(s for s in sc if s["kind"] == "slide")
+        check("the module's first slide is the section layout (every module starts the same way), no other slide is",
+              first.get("layout") == "section" and "opening slide" in first["to_write"]
+              and all(s.get("layout") != "section" for s in sc if s is not first), first.get("layout"))
         check("the recap straight before the module check's task slide, the module check last",
               sc[mc_t - 1].get("recap") and all(k == "module-check" for k in kinds[mc_t + 1:]))
         taught = {t for s in sc if s["kind"] in ("slide", "activity") for t in cs.sub_ilos_of(s)}

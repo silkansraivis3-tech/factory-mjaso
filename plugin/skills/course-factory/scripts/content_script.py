@@ -2269,10 +2269,9 @@ def mix_findings(script, build=None):
     first = by.get(teach[0]["id"]) if teach else None
     if first is not None and seq and seq[0]["id"] == first.get("id"):
         b = sheet.get(first.get("id")) or {}
-        opening = first.get("layout") in ("section", "photo-full") or b.get("composition") == "opener"
-        if not opening and str(first.get("title") or "").strip() and wc(first.get("text") or "") <= LAYOUTS["section"]["words"]:
-            found.append(finding(script, first["id"], "", RULED, "t_opening",
-                                 photo="photo" if picture_of(first)["kind"] == "photo" else "statement"))
+        opening = (b.get("layout") or first.get("layout")) in ("section", "photo-full") or b.get("composition") == "opener"
+        if not opening and str(first.get("title") or "").strip():
+            found.append(finding(script, first["id"], "", RULED, "t_opening"))
     screens = script.get("screens", [])
     recap = next((s for s in screens if s.get("kind") == "slide" and s.get("recap")), None)
     if any(s.get("kind") == "module-check" for s in screens) and not any(s.get("drill") for s in screens) \

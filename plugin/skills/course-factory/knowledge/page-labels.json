@@ -442,7 +442,7 @@
   "t_and_more": "and {k} more",
   "t_visual_mix": "The module's {n} teaching slides show {k} kinds of visual ({kinds}) - at least {min}: a real photograph, a real screen or document, a 2D figure, a chart, a table, cards, two pictures side by side, an annotated photograph. 3D is never needed. Change some slides' pictures to a kind the module lacks. Where the subject truly cannot, a reason in \"visuals_why\" at the top of the script puts this on the course expert's sign-off list - it does not clear it.",
   "t_visual_neighbours": "Two neighbours show the same kind of visual in the same shape or the same figure form: {pairs}. Give one of each pair another kind of visual or another shape.",
-  "t_opening": "suggestion: the module's first slide opens it. Give it \"layout\": \"section\" - its title large on the module's own photograph, the lines beside it.",
+  "t_opening": "the module's first slide opens it: give it \"layout\": \"section\" (its title large on the module's own photograph, the lines beside it) or \"photo-full\". Every module starts the same way.",
   "t_drill": "suggestion: a short drill before the module check - the recap's {n} questions ({recap}) are its words: a slide with \"drill\": \"quick-fire\", each line \"question | answer\", after the module's last teaching slide.",
   "a_one_direction": "one direction: {what} are all one format - {fmt}. The guideline picks the format by what each Sub-ILO asks (L68, instructor_led.py plan); write at least one of them in another: {picks}. Or say why the module stays one format - \"formats_why\" at the top of the script.",
   "a_one_direction_kept": "note: {what} are all one format - {fmt} - kept with the operator's reason: {why}",

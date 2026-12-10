@@ -164,10 +164,8 @@ body.dark-active #counter b{color:var(--navy)}
 .pic.panel{background:var(--deep-2)}
 .pic figcaption,.cap-line{font-size:max(12.5px,.6em);color:var(--dim-l)}
 /* one source photograph for every screen: beside the words (.keep) it fills its column's full height, cropped by cover
-   round its focus point (object-position: the build sheet's or the record's "focus"); the column's width follows the
-   photo's shape (--par, width / height) within its share's bounds (.fit, deck_render.FIT_BOUNDS), so the crop is as
-   small as the words allow at 1024 x 768, 1280 x 800, 1280 x 720 and 1920 x 1080 alike. No photo is cropped, padded or
-   swapped by hand for a screen size. */
+   round its focus point (object-position: the build sheet's or the record's "focus"); the column is one of three fixed
+   widths (data-share, deck_render.SHARE_VW). No photo is cropped, padded or swapped by hand for a screen size. */
 .pic.keep>img{width:100%;height:100%;object-fit:cover}
 /* a photograph that stands in for one still to take at the school says so, above it */
 .pic .standin{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:.7em 1.2em;font-size:var(--fs-s);line-height:1.3;
@@ -182,38 +180,41 @@ body.dark-active #counter b{color:var(--navy)}
 .side{--pw:50vw;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:auto auto minmax(0,1fr);
   grid-template-areas:"kick pic" "head pic" "body pic"}
 .side[data-share="third"]{--pw:34vw}
-.side[data-share="half"]{--pw:50vw}
-.side[data-share="most"]{--pw:62vw}
-/* a 4:3 tablet is narrow for a half-and-half slide: the words keep a little more room there */
+.side[data-share="half"]{--pw:44vw}
+.side[data-share="most"]{--pw:58vw}
+/* three fixed widths (deck_render.SHARE_VW): a photograph is cropped to its column round its focus point, never the
+   column to the photograph (a photo that the column would crop too far is given the next share up, deck_render.photo_share),
+   so the words keep one width from slide to slide. A 4:3 tablet is narrow for a half-and-half slide: the words keep a
+   little more room there */
 @media (max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){.side[data-share="half"]{--pw:45vw}.side[data-share="most"]{--pw:56vw}}
-/* a photograph's column (.fit, the photo's shape in --par): as wide as the photo needs to fill the full height, within
-   its share's bounds (deck_render.FIT_BOUNDS) - after the fixed shares above, so it wins on every screen */
-.side.fit[data-share]{--pw:clamp(var(--pw-lo),calc(100vh * var(--par)),var(--pw-hi))}
-.side.fit[data-share="third"]{--pw-lo:30vw;--pw-hi:42vw}
-.side.fit[data-share="half"]{--pw-lo:44vw;--pw-hi:56vw}
-.side.fit[data-share="most"]{--pw-lo:56vw;--pw-hi:66vw}
-/* a 4:3 screen is narrow for words beside a landscape photo: there the column is only as wide as the photo's focus floor
-   needs (deck_render.FOCUS_SHOWN, with a little room), and the words take the rest */
+/* ... and there, with no room to spare, a photograph's column (.fit, the photo's shape in --par) is as wide as the photo
+   needs to fill the full height, within its share's bounds (deck_render.FIT_BOUNDS_43, FIT_LEAN: only the share of the
+   photo's focus floor, so the words take the rest) */
 @media (max-aspect-ratio:7/5){
-  .side.fit[data-share]{--pw:clamp(var(--pw-lo),calc(100vh * var(--par) * .42),var(--pw-hi))}
-  .side.fit[data-share="third"]{--pw-lo:26vw;--pw-hi:44vw}
-  .side.fit[data-share="half"]{--pw-lo:34vw;--pw-hi:56vw}
-  .side.fit[data-share="most"]{--pw-lo:44vw;--pw-hi:66vw}
+  .side.fit[data-fit]{--pw:clamp(var(--pw-lo),calc(100vh * var(--par) * .42),var(--pw-hi))}
+  .side.fit[data-fit="third"]{--pw-lo:26vw;--pw-hi:44vw}
+  .side.fit[data-fit="half"]{--pw-lo:34vw;--pw-hi:56vw}
+  .side.fit[data-fit="most"]{--pw-lo:44vw;--pw-hi:66vw}
+  .L-case.side.fit[data-fit]:has(.opts){--pw:38vw}      /* a case with choices: the words take the wider column, so each choice stays on one line */
 }
 .side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
 /* a photograph bleeds to the slide's edges; a drawing keeps a margin */
-.side>.pic.photo,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
-.side[data-side="left"]>.pic.photo,.side[data-side="left"]>.pic.panel{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
+.side>.pic.photo{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
+.side[data-side="left"]>.pic.photo{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
 .side[data-share="most"] h2{max-width:16ch}
 /* the title and its words are one group from the top: never spread apart by gaps between the blocks (SCMA M01 s24: two
    short points floated mid-screen, far from their title). A short column is filled by larger type instead (.grow, the
    --grow factor from deck_render.grow: few words, larger words) and by the picture beside it */
 .slide.grow{--fs:calc(clamp(22px,2.85vmin,34px) * var(--grow,1));--fs-lead:calc(clamp(24px,3.4vmin,42px) * var(--grow,1))}
-/* a drawing fills its share too: its white sheet runs to the slide's edges, the drawing as large as the sheet allows */
-.side>.pic.sheet{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0;
-  padding:var(--pad-t) var(--pad-x) var(--pad-t) var(--gap);background:var(--white)}
-.side[data-side="left"]>.pic.sheet{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x));
-  padding:var(--pad-t) var(--gap) var(--pad-t) var(--pad-x)}
+/* a drawing sits in one container wherever it is - beside the words, across the slide, on the light or the Navy ground:
+   a white sheet with no border that runs to the slide's edges as a photograph does, the same padding; a 3D scene's panel
+   is the same sheet in Navy */
+.side>.pic.sheet,.side>.pic.panel{margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b)) 0}
+.side[data-side="left"]>.pic.sheet,.side[data-side="left"]>.pic.panel{margin:calc(-1 * var(--pad-t)) 0 calc(-1 * var(--pad-b)) calc(-1 * var(--pad-x))}
+.side>.pic.sheet{padding:var(--pad-t) var(--pad-x) var(--pad-t) var(--gap)}
+.side[data-side="left"]>.pic.sheet{padding:var(--pad-t) var(--gap) var(--pad-t) var(--pad-x)}
+.pic.sheet{background:var(--white)}
+.L-figure-stage>.pic.sheet{margin:0 calc(-1 * var(--pad-x));padding:clamp(16px,2vmin,32px) var(--pad-x)}
 .pic.sheet svg{width:100%;height:100%}
 
 /* ---------- 1 photo-full: the photograph is the slide; title and a line on a solid block in a bottom corner */
@@ -269,8 +270,6 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 4 figure-stage: one drawing or 3D scene across the slide; its numbered names in a row under it */
 .L-figure-stage{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"kick" "head" "pic" "body"}
 .L-figure-stage h2{max-width:none}
-.L-figure-stage>.pic{background:var(--white);border:var(--hair)}
-.dark.L-figure-stage>.pic{border:0}              /* a drawing keeps its white sheet on the Navy ground */
 .L-figure-stage .words{padding-top:.7em}
 .L-figure-stage .legend{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.4em var(--gap)}
 .L-figure-stage .legend>li{max-width:none;padding-top:.45em;border-top:var(--rule)}
@@ -296,17 +295,16 @@ body.dark-active #counter b{color:var(--navy)}
   gap:var(--gap);min-height:0}
 .col{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
 .col>*{grid-area:auto}                 /* the column's own two rows, not the slide's named areas */
-/* each thing's photo in its own shape (aspect-ratio from the build), standing on its name; a column too short crops it */
-.col .pic{min-height:0;background:transparent}
-.col .pic[style*="aspect-ratio"]{align-self:end;width:100%;height:auto;max-height:100%}
+/* every tile's photo fills the same box (one shape for the slide, --tile, the tiles' median), cropped by cover round its
+   focus point, so the tiles' tops and feet line up */
+.col .pic{min-height:0;background:transparent;aspect-ratio:var(--tile,4/3);width:100%;height:auto;max-height:100%;align-self:start}
 .col .pic:not(.keep)>img{object-fit:cover}
 .col .lab{padding-top:.5em;border-top:var(--rule)}
 .dark .col .lab{border-top-color:var(--blue)}
+.col .line{font-weight:400}            /* a tile's one line is set in the same ink as the words under it */
 .col h3{margin:0;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--navy)}
 .dark .col h3{color:var(--white)}
 .col p{margin:.25em 0 0;max-width:30ch}
-.col .line{color:var(--dim-l)}
-.dark .col .line{color:var(--on-navy)}
 
 /* ---------- 7 number: one value, very large, its meaning under it; the picture of the thing beside them (data-side,
    data-share as every side layout) */
@@ -352,16 +350,11 @@ body.dark-active #counter b{color:var(--navy)}
 .L-case .words{gap:.55em;line-height:1.26}
 .L-case .words>.opts,.L-case .words>.vote{margin-top:.2em}    /* the room's answers stay right under the question */
 .L-case:not(.solo) .words>.answer{margin-top:auto}           /* the answer at the foot, under the question and the choices */
-/* the case's words come first: its photograph's column is the narrowest its share allows, so the facts, the question,
-   the choices and the answer fit beside it (SCMA M01 s07: four facts, four choices and four reasons) */
-@media (min-aspect-ratio:7/5){.L-case.side.fit[data-share]{--pw:var(--pw-lo)}}     /* a 4:3 screen leans already */
-/* a case with choices on a 4:3 tablet: the words take the wider column, so each choice stays on one line */
-@media (max-aspect-ratio:7/5){.L-case.side.fit[data-share]:has(.opts){--pw:38vw}}
 .L-case .words:has(>.answer.why){gap:.4em}
 .L-case .answer.why .rv{padding:.12em 0}/* no picture: the answer takes the second column, so the words never run past the foot */
 .L-case.solo .words:has(>.answer){position:relative;padding-right:calc(50% + var(--gap) / 2)}
 .L-case.solo .words>.answer{position:absolute;top:0;right:0;width:calc(50% - var(--gap) / 2)}
-.L-case h2{font-size:calc(var(--fs-h) * .9);margin-bottom:.3em}
+.L-case h2,.L-task h2{font-size:calc(var(--fs-h) * .9);margin-bottom:.3em}      /* the two layouts with most to say beside their title: one smaller title size */
 .L-case:has(.claim)>h2{display:none}          /* the claim is the headline; the title still names the slide in the overview */
 .L-case .claim{margin:0;font-size:var(--fs-h);line-height:1.08;font-weight:800;color:var(--navy);max-width:20ch;text-wrap:balance}
 .L-case.dark .claim{color:var(--white)}
@@ -433,7 +426,7 @@ body.dark-active #counter b{color:var(--navy)}
 .L-task.solo,.L-task.solo[data-side="left"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"kick" "code" "head" "body"}   /* a room activity with no picture: its words take the width */
 .L-task .code{grid-area:code;margin:0 0 .08em;font-size:clamp(64px,13vmin,170px);line-height:1.2;font-weight:800;color:var(--steel);letter-spacing:-.03em}
 .dark.L-task .code{color:var(--blue)}
-.L-task h2{margin-bottom:.35em;font-size:calc(var(--fs-h) * .85)}
+.L-task h2{margin-bottom:.35em}      /* (its size is set with the case's, above) */
 /* the meta row: time, group, place, what to hand in - small labels beside their values, between two rules */
 .L-task .meta{display:flex;flex-wrap:wrap;margin:0;font-size:var(--fs-s);font-weight:700;color:var(--navy);border-top:var(--rule);
   border-bottom:var(--hair)}
@@ -456,7 +449,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* a 4:3 screen: the steps a little smaller, so a task's whole sheet fits beside its picture */
 @media (max-aspect-ratio:7/5){.L-task .words>.steps{font-size:.88em}.L-task .words{gap:.35em}}
 /* ... and on a short screen (1280 x 720) a task's picture column stays narrow, the words wide */
-@media (max-height:760px) and (min-aspect-ratio:7/5){.L-task.side.fit[data-share="third"]{--pw-hi:38vw}.L-task .words>.steps{font-size:.94em}}
+@media (max-height:760px) and (min-aspect-ratio:7/5){.L-task .words>.steps{font-size:.94em}}
 .L-task .words>*{flex:0 0 auto}         /* nothing is squeezed: a long field is shortened by its own line count */
 .L-task .words>.steps{flex:1 0 auto;display:flex;flex-direction:column;gap:.3em}
 .L-task .words>.steps>li{flex:none}

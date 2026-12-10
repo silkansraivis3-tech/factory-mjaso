@@ -94,7 +94,7 @@ SCRIPT = {
     "operator_facts": [{"fact": "On our simulator the ESD button is on the left console.", "where": "s03"}],
     "sources": ["IGC Code 2016: 1.2, 4.21-4.24 (containment systems)", "SIGTTO Liquefied Gas Handling Principles, 4th ed.: ch. 1-2"],
     "screens": [
-        {"id": "s01", "sub_ilo": "1.1", "kind": "slide", "title": "Why gas tankers are different", "text": S01_TEXT, "visual_kind": "photo",
+        {"id": "s01", "sub_ilo": "1.1", "kind": "slide", "title": "Why gas tankers are different", "text": S01_TEXT, "visual_kind": "photo", "layout": "section",
          "visual": "Photograph of a membrane LNG carrier alongside", "picture": {"kind": "photo", "aspect": "4:3", "shows": "A membrane LNG carrier alongside"}, "notes": S01_NOTES, "minutes": 5},
         {"id": "s02", "sub_ilo": "1.1", "kind": "slide", "title": "Three ways to keep the cargo liquid", "text": S02_TEXT, "visual_kind": "model_3d",
          "visual": "3D model of a semi-refrigerated tank - turn it and cut it open to see its insulation and its cooling coil",
@@ -652,7 +652,7 @@ def main():
         check("six slides of one layout - over the cap and neighbours of one layout: notes naming it; the module's first "
               "slide is told about the section layout",
               rule(cs.mix_findings(mod(same))) == [("t_shape_cap", cs.NOTE), ("t_shape_neighbours", cs.NOTE),
-                                                  ("t_visual_neighbours", cs.NOTE), ("t_opening", cs.NOTE)]
+                                                  ("t_visual_neighbours", cs.NOTE), ("t_opening", cs.FAIL)]
               and "figure-stage" in cs.mix_findings(mod(same))[0]["detail"], cs.mix_findings(mod(same)))
         kept = cs.mix_findings(mod(same, shape_why="Old course.", visuals_why="One drawing kind."))
         check("... an old script's reason fields (\"shape_why\", \"visuals_why\") change nothing",

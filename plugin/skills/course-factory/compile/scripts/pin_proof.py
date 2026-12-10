@@ -38,12 +38,15 @@ SHOWN = ((233, 165, 30), (92, 192, 230), (255, 255, 255))     # each screen's ou
 
 
 def column(w, h, par, share):
-    """(width, height) in px of the pins slide's photo column at a w x h screen - deck.css .side.fit: its width within
-    the share's bounds, as wide as the photo's shape needs (on a 4:3 screen only FIT_LEAN of it), bled to the edge"""
+    """(width, height) in px of the pins slide's photo column at a w x h screen - deck.css data-share: the share's fixed
+    width; on a 4:3 screen (deck.css .fit) as wide as the photo's shape needs (FIT_LEAN of it) within the share's bounds;
+    bled to the edge"""
     four3 = w / float(h) <= 1.4
-    lo, hi = (dr.FIT_BOUNDS_43 if four3 else dr.FIT_BOUNDS)[share]
-    want = h * par * (dr.FIT_LEAN if four3 else 1.0)
-    pw = max(lo * w / 100.0, min(want, hi * w / 100.0))
+    if four3:
+        lo, hi = dr.FIT_BOUNDS_43[share]
+        pw = max(lo * w / 100.0, min(h * par * dr.FIT_LEAN, hi * w / 100.0))
+    else:
+        pw = dr.SHARE_VW[share] * w / 100.0
     pad_x = max(28.0, min(0.042 * w, 88.0))
     return pw + pad_x, float(h)
 

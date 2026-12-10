@@ -109,7 +109,7 @@ def estimate(screen, template="", variant="text-only"):
 COLUMN = 0.55            # under this share of the column's height, the column is mostly empty (audit_compose wordsColumn)
 COLUMN_SIZES = ("1920x1080", "1280x800")
 FIT = {"third": (0.30, 0.42), "half": (0.44, 0.56), "most": (0.56, 0.66)}   # the picture column, of the slide's width
-GROW = ((10, 1.7), (16, 1.45), (22, 1.3), (28, 1.15))       # deck_render.GROW: (words on screen at most, type grown by)
+GROW = ((16, 1.5), (22, 1.3), (28, 1.15))       # deck_render.GROW: (words on screen at most, type grown by)
 COLUMN_LAYOUTS = ("steps", "table", "case", "pins")          # deck_render.GROW_LAYOUTS less the section
 CH = 0.61                # a "ch" (deck.css max-width), in type sizes
 HEAD = 0.55              # mean width of a heading's (bolder) character, in type sizes

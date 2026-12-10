@@ -719,6 +719,10 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         if team and team[0] == bi:
             screens.append(task_slide("TT1", team[1], SK["team_minutes"], team_t=True))
             emit("TT1", "self-check", team[1], lambda m: "team task", "q")
+    opener = next((s for s in screens if s.get("kind") == "slide" and not s.get("recap")), None)
+    if opener is not None:      # every module starts the same way: its first slide is the section layout
+        opener["layout"] = "section"
+        opener["to_write"] += " It is the module's opening slide (layout section): its title large beside the module's own photograph."
     screens.append({"id": nid("s"), "kind": "slide", "recap": True, "title": "What to take away", "text": "", "asks": "",
                     "visual_kind": "none", "visual": "", "notes": "", "minutes": SK["recap_minutes"],
                     "to_write": "The recap: 3-6 lines, one a line, \"Short title - one sentence\", 24 words or fewer, the "

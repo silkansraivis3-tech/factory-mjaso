@@ -98,8 +98,8 @@ def main():
           in st_out and re.search(r"\.lt-sep\{display:none\}", css) and '.lt-v::before{content:"\\2013"' in css, st_out[-600:])
     sc_out, _, _ = dr.render(slide(layout="task", kind="task-slide", lines=lines("Alone on the tablet: isolation."),
                                    task=dict(task, pic=IMG, tablet=True, before=["What proves dead", "The insulation test"])))
-    check("a task slide with few words is set larger (.grow), and what the set covers reads at body size, not small "
-          "(SCMA M01 SC1: 'too small text')", " grow" in tag(sc_out)
+    check("a task slide is one body size - few words are not set larger (no .grow), and what the set covers reads at body "
+          "size, not small (SCMA M01 SC1: 'too small text')", " grow" not in tag(sc_out) and " dense" not in tag(sc_out)
           and re.search(r"\.L-task \.words>\.steps\.before\{[^}]*font-size:var\(--fs\)", css), tag(sc_out))
     # M01 a01: the deck showed the title, the minutes and the steps - the roles, the safety, what fails it and what to hand
     # in were in the script and dropped
@@ -175,39 +175,25 @@ def main():
           and re.search(r"\.L-task \.words>\.steps>li\{margin-top:auto\}", css))
 
     # one source photograph fits every screen: beside the words it fills its column's full height round its focus point
-    # (SCMA M01 s05 and a01: a photo in the top half, Navy below), the column as wide as the photo's shape and the share allow
-    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.33, share="third",
+    # (SCMA M01 s05 and a01: a photo in the top half, Navy below); the column is one of three fixed widths
+    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.0, share="third",
                                 lines=lines("50 V | 1 MOhm", "500 V | 0.3 MOhm")))
-    check("a photo beside the words: the section is .fit with the photo's shape (--par), the picture .keep",
-          "fit" in tag(out).split('"')[1].split() and "--par:1.3300" in tag(out) and 'class="pic photo keep"' in out, out[:500])
+    check("a photo beside the words: the picture .keep, in a share's column (.fit only narrows it on a 4:3 tablet)",
+          "fit" in tag(out).split('"')[1].split() and "--par:1.0000" in tag(out) and 'class="pic photo keep"' in out
+          and 'data-share="third"' in tag(out), out[:500])
     keep = re.search(r"\.pic\.keep>img\{([^}]*)\}", css)
     check("deck.css: a .keep photo fills its whole column (100 % by 100 %, cover) - never a band of Navy under it",
           keep and "width:100%" in keep.group(1) and "height:100%" in keep.group(1) and "object-fit:cover" in keep.group(1),
           keep and keep.group(1))
-    bounds = {k: tuple(float(x) for x in re.search(r'\.side\.fit\[data-share="%s"\]\{--pw-lo:([\d.]+)vw;--pw-hi:([\d.]+)vw\}' % k, css).groups())
-              for k in ("third", "half", "most")}
-    check("deck.css's column bounds are deck_render.FIT_BOUNDS", bounds == {k: tuple(map(float, v)) for k, v in dr.FIT_BOUNDS.items()},
-          bounds)
-
-    four3 = re.search(r"@media \(max-aspect-ratio:7/5\)\{\s*\.side\.fit\[data-share\]\{--pw:clamp\(var\(--pw-lo\),calc\(100vh \* var\(--par\) \* ([\d.]+)\)", css)
-    b43 = {k: tuple(float(x) for x in re.findall(r'\.side\.fit\[data-share="%s"\]\{--pw-lo:([\d.]+)vw;--pw-hi:([\d.]+)vw\}' % k, css)[1])
+    widths = {k: float(re.search(r'\.side\[data-share="%s"\]\{--pw:([\d.]+)vw\}' % k, css).group(1)) for k in ("third", "half", "most")}
+    check("deck.css's three column widths are deck_render.SHARE_VW; outside a 4:3 screen nothing makes a column follow its photo",
+          widths == {k: float(v) for k, v in dr.SHARE_VW.items()} and ".fit" not in css.split("@media (max-aspect-ratio:7/5){")[0].split("/* ... and there")[0].replace(".side.fit[data-share]", ""), widths)
+    four3 = re.search(r"@media \(max-aspect-ratio:7/5\)\{\s*\.side\.fit\[data-fit\]\{--pw:clamp\(var\(--pw-lo\),calc\(100vh \* var\(--par\) \* ([\d.]+)\)", css)
+    b43 = {k: tuple(float(x) for x in re.findall(r'\.side\.fit\[data-fit="%s"\]\{--pw-lo:([\d.]+)vw;--pw-hi:([\d.]+)vw\}' % k, css)[0])
            for k in ("third", "half", "most")}
     check("... and on a 4:3 screen the lean column (FIT_LEAN, FIT_BOUNDS_43), the words first",
           four3 and float(four3.group(1)) == dr.FIT_LEAN and b43 == {k: tuple(map(float, v)) for k, v in dr.FIT_BOUNDS_43.items()},
           (four3 and four3.group(0), b43))
-
-    def shown(ar, share, W, H):
-        """the share of a photo a .fit column shows at a W x H screen (the CSS above, in numbers)"""
-        lean = W / float(H) <= 1.4
-        lo, hi = (dr.FIT_BOUNDS_43 if lean else dr.FIT_BOUNDS)[share]
-        w = min(max(lo * W / 100.0, H * ar * (dr.FIT_LEAN if lean else 1)), hi * W / 100.0)
-        return min(w / H, ar) / max(w / H, ar)
-    screens = ((1280, 800), (1024, 768), (1280, 720), (1920, 1080))
-    worst = min(shown(ar, sh, W, H) for W, H in screens for sh, ars in
-                (("half", (0.6, 0.75, 1.0, 1.33, 1.5, 1.78)), ("most", (0.6, 1.0, 1.39, 1.78)), ("third", (0.6, 0.78, 1.0, 1.33)))
-                for ar in ars)
-    check("... a photo 3:5 to 16:9 (to 4:3 in a third) shows at least the focus floor at every screen size - no crop by hand",
-          worst >= dr.FOCUS_SHOWN, worst)
     # pins: M01 s13 showed 76 % and s02's pin 1 sat on blank wall - the generic ".pic>div" rule made the pin box the
     # column's shape, so the pins (in % of the box) left their parts
     pinrule = re.search(r"\.L-pins \.pic>\.pinbox\{([^}]*)\}", css)
@@ -368,7 +354,7 @@ def main():
     check("a pin on the photo's edge is kept 3 % inside it", "left:3.00%;top:3.00%" in out and "left:97.00%;top:97.00%" in out, out)
     _, _, notes = dr.render(slide(layout="steps", fig=IMG, is_photo=True, aspect=1, lines=lines(*(["seven words in this one line here"] * 6)) [:6]))
     check("a slide over about 35 words on screen is a note", any("a slide carries about 35" in x for x in notes), notes)
-    out, _, _ = dr.render(slide(layout="number", side="right", share="third", fig=IMG, is_photo=True, aspect=1.4, lines=lines("98 %: never full")))
+    out, _, _ = dr.render(slide(layout="number", side="right", share="third", fig=IMG, is_photo=True, aspect=1.0, lines=lines("98 %: never full")))
     check("number: the picture beside the value (a picture column), the value very large, its meaning under it",
           "side" in tag(out).split('"')[1].split() and 'data-share="third"' in tag(out) and '<div class="cap">' not in out
           and out.index('class="big"') < out.index('data-script-field="text"'), out[:400])
@@ -517,10 +503,10 @@ def main():
                                 lines=lines("Fault current, time, distance", "PPE is the last line")))
     big_out, _, _ = dr.render(slide(layout="steps", fig=IMG, is_photo=True, aspect=1.4, lines=lots))
     check("a short words column is filled by larger type (.grow, --grow), a full one is not",
-          " grow" in tag(out) and "--grow:1.70" in tag(out) and " grow" not in tag(big_out)
+          " grow" in tag(out) and "--grow:1.50" in tag(out) and " grow" not in tag(big_out)
           and re.search(r"\.slide\.grow\{--fs:calc\([^}]*var\(--grow", css), (tag(out), tag(big_out)))
-    check("case: the words come first - the photo's column is the narrowest its share allows",
-          re.search(r"\.L-case\.side\.fit\[data-share\]\{--pw:var\(--pw-lo\)\}", css))
+    check("a short column is set larger by 1.5 at most (it was 1.7)",
+          dr.GROW == ((16, 1.5), (22, 1.3), (28, 1.15)) and dr.grow(8) == 1.5 and dr.grow(20) == 1.3 and dr.grow(29) is None)
     out, _, _ = dr.render(slide(layout="case", fig=SVG, fig_ar=1.4, lines=few, ask="Why?", reveal_lines=["Because."]))
     check("case: a drawing is never under the words - it stands whole in its own column beside them (PPP M02 s06, M03 s32)",
           "side" in tag(out).split('"')[1].split() and 'class="pic sheet"' in out, out[:400])
@@ -538,6 +524,43 @@ def main():
     check("a line that starts with a number that is not its own step number gets no step badge", out.count('class="n"') == 0, out)
     out = "".join(dr.items([(1, "1 Isolate"), (2, "2 Lock"), (3, "3 Test")], "text"))
     check("a numbered list keeps its step badges", out.count('class="n"') == 3, out)
+
+    # one title size, a table's header only when it is one, the tone of a layout, the dark cap
+    check("title sizes: the case and the task share one smaller title (the two with most beside it), the rest the one size",
+          re.search(r"\.L-case h2,\.L-task h2\{[^}]*font-size:calc\(var\(--fs-h\) \* \.9\)", css)
+          and not re.search(r"(?<!,)\.L-task h2\{[^}]*font-size", css))
+    cells = lines("Duty | Choose | Because", "Fuse | Short circuit | Cuts the current", "Relay | Overload | Opens the circuit")
+    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.3, lines=cells))
+    check("a table whose first line reads as a header draws it as one", out.count("<th>") == 3, out)
+    data = lines("Supply swing | +6 %", "Load swing | -10 %", "Dead band | 2 %")
+    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.3, lines=data))
+    check("a first data row (it has numbers) is never drawn as a header", "<th>" not in out, out)
+    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.3, lines=data, header=True))
+    check("... unless the writer says it is one (\"header\": true), and the writer's false wins over a header look",
+          out.count("<th>") == 2 and "<th>" not in dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.3,
+                                                                 lines=cells, header=False))[0], out)
+    out, _, _ = dr.render(slide(layout="table", fig=IMG, is_photo=True, aspect=1.8, share="third", lines=cells))
+    check("a wide photo in a third takes a half (data-share), and a 4:3 tablet still bounds its column by the third asked for "
+          "(data-fit)", 'data-share="half"' in tag(out) and 'data-fit="third"' in tag(out), tag(out))
+    check("a photo that its column would crop past the floor on a 1280 x 800 screen takes the next share up - three widths "
+          "only; every photo from 3:5 to 16:9 is then shown at the floor",
+          [dr.photo_share("third", ar) for ar in (0.6, 1.0, 1.4, 1.6, 1.8)] == ["third", "third", "third", "half", "half"]
+          and dr.photo_share("most", 0.6) == "most"
+          and all(min(r, ar) / max(r, ar) >= dr.FOCUS_SHOWN for ar in (0.6, 1.0, 1.4, 1.8) for r in [
+              (dr.SHARE_VW[dr.photo_share("third", ar)] * 12.8 + dr.PAD_X) / 800.0]))
+    check("tone follows the layout: a value, an opener, a question and a full photograph dark; a drawing never on Navy; "
+          "the writer's tone wins",
+          [dr.tone_of(slide(), x) for x in ("number", "section", "case", "photo-full", "steps", "table")] ==
+          ["dark", "dark", "dark", "dark", "light", "light"]
+          and dr.tone_of(slide(fig=SVG), "case") == "light" and dr.tone_of(slide(tone="dark", fig=SVG), "steps") == "dark"
+          and dr.tone_of(slide(tone="light"), "case") == "light")
+    mix = [("s%02d" % k, lay, True, k % 2 == 1) for k, lay in enumerate(["section", "steps", "steps", "case", "number", "table",
+                                                                       "steps", "steps", "steps", "steps"])]
+    gone = dr.lighten(mix, 0.2)
+    check("the dark cap: ten slides, all dark, two may stay - the drawings go light first, then the layouts that are not dark "
+          "by default, the opener and the value stay dark", sorted(gone) == [1, 2, 3, 5, 6, 7, 8, 9], gone)
+    check("... under the cap nothing is lightened, and a full photograph is not counted",
+          dr.lighten(mix[:4], 1.0) == [] and dr.lighten([("a", "photo-full", True, False)] * 5, 0.2) == [])
 
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0

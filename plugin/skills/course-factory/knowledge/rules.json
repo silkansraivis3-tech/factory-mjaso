@@ -135,6 +135,9 @@
    "severity": "must-fix",
    "gate": 9,
    "codes": {
+    "t_opening": {
+     "says": "The module's first slide is its opening slide - the section layout (or a full-screen photograph) - so every module starts the same way."
+    },
     "t_empty": {
      "says": "A words-only slide fills its screen at 1920 x 1080 and 1280 x 800 even at the largest type, or it gets a picture; a slide kept words-only says why for the reviewer (text_only_why in the build sheet). A slide with its picture beside its words fills its words column at both sizes too (at least 55 % of the column's height): the picture fills only its own column."
     },
@@ -278,9 +281,6 @@
     },
     "t_layout_setting": {
      "says": "A layout's settings are the ones it takes, with their allowed values."
-    },
-    "t_opening": {
-     "says": "The module's first slide is built as its opening slide."
     },
     "t_drill": {
      "says": "A short drill from the recap's questions comes before the module check."

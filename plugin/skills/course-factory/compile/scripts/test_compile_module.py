@@ -335,6 +335,10 @@ def task_link_part(tmp):
           cm.landing_photo(two, {"screens": {"s01": {"figure": "figures/a.html"}, "s02": {"figure": "assets\\img\\b.jpg"}}}) == "assets/img/b.jpg"
           and cm.landing_photo(two, {"landing_photo": "assets/img/c.png", "screens": {"s02": {"figure": "assets/img/b.jpg"}}}) == "assets/img/c.png"
           and cm.landing_photo(two, {"screens": {"s01": {"figure": "figures/a.html"}}}) == "")
+    check("the module's code on the start page and the kicker is its programme number (the title's), not the build folder's",
+          cm.programme_code({"title": "M4. Sensors, transmitters"}, "M03") == "M04"
+          and cm.programme_code({"title": "M11. Generation"}, "M09") == "M11"
+          and cm.programme_code({"title": "Gas as fuel"}, "M03") == "M03" and cm.programme_code({"title": "M4 sensors"}, "M03") == "M03")
     sc = {"module": 1, "title": "T", "screens": [{"id": "a01", "kind": "activity", "title": "Simulator run", "simulator": {"simulator": "LNG"},
                                                  "text": "Run it.\nReport.", "minutes": 10}]}
     import task_pages as tp

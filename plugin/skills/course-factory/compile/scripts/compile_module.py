@@ -2523,7 +2523,7 @@ def task_html(script, s, b, base, m, mdir, probs, where, figdir=None):
     # each critical item by its "short" name on the slide (the writer's, else its first words - deck_render.short_item)
     crit = [(j, x["item"], cs.as_text(x.get("short")).strip() if x.get("short") else "")
             for j, x in enumerate(s.get("criteria") or []) if isinstance(x, dict) and x.get("critical") and x.get("item")]
-    c = {"attrs": d, "title": title, "label": layer_label(d["data-kind"], s), "place": "%s · %s" % (m, code) if opens else m,
+    c = {"attrs": d, "title": title, "label": layer_label(d["data-kind"], s), "place": "%s · %s" % (programme_code(script, m), code) if opens else programme_code(script, m),
          "lines": list(enumerate(lines, 1)), "field": "text", "kind": kind, "n": 1,
          "task": {"code": code, "code_shown": opens, "meta": meta, "before": cs.lines_of(s.get("before")), "pic": pic,
                   "tablet": tablet, "pic_kind": pic_kind, "aspect": aspect, "roles": roles,
@@ -2654,8 +2654,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         claim_is = claim_is.strip().lower() in ("true", "yes", "t")
     options = cs.lines_of(s.get("choices")) or (s.get("options") if s.get("claim") is None and kind == "slide" and s.get("correct") is not None else None)
     words = cs.wc(" ".join(lines)) + cs.wc(s.get("claim") or "") + cs.wc(cs.as_text(s.get("ask")))
-    c = {"attrs": d, "title": s.get("title"), "label": label, "place": "%s · %d / %d" % (m, n, total), "n": n, "kind": kind,
-         "lines": list(enumerate(lines, 1)), "field": field, "words": words,
+    c = {"attrs": d, "title": s.get("title"), "label": label, "place": "%s · %d / %d" % (programme_code(script, m), n, total), "n": n, "kind": kind,
+         "lines": list(enumerate(lines, 1)), "field": field, "words": words, "header": b.get("header", s.get("header")),
          "fig": fill(fig) if fig and not is_photo else fig, "is_photo": is_photo, "panel": panel, "is_3d": is_3d(s) or "data-kit3d" in (fig or ""),
          "aspect": photo_aspect(mdir, rel) if rel else None, "fig_ar": fig_aspect(fig), "fig_walks": walks,
          "static": bool(b.get("static")) or kind == "activity", "build": bool(b.get("build")), "tiles": tiles, "spots": spots,
@@ -2719,6 +2719,13 @@ def layout_mix(m, slides):
 # ------------------------------------------------------------------ the page
 def build_path(course, module):
     return os.path.join(cs.paths(course, module)["dir"], cs.mid(module) + ".build.json")
+
+
+def programme_code(script, m):
+    """the module's code as the trainee sees it: its own number in the programme ("M4. Sensors ..." is M04), else the
+    folder's - the build order and the programme order differ in some courses"""
+    t = re.match(r"\s*M(\d{1,2})\s*[.:]", script.get("title") or "")
+    return "M%02d" % int(t.group(1)) if t else m
 
 
 def short_title(title):
@@ -3951,12 +3958,16 @@ def compile_deck(script, build, mdir, figdir, version, approved):
     for x in deck_render.variety([(cs.place(script, s["id"]), DECK_LAYOUTS.get(s["id"])) for s in screens]):
         note_once("Note: %s: %s - a note for the visual review" % (m, x))
     note_once(layout_mix(m, slides))
-    # at most a fifth of the module's slides on the Navy ground; a full-screen photograph is its own ground
-    dark = [s["id"] for s, x in zip(screens, slides) if re.search(r'<section class="[^"]*\bdark\b', x)
-            and DECK_LAYOUTS.get(s["id"]) != "photo-full"]
-    if len(dark) > DARK_SHARE * len(slides):
-        note_once("Note: %s: %d of its %d slides are on the dark ground (%s) - more than the 80 / 20 guide (%d); a note only "
-                  "(2.116.0), never a block" % (m, len(dark), len(slides), ", ".join(dark), int(DARK_SHARE * len(slides))))
+    # at most a fifth of the module's slides on the Navy ground (a full-screen photograph is its own ground): the slides
+    # that need it least are drawn light, and the build says which
+    is_dark = lambda x: bool(re.search(r'<section class="[^"]*\bdark\b', x))
+    gone = deck_render.lighten([(s["id"], DECK_LAYOUTS.get(s["id"]), is_dark(x), bool(re.search(r'class="pic (?:sheet|panel)\b', x)))
+                                for s, x in zip(screens, slides)], DARK_SHARE)
+    for k in gone:
+        slides[k] = re.sub(r'(<section class="[^"]*?)\s+dark\b', r"\1", slides[k], count=1)
+    if gone:
+        note_once("Note: %s: %s drawn on the light ground - the module may have a fifth of its slides on the dark one" % (
+            m, ", ".join(screens[k]["id"] for k in sorted(gone))))
     enlarge_photos(mdir, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(mdir))), "working_claude", "photo_originals", m),
                    [r for x in slides for r in IMG_SRC.findall(x) if r.startswith("assets/img/")], notes)
     # 2.116.0: the L61 "no more than two teaching slides in a row without a visual" is gone (operator, 2026-11-09)
@@ -4037,7 +4048,8 @@ def compile_deck(script, build, mdir, figdir, version, approved):
                '    <div class="brand-chip"><img src="../assets/novikontas_logo.svg" alt="Novikontas Academy"></div>']
     if rule:
         landing.append('    <div class="landing-rule">%s</div>' % e(rule))
-    landing += ['    <div class="landing-mod">%s · %s</div>' % (m, e(w["module"].format(n=script.get("module")))),
+    shown = programme_code(script, m)
+    landing += ['    <div class="landing-mod">%s · %s</div>' % (shown, e(w["module"].format(n=int(shown[1:]) if shown[1:].isdigit() else script.get("module")))),
                 '    <h1 class="landing-title">%s</h1>' % e(title),
                 '    <button id="startBtn" type="button">%s<span class="btn-label">Start</span></button>' % start_icon(),
                 "  </div>"]
