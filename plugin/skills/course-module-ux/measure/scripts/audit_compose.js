@@ -105,7 +105,9 @@ var AuditCompose = (function (w, d) {
     wordsColumn: 0.55,
     wordsColumnSection: 0.10,
     wordsColumnShort: 0.40,
-    wordsShortLine: 6
+    wordsShortLine: 6,
+    wordsColumnFew: 0.45,
+    wordsFewLines: 4
   };
 
   function each(a, f) { Array.prototype.forEach.call(a, f); }
@@ -353,7 +355,9 @@ var AuditCompose = (function (w, d) {
     if (!lines.length) { return CONFIG.wordsColumn; }
     var total = 0, n = 0;
     each(lines, function (l) { var t = (l.textContent || "").trim(); if (t) { total += t.split(/\s+/).length; n++; } });
-    return n && total / n <= CONFIG.wordsShortLine ? CONFIG.wordsColumnShort : CONFIG.wordsColumn;
+    if (n && total / n <= CONFIG.wordsShortLine) { return CONFIG.wordsColumnShort; }
+    /* a handful of lines (the type is grown for them) leaves its column part empty by design; half empty is still found */
+    return n && n <= CONFIG.wordsFewLines ? CONFIG.wordsColumnFew : CONFIG.wordsColumn;
   }
 
   /* {cover, finding}: the share of a side layout's words column (the slide's content box beside its .pic) that the

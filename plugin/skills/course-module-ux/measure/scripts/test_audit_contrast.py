@@ -113,6 +113,9 @@ def main():
             check("%s: a section slide (a big photograph, a title, a few words) is not asked to fill 55 %% of its column, and "
                   "a stepping slide is not judged before its last stop" % size.replace(",", " x "),
                   (k.get("section") or {}).get("finding", 1) is None and k.get("early") is None, k)
+            check("%s: a handful of longer lines is judged against 45 %%, short lines against 40 %%, any other slide 55 %%" % size.replace(",", " x "),
+                  (k.get("few") or {}).get("need") == 0.45 and (k.get("s24") or {}).get("need") == 0.4
+                  and (k.get("worked") or {}).get("need") in (0.4, 0.45, 0.55), k)
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
