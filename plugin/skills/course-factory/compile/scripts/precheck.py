@@ -17,6 +17,9 @@ MUST (the build stops before its figures; build_module.py runs this first):
     more), or record in its _photo_meta.json entry why this one stays: "low_resolution_ok": "<reason>"
   * a photograph (a slide's or a task question's) an EARLIER module of the course already places - the same web address
     or the same bytes (L58: each photograph once in the course), unless a build sheet gives "reuse_why"
+  * a shipped picture with no current, passing subject verdict from the independent check (scripts/picture_check.py: a
+    separate agent, never the picker, records what it sees, whether that is what the slide names, and aboard / ashore /
+    neutral), unless a named person's `accept` gives a reason; placeholders and photo_to_take stand-ins are a note
   * a drawing in the older figure kit (sNN.kit.json) - every new drawing is n2d (course-visuals/n2d/SPEC.md); an older
     course's figure kept as it is says why on its build-sheet entry, or once at the sheet's top: "legacy_kit": "<why>"
     (a note then) - a rebuild too
@@ -100,11 +103,14 @@ def check(course, module, rebuild=False):
     sheets = build.get("screens") or {}
     must, notes = [], []
     photos = {}                     # rel -> [slide ids]
+    take_ids = set()                # slides whose picture is a photo_to_take stand-in
     run_plain, forced, runs = [], None, []   # L61's run of slides with no picture; L62's runs of one forced template
     for s in script.get("screens", []):
         if s.get("kind") not in cs.INSTRUCTOR:
             continue
         sid, b = s["id"], sheets.get(s["id"]) or {}
+        if "photo_to_take" in (s.get("visual_kind"), b.get("visual_kind")):
+            take_ids.add(sid)
         where = "%s (%s)" % (cs.place(script, sid), sid)
         lines = cs.lines_of(s.get("text"))
         words = cs.wc(" ".join(lines))
@@ -227,9 +233,45 @@ def check(course, module, rebuild=False):
         notes.append("%d photograph(s) found under %d px (the size it was found at - the compile's enlargement is not judged; L62) "
                      "- a larger original would be sharper: %s"
                      % (len(soft), PHOTO_MIN_LONG, ", ".join(soft)))
+    subj_must, subj_notes = subject_checks(course, mdir, m, photos, take_ids, build)
     twin_must, twin_notes = course_twins(course, module)
     kit_must, kit_notes = old_kit(script, build, figdir)
-    return must + twin_must + kit_must, notes + twin_notes + kit_notes
+    return must + subj_must + twin_must + kit_must, notes + subj_notes + twin_notes + kit_notes
+
+
+def subject_checks(course, mdir, m, photos, take_ids, build):
+    """(must, notes) - every picture the module ships has a current, passing verdict of the independent subject check
+    (picture_check.py), or a named person's accept. A Phase A placeholder and a "photo_to_take" stand-in are not looked at:
+    a note says they are still to be replaced. The picker's own "shows" is not a verdict"""
+    import picture_check as pc
+    import compile_module as cm
+    must, notes, standins = [], [], []
+    direct = {}
+    for sid, rel, _ in sheet_photos(build):
+        direct.setdefault(rel, set()).add(sid)
+    for rel, ids in sorted(photos.items()):
+        if pc.stand_in(rel) or all(i in take_ids for i in ids):
+            standins.append("%s (on %s)" % (rel, ", ".join(sorted(set(ids)))))
+            continue
+        path = os.path.join(mdir, rel)
+        if not os.path.isfile(path):
+            path = parked(mdir, rel) or path
+        if not os.path.isfile(path):
+            continue
+        meta = cm.photo_meta(mdir, rel)
+        picker = str(meta.get("picked_by") or meta.get("found_by") or "")
+        st, rec = pc.state(course, m, rel, path, direct.get(rel, ()), picker)
+        on = ", ".join(sorted(set(ids)))
+        if st in ("pass", "accepted"):
+            continue
+        say = {"none": "has no subject verdict", "stale": "has a subject verdict that is out of date (the file or the slides it is on "
+               "changed)", "fail": "does not pass the subject check: %s" % pc.failing(rec)}[st]
+        must.append("%s (on %s) %s - a separate agent looks at every picture before the build: picture_check.py queue / record "
+                    "(a named person may `accept` it with a reason)" % (rel, on, say))
+    if standins:
+        notes.append("%d picture(s) are Phase A placeholders or photo_to_take stand-ins, not looked at - replace them before the "
+                     "module passes: %s" % (len(standins), ", ".join(standins)))
+    return must, notes
 
 
 # ------------------------------------------------------------------ every new drawing is n2d, never the older figure kit

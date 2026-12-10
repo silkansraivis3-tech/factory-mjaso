@@ -410,6 +410,11 @@ def photo_topic_problems(script, s, b, mdir, where):
     rel = (b.get("figure") or "").replace("\\", "/")
     first = next((x for x in script.get("screens", []) if x.get("kind") == "slide" and not x.get("recap")), {}).get("id") == s["id"]
     meta = photo_meta(mdir, rel)
+    # the independent checker's words when it has looked at this very file; the picker's own "shows" never stands in for them
+    import picture_check
+    seen = picture_check.checker_sees(mdir, rel)
+    if seen:
+        meta = dict(meta, shows=seen)
     got = cs.slide_mix.photo_topic(meta, s.get("title"), s.get("text"), cs.picture_of(s)["shows"], first)
     if got == "no_shows":
         return ["%s: the photograph %s has no \"shows\" in its _photo_meta.json - write what it shows (its parts, the place), "

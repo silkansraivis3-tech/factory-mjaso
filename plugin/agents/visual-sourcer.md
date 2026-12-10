@@ -132,7 +132,8 @@ first; return those as a list for whoever called you to put to the operator.
 
 Anything recommended and legally usable must be **downloaded and packaged locally** into the asset
 folder you were given — the tablet has no network and the app returns 403 to every external host.
-Write the provenance entry into `_photo_meta.json` or `_figure_meta.json` beside it. Do not touch
+Write the provenance entry into `_photo_meta.json` or `_figure_meta.json` beside it, with `"picked_by": "<your name>"`:
+a different agent (picture-checker) looks at the picture before the build, and your own `shows` is not its verdict. Do not touch
 anything else — except the subject library:
 
 **Save it back.** With a course library here, every file you downloaded and packaged goes into it
