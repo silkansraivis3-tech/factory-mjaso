@@ -349,7 +349,7 @@ var AuditCompose = (function (w, d) {
      wordsColumnShort; any other, wordsColumn */
   function columnNeed(slide) {
     if (slide.getAttribute("data-layout") === "section") { return CONFIG.wordsColumnSection; }
-    var lines = slide.querySelectorAll(".words li, .words tr, .words p:not(.ask)");
+    var lines = slide.querySelectorAll(".words li, .words td, .words th, .words p:not(.ask)");
     if (!lines.length) { return CONFIG.wordsColumn; }
     var longest = 0;
     each(lines, function (l) { longest = Math.max(longest, (l.textContent || "").trim().split(/\s+/).length); });

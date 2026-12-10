@@ -198,7 +198,7 @@ def main():
           "the cells break a word wider than it",
           re.search(r"\.L-table \.words\{[^}]*min-width:0", css) and re.search(r"\.L-table \.tbl\{max-width:100%\}", css)
           and re.search(r"\.L-table \.tbl th,\.L-table \.tbl td\{overflow-wrap:anywhere\}", css))
-    case43 = {k: re.search(r'\.L-case\.side\.fit\[data-fit%s\]:has\(\.opts\)\{--pw:([\d.]+)vw\}' % ("" if k == "half" else '="%s"' % k), css)
+    case43 = {k: re.search(r'\.L-case\.side\.fit\[data-fit%s\]:has\(\.opts\)\{--pw:clamp\(([\d.]+)vw,calc\(100vh \* var\(--par\) \* \.42\),[\d.]+vw\)\}' % ("" if k == "half" else '="%s"' % k), css)
               for k in ("third", "half", "most")}
     check("a case with choices on a 4:3 screen: the share still sets the picture's width (third < half < most), never one width for all",
           all(case43.values()) and float(case43["third"].group(1)) < float(case43["half"].group(1)) < float(case43["most"].group(1)),
