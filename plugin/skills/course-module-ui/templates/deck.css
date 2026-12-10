@@ -332,7 +332,11 @@ body.dark-active #counter b{color:var(--navy)}
 /* ---------- 8 table: a table beside its picture */
 .L-table{--pw:34vw}
 .L-table h2{max-width:20ch}
-.L-table .words{gap:.4em}
+.L-table .words{gap:.4em;min-width:0}
+/* a table never runs past its column over the photograph beside it, whatever the picture's share (SCMA M02 s14): its cells
+   break a word that is wider than the column */
+.L-table .tbl{max-width:100%}
+.L-table .tbl th,.L-table .tbl td{overflow-wrap:anywhere}
 .L-table .answer{padding-top:.4em}
 .L-table .answer p{margin:0}
 .tbl{width:100%;border-collapse:collapse;line-height:1.22;font-size:1em}
