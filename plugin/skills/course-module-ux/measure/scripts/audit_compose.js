@@ -345,15 +345,15 @@ var AuditCompose = (function (w, d) {
   }
 
   /* what the words column of this slide must cover: a section slide is a big photograph, a title and a few words, so it
-     needs only wordsColumnSection; a slide whose lines are all short (wordsShortLine words or fewer) needs
+     needs only wordsColumnSection; a slide whose lines are short on average (wordsShortLine words or fewer, a table's cells counted one by one) needs
      wordsColumnShort; any other, wordsColumn */
   function columnNeed(slide) {
     if (slide.getAttribute("data-layout") === "section") { return CONFIG.wordsColumnSection; }
     var lines = slide.querySelectorAll(".words li, .words td, .words th, .words p:not(.ask)");
     if (!lines.length) { return CONFIG.wordsColumn; }
-    var longest = 0;
-    each(lines, function (l) { longest = Math.max(longest, (l.textContent || "").trim().split(/\s+/).length); });
-    return longest <= CONFIG.wordsShortLine ? CONFIG.wordsColumnShort : CONFIG.wordsColumn;
+    var total = 0, n = 0;
+    each(lines, function (l) { var t = (l.textContent || "").trim(); if (t) { total += t.split(/\s+/).length; n++; } });
+    return n && total / n <= CONFIG.wordsShortLine ? CONFIG.wordsColumnShort : CONFIG.wordsColumn;
   }
 
   /* {cover, finding}: the share of a side layout's words column (the slide's content box beside its .pic) that the

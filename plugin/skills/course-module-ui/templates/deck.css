@@ -197,9 +197,9 @@ body.dark-active #counter b{color:var(--navy)}
   .side.fit[data-fit="most"]{--pw-lo:44vw;--pw-hi:66vw}
   /* a case with choices: the words take the wider column, so each choice stays on one line - yet the share still sets the
      picture's width: at least 34, 38 or 46 vw (third, half, most) and as wide as the photo's shape needs (the lean fit) up to
-     44, 48 or 56 vw, never one width for all (SCMA M05 s26: 38 % of a landscape photo shown) */
-  .L-case.side.fit[data-fit]:has(.opts){--pw:clamp(38vw,calc(100vh * var(--par) * .42),48vw)}
-  .L-case.side.fit[data-fit="third"]:has(.opts){--pw:clamp(34vw,calc(100vh * var(--par) * .42),44vw)}
+     41, 41 or 56 vw, never one width for all (SCMA M05 s26: 38 % of a landscape photo shown) */
+  .L-case.side.fit[data-fit]:has(.opts){--pw:clamp(38vw,calc(100vh * var(--par) * .42),41vw)}
+  .L-case.side.fit[data-fit="third"]:has(.opts){--pw:clamp(34vw,calc(100vh * var(--par) * .42),41vw)}
   .L-case.side.fit[data-fit="most"]:has(.opts){--pw:clamp(46vw,calc(100vh * var(--par) * .42),56vw)}
 }
 .side[data-side="left"]{grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"pic kick" "pic head" "pic body"}
