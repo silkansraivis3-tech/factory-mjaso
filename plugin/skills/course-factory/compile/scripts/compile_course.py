@@ -447,7 +447,7 @@ def main(argv=None):
         return True
 
     # the course files
-    for c in SHELL_CSS + ("fonts/raleway-variable.ttf",):
+    for c in SHELL_CSS + ("fonts/inter-variable.ttf",):
         src = os.path.join(cm.SKILLS, "course-module-ui", "templates", c)
         dst = os.path.join(root, "_course_shell", os.path.basename(c))
         os.makedirs(os.path.dirname(dst), exist_ok=True)

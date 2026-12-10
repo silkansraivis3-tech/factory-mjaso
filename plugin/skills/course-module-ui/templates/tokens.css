@@ -1,7 +1,7 @@
 /* tokens.css - the NOVIKONTAS brand values. The only file where a colour, the typeface or a radius is written; every
    deck, task page, handout and figure reads these names. Load it first. A value a screen needs and this set lacks is an
    owner decision, never a literal in another file. */
-@font-face{font-family:"Raleway";src:url("raleway-variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Inter";src:url("inter-variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
 
 :root{
   /* the brandbook: Navy, Blue, Steel, Pitch Black, Light Grey, white */
@@ -64,6 +64,6 @@
   --r-m:13px;
   --r-s:8px;
 
-  --font:"Raleway","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font:"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --mono:"Cascadia Code",Consolas,"Roboto Mono",ui-monospace,monospace;
 }

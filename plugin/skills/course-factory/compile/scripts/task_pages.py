@@ -1127,7 +1127,7 @@ CORNER_PX = 60.0                                     # the ⤢ button: 48 px, 8 
 
 
 def text_px(s, size=16.0):
-    """the width of words at 16 px semibold - measured for Raleway, the widest of the course fonts (Segoe UI, Roboto are
+    """the width of words at 16 px semibold - measured for Inter, the widest of the course fonts (Segoe UI, Roboto are
     narrower), so a box sized by it is never too small"""
     w = 0.0
     for ch in s:

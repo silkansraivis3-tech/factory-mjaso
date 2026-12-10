@@ -141,7 +141,7 @@ def preview(made, out):
                      '<span>%s</span><em>%s</em><a href="%s">open at full size</a></figcaption></figure>'
                      % (rel, name, name, way, settings, rel))
     page = ("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Task layouts</title><style>"
-            "body{margin:0;padding:24px;font:16px/1.45 Raleway,'Segoe UI',Arial,sans-serif;background:#F7F8FA;color:#0A2463}"
+            "body{margin:0;padding:24px;font:16px/1.45 Inter,'Segoe UI',Arial,sans-serif;background:#F7F8FA;color:#0A2463}"
             "h1{margin:0 0 4px;font-size:26px}p.lead{margin:0 0 20px;color:#415C8F;max-width:900px}"
             "main{display:grid;grid-template-columns:repeat(auto-fill,minmax(660px,1fr));gap:28px 24px}"
             "figure{margin:0}.fr{width:640px;height:400px;overflow:hidden;border:1px solid #DCE3EB;background:#fff}"

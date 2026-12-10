@@ -48,7 +48,7 @@ CSS = """
 :root{--navy:#0a2463;--blue:#3e92cc;--ink:#1b2a41;--steel:#4a5a70;--line:#d8e0ea;--pale:#f3f6fa;--amber:#f2b134}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
-body{margin:0;background:#fff;color:var(--ink);font:18px/1.55 "Raleway","Segoe UI",Arial,sans-serif}
+body{margin:0;background:#fff;color:var(--ink);font:18px/1.55 "Inter","Segoe UI",Arial,sans-serif}
 header{padding:28px 20px 8px;max-width:860px;margin:0 auto}
 header .k{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:700}
 header h1{margin:6px 0 0;font-size:30px;line-height:1.2;color:var(--navy)}

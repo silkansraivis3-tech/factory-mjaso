@@ -1,6 +1,6 @@
 ---
 name: course-module-ui
-description: The locked LOOK of a course module - the one brand file (tokens.css - Raleway, Navy, the meanings for right/wrong/hazard) every deck, task screen and handout draws from, and the deck's layouts (deck.css) that the compiler picks per slide from its picture. Use when building or reviewing the visual layer of a module - "what colour", "which typeface", "why does this module look different", "make it match Module 1", "the palette", "restyle this screen", "these two decks don't match", "the slides all look the same" - or before shipping any new deck. Course-agnostic. NOT fill, overflow or contrast measurement (course-module-ux), NOT task behaviour (course-task-ux), NOT the corporate logo and print identity (novikontas-brandbook), and never what a module teaches.
+description: The locked LOOK of a course module - the one brand file (tokens.css - Inter, Navy, the meanings for right/wrong/hazard) every deck, task screen and handout draws from, and the deck's layouts (deck.css) that the compiler picks per slide from its picture. Use when building or reviewing the visual layer of a module - "what colour", "which typeface", "why does this module look different", "make it match Module 1", "the palette", "restyle this screen", "these two decks don't match", "the slides all look the same" - or before shipping any new deck. Course-agnostic. NOT fill, overflow or contrast measurement (course-module-ux), NOT task behaviour (course-task-ux), NOT the corporate logo and print identity (novikontas-brandbook), and never what a module teaches.
 ---
 
 # The look of a module
@@ -8,7 +8,7 @@ description: The locked LOOK of a course module - the one brand file (tokens.css
 > **Every reply to the operator** (L25): three parts as short points - **Done · Check now · Next** -
 > in everyday words, for someone who knows nothing about IT. The full rule: `course-factory/SKILL.md`.
 
-One NOVIKONTAS look across every course: Raleway, Navy `#0A2463`, Blue as the one accent, flat and editorial - type,
+One NOVIKONTAS look across every course: Inter (the course font - owner's decision, 2026-12-10; Bold 700 titles, 400-500 body), Navy `#0A2463`, Blue as the one accent, flat and editorial - type,
 hairlines and real pictures carry a slide; no shadows, gradients, side stripes, pills or icon circles. A slide is what
 the instructor talks over: one strong visual and a few words; the talk is in the instructor notes.
 

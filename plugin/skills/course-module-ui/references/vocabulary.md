@@ -17,7 +17,7 @@ settings side by side: `design/layout-preview/index.html` in the factory reposit
 | `tokens.css` | the brand values - the only place a colour, the typeface or a radius is written; loaded first on every page |
 | `deck.css` | the deck: its frame (landing, controls, overview, cue) and its layouts |
 | `gb_deck.js` | the deck engine; on every page also the full-screen picture viewer and the drawing fit |
-| `raleway-variable.ttf` | Raleway, bundled so it works offline (`tokens.css` loads it) |
+| `inter-variable.ttf` | Inter, bundled so it works offline (`tokens.css` loads it) |
 | `gb_page.css` | document pages and the frame of task pages |
 | `novikontas_logo.svg` | the landing screen |
 | `task_tablet.png` | a task slide's picture when the exercise has no photograph |
@@ -97,7 +97,7 @@ Washes: `--blue-wash-l`, `--blue-wash-d`, `--amber-wash-l`, `--amber-wash-d`.
 Meanings: right `--good`, `--good-d`, `--good-wash-l`; wrong or hazard `--warn`, `--warn-d`, `--warn-wash-l`; cold
 `--cold`; an alarm `--alarm`. Text on a filled surface: `--on-blue`, `--on-navy`. The figure kit's alarm:
 `--kit-alarm`, `--kit-alarm-ink`, `--kit-alarm-wash-d`, `--kit-alarm-wash-l`.
-Flat by rule: `--sh`, `--sh-d` are none. Radii `--r-l`, `--r-m`, `--r-s`. Type `--font` (Raleway), `--mono`.
+Flat by rule: `--sh`, `--sh-d` are none. Radii `--r-l`, `--r-m`, `--r-s`. Type `--font` (Inter), `--mono`.
 
 ## What the deck never has
 

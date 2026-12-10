@@ -2,6 +2,8 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.1.0 fewer clicks (a slide opens whole), layout consistency (fixed picture widths, calm tone, one drawing sheet), hands-on bench sheets on the tablet with instructor and trainee print sheets and two practical books, and the course font is now Inter instead of Raleway (owner's decision, 2026-12-10): bundled `inter-variable.ttf` + OFL replaces the Raleway file in every module, task page, handout, sheet and book.
+
 - 3.0.0 layout consistency: beside the words the picture column is one of three fixed widths (34 / 44 / 58 vw; a photo its column would crop too far takes the next share up; a 4:3 tablet keeps its narrower fit); body type grows by 1.5 at most (it was 1.7) and a task slide's body is one size; a drawing's sheet has one look (white, no border) in every layout; compare tiles share one box shape, tops and one caption ink; a table's first line is a header only when it reads as one or the script says `"header"`; tone follows the layout (full photo, opener, value, question dark; never a drawing) and the build lights the slides that need Navy least past a fifth; slide 1 must be the section layout (a must-fix, and the skeleton writes it); the start page and kicker show the module's own programme number.
 
 - 3.0.0 fewer clicks: a slide opens whole - its lines (list, table, steps, compare, number, task) show at once, one stop; extra Nexts only for a question then its answer, pins, and a drawing's lined steps beside a question (at most 4 lines); `"build": true` keeps a one-line-a-stop list for the rare build-up; a note when a slide needs over 5 Nexts (SCMA M01: 92 line stops down to 50)

@@ -10,7 +10,7 @@
      6. the simulator run page and its grading sheet (body.sim, body.sim-sheet)
    Every colour is a token; right and wrong are a word and a glyph as well as a colour.
    ========================================================================== */
-@font-face{font-family:"Raleway";src:url("raleway-variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:block}
+@font-face{font-family:"Inter";src:url("inter-variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:block}
 
 /* ==================================================================================================== 1. CONTROLS */
 /* the state bar, sticky under the 48 px back bar */
@@ -1096,7 +1096,7 @@ body:has(.scr.on.th-n) .dock .sub.next{background:var(--tk-white);border-color:v
   --sm-bad:#B4453A;--sm-bad-l:#FBECEA;--sm-amber-ink:#7A5300;--sm-amber-l:#FDF4DE}
 :is(body.sim,body.sim-sheet),:is(body.sim,body.sim-sheet) *{box-sizing:border-box}
 html:has(body.sim),body.sim,body.sim-sheet{margin:0;background:var(--sm-page);color:var(--sm-ink)}
-body.sim,body.sim-sheet{font-family:var(--font,"Raleway","Segoe UI",Arial,sans-serif);font-size:18px;line-height:1.5}
+body.sim,body.sim-sheet{font-family:var(--font,"Inter","Segoe UI",Arial,sans-serif);font-size:18px;line-height:1.5}
 .sim .gbt-topback{position:absolute;left:-9999px;top:0;min-width:44px;min-height:44px}
 :is(.sim,.sim-sheet) h1{font-size:30px;line-height:1.2;margin:4px 0 18px;font-weight:700}
 :is(.sim,.sim-sheet) h2{font-size:21px;margin:26px 0 10px;padding-top:14px;border-top:1px solid var(--sm-rule);font-weight:700}

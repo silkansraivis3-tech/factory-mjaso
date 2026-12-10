@@ -23,7 +23,7 @@
     "stage": "one logical 1280 x 800 slide: sizes in vmin with reading floors, so 1 vmin = 8 px at 1280 x 800 and the slide scales evenly on a projector",
     "logo": "the official file assets/novikontas_logo.svg (plugin/resources/brand), exactly as provided, top right of every slide; on a dark or photo slide it sits on a white plate (brandbook: only on a high-contrast background, safe area kept)",
     "colours": "brandbook only: Navy #0A2463, Novikontas Blue #53A7DB, Pitch Black #011111, Steel Blue #415C8F, Light Grey #E7EBF0, Pure White #FFFFFF. The reference design's amber is replaced by Novikontas Blue everywhere; the semantic correct / wrong / hazard colours of drawings and tasks stay what they are (they carry meaning, not brand)",
-    "type": "Raleway - Bold titles, Medium body, SemiBold labels (brandbook); never smaller than the reading floors of gb_shell.css"
+    "type": "Inter - Bold (700) titles, Regular/Medium (400-500) body, SemiBold labels; never smaller than the reading floors of gb_shell.css"
   },
   "split": {"text": [0.2, 0.6], "default": 0.55, "_what": "the text share of the slide: the figure gets the share it needs. A build sheet may set \"split\": 0.2 ... 0.6."},
   "boxes": {"_what": "the picture's box on a slide with words beside a picture comes in four sizes. The compiler (compile/scripts/layout_fit.py) gives a picture the smallest box that shows it readably and holds the words beside it; when none does, the picture goes on the slide alone (figure-stage) or is made another kind of picture. A build sheet may name a box (\"box\": \"picture-wide\").",

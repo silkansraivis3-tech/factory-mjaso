@@ -135,7 +135,7 @@ def pages_part(tmp):
     check("the trainee's print: blanks for the readings, the limit, the fail box, three signature lines",
           "Insulation resistance at 60 s" in pr and "Limit: &gt;= 1 MOhm" in pr and "You fail the task if you miss" in pr and pr.count("<div>") >= 3)
     check("the printable pages use the course's own font and logo files, the logo not as a picture (no viewer needed), a Back link",
-          "../assets/raleway-variable.ttf" in pr and "../assets/novikontas_logo.svg" in pr and "<img" not in pr and "gbt-topback" in pr and "gbt-topback" in i)
+          "../assets/inter-variable.ttf" in pr and "../assets/novikontas_logo.svg" in pr and "<img" not in pr and "gbt-topback" in pr and "gbt-topback" in i)
     sp = bs.spec(LEGACY)[0]
     sec, gaps = bp.instructor_section(sp, "M01", "A03")
     check("a legacy activity's instructor sheet names what is missing", len(gaps) >= 4 and "\"setup\"" in " ".join(gaps), gaps)

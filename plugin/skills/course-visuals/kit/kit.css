@@ -86,7 +86,7 @@
 /* the material classes themselves are at the end of this file, so they win over the flat rules above them */
 
 .kit{display:block;width:100%;height:auto;overflow:visible;
-  font-family:var(--font,"Raleway","Segoe UI",Arial,sans-serif)}
+  font-family:var(--font,"Inter","Segoe UI",Arial,sans-serif)}
 .kit text{font-family:inherit}
 
 /* a figure on a light ground: the dark-panel tokens mean their light counterparts here */

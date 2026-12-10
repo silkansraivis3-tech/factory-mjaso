@@ -406,8 +406,8 @@ def main():
     deck_css = io.open(DECK_CSS, encoding="utf-8").read()
     bare = re.sub(r"/\*.*?\*/", "", deck_css, flags=re.S)
     tok = io.open(TOKENS, encoding="utf-8").read()
-    check("tokens.css holds the brandbook: Navy #0A2463, Blue #53A7DB, Raleway",
-          "--navy:#0A2463" in tok and "--blue:#53A7DB" in tok and '"Raleway"' in tok)
+    check("tokens.css holds the brandbook: Navy #0A2463, Blue #53A7DB, Inter",
+          "--navy:#0A2463" in tok and "--blue:#53A7DB" in tok and '"Inter"' in tok and "Raleway" not in tok)
     check("deck.css writes no colour of its own - every one is a tokens.css name",
           not re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", bare), re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", bare)[:5])
     check("a dark slide stands on Navy, never Pitch Black", ".slide.dark{background:var(--navy)" in bare)

@@ -184,7 +184,7 @@ TOKENS = (":root{--navy:#0A2463;--deep:#0A182E;--blue:#2EB6F8;--amber:#E9A51E;"
           "--white:#FFFFFF;--ink:#011111;--grey:#E7EBF0;--line-l:#D3DBE5;"
           "--line-d:rgba(46,182,248,.18);--txt-d:#F3F8FD;--dim-l:#41556A;"
           "--dim-d:#A2B7CF;--good:#12805A;--warn:#B4453A;--r-m:13px;"
-          "--font:Raleway}" + chr(10))
+          "--font:Inter}" + chr(10))
 SHELLCSS = ".slide{display:none;color:var(--ink);background:var(--white)}\n.slide.active{display:flex}\n"
 
 

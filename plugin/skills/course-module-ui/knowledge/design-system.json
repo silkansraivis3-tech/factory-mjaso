@@ -2,9 +2,9 @@
   "_authority": "The canonical files every module carries in its own assets/ folder - copied byte for byte by scripts/design_system.py, never retyped. A module's copy is never edited; course-specific styling goes in the module's own stylesheet, loaded after these.",
   "destination": "assets",
   "files": [
-    {"name": "tokens.css",          "from": "course-module-ui/templates/tokens.css",      "for": "every page - the brand values (colours, Raleway, radii), loaded first"},
+    {"name": "tokens.css",          "from": "course-module-ui/templates/tokens.css",      "for": "every page - the brand values (colours, Inter, radii), loaded first"},
     {"name": "deck.css",            "from": "course-module-ui/templates/deck.css",        "for": "the deck - its frame and its layouts"},
-    {"name": "raleway-variable.ttf", "from": "course-module-ui/templates/fonts/raleway-variable.ttf", "for": "Raleway, bundled so it works offline (SIL Open Font License - templates/fonts/OFL.txt); tokens.css loads it"},
+    {"name": "inter-variable.ttf", "from": "course-module-ui/templates/fonts/inter-variable.ttf", "for": "Inter, bundled so it works offline (SIL Open Font License - templates/fonts/OFL.txt); tokens.css loads it"},
     {"name": "gb_deck.js",          "from": "course-module-ux/assets/gb_deck.js",         "for": "the deck engine; on every page the full-screen picture viewer and the drawing fit"},
     {"name": "gb_page.css",         "from": "course-module-ui/templates/gb_page.css",     "for": "document pages and the frame of task pages"},
     {"name": "gb_task.css",         "from": "course-task-ux/assets/gb_task.css",          "for": "the one stylesheet of every trainee task page: the sets, the simulator run page and its grading sheet, both themes"},

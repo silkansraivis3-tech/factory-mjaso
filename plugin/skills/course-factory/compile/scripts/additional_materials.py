@@ -525,7 +525,7 @@ def write_docx(doc, out, ols=1):
             z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
 
 
-CSS = ("*{box-sizing:border-box}body{margin:0;background:#fff;color:#011111;font:15px/1.5 Raleway,'Segoe UI',Calibri,Arial,"
+CSS = ("*{box-sizing:border-box}body{margin:0;background:#fff;color:#011111;font:15px/1.5 Inter,'Segoe UI',Calibri,Arial,"
        "sans-serif}.wrap{max-width:960px;margin:0 auto;padding:18px 18px 48px}h1{color:#0A2463;font-size:26px;margin:0 0 6px}"
        "h2{color:#0A2463;font-size:20px;margin:26px 0 8px;border-bottom:2px solid #53A7DB;padding-bottom:4px}"
        "h3{color:#415C8F;font-size:16.5px;margin:18px 0 6px}p{margin:0 0 8px}ul,ol{margin:0 0 10px;padding-left:1.3em}"

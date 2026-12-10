@@ -28,7 +28,7 @@
     rose: tok('--fig-rose', '#C2386A'), slate: C.steel, orange: tok('--fig-orange', '#C46210'), green: C.good, red: C.warn, navy: C.navy };
   var ORDER = ['blue', 'teal', 'violet', 'orange', 'rose', 'slate'];
   var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var FONT = 'Raleway, "Segoe UI", Arial, sans-serif';
+  var FONT = 'Inter, "Segoe UI", Arial, sans-serif';
   var LIMIT = { name: 3, chars: 24, tag: 4, act: 4, read: 14, words: 2 };
   var pale = function (h, k) { return window.N2THINGS.pale(h, k); };
 

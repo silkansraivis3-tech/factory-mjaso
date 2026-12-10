@@ -6,7 +6,7 @@ grey safety box, numbered steps, a "fail if you miss" box, checkboxes for the cr
                                                      -> <course>\\additional-materials\\practical-books\\
 
 The module build writes one page per hands-on activity (bench_sheets.py): the instructor's beside MNN_PLAN.html and the
-trainee's printable sheet in handout\\. This file is their one layout. The logo and Raleway are the factory's own files
+trainee's printable sheet in handout\\. This file is their one layout. The logo and Inter are the factory's own files
 (plugin/resources/brand, course-module-ui/templates/fonts), copied beside the books, never redrawn.
 Every fact is the script's; what it lacks is an empty line for the writer, listed in a build note.
 """
@@ -34,15 +34,15 @@ import workspace  # noqa: E402
 
 BRAND = os.path.join(os.path.dirname(SKILLS), "resources", "brand")
 LOGO = os.path.join(BRAND, "novikontas_logo.svg")
-FONT = os.path.join(SKILLS, "course-module-ui", "templates", "fonts", "raleway-variable.ttf")
+FONT = os.path.join(SKILLS, "course-module-ui", "templates", "fonts", "inter-variable.ttf")
 e = bs.e
 
 CSS = """
-@font-face{font-family:Raleway;src:url('%(font)s');font-weight:100 900}
+@font-face{font-family:Inter;src:url('%(font)s');font-weight:100 900}
 @page{size:A4;margin:16mm 15mm 16mm 15mm}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:Raleway,Arial,sans-serif;font-weight:500;color:#011111;font-size:10.5pt;line-height:1.45;margin:0}
+body{font-family:Inter,Arial,sans-serif;font-weight:500;color:#011111;font-size:10.5pt;line-height:1.45;margin:0}
 .cover{height:262mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always}
 .cover .logo{width:58mm;height:20mm;margin:14mm 0 0 0;background:url('%(logo)s') no-repeat left center/contain}
 .cover h1{font-weight:700;font-size:30pt;line-height:1.15;color:#0a2463;margin:0 0 6mm}
@@ -232,14 +232,14 @@ def _stamp(version, m, sid, who, approved):
 def instructor_page(script, sp, code, version, approved, w):
     m = cs.mid(script.get("module"))
     sec, gaps = instructor_section(sp, m, code)
-    return _doc("%s %s instructor sheet" % (m, code), sec, "../assets/raleway-variable.ttf", "../assets/novikontas_logo.svg",
+    return _doc("%s %s instructor sheet" % (m, code), sec, "../assets/inter-variable.ttf", "../assets/novikontas_logo.svg",
                 _stamp(version, m, sp["id"], "Instructor only - never on a trainee tablet.", approved),
                 back="../START_HERE_EXTENDED.html"), gaps
 
 
 def trainee_page(script, sp, code, version, approved, w):
     m = cs.mid(script.get("module"))
-    return _doc("%s %s practical task" % (m, code), trainee_section(sp, m, code), "../assets/raleway-variable.ttf",
+    return _doc("%s %s practical task" % (m, code), trainee_section(sp, m, code), "../assets/inter-variable.ttf",
                 "../assets/novikontas_logo.svg", _stamp(version, m, sp["id"], "Trainee print.", approved), back="#")
 
 

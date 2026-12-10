@@ -81,7 +81,7 @@ CSS = """
 --k-title:#0A2463;--k-text:#415C8F;--k-info:#7C8DA8;--k-picture:#53A7DB;--k-animation:#E9A51E;--k-3d:#2FB980}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081a45;--card:#0d2a66;--fg:#F2F6FC;--dim:#A9BCD9;--line:#1E3F80;--k-title:#E7EBF0;--k-text:#A9BCD9}}
 :root[data-theme="dark"]{--bg:#081a45;--card:#0d2a66;--fg:#F2F6FC;--dim:#A9BCD9;--line:#1E3F80;--k-title:#E7EBF0;--k-text:#A9BCD9}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:500 15px/1.5 Raleway,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:500 15px/1.5 Inter,"Segoe UI",Arial,sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}header{padding:40px 0 18px}h1{margin:0;font-size:clamp(28px,4vw,44px);font-weight:800}
 header p{max-width:760px;color:var(--dim)}h2{margin:34px 0 4px;font-size:24px}.lead{color:var(--dim);margin:0 0 14px}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.legend span{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;

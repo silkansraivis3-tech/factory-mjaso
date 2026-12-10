@@ -1385,7 +1385,7 @@ def main():
               and page.count("<script src=\"../assets/gb_") == 1 and '<script src="../assets/gb_deck.js"></script>' in page
               and not re.search(r"gb_(shell|compose|layouts|tokens|zoom|steps|fit|run)\.", page), page[:1500])
         check("design_system.py ships them with the module",
-              all(os.path.isfile(os.path.join(md, "assets", x)) for x in ("tokens.css", "deck.css", "gb_deck.js", "raleway-variable.ttf")))
+              all(os.path.isfile(os.path.join(md, "assets", x)) for x in ("tokens.css", "deck.css", "gb_deck.js", "inter-variable.ttf")))
         check("the deck's controls are there: next, back, overview, cue, fullscreen",
               all('id="%s"' % x in page for x in ("btnNext", "btnPrev", "btnGrid", "btnCue", "btnFull", "ovGrid", "cue", "startBtn")))
         check("the landing shows no keyboard-hint line (the owner: no \"→ / Space next · ← back ...\" under Start)",
