@@ -677,7 +677,13 @@
      ]
     },
     "a_one_direction": {},
-    "a_type_unserved": {}
+    "a_type_unserved": {},
+    "a_no_real_equipment": {
+     "says": "A module that teaches an instrument has an activity where the trainee uses the real one and records readings.",
+     "judges": [
+      "script"
+     ]
+    }
    }
   },
   "course_frame": {

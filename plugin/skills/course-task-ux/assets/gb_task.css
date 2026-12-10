@@ -1174,6 +1174,17 @@ body.sim,body.sim-sheet{font-family:var(--font,"Raleway","Segoe UI",Arial,sans-s
 .sim-dock[hidden]{display:none}
 .sim-dock .sim-back{margin-right:auto}
 [hidden]{display:none}
+/* the bench sheet of a hands-on practical (bench_sheets.py): the real equipment's photograph, a reading's limit flag, a note box */
+.bench-photo{margin:0 0 18px;max-width:520px}
+.bench-photo img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--sm-rule)}
+.bench-photo figcaption{margin-top:6px;color:var(--sm-steel)}
+.bench-flag{margin:10px 0 0;padding:8px 12px;font-weight:700;color:var(--sm-bad);border:1px solid var(--sm-bad);border-radius:6px;background:var(--sm-bad-l)}
+.sim-f.is-flag .sim-num input{border:2px solid var(--sm-bad);background:var(--sm-bad-l)}
+.sim-f[data-when]{margin-left:28px}
+.bench-text{display:block;width:100%;font:inherit;padding:10px 12px;border:1px solid var(--sm-steel);border-radius:8px;
+  color:var(--sm-ink);background:var(--sm-page);resize:vertical}
+.bench-text:focus{outline:3px solid var(--sm-pale);border-color:var(--sm-ink)}
+.bench-sheet .bs-gap{margin:6px 0;color:var(--sm-steel)}
 @media (max-width:760px){
   .sim-facts>div{grid-template-columns:1fr;gap:2px}
   .sim-step{grid-template-columns:36px 1fr}
@@ -1396,3 +1407,5 @@ body.sim{font-size:22px}
 .sim-step{grid-template-columns:56px 1fr auto;gap:8px 20px;padding:16px 12px}
 .sim-sn{font-size:26px}
 .sim-do{font-size:22px;line-height:1.4}
+.bench-photo figcaption,.bench-flag,.bench-sheet .bs-gap{font-size:22px}
+.bench-text{font-size:22px}

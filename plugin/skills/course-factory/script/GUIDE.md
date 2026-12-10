@@ -197,6 +197,21 @@ demonstration, planted-defect, closed-loop, challenge-response, ...), `"roles"`,
 across the module; a team outcome is trained in a team format, a hands-on one at the equipment. A simulator activity
 adds `"simulator"` (the code in `coverage/knowledge/simulators.json`), `"scenario"`, `"start"`, `"goal"`,
 `"run_minutes"`, `"steps"`, `"report"` fields and `"criteria"` (the full block: `compile/scripts/sim_tasks.py`).
+**Real equipment.** A module that teaches an instrument or a piece of equipment (a multimeter, an insulation tester, an
+oscilloscope, a gas detector ...) has at least one activity where the trainee uses the real one and records what it shows.
+The activity names `"instrument"` (the real tool), `"equipment"` (the rig, a string or a list), `"setup"` (what the
+instructor prepares: faults to plant, the start state) and `"record"`: the readings the trainee writes on the tablet, each
+`{"id", "ask", "kind": "number" | "choice" | "multi" | "time" | "text", "unit", "min" / "max" or "limit"}`. A number carries
+its unit and its limit or expected range from the course's sources ("limit": ">= 1 MOhm"); a reading outside it is flagged on
+the tablet and its verdict and reason are asked. A verdict is a `"choice"` (Accept / Reject). `"steps"` may carry what the
+instructor watches (`{"do", "watch"}`); `"criteria"` with `"critical": true` decide pass or fail, observed by the instructor
+on the tablet. Add `"mistakes"` (the common ones) and, where it applies, `"supervision"`. The tablet builds the trainee's
+bench sheet from this and the instructor's printable sheet beside `MNN_PLAN.html`; a field the script lacks is an empty
+line on the instructor's sheet. The trainee's readings are their own, never graded against a key. A tablet self-check
+never stands in for the hands-on time: the activities' minutes stay the programme's practical time. An activity with no
+`"record"` still gets a plain sheet from its `"report"`, but a module that teaches an instrument and has none with `"record"`
+is flagged (`a_no_real_equipment`).
+
 A critical item (`"critical": true`) may carry `"short"`, its 2-5 word name on the task slide ("Own lock fitted"); without
 it the slide shows the item's first words - the slide holds about 70 words, the task page the full criteria.
 

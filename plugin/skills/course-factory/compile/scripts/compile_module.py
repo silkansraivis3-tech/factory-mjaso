@@ -2457,6 +2457,12 @@ def layer_label(label, s):
     return "%s · %s" % (label, word) if word else label
 
 
+def is_hands_on(s):
+    """a practical done at real equipment: the trainee's tablet gets a bench sheet for it (bench_sheets.py)"""
+    import bench_sheets
+    return bench_sheets.is_bench(s)
+
+
 def task_html(script, s, b, base, m, mdir, probs, where, figdir=None):
     """a task slide (a set the tablets open) or a room activity, as the task layout: what the script says of it - the
     steps, the time, the group and roles, what to hand in, what fails it (or when it is done), the safety line - and
@@ -2481,6 +2487,9 @@ def task_html(script, s, b, base, m, mdir, probs, where, figdir=None):
         if s.get("simulator"):
             import sim_tasks
             d["data-task-href"] = task_href(sim_tasks.code_of(script, s), title, mdir, script)
+        elif is_hands_on(s):
+            import bench_sheets
+            d["data-task-href"] = bench_sheets.href(script, s, mdir)
         elif opens:
             d["data-task-href"] = task_href(code, short, mdir, script)
     d.update(base)
@@ -2643,6 +2652,9 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         if s.get("simulator"):
             import sim_tasks
             d["data-task-href"] = task_href(sim_tasks.code_of(script, s), s.get("title") or "", mdir, script)
+        elif is_hands_on(s):
+            import bench_sheets
+            d["data-task-href"] = bench_sheets.href(script, s, mdir)
         elif (s.get("opens") or "").strip():
             ttl = s.get("title") or ""
             d["data-task-href"] = task_href(code, ttl.split(" - ", 1)[1] if " - " in ttl else ttl, mdir, script)
@@ -4683,6 +4695,8 @@ def main(argv=None):
         probs += tprobs
         import sim_tasks                               # a simulator activity: its trainee page and the instructor's grading sheet
         pages.update(sim_tasks.module_pages(script, mdir, o.course, plugin_version(), approved, probs))
+        import bench_sheets                            # a hands-on activity: the bench sheet and the instructor's sheet
+        pages.update(bench_sheets.module_pages(script, mdir, o.course, plugin_version(), approved, probs, build))
         try:
             deck_on_disk = page if o.only in ("all", "deck") else io.open(
                 os.path.join(mdir, "presentation", "index.html"), encoding="utf-8").read()

@@ -470,7 +470,14 @@
    the class checks the run at the debrief, on the instructor's grading sheet. The classroom gets it once:
      {type: 'gb-task-done', kind: 'simulator', code, title, ok, total, head, items, answered, of, timeout,
       sim: {sim, elapsed, steps: [{n, state: 'done'|'not'|'', t}], report: {field id: value}}}
-   Words come from window.GB_SIM_TEXT, written into the page by the compiler. */
+   Words come from window.GB_SIM_TEXT, written into the page by the compiler.
+   The same page is the bench sheet of a hands-on activity (bench_sheets.py, body[data-kind="bench"]): the work is done at
+   the real equipment and the page records it. Its report is the trainee's own readings - a number may carry its limit
+   (data-lo / data-hi): a reading outside it is flagged and the fields that follow it (data-when = that field's id, a
+   verdict and a reason) open and must be answered. A text field is a short note. An extra screen #simSign comes before
+   the hand-in: the instructor's observation of each criterion (data-role="criterion", Observed / Not observed, data-crit
+   on a critical one). The hand-in also says {kind: 'bench', bench: {flags: [field ids], pass: true | false | null,
+   missed: [criteria not observed]}}; pass is true when every critical criterion (else every criterion) was observed. */
 (function () {
   'use strict';
   var D = document, W = window;
@@ -511,7 +518,8 @@
 
   var body = D.body, CODE = body.getAttribute('data-code') || '', TITLE = body.getAttribute('data-title') || '';
   var RUN = parseInt(body.getAttribute('data-run') || '0', 10);
-  var ORDER = ['simBrief', 'simRun', 'simRep', 'simDone'], at = 0, sent = false;
+  var ORDER = ['simBrief', 'simRun', 'simRep', 'simSign', 'simDone'].filter(function (id) { return D.getElementById(id); });
+  var at = 0, sent = false;
   var go = $('#simGo'), back = $('#simBack');
 
   /* the clock */
@@ -575,12 +583,41 @@
   function value(f) {
     var k = f.getAttribute('data-kind');
     if (k === 'number') { return num($('input', f).value); }
+    if (k === 'text') { return norm($('textarea', f).value); }
     if (k === 'time') { return f.getAttribute('data-sec') || ''; }
     return $$('.sim-opt', f).filter(function (b) { return has(b, 'sel'); }).map(function (b) { return norm($('.t', b).textContent); });
   }
-  function answered(f) { var v = value(f); return typeof v === 'string' ? v !== '' : v.length > 0; }
+  function byId(id) { return fields.filter(function (f) { return f.getAttribute('data-f') === id; })[0] || null; }
+  /* a follow-up field (data-when) is asked only while the reading it follows is outside its limit */
+  function need(f) {
+    var w = f.getAttribute('data-when');
+    return !w || (byId(w) !== null && byId(w).getAttribute('data-flag') === '1');
+  }
+  function answered(f) {
+    if (!need(f)) { return true; }
+    var v = value(f); return typeof v === 'string' ? v !== '' : v.length > 0;
+  }
+  function outside(f) {
+    var lo = f.getAttribute('data-lo'), hi = f.getAttribute('data-hi'), v = value(f);
+    if (v === '' || (!lo && !hi)) { return false; }
+    var x = parseFloat(v);
+    return (lo !== null && lo !== '' && x < parseFloat(lo)) || (hi !== null && hi !== '' && x > parseFloat(hi));
+  }
+  function flag(f) {
+    var on = outside(f), id = f.getAttribute('data-f'), m = $('.bench-flag', f);
+    f.setAttribute('data-flag', on ? '1' : '0');
+    tog(f, 'is-flag', on);
+    if (m) { if (on) { m.removeAttribute('hidden'); } else { m.setAttribute('hidden', ''); } }
+    fields.forEach(function (x) {
+      if (x.getAttribute('data-when') === id) { if (on) { x.removeAttribute('hidden'); } else { x.setAttribute('hidden', ''); } }
+    });
+  }
+  function observed(f) {
+    return $$('.sim-opt', f).some(function (b) { return has(b, 'sel') && (b.getAttribute('data-key') || '') === gbKey(f.getAttribute('data-f'), $('.t', b).textContent, 1); });
+  }
   function grade(f) {
     var k = f.getAttribute('data-kind'), id = f.getAttribute('data-f');
+    if (k === 'text') { return null; }
     if (k === 'number') {
       var ks = (f.getAttribute('data-keys') || '').split(',').filter(Boolean);
       return ks.length ? ks.indexOf(gbKey(id, '', value(f))) >= 0 : null;
@@ -600,7 +637,9 @@
   fields.forEach(function (f) {
     var k = f.getAttribute('data-kind');
     if (k === 'number') {
-      $('input', f).addEventListener('input', function () { tog(f, 'is-set', answered(f)); counts(); }, false);
+      $('input', f).addEventListener('input', function () { flag(f); tog(f, 'is-set', answered(f)); counts(); }, false);
+    } else if (k === 'text') {
+      $('textarea', f).addEventListener('input', function () { tog(f, 'is-set', answered(f)); counts(); }, false);
     } else if (k === 'time') {
       $('.sim-stamp', f).addEventListener('click', function () {
         var s = Math.floor(elapsed());
@@ -629,10 +668,13 @@
   /* moving through the page */
   function counts() {
     var marked = steps.filter(function (li) { return li.getAttribute('data-state'); }).length;
-    var done = fields.filter(answered).length;
+    var sec = D.getElementById(ORDER[at]), mine = sec ? $$('.sim-f', sec).filter(need) : [];
     if ($('#simSteps')) { $('#simSteps').textContent = say('steps_left', { n: marked, of: steps.length }); }
-    if ($('#simFields')) { $('#simFields').textContent = say('fields_left', { n: done, of: fields.length }); }
-    if (ORDER[at] === 'simRep') { go.disabled = done < fields.length; }
+    [['simRep', '#simFields'], ['simSign', '#simSignCount']].forEach(function (p) {
+      var s = D.getElementById(p[0]), c = $(p[1]), l = s ? $$('.sim-f', s).filter(need) : [];
+      if (c) { c.textContent = say('fields_left', { n: l.filter(answered).length, of: l.length }); }
+    });
+    if (mine.length) { go.disabled = mine.filter(answered).length < mine.length; }
   }
   function show(i) {
     at = i;
@@ -644,7 +686,8 @@
       if (j === i) { li.setAttribute('aria-current', 'step'); } else { li.removeAttribute('aria-current'); }
     });
     var id = ORDER[i];
-    go.textContent = id === 'simBrief' ? say('go_run') : id === 'simRun' ? say('go_report') : say('hand_in');
+    go.textContent = id === 'simBrief' ? say('go_run') : id === 'simRun' ? say('go_report') :
+      ORDER[i + 1] === 'simDone' ? say('hand_in') : say('go_sign');
     go.disabled = false;
     if (id === 'simDone') { go.parentNode.setAttribute('hidden', ''); }
     if (i > 0 && id !== 'simDone') { back.removeAttribute('hidden'); } else { back.setAttribute('hidden', ''); }
@@ -652,7 +695,7 @@
     try { W.scrollTo(0, 0); } catch (e) { /* no window to scroll */ }
   }
   go.addEventListener('click', function () {
-    if (ORDER[at] === 'simRep') { handIn(false); return; }
+    if (ORDER[at + 1] === 'simDone') { handIn(false); return; }
     show(at + 1);
   }, false);
   back.addEventListener('click', function () { if (at > 0 && !sent) { show(at - 1); } }, false);
@@ -672,22 +715,27 @@
     if (sent) { return; }
     sent = true;
     pauseClock();
-    var items = [], ok = 0, total = 0, rep = {};
+    var items = [], ok = 0, total = 0, rep = {}, flags = [];
     fields.forEach(function (f) {
       var g = grade(f), v = value(f), k = f.getAttribute('data-kind');
       if (g !== null) { total++; if (g) { ok++; } }
       var shown = k === 'time' ? (v === '' ? '' : clock(parseInt(v, 10))) : typeof v === 'string' ? v : v.join('; ');
+      if (f.getAttribute('data-flag') === '1') { shown += ' (' + say('flagged') + ')'; flags.push(f.getAttribute('data-f')); }
       rep[f.getAttribute('data-f')] = v;
       items.push({ t: norm($('legend', f).textContent).replace(/^\d+ /, ''), ok: g, a: shown });
     });
+    var crit = fields.filter(function (f) { return f.getAttribute('data-role') === 'criterion'; }), must = crit.filter(function (f) { return f.getAttribute('data-crit') === '1'; });
+    var judged = must.length ? must : crit, missed = crit.filter(function (f) { return !observed(f); }).map(function (f) { return f.getAttribute('data-f'); });
     var st = steps.map(function (li) {
       var t = li.getAttribute('data-t');
       return { n: parseInt(li.getAttribute('data-n'), 10), state: li.getAttribute('data-state') || '', t: t ? parseInt(t, 10) : null };
     });
     var done = st.filter(function (x) { return x.state === 'done'; }).length;
-    var msg = { type: 'gb-task-done', kind: 'simulator', code: CODE, title: TITLE, ok: ok, total: total, head: TITLE, items: items,
-      answered: fields.filter(answered).length, of: fields.length, timeout: timeout === true,
+    var bench = body.getAttribute('data-kind') === 'bench';
+    var msg = { type: 'gb-task-done', kind: bench ? 'bench' : 'simulator', code: CODE, title: TITLE, ok: ok, total: total, head: TITLE,
+      items: items, answered: fields.filter(answered).length, of: fields.length, timeout: timeout === true,
       sim: { sim: body.getAttribute('data-sim') || '', elapsed: Math.floor(elapsed()), steps: st, report: rep } };
+    if (bench) { msg.bench = { flags: flags, pass: judged.length ? judged.every(observed) : null, missed: missed }; }
     if ($('#simDoneLine')) { $('#simDoneLine').textContent = say('done_line', { d: done, of: steps.length, t: clock(elapsed()) }); }
     show(ORDER.indexOf('simDone'));
     W.GB_SIM_LAST = msg;                               /* what was sent, for a check that opens the page on its own */
@@ -700,7 +748,7 @@
     if (rem !== null && rem <= 0) { handIn(true); }
   }, false);
 
-  show(Math.max(0, ['#brief', '#run', '#report'].indexOf(W.location.hash)));   /* a preview may open on a later screen */
+  show(Math.max(0, ['#brief', '#run', '#report', '#sign'].indexOf(W.location.hash)));   /* a preview may open on a later screen */
   paint();
 }());
 
