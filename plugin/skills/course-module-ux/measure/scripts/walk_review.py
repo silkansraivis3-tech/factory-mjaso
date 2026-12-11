@@ -439,6 +439,12 @@ class Deck(object):
             page = self.tasks.get(pid) or {}
             if not page.get("questions"):
                 self.units[pid] = pid
+                # a page with no graded question (a practical's bench sheet) is judged on the screens the walk shot of it;
+                # with none it stays a unit with no picture, which prepare names and verify fails
+                if page.get("result"):
+                    self.about[pid] = None
+                    self.stops[pid] = [{"slide": pid, "k": k, "file": s["file"], "title": "the page", "state": s.get("state", ""),
+                                        "said": ""} for k, s in enumerate(page["result"], 1)]
                 continue
             for q in page["questions"]:
                 u = "%s.%s" % (pid, _id(q.get("id", "")))

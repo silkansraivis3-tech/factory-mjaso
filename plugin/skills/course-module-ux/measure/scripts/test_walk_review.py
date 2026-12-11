@@ -574,6 +574,34 @@ def fix_check(course, module, slides):
     return code, buf.getvalue()
 
 
+def bench_part(tmp):
+    """a practical's bench sheet has no graded question: the walk shoots only its screens, and it is judged on them
+    (SCMA College: every module with bench pages stayed 'incomplete' for ever)"""
+    print("\n-- a bench page")
+    from PIL import Image
+    course, deck = fixture(tmp, "bench")
+    add_tasks(course, pages=("bench1_measure",))
+    wdir = wr.stamp_tasks(course, 1)
+    stamp = json.loads(Path(wdir, "tasks_stamp.json").read_text(encoding="utf-8"))["pages"]
+    pages = {}
+    for pid, e in stamp.items():
+        os.makedirs(os.path.join(wdir, "tasks", pid), exist_ok=True)
+        shots = []
+        for k, s in enumerate(("the last screen, after every answer WRONG", "the last screen, after every answer RIGHT"), 1):
+            rel = "tasks/%s/result_%d.png" % (pid, k)
+            Image.new("RGB", (480, 300), (40, 50 * k, 90)).save(os.path.join(wdir, rel))
+            shots.append({"state": s, "file": rel})
+        pages[pid] = dict(e, questions=[], ids=[], missed=[], result=shots)
+    Path(wdir, "tasks.json").write_text(json.dumps({"viewport": "1280x800", "pages": pages}), encoding="utf-8")
+    rc, lines = wr.prepare(course, 1)
+    check("prepare: a bench page gets a contact sheet of its screens, not 'no picture'",
+          rc == 0 and os.path.isfile(os.path.join(wdir, "sheets", "bench1_measure.png"))
+          and not any("has no picture" in x for x in lines), lines)
+    rc, lines = wr.sign(course, 1, reviewer(tmp, dict(ALL, bench1_measure=True)), BUILDER)
+    ok, kind, msg = wr.verify(course, 1)
+    check("... a reviewer can pass it, and the module is reviewed whole", rc == 0 and ok, (lines, kind, msg))
+
+
 def tasks_part(tmp):
     """the trainee's task pages: walked, reviewed and gated like the deck's slides"""
     stops = [{"file": "r.png", "state": "the last screen, after every answer RIGHT"},
@@ -1119,6 +1147,7 @@ def main():
         older_part(tmp)
         gates_part(tmp)
         tasks_part(tmp)
+        bench_part(tmp)
     finally:
         os.environ.pop("CF_FIX_NO_WALK_RUN", None)
         shutil.rmtree(tmp, ignore_errors=True)
