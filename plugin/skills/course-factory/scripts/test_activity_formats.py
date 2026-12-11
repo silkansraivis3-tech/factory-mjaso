@@ -153,6 +153,9 @@ def main():
     check("a topic-list Sub-ILO (no verb) reads as what the trainee has practised, not 'each trainee electrical hazards'",
           e2["prebrief"]["objective"] == "By the end, each trainee has practised electrical hazards and safe isolation.",
           e2["prebrief"]["objective"])
+    e3, _ = af.practical(s, "closed-loop", "room", ["PLC and HMI - ladder logic, a DOL starter."])
+    check("an acronym keeps its capitals: 'has practised PLC and HMI', never 'pLC'",
+          e3["prebrief"]["objective"] == "By the end, each trainee has practised PLC and HMI.", e3["prebrief"]["objective"])
     own = dict(s, roles="Our own roles.", observe="Says the order back\nWaits for 'correct'", safety="Mind the cables")
     e, _ = af.practical(own, "closed-loop", "room", ["x"])
     check("the screen's own words come first: roles, what to observe, safety",

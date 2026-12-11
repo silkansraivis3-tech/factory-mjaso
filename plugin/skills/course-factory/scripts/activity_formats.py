@@ -246,10 +246,11 @@ def _as_doing(sub):
     """a Sub-ILO as the words after "each trainee": a verb-led one as it is ("communicates helm orders"); a programme's
     topic list ("Electrical hazards and safe isolation - dangers near busbars, ...") has no verb, so its heading is what
     the trainee has practised"""
+    low = lambda x: x if x[1:2].isupper() else x[:1].lower() + x[1:]     # "PLC and HMI" keeps its capitals
     head, sep, _ = sub.partition(" - ")
     if sep and not bloom_map.ilo_level(head, "en")["verb"]:
-        return "has practised " + head[:1].lower() + head[1:]
-    return sub[:1].lower() + sub[1:]
+        return "has practised " + low(head)
+    return low(sub)
 
 
 def practical(s, key, where, subs=(), criteria=(), experienced=False, minutes=None):
