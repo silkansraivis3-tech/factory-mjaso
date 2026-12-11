@@ -78,6 +78,11 @@ def main():
         check("each finding names its ground, light or dark",
               c.get("grounds") == ["light=light", "drawing=light", "dark=dark"], c.get("grounds"))
 
+        o = run(exe, prof, FIX / "deck_contrast_landing.html") or {}
+        check("a deck of one slide on the light ground, measured while the start card still fades out over it (College M10 "
+              "written test), is not judged against the card's Navy",
+              o.get("verdict") == "PASS" and o.get("slides") == 1 and o.get("low") == [], o)
+
         p = run(exe, prof, FIX / "drawing_contrast_parts.html") or {}
         check("a drawing's parts (2.150.1): a pictogram is judged as one object by its body and an all-pale one is found; a "
               "device in two layers is one picture; a white sheen is light, not a mark; an outline round dark oil is seen against "

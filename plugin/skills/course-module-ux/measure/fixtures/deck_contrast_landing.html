@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a one-slide deck on the light ground, the start card still fading out over it (audit_contrast.js)</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  .slide{display:none;position:absolute;inset:0;background:#fff;color:#16284d}
+  .slide.active{display:block}
+  .slide-body{position:absolute;inset:40px}
+  p{font-size:20px;margin:0 0 12px}
+  /* the start card of the deck: Navy, over everything; after Start it fades for 0.4 s and is out of the way only when the
+     fade ends - the fixture keeps it mid-fade, where a deck of one slide is measured */
+  #landing{position:fixed;inset:0;z-index:60;background:#0a2463}
+  #landing.gone{opacity:.9;pointer-events:none}
+  #btnNext{position:fixed;right:0;bottom:0}
+</style></head>
+<body>
+<div id="landing"><button id="startBtn" type="button">Start</button></div>
+<main id="stage">
+<section class="slide" id="t01"><div class="slide-body"><p>Navy words on the light ground of a task slide.</p></div></section>
+</main>
+<button id="btnNext">Next</button>
+<pre id="out"></pre>
+<script src="../scripts/audit_contrast.js"></script>
+<script>
+  var slide = document.getElementById("t01");
+  document.getElementById("startBtn").addEventListener("click", function () {
+    document.getElementById("landing").classList.add("gone");
+    slide.classList.add("active");
+  });
+  AuditContrast.CONFIG.settleMs = 30;
+  AuditContrast.all().then(function (res) {
+    document.getElementById("out").textContent = JSON.stringify({verdict: res.verdict, slides: res.slidesTotal,
+      low: res.problems.map(function (p) { return p.low.map(function (x) { return x.txt || x.sel; }); })});
+  });
+</script>
+</body></html>
