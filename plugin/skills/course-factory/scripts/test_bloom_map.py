@@ -69,6 +69,7 @@ def main():
             ("Describe the use of cargo pumps", "en", 2),
             ("Plan the cargo loading sequence", "en", 6),
             ("Describe the pre-planned emergency procedures on a gas tanker", "en", 2),
+            ("CT/VT circuits and instrument earthing - instrument transformers, voltages and currents produced, open-circuit danger", "en", None),
             ("Explain the emergency plan - plan the muster of the crew", "en", 6),
             ("Identificēt sašķidrinātās gāzes tankkuģu tipus un aprakstīt to uzbūvi", "lv", 2),
             ("Kursants spēj darbināt kravas sūkni", "lv", 3),

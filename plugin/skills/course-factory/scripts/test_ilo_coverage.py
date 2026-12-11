@@ -132,9 +132,13 @@ def main():
         mp = os.path.join(wc, "ilo_map.json")
         m = json.load(io.open(mp, encoding="utf-8"))
         m["rows"] += [{"module": "M01", "module_title": "Gas tankers", "main_ilo_ids": ["1"], "sub_ilo_id": "1", "sub_ilo": "1. Whole outcome;"},
-                      {"module": "final", "module_title": "Final assessment", "sub_ilo_id": "-", "sub_ilo": "", "main_ilo": "7. Examined"}]
+                      {"module": "final", "module_title": "Final assessment", "sub_ilo_id": "-", "sub_ilo": "", "main_ilo": "7. Examined"},
+                      {"module": "M13", "module_title": "Final assessment", "main_ilo_ids": ["1"], "sub_ilo_id": "1", "sub_ilo": "Plan the whole job"}]
         put(mp, m)
         doc, rep = ilo_coverage.build(c)
+        check("a main ILO listed as its own row in another module (the final's MG1) is whole, met through its Sub-ILOs",
+              row(doc, "M13", "1").get("whole") is True and not any(r["module"] == "M13" for r in rep["not_taught"] + rep["not_checked"]),
+              [r for r in doc["rows"] if r["module"] == "M13"])
         check("a module's own outcome row beside its Sub-ILOs is whole; the final assessment's row is whole and exam",
               row(doc, "M01", "1").get("whole") is True and row(doc, "final", "-").get("exam") is True and "whole" not in row(doc, "M01", "1.1"), doc["rows"][-2:])
         check("... and neither is reported as untaught", not any(r["id"] in ("1", "-") for r in rep["not_taught"] + rep["not_checked"]))

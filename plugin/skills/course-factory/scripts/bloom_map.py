@@ -151,7 +151,12 @@ def ilo_level(text, lang="en"):
         last = re.split(r"\s+", before)[-1]
         return last in leads
 
-    lead = [hits[0]] + [h for h in hits[1:] if leading(h[0])]
+    # A topic list ("CT circuits - voltages and currents produced, ...") has no verb of its own: an '-ed' word deep in
+    # it describes a noun, so the first word found leads only when it opens a clause or is not such a participle
+    first = [hits[0]] if leading(hits[0][0]) or not (lang == "en" and hits[0][3].endswith("ed")) else []
+    lead = first + [h for h in hits[1:] if leading(h[0])]
+    if not lead:
+        return {"level": None, "verb": "", "weak": False, "verbs": []}
     strong = [h for h in lead if not h[2]]
     top = max(strong or lead, key=lambda h: h[1])
     return {"level": top[1], "verb": top[3], "weak": not strong, "verbs": [(h[3], h[1], h[2]) for h in lead]}

@@ -189,6 +189,10 @@ def build(root, out=None):
     for r in rows:
         if "." not in r["id"] and any(o is not r and o["module"] == r["module"] and o["id"].startswith(r["id"] + ".") for o in rows):
             r["whole"] = True
+    # A main ILO listed as its own row (the final assessment's MG1 ... MG6) is met through its Sub-ILOs in the modules.
+    for r in rows:
+        if r["id"] == r["main"] and any(o is not r and o["main"] == r["main"] and o["id"] != r["id"] for o in rows):
+            r["whole"] = True
     # The final assessment's row owes no outcome of its own ("-"): it says how the course is examined.
     for r in rows:
         if not re.search(r"\w", r["id"]):
