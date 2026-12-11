@@ -68,6 +68,7 @@ import workspace  # noqa: E402
 
 RECORD = "compiled_course.json"
 SHELL_CSS = ("tokens.css", "gb_page.css")          # copied into _course_shell\\ - COURSE.html wears the same look
+RETIRED_FONTS = ("raleway-variable.ttf",)           # the course font is Inter: an older build's file leaves the shell
 MODULE = re.compile(r"^module\d{2}$")
 SECTION = re.compile(r"<section\b([^>]*\bclass=\"[^\"]*\bslide\b[^>]*)>", re.S)
 ATTR = re.compile(r'([\w-]+)="([^"]*)"')
@@ -452,6 +453,10 @@ def main(argv=None):
         dst = os.path.join(root, "_course_shell", os.path.basename(c))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
+    for old in RETIRED_FONTS:
+        if os.path.isfile(os.path.join(root, "_course_shell", old)):
+            os.remove(os.path.join(root, "_course_shell", old))
+            print("Removed _course_shell/%s (the course font is Inter)" % old)
     put(os.path.join(root, "_course_shell", "course_map.js"), course_map(infos), rec, "_course_shell/course_map.js")
     # 2.83.0 - the ILO map the admin shows (every Sub-ILO, where it is taught and checked), read off the scripts on every
     # build. It is generated, so it is rewritten each time; a course with no ILO map yet gets a line, never a stop

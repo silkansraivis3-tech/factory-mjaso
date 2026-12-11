@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.1.3 Inter is the only course font: compiling a course built before 3.1.0 removes the old Raleway file from its course shell.
 - 3.1.2 A word is never broken inside itself in a table: the table slide's words column is at least as wide as its longest word, so the picture gives way, not the word; the deck audit fails a slide where a word is split across lines.
 - 3.1.1 SCMA rebuild fixes: the compose gate judges a section slide and a short-line slide for what they are and a stepping slide at its last stop; a case slide's picture follows its share; a table never sits over its photo; a photo the independent check passed is not sent back by word overlap; n2d chart ticks and readings carry the decimals they need, an alert only at a cut, new battery, dial_gauge, terminal_box, type_plate, stop and start buttons; task pages draw a 2D figure shown beside a question; picture check takes old courses, drawings and screens; fact check judges activity record limits and figure says
 

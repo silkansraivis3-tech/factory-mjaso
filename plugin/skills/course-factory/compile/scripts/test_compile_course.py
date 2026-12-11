@@ -94,7 +94,11 @@ def main():
         check("2.83.0 no ILO map yet: a line says so, no ilo_coverage.json, the build is not stopped",
               "No ILO map:" in out and not os.path.isfile(cov_p), out)
         cs.save(os.path.join(wc, "ilo_map.json"), {"rows": [{"module": "M01", "module_title": "IGF ships", "sub_ilo_id": "1.1", "sub_ilo": "Explain it"}]})
+        io.open(os.path.join(root, "_course_shell", "raleway-variable.ttf"), "wb").write(b"old")
         code, out = run(COURSE, c)
+        check("an older build's Raleway file leaves the course shell; Inter stays",
+              not os.path.isfile(os.path.join(root, "_course_shell", "raleway-variable.ttf"))
+              and os.path.isfile(os.path.join(root, "_course_shell", "inter-variable.ttf")), out)
         cov = json.loads(read(cov_p)) if os.path.isfile(cov_p) else {}
         check("2.83.0 with an ILO map: _course_shell/ilo_coverage.json is built, kind ilo-coverage, the course's title, the module's row",
               code == 0 and "Built _course_shell/ilo_coverage.json" in out and cov.get("kind") == "ilo-coverage" and cov.get("course") == TITLE
