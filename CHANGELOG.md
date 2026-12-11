@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.1.7 A practical's drafted pre-brief objective reads as a sentence when its Sub-ILO is a programme's topic list with no verb: "each trainee has practised electrical hazards and safe isolation", not "each trainee electrical hazards and safe isolation - dangers near busbars, ...".
 - 3.1.6 The contrast audit no longer takes the deck's Navy start card, still fading out after Start, for the ground of a slide: a deck of one slide (the written test) was measured inside that 0.4 s fade and failed every word on the light ground.
 - 3.1.5 A task slide's "Fails if missed" names are not counted as the slide's lines when its 2D figure's steps are checked (they carry the criteria's own numbers, so a line 0 no step may name stopped every figure on a task slide).
 - 3.1.4 ILO map: a main ILO listed as its own row (the final assessment's MG1 ... MG6) is met through its Sub-ILOs, not shown as untaught; a topic-list Sub-ILO with no verb of its own is not given a Bloom level from an '-ed' word deep in it ("currents produced" read as Create).

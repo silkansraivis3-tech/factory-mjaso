@@ -242,6 +242,16 @@ def needs_practical(key, where):
     return where in ("simulator", "equipment") or bool(f.get("practical"))
 
 
+def _as_doing(sub):
+    """a Sub-ILO as the words after "each trainee": a verb-led one as it is ("communicates helm orders"); a programme's
+    topic list ("Electrical hazards and safe isolation - dangers near busbars, ...") has no verb, so its heading is what
+    the trainee has practised"""
+    head, sep, _ = sub.partition(" - ")
+    if sep and not bloom_map.ilo_level(head, "en")["verb"]:
+        return "has practised " + head[:1].lower() + head[1:]
+    return sub[:1].lower() + sub[1:]
+
+
 def practical(s, key, where, subs=(), criteria=(), experienced=False, minutes=None):
     """(entry, [warnings]) - a practical for instructor_led.json "practicals", from the activity screen's own approved words
     ("objective", "roles", "safety", "observe", "events", "team") and, where it has none, from the format's catalogue entry
@@ -256,7 +266,7 @@ def practical(s, key, where, subs=(), criteria=(), experienced=False, minutes=No
     subs = [x.rstrip(". ") for x in subs if x]
     obj = str(s.get("objective") or "").strip()
     if not obj:
-        obj = ("By the end, each trainee %s." % "; and ".join(x[:1].lower() + x[1:] for x in subs[:2]) if subs
+        obj = ("By the end, each trainee %s." % "; and ".join(_as_doing(x) for x in subs[:2]) if subs
                else "By the end, each trainee has done: %s." % (s.get("title") or "the exercise"))
     safety = lines(s.get("safety"))
     if not safety and where == "room":

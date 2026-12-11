@@ -149,6 +149,10 @@ def main():
           e["team"] and "reads back" in e["prebrief"]["roles"] and e["prebrief"]["safety"] and e["prebrief"]["stop_word"] == "STOP"
           and 2 <= len(e["debrief"]["must_observe"]) <= 3 and e["prebrief"]["objective"].startswith("By the end, each trainee communicates")
           and total(e["cycle"]) == 45 and not w, (e, w))
+    e2, _ = af.practical(s, "closed-loop", "room", ["Electrical hazards and safe isolation - dangers near busbars, proving dead."])
+    check("a topic-list Sub-ILO (no verb) reads as what the trainee has practised, not 'each trainee electrical hazards'",
+          e2["prebrief"]["objective"] == "By the end, each trainee has practised electrical hazards and safe isolation.",
+          e2["prebrief"]["objective"])
     own = dict(s, roles="Our own roles.", observe="Says the order back\nWaits for 'correct'", safety="Mind the cables")
     e, _ = af.practical(own, "closed-loop", "room", ["x"])
     check("the screen's own words come first: roles, what to observe, safety",
