@@ -39,6 +39,10 @@ names: keep the old order and what each old slide explained, lift the delivery a
 `course-visuals/scripts/subject_library.py find "<subject>" --course "<course>"` gives cited facts and photos; a row
 marked CONFLICT is not settled - name it in the notes, never pick a value. Never open a whole `document.md`.
 
+Module 1 is written, built and looked at (the visual review) before the other modules are written; every later writer
+reads `working_claude/SEEN_IN_EARLIER_MODULES.md` first. Ten modules written side by side before any look repeat the
+same faults in every one.
+
 ## The skeleton
 
 The skeleton holds the module's structure: blocks of Sub-ILOs, each closed by a self-check; per Sub-ILO one plain slide
@@ -191,6 +195,11 @@ Every slide but the recap has a picture slot: `"picture": {"kind": "photo|figure
   alarm sounds when a value crosses its limit, what stops when a part fails. A figure whose steps only light names is a
   list: make it a path or scene with go / fail / flow / esd, or drop it. Steps walk the figure in reading order with the
   slide's lines (step k names line k); motion only where a change is learned.
+- **The right photo, said in one line.** Write `"shows"` as the exact thing on a ship ("butterfly valve with a pneumatic
+  actuator, engine room"), not its family ("valve"), and search with those words. Before a photo goes on a slide, say in
+  one line what it really shows; if that line does not match the slide's title, it is the wrong photo - a ball valve for
+  a butterfly valve, shore gear for ship gear, a museum panel for a working one. A blurry or upscaled screenshot is worse
+  than a clean drawing of the same thing; a row of icons is never a stand-in for a machine or a meter.
 - **Things are pictures, never named boxes.** Labels sit on the part; real proportions (a valve small, a tank big).
   Words on a figure are short - a name 3 words at most, a tag 4; the rest goes in the notes.
 - **You never choose colours.** No hex in a spec: amber is "now", green good, red a hazard (one red); the engines take
@@ -251,6 +260,16 @@ format. By family:
 - Every wrong choice says why it is wrong (`"wrong"`), never which answer is right; `"brief"` is the line a wrong
   placement gets. Three or four options, each a real mistake; the right one no longer than the others; never "all / none
   of the above". One ask per question; NOT in capitals; a calculation states unit and rounding (`"unit"`, `"rounding"`).
+- **How to write options nobody can guess.** Write the wrong options first, each from a mistake a real trainee makes
+  (the module's debrief wrong ideas, the knowledge base's common faults), then write the right one in the same style.
+  All options the same length and detail; never only one technical, safe or complete one. A wrong option is what a tired
+  or half-trained engineer would pick - never a joke and never plainly unsafe. Not this: "A: Isolate, prove dead with a
+  tested detector, lock and tag" against "B: Just switch it off". This: four steps of the same length, three of them each
+  missing one real step. Reading only the options, a trainee who did not attend should not find the answer.
+- **How to ask after a slide.** Ask the trainee to use what was taught on a new case - another machine, another number,
+  another symptom - never the slide's own example or numbers again. The stem gives the situation, not the answer: no
+  word in it that only the right option repeats, no table on the screen that already holds the answer. A compare table
+  never has one column all good and the others all bad.
 - A self-check: Part A quick questions on what was just taught (at least one on an earlier block), then Part B, one
   harder task the trainee works out alone. From Module 2 on, every set re-asks an earlier module: `"from_module": 1`.
 - A team task where a Sub-ILO is Apply or higher: a task slide with

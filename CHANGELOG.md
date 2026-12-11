@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.2.0 Right first time, by instruction not by gate: the writer card says how to write options nobody can guess (wrong ones first, from real mistakes, same length) and how to ask after a slide (a new case, never the slide's own numbers); the right photo is named exactly and said in one line before it is placed; the builder card has the builder look at every slide it filled before handing over; module 1 is written and looked at before the other modules are written (writer card).
 - 3.1.8 Walk review: a page with no graded question (a practical's bench sheet) is judged on the screens the walk shot of it, so it can be reviewed and signed; it no longer leaves its module "incomplete" for ever and the upload refused.
 - 3.1.7 A practical's drafted pre-brief objective reads as a sentence when its Sub-ILO is a programme's topic list with no verb: "each trainee has practised electrical hazards and safe isolation", not "each trainee electrical hazards and safe isolation - dangers near busbars, ..."; an acronym keeps its capitals ("PLC and HMI").
 - 3.1.6 The contrast audit no longer takes the deck's Navy start card, still fading out after Start, for the ground of a slide: a deck of one slide (the written test) was measured inside that 0.4 s fade and failed every word on the light ground.
