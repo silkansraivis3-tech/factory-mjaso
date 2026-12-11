@@ -326,6 +326,11 @@ def task_link_part(tmp):
     """a task page no slide opens fails the compile; an activity with its own figure keeps its simulator link"""
     print("\n-- every task page is opened by a slide")
     import compile_module as cm
+    bl = cm._BuiltLines()
+    bl.feed('<ol><li data-script-field="text" data-i="1">Set the gap</li><li data-script-field="text" data-i="2">Read it</li></ol>'
+            '<p class="fails"><span data-script-field="criteria" data-i="0">Supply within limits</span></p>')
+    check("a task slide's 'Fails if missed' names are not lines a figure step must light (College M03 a01: 'line 0 lit by no step')",
+          sorted(bl.lines) == [1, 2], bl.lines)
     cue = cm.cue_with_text({"notes": "Ask first.", "choices": "Stands\nWithdraw\nPatch", "right": "B",
                              "why": "Faults stay.\nCancel, never patch.\nOne fault answered."})
     check("a case's reasons for the wrong choices go to the instructor's notes, lettered; the right one stays on the slide",

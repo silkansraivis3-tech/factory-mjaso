@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.1.5 A task slide's "Fails if missed" names are not counted as the slide's lines when its 2D figure's steps are checked (they carry the criteria's own numbers, so a line 0 no step may name stopped every figure on a task slide).
 - 3.1.4 ILO map: a main ILO listed as its own row (the final assessment's MG1 ... MG6) is met through its Sub-ILOs, not shown as untaught; a topic-list Sub-ILO with no verb of its own is not given a Bloom level from an '-ed' word deep in it ("currents produced" read as Create).
 - 3.1.3 Inter is the only course font: compiling a course built before 3.1.0 removes the old Raleway file from its course shell.
 - 3.1.2 A word is never broken inside itself in a table: the table slide's words column is at least as wide as its longest word, so the picture gives way, not the word; the deck audit fails a slide where a word is split across lines.

@@ -713,7 +713,8 @@ class _BuiltLines(html.parser.HTMLParser):
         if tag in ("br", "img", "hr", "input", "meta", "link", "source"):
             return
         k = None
-        if not self.svg and re.fullmatch(r"\d+", a.get("data-i") or ""):
+        # a task slide's "Fails if missed" names carry the criteria's own numbers, not the slide's lines
+        if not self.svg and a.get("data-script-field") != "criteria" and re.fullmatch(r"\d+", a.get("data-i") or ""):
             k = int(a["data-i"])
             self.lines.setdefault(k, [])
         self.stack.append((tag, k))
