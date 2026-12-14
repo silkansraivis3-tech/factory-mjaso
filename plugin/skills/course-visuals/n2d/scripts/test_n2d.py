@@ -575,6 +575,77 @@ NARROW_AUDIT = """() => { var out = []; FIGS.forEach(function (f) {
 }); return out; }"""
 
 
+PILLS = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}</style></head><body><div id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+var PT = {form: "chart", say: "In a pressurised tank the pressure follows the cargo temperature.", x: {name: "Cargo temperature", unit: "C"},
+  y: {name: "Tank pressure", unit: "bar g"}, limit: {value: 17.6, name: "MARVS (example)"},
+  series: [{id: "c3", name: "Propane", short: "C3", pts: [[-42, 0], [-30, 0.7], [-20, 1.4], [-10, 2.5], [0, 3.7], [10, 5.4], [20, 7.4], [30, 9.8], [40, 12.7]]},
+           {id: "c4", name: "Butane", short: "C4", pts: [[-0.5, 0], [10, 0.5], [20, 1.1], [30, 1.8], [40, 2.8]]}]};
+var CH1 = Object.assign({}, PT, {steps: [{line: 1, show: 1}, {line: 2, show: 1, upto: 20, tag: "7.4 bar g"}], anchor: [0, 20]});
+var CH2 = Object.assign({}, PT, {steps: [{line: 1, show: 1}, {line: 2, show: 2}, {line: 3, show: 2, upto: 20, gap: ["c3", "c4", 20], tag: "7.4 bar g"}], anchor: [1, 20]});
+var CH3 = Object.assign({}, PT, {steps: [{line: 1, show: 1}, {line: 2, show: 2}, {line: 3, show: 2, upto: 10, gap: ["c3", "c4", 10], tag: "Slow at first"}], anchor: [1, 10]});
+var MX = {form: "matrix", say: "Likelihood times severity places each hazard.", x: "Severity", y: "Likelihood", heat: true,
+  cols: ["Minor", "Serious", "Severe"], rows: ["Likely", "Possible", "Rare"],
+  items: [{id: "vap", name: "Vapour release", at: ["Severe", "Possible"]}, {id: "slip", name: "Slip on deck", at: ["Serious", "Possible"]}],
+  steps: [{line: 1}, {line: 2, show: "vap"}, {line: 3, show: "slip"}, {line: 4, move: {vap: ["Severe", "Rare"]}, tag: {vap: "Purged: less likely"}}]};
+var MX2 = Object.assign({}, MX, {items: MX.items.concat([{id: "fire", name: "Fire", at: ["Severe", "Rare"]}]),
+  steps: [{line: 1}, {line: 2, show: "vap"}, {line: 3, show: "slip"}, {line: 4, show: "fire", move: {vap: ["Severe", "Rare"]}, tag: {vap: "Purged: less likely"}}]});
+var MX3 = {form: "matrix", say: "Who does what.", x: "Role", y: "Task", heat: false, cols: ["Master", "Mate", "Crew"], rows: ["Plan", "Do", "Check", "Report"],
+  items: [{id: "a", name: "Permit", at: ["Master", "Plan"]}], steps: [{line: 1, show: "a", tag: {a: "Signed before work starts"}}]};
+window.SIZES = [[900, 540], [1600, 900], [420, 700]]; window.FIGS = [];
+SIZES.forEach(function (z) { [CH1, CH2, CH3, MX, MX2, MX3].forEach(function (sp) {
+  var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
+  document.getElementById('h').appendChild(h); var f = N2D.mount(h, JSON.parse(JSON.stringify(sp))); f.go(f.count - 1, false);
+  FIGS.push({host: h, spec: sp, size: z}); }); });
+</script></body></html>"""
+PILLS_AUDIT = """() => { var out = [];
+  function ov(a, b, m) { m = m || 0; return Math.min(a.right, b.right) - Math.max(a.left, b.left) > m && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > m; }
+  function inside(a, b, m) { return a.left >= b.left - m && a.right <= b.right + m && a.top >= b.top - m && a.bottom <= b.bottom + m; }
+  FIGS.forEach(function (f) {
+    var svg = f.host.querySelector('svg'), at = f.spec.form + ' ' + (f.spec.steps.length) + 'st ' + f.size.join('x') + ': ';
+    if (!svg) { out.push(at + 'not drawn'); return; }
+    var lastTag = f.spec.steps[f.spec.steps.length - 1].tag, want = typeof lastTag === 'string' ? lastTag : Object.keys(lastTag).map(function (k) { return lastTag[k]; })[0];
+    var pills = [].slice.call(svg.querySelectorAll('[data-may-overlap] > rect[data-no-contain]')).filter(function (r) {
+      var o = 1; for (var x = r; x && x !== svg; x = x.parentNode) o *= +getComputedStyle(x).opacity; return o > 0.01 && r.getAttribute('fill') !== 'none'; }).map(function (r) {
+      var t = r.parentNode.querySelector('text'); return {r: r.getBoundingClientRect(), w: t ? t.textContent : '?', tag: (t ? t.textContent : '').replace(/\\s/g, '') === want.replace(/\\s/g, '') }; });
+    var names = [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return !t.closest('[data-may-overlap]') && t.textContent.trim(); }).map(function (t) { return [t.textContent, t.getBoundingClientRect()]; });
+    pills.forEach(function (p, i) {
+      pills.slice(i + 1).forEach(function (q) { if (ov(p.r, q.r, 1)) out.push(at + 'pill "' + p.w + '" over pill "' + q.w + '"'); });
+      names.forEach(function (n) { if (ov(p.r, n[1], 1)) out.push(at + 'pill "' + p.w + '" over name "' + n[0] + '"'); });
+    });
+    var tags = pills.filter(function (p) { return p.tag; });
+    if (!tags.length) { out.push(at + 'no tag pill found'); return; }
+    var tag = tags[0];
+    if (f.spec.form === 'chart') {
+      var plotP = [].slice.call(svg.querySelectorAll('path')).filter(function (p) { return p.getAttribute('stroke-width') === '3' && /V/.test(p.getAttribute('d')) && /H/.test(p.getAttribute('d')); })[0];
+      var plot = plotP.getBoundingClientRect();
+      pills.forEach(function (p) { if (!inside(p.r, plot, 1)) out.push(at + 'pill "' + p.w + '" outside the plot'); });
+      var lim = [].slice.call(svg.querySelectorAll('path')).filter(function (p) { return p.getAttribute('stroke-dasharray') === '10 8'; })[0].getBoundingClientRect();
+      pills.forEach(function (p) { if (p.r.bottom > lim.top - 2 && p.r.top < lim.bottom + 2) out.push(at + 'pill "' + p.w + '" on the limit line'); });
+      var groups = [].slice.call(svg.querySelectorAll('g[clip-path]')), circles = [].concat.apply([], groups.map(function (g) { return [].slice.call(g.querySelectorAll('circle')); }));
+      circles.forEach(function (c) { var b = c.getBoundingClientRect(); pills.forEach(function (p) { if (ov(p.r, b, 0)) out.push(at + 'pill "' + p.w + '" on a point of a line'); }); });
+      groups.forEach(function (g) { var pa = g.querySelector('path'), L = pa.getTotalLength(), m = pa.getScreenCTM();
+        for (var k = 0; k <= 80; k++) { var q = pa.getPointAtLength(L * k / 80), x = q.x * m.a + m.e, y = q.y * m.d + m.f;
+          pills.forEach(function (p) { if (x > p.r.left && x < p.r.right && y > p.r.top && y < p.r.bottom) out.push(at + 'pill "' + p.w + '" on a line'); }); } });
+      var pt = groups[f.spec.anchor[0]].querySelectorAll('circle'), want = f.spec.series[f.spec.anchor[0]].pts.map(function (q) { return q[0]; }).indexOf(f.spec.anchor[1]);
+      var pb = pt[want].getBoundingClientRect(), cx = pb.left + pb.width / 2, cy = pb.top + pb.height / 2;
+      var dx = Math.max(tag.r.left - cx, 0, cx - tag.r.right), dy = Math.max(tag.r.top - cy, 0, cy - tag.r.bottom);
+      if (Math.hypot(dx, dy) > 65) out.push(at + 'tag "' + tag.w + '" is ' + Math.round(Math.hypot(dx, dy)) + ' px from its point');
+    } else {
+      var cells = [].slice.call(svg.querySelectorAll('rect')).filter(function (r) { return !r.hasAttribute('data-no-contain') && r.getAttribute('fill') !== 'none' && r.getAttribute('rx'); });
+      var grid = cells.slice().sort(function (a, b) { return a.getBoundingClientRect().width - b.getBoundingClientRect().width; });
+      var cellW = grid[0].getBoundingClientRect().width, cs = cells.map(function (r) { return r.getBoundingClientRect(); }).filter(function (b) { return Math.abs(b.width - cellW) < 2; });
+      var gb = {left: Math.min.apply(null, cs.map(function (b) { return b.left; })), right: Math.max.apply(null, cs.map(function (b) { return b.right; })), top: Math.min.apply(null, cs.map(function (b) { return b.top; })), bottom: Math.max.apply(null, cs.map(function (b) { return b.bottom; }))};
+      var home = cs.filter(function (b) { return tag.r.left + tag.r.width / 2 >= b.left && tag.r.left + tag.r.width / 2 <= b.right && tag.r.top + tag.r.height / 2 >= b.top && tag.r.top + tag.r.height / 2 <= b.bottom; })[0];
+      if (home) { if (!inside(tag.r, home, 1)) out.push(at + 'tag "' + tag.w + '" is wider or taller than its cell'); }
+      else if (ov(tag.r, gb, 0) || !svg.querySelector('[data-leader]')) out.push(at + 'tag "' + tag.w + '" is outside its cell with no leader line');
+      if (tag.r.height < 18 + 4) out.push(at + 'tag too small');
+      [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return t.closest('[data-may-overlap]') && t.textContent === tag.w; }).forEach(function (t) { if (+t.getAttribute('font-size') < 18) out.push(at + 'tag text under 18 px'); });
+    }
+  }); return out; }"""
+
+
 def test_browser():
     print("in a browser")
     sys.path.insert(0, str(SKILLS / "course-module-ux" / "measure" / "scripts"))
@@ -669,6 +740,20 @@ def test_browser():
                   "(Gas Basic: 'Shore tank' sat under the pump, 'Cargo compressor' ran off the box)", not got, got[:6])
             flag = pg.evaluate("N2D.check(Object.assign({}, FIGS[0].spec, {links: ['st>sp']}))")
             check("a step that sends along a link the path does not have is named", any("no such link" in x for x in flag), flag)
+        finally:
+            tmp.unlink()
+        tmp = KIT / "scripts" / "_pills_test.html"
+        tmp.write_text(PILLS % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 6")
+            pg.wait_for_function("[].slice.call(document.querySelectorAll('g.tz')).every(function (g) { return /scale\\(1\\)/.test(g.style.transform); })")
+            pg.wait_for_timeout(100)
+            pg.wait_for_function("document.getAnimations().length === 0")
+            got = pg.evaluate(PILLS_AUDIT)
+            check("a chart's tag stands beside its point (within 60 px) and a matrix's tag fits its cell or stands outside the grid "
+                  "with a leader; at 900 x 540, 1600 x 900 and 420 x 700 no pill lies on the limit line, a line or its points, "
+                  "another pill or a name, and every chart pill is inside the plot", not got, got[:8])
         finally:
             tmp.unlink()
         b.close()
