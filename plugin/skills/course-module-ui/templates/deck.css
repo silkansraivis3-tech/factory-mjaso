@@ -413,7 +413,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* an answer as short lines: one a sentence, a label apart where the line has one (the separator's words stay in the
    page, unseen, so the approved words are unchanged) */
 .answer .rvs{margin:0}
-.answer .rv{display:grid;grid-template-columns:5.6em minmax(0,1fr);column-gap:.8em;padding:.28em 0;border-top:var(--hair)}
+.answer .rv{display:grid;grid-template-columns:minmax(5.6em,max-content) minmax(0,1fr);column-gap:.8em;padding:.28em 0;border-top:var(--hair)}
 .dark .answer .rv{border-top-color:var(--line-d)}
 .answer .rvs:first-child .rv:first-child{border-top:0}
 .answer .rv>.rt{grid-column:2}
