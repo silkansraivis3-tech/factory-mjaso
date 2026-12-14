@@ -1,0 +1,118 @@
+{
+  "_about": "Kit part vent_snuffer (batch 2). Reference: Gas Library iacs_vent_mast_zones (vent mast hazard zones); built from the IGC Code 8.2 description of the nitrogen snuffing connection on vent risers; no photo of a snuffer found.",
+  "label": "Cutaway model of a nitrogen snuffer on a vent riser: opening the quick valve blows nitrogen into the riser through a ring of nozzles and puts out a flame at the outlet.",
+  "units": "m",
+  "view": {
+    "az": 16,
+    "el": 10
+  },
+  "parts": [
+    {
+      "id": "snf",
+      "type": "vent_snuffer",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "snf",
+      "text": "Vent outlet",
+      "at": [
+        0,
+        5.3,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "snf",
+      "text": "Flame",
+      "at": [
+        0,
+        5.8,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "snf",
+      "text": "Nozzle ring",
+      "at": [
+        0.27,
+        3.1,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "snf",
+      "text": "Nitrogen supply line",
+      "at": [
+        1.0,
+        3.1,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "snf",
+      "text": "Quick-opening valve",
+      "at": [
+        1.4,
+        2.0,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "snf",
+      "text": "Nitrogen bottles",
+      "at": [
+        2.6,
+        1.0,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "snf",
+      "text": "Vent riser",
+      "at": [
+        0.18,
+        1.5,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "snf.snuff": 1
+      },
+      "select": "snf"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Snuff the flame",
+      "text_on": "Reset",
+      "state": {
+        "snf.snuff": 1
+      }
+    }
+  ],
+  "reset": true
+}

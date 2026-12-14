@@ -1,0 +1,104 @@
+{
+  "_about": "Kit part reliquefaction_plant (batch 2). Reference: Gas Library kbga_0860 (boil-off gas compressor skid photo), kbga_0075 and kbga_0398 (reliquefaction cycle diagrams).",
+  "label": "Model of a reliquefaction plant on its skid: boil-off gas is compressed, cooled in the intercooler, condensed, and collected as liquid in the receiver.",
+  "units": "m",
+  "view": {
+    "az": 28,
+    "el": 20
+  },
+  "parts": [
+    {
+      "id": "rlp",
+      "type": "reliquefaction_plant",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "rlp",
+      "text": "Compressor",
+      "at": [
+        -1.7,
+        1.5,
+        0.1
+      ],
+      "up": 50,
+      "side": -1
+    },
+    {
+      "part": "rlp",
+      "text": "Motor",
+      "at": [
+        -3.0,
+        0.62,
+        0.1
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "rlp",
+      "text": "Intercooler",
+      "at": [
+        -1.4,
+        2.5,
+        0.2
+      ],
+      "up": 50,
+      "side": -1
+    },
+    {
+      "part": "rlp",
+      "text": "Condenser",
+      "at": [
+        1.3,
+        1.2,
+        0.3
+      ],
+      "up": 60,
+      "side": 1
+    },
+    {
+      "part": "rlp",
+      "text": "Receiver",
+      "at": [
+        2.6,
+        2.0,
+        -0.8
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "rlp",
+      "text": "Expansion valve",
+      "at": [
+        2.35,
+        0.2,
+        0.3
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "rlp",
+      "text": "Boil-off gas in",
+      "at": [
+        -3.0,
+        0.3,
+        0.9
+      ],
+      "up": -40,
+      "side": -1
+    }
+  ],
+  "steps": [
+    {}
+  ],
+  "controls": [],
+  "reset": true
+}

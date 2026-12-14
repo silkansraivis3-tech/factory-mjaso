@@ -1,0 +1,107 @@
+{
+  "_about": "Kit part vacuum_relief_valve (batch 2). Reference: Gas Library kbga_0373 (relief valve section, inlet and outlet) and kbga_0070 (spring-loaded relief valve cutaways), arranged as a vacuum valve that opens inward.",
+  "label": "Cutaway model of a vacuum relief valve: when the tank pressure falls below the outside air, the spring-loaded disc is pushed in and air enters the tank.",
+  "units": "m",
+  "view": {
+    "az": 18,
+    "el": 12
+  },
+  "parts": [
+    {
+      "id": "vrv",
+      "type": "vacuum_relief_valve",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "vrv",
+      "text": "Weather hood",
+      "at": [
+        0,
+        0.78,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "vrv",
+      "text": "Flame screen",
+      "at": [
+        0.26,
+        0.66,
+        0.0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "vrv",
+      "text": "Disc",
+      "at": [
+        0.1,
+        0.3,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "vrv",
+      "text": "Spring",
+      "at": [
+        0,
+        0.17,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "vrv",
+      "text": "Seat",
+      "at": [
+        0.14,
+        0.27,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "vrv",
+      "text": "Flange to the tank",
+      "at": [
+        0.3,
+        0.03,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "vrv.open": 1
+      },
+      "select": "vrv"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Vacuum in the tank",
+      "text_on": "Pressure restored",
+      "state": {
+        "vrv.open": 1
+      }
+    }
+  ],
+  "reset": true
+}

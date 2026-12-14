@@ -1,0 +1,96 @@
+{
+  "_about": "Kit part level_switch_set (batch 2). Reference: Gas Library kbga_0292 (cargo tank gauging: level indicator, high-level alarms), kbga_0522 (level gauge column), kbga_0524 (float gauge).",
+  "label": "Model of the tank level instruments: the float gauge reads the level, the high-level switch gives the alarm, and the independent overfill sensor stops the loading.",
+  "units": "m",
+  "view": {
+    "az": 10,
+    "el": 10
+  },
+  "parts": [
+    {
+      "id": "lvl",
+      "type": "level_switch_set",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "lvl",
+      "text": "Float level gauge",
+      "at": [
+        -1.0,
+        0.85,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "lvl",
+      "text": "High-level alarm switch",
+      "at": [
+        0.1,
+        0.7,
+        0
+      ],
+      "up": 60,
+      "side": 1
+    },
+    {
+      "part": "lvl",
+      "text": "Overfill sensor",
+      "at": [
+        1.05,
+        0.7,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "lvl",
+      "text": "Float",
+      "at": [
+        0.1,
+        -1.0,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "lvl",
+      "text": "Liquid level",
+      "at": [
+        1.0,
+        -2.0,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "lvl.level": 1
+      },
+      "select": "lvl"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Fill the tank",
+      "text_on": "Empty the tank",
+      "state": {
+        "lvl.level": 1
+      }
+    }
+  ],
+  "reset": true
+}

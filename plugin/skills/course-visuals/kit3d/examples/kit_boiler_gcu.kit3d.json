@@ -1,0 +1,107 @@
+{
+  "_about": "Kit part boiler_gcu (batch 2). Reference: Gas Library kbga_0079 (boil-off consumers) for the gas combustion unit; Wikimedia Commons Reed water tube boiler.jpg (https://commons.wikimedia.org/wiki/File:Reed_water_tube_boiler.jpg) for the boiler type; no maker photo of a marine GCU found.",
+  "label": "Cutaway model of a gas combustion unit: the burner fires boil-off gas into a lined chamber, dilution air cools the gas, and it leaves by the stack.",
+  "units": "m",
+  "view": {
+    "az": 18,
+    "el": 10
+  },
+  "parts": [
+    {
+      "id": "gcu",
+      "type": "boiler_gcu",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "gcu",
+      "text": "Stack",
+      "at": [
+        0,
+        6.5,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "gcu",
+      "text": "Lined combustion chamber",
+      "at": [
+        0.8,
+        3.0,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "gcu",
+      "text": "Flame",
+      "at": [
+        0,
+        2.0,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "gcu",
+      "text": "Burner",
+      "at": [
+        0,
+        0.7,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "gcu",
+      "text": "Forced-draft fan",
+      "at": [
+        -1.5,
+        0.5,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "gcu",
+      "text": "Gas train",
+      "at": [
+        0.9,
+        0.35,
+        1.0
+      ],
+      "up": -40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "gcu.on": 0
+      },
+      "select": "gcu"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Burner off",
+      "text_on": "Burner on",
+      "state": {
+        "gcu.on": 0
+      }
+    }
+  ],
+  "reset": true
+}
