@@ -564,6 +564,13 @@ def main():
               not preflight.word_problems(slide(34)) and preflight.word_problems(slide(36))
               and preflight.word_problems(slide(30, layout="photo-full")) and not preflight.word_problems(slide(55, layout="steps")),
               (preflight.word_problems(slide(36)), cs.LAYOUTS["photo-full"]["words"]))
+        tbl = {"screens": [{"id": "s08", "kind": "slide", "title": "Tank limits",
+                            "text": "\n".join("Item %s here | value goes here" % n for n in ("one", "two", "three", "four")),
+                            "ask": "Which limit applies when loading starts today?",
+                            "reveal": "The lower limit applies; the higher one is for stripping only."}]}
+        check("the words limit counts a table's title, both columns, the question and the reveal (31 by lines and question, 44 on screen)",
+              cs.wc(tbl["screens"][0]["text"], tbl["screens"][0]["ask"]) == 31 and preflight.screen_words(tbl["screens"][0]) == 44
+              and preflight.word_problems(tbl), preflight.word_problems(tbl))
         # P2: render keeps the file's own indent and rewrites it only when something changed
         ci = new_course(tmp, "indent4")
         pi = cs.paths(ci, 1)["script"]

@@ -29,12 +29,20 @@ def word_limit(s):
     return lay.get("words") or HARD_WORDS
 
 
+def screen_words(s):
+    """the words a trainee sees on a slide at its last stop: the title, every line (both columns of a table), the table's
+    header, the question and its reveal, a claim, the choices and their whys, a recap's questions - never the notes or cue.
+    The same count as content_script.screen_words in the build's branch; this one stands alone until the two meet"""
+    return cs.wc(*(cs.as_text(s.get(f)) for f in ("title", "points" if s.get("points") else "text", "header", "ask", "reveal",
+                                                  "claim", "choices", "why", "asks")))
+
+
 def word_problems(script):
     out = []
     for s in script.get("screens", []):
         if s.get("kind") != "slide" or s.get("recap"):
             continue
-        w, lim = cs.wc(s.get("title", ""), cs.as_text(s.get("points") or s.get("text", ""))), word_limit(s)
+        w, lim = screen_words(s), word_limit(s)
         if w > lim:
             out.append("%s: %d words on the screen - %d at most" % (s.get("id"), w, lim))
     return out
