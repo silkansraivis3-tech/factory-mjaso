@@ -1685,6 +1685,10 @@
         var qh = $('.q', q.sec);
         var qh = $('.q', q.sec);
         bring(q.why, qh && W.getComputedStyle && W.getComputedStyle(qh).position !== 'sticky' ? qh : null);
+        /* a table above the feedback that the heading's win left under the dock (Gas Basic M01 q11: its last rows sat under
+           Check / Next after the answer): the feedback wins and the table's rows stay above the dock */
+        var up = q.why.previousElementSibling;
+        if (up && (up.tagName === 'TABLE' || $('table', up)) && up.getBoundingClientRect().bottom > band().bot) { bring(q.why, null); }
       }
     }
   }
