@@ -544,23 +544,45 @@ def pull_pedagogy(course, answers, ready):
                 where_of[t["item"]] = (rows[t["id"]], "2 · M%02d · %s" % (m["n"], t["id"]), None)
                 topic_of[t["item"]] = (m["n"], t["id"], t["main"])
     took, docs, log, said = [], [], [], []
+    taken = rev.setdefault("taken", {})       # answer id -> what it said when taken in: the same answer again changes nothing
+    arch = _load(f["arch"]) or {}
+    now_text = {(str(am.get("module")), str(s.get("id"))): (s.get("status"), s.get("text"))
+                for am in arch.get("modules", []) for s in am.get("sub_ilos") or [] if isinstance(s, dict)}
 
     def reword(item, text, who):
         """A Sub-ILO's new wording the expert took: ratified into the architecture (L2); a Main ILO is never re-worded."""
         n, sid, main = topic_of[item]
+        if now_text.get((str(n), str(sid))) == ("re-expressed", text):
+            return ""                       # ratified already: its record stays as it was
         if text and not main and pr.ratify(course, n, sid, text, who):
             return "; Sub-ILO re-worded: " + text
         return ""
+
+    def done_before(row, a, text):
+        """a note of this answer, in these words, already carried out (its 'done' written)"""
+        return any(x.get("answer") == a["id"] and pr._filled(x.get("done"))
+                   and x.get("said", "").replace(" (on words sent before)", "").strip() == text.strip()
+                   for x in row.get("expert_notes") or [])
     for a in answers:
         target = where_of.get(a["item"])
         if not target:
             said.append("%s answered %s, which is not a row of the documents any more - left in the editor" % (_who(a), a["item"]))
+            continue
+        stamp = pr._hash([a.get("verdict"), a.get("note"), a.get("decision"), a.get("updated_at")])
+        if taken.get(a["id"]) == stamp:
+            took.append(a["id"])            # taken in before and not changed since in the editor
             continue
         row, where, about = target
         older = " (on words sent before)" if v["items"].get(a["item"], v["review_items"].get(a["item"])) != a.get("item_hash") else ""
         # one answer is one row in the editor: sent again, it replaces what it said before
         row["expert_review"] = [x for x in row.get("expert_review") or [] if x.get("answer") != a["id"]]
         row["expert_notes"] = [x for x in row.get("expert_notes") or [] if x.get("answer") != a["id"] or pr._filled(x.get("done"))]
+        seen = set()                        # one carried-out note per answer and words (an earlier pull added it twice)
+        for x in list(row["expert_notes"]):
+            k = (x.get("answer"), x.get("said", "").replace(" (on words sent before)", "").strip())
+            if x.get("answer") == a["id"] and k in seen:
+                row["expert_notes"].remove(x)
+            seen.add(k)
         base = dict({"answer": a["id"], "by": _who(a), "email": a.get("by_email") or "", "on": (a.get("updated_at") or "")[:10]},
                     **({"about": about} if about else {}))
         d = a.get("decision") or {}
@@ -570,8 +592,9 @@ def pull_pedagogy(course, answers, ready):
             if rw:
                 log.append((where, "Take proposed [%s, editor mode]" % _who(a), rw[2:]))
         elif a["verdict"] == "change":
-            row["expert_notes"].append(dict(base, said=(a.get("note") or "") + older, done=""))
-            log.append((where, "%s [%s, editor mode]" % (a.get("note") or "", _who(a)), "to do"))
+            if not done_before(row, a, a.get("note") or ""):         # carried out already: not asked again
+                row["expert_notes"].append(dict(base, said=(a.get("note") or "") + older, done=""))
+                log.append((where, "%s [%s, editor mode]" % (a.get("note") or "", _who(a)), "to do"))
         elif a["verdict"] == "decision" and about is None and row is not rev and d.get("choice") in ("keep", "claude"):
             now = row.get("now") or {}
             if d["choice"] == "keep" and "verb" in d:
@@ -604,7 +627,9 @@ def pull_pedagogy(course, answers, ready):
             continue
         note = (a.get("note") or "").strip()
         own_task = note[5:].strip() if a["verdict"] == "ok" and about is None and a["item"] in topic_of and note.lower().startswith("task:") else ""
-        if own_task:
+        if note and done_before(row, a, note):
+            pass                            # the note was carried out on an earlier pull
+        elif own_task:
             # 2.142.1 (the pedagogy lead, 2026-11-24: "accept the raise and its level, but the task is bad - let me fix
             # only the task"): the editor sends it as OK with a note that starts "Task: ". The outcome and its level
             # stand as proposed (taken above); the row's task becomes the expert's own words, at once - nothing is left
@@ -620,7 +645,11 @@ def pull_pedagogy(course, answers, ready):
             if not row[k]:
                 del row[k]
         took.append(a["id"])
+        taken[a["id"]] = stamp
     for d in ready:
+        if (rev.get("ready") or {}).get("version") == d.get("version") and rev["ready"].get("on") == (d.get("ready_at") or "")[:10]:
+            docs.append(d["id"])            # this Ready is recorded already
+            continue
         targets = {id(t[0]): t[0] for t in where_of.values()}.values()
         changes = sum(1 for row in targets for n in row.get("expert_notes") or [] if not pr._filled(n.get("done")))
         rev["ready"] = {"by": d.get("ready_by_name") or "", "email": d.get("ready_by_email") or "",

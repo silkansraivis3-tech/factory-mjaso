@@ -196,6 +196,41 @@ def edit_portal(c, **kw):
     io.open(portal_file(c), "w", encoding="utf-8").write(json.dumps(raw))
 
 
+def pulled_again_part(tmp):
+    print("\n-- the same answers pulled again (every build pulls first)")
+    c = fresh(tmp, "again", "GAS AGAIN")
+    items = [k for k in pr.view(c)["items"] if "/" in k]
+    ch = {"id": "a1", "kind": "pedagogy", "item": items[0], "verdict": "change", "note": "Use Relate for this outcome.",
+          "by_name": "Expert", "updated_at": "2026-11-27T10:00:00Z", "item_hash": "x"}
+    tk = {"id": "a2", "kind": "pedagogy", "item": items[1], "verdict": "ok", "note": "Task: The trainee sorts the cards.",
+          "by_name": "Expert", "updated_at": "2026-11-27T10:01:00Z", "item_hash": "x"}
+    cp.pull_pedagogy(c, [ch, tk], [])
+    f = pr.files(c)["review"]
+    rev = json.load(io.open(f, encoding="utf-8"))
+    rows = [r for m in rev["modules"].values() for r in m["rows"].values() if r.get("expert_notes")]
+    for r in rows:
+        for n in r["expert_notes"]:
+            n["done"] = n["done"] or "Re-worded with Relate, in architecture.json."
+    io.open(f, "w", encoding="utf-8").write(json.dumps(rev))
+
+    def notes():
+        rv = json.load(io.open(f, encoding="utf-8"))
+        allx = [n for m in rv["modules"].values() for r in m["rows"].values() for n in r.get("expert_notes") or []]
+        return len(allx), sum(1 for n in allx if not n.get("done"))
+    before = notes()
+    cp.pull_pedagogy(c, [ch, tk], [])
+    check("an answer pulled again, unchanged since it was carried out, asks nothing again and adds no note", notes() == before, (before, notes()))
+    rev = json.load(io.open(f, encoding="utf-8"))
+    rev.pop("taken", None)                      # a review taken in before the record of taken answers
+    io.open(f, "w", encoding="utf-8").write(json.dumps(rev))
+    cp.pull_pedagogy(c, [ch, tk], [])
+    check("... and with no record of it: a change already carried out (its 'done' written) and the expert's own task are "
+          "not added again (Gas Basic: a build's pull re-opened all 12 changes as 'on words sent before')", notes() == before,
+          (before, notes()))
+    cp.pull_pedagogy(c, [dict(ch, note="Use Relate, and give an example.", updated_at="2026-11-28T09:00:00Z"), tk], [])
+    check("... while an answer the expert changed in the editor is asked again", notes()[1] == 1, notes())
+
+
 def sites_part(tmp):
     print("\n-- two sites: live and staging")
     stg, liv = Server(courses={"gas-basic"}), Server()
@@ -780,6 +815,7 @@ def main():
         code, out = out_of(cp.cmd_remove, c, True)
         check("remove takes the course out and forgets it", code == 0 and not cp.portal(c) and "gas-basic-3" not in srv.preps, out)
         sites_part(tmp)
+        pulled_again_part(tmp)
     finally:
         cp.CALL = cp._http
         if real_appdata is None:
