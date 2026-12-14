@@ -676,7 +676,20 @@
       var needW = Math.max(tw('Step ' + n + ' of ' + n, cntSz, 700), Math.max.apply(null, S.map(function (x) { return Math.max.apply(null, wrap(x['do'], 18, 1, 800).map(function (l) { return tw(l, 18, 800); })); }))) + 4;
       if (wide && txW < needW) { wide = false; gs = Math.min(heroH * 0.5, W * 0.6); gx = W / 2; gy = heroTop + gs / 2 + base * 0.3; txL = pad; txW = W - 2 * pad; }
       var nameFit = function (x) { var f = fit(x['do'], base * 2.1, base * 1.3, txW, 2, 800); return f.over ? fit(x['do'], base * 2.1, 18, txW, 3, 800) : f; };
-      if (!wide) {      /* the picture gives way to the longest words under it, so they stay above the rail */
+      // a strip (a figure-stage slide gives a figure about 1170 x 120): no room for words above the rail, so the picture and
+      // the words take the left, one row of words under the counter, and the rail the right
+      var anyRead = S.some(function (x) { return x.read; }), readSz = base * 1.15;
+      var flat = W / H > 3 && H - 2 * pad < cntSz * 1.3 + 18 * 1.3 + (anyRead ? base * 2.4 : 0) + 2 * rr * 1.15 + base * 0.9;
+      var ns = 18, rx0 = pad + (W - 2 * pad) / n / 2, rx1 = W - pad - (W - 2 * pad) / n / 2;
+      var pillW = function (x) { return tw(x.read, readSz, 800) + base * 1.4; };
+      if (flat) {
+        gs = H - 2 * pad; gx = pad + gs / 2; gy = H / 2; txL = pad + gs + base * 0.9; railY = H / 2; rr = Math.min(H * 0.2, 24);
+        var need = function (z) { return Math.max.apply(null, S.map(function (x) { return Math.max(tw('Step ' + n + ' of ' + n, cntSz, 700), tw(x['do'], z, 800) + (x.read ? base * 0.8 + pillW(x) : 0)); })) + 4; };
+        for (ns = Math.floor(base * 1.5); ns > 18 && need(ns) > W * 0.5 - txL; ns--);
+        var railL = txL + need(ns) + base * 1.6, availW = W - pad - railL;
+        rr = Math.min(rr, availW / (n * 2.6)); rx0 = railL + availW / n / 2; rx1 = W - pad - availW / n / 2;
+      }
+      if (!wide && !flat) {      /* the picture gives way to the longest words under it, so they stay above the rail */
         var below = Math.max.apply(null, S.map(function (x) { var f = nameFit(x); return base * 0.55 + f.size + (f.lines.length - 1) * f.size * 1.13 + (x.read ? base * 2.4 : 0) + base * 0.4; }));
         gs = Math.max(base * 3, Math.min(gs, heroH - base * 1.8 - below)); gy = heroTop + gs / 2 + base * 0.3;
       }
@@ -687,6 +700,18 @@
         var pg = E('g', { transform: 'translate(' + gx.toFixed(1) + ' ' + gy.toFixed(1) + ')' }, hg);
         E('circle', { r: gs * 0.5, fill: pale(tone(x.tone || s.tone || 'blue'), 0.86) }, pg);
         picture(pg, x.is, tone(x.tone || s.tone || 'blue'), gs * 0.74);
+        if (flat) {
+          var rowH = Math.max(ns * 1.2, x.read ? base * 1.75 : 0), top = H / 2 - (cntSz * 1.45 + rowH) / 2, mid = top + cntSz * 1.45 + rowH / 2;
+          text(hg, txL, top + cntSz, 'Step ' + (i + 1) + ' of ' + n, cntSz, { fill: C.sub, anchor: 'start', wt: 700 });
+          text(hg, txL, mid + ns * 0.35, x['do'], ns, { fill: C.navy, anchor: 'start', wt: 800 });
+          if (x.read) {
+            var fx = txL + tw(x['do'], ns, 800) + base * 0.8;
+            E('rect', { x: fx, y: mid - base * 0.875, width: pillW(x), height: base * 1.75, rx: base * 0.35, fill: C.navy }, hg);
+            text(hg, fx + pillW(x) / 2, mid + readSz * 0.35, x.read, readSz, { fill: C.meter, wt: 800, halo: false });
+          }
+          heroes.push(hg);
+          return;
+        }
         var f = nameFit(x);
         var blockH = base * 1.2 + f.lines.length * f.size * 1.13 + (x.read ? base * 2.4 : 0);
         var ty = wide ? gy - blockH / 2 + base * 0.9 : gy + gs / 2 + base * 1.5;
@@ -701,7 +726,7 @@
         }
         heroes.push(hg);
       });
-      var x0 = pad + (W - 2 * pad) / n / 2, x1 = W - pad - (W - 2 * pad) / n / 2;
+      var x0 = rx0, x1 = rx1;
       E('path', { d: 'M' + x0 + ' ' + railY + ' H' + x1, stroke: C.ghost, 'stroke-width': rr * 0.22, 'stroke-linecap': 'round' }, svg);
       var prog = E('path', { d: 'M' + x0 + ' ' + railY + ' H' + x1, stroke: C.good, 'stroke-width': rr * 0.22, 'stroke-linecap': 'round', 'stroke-dasharray': (x1 - x0) + ' ' + (x1 - x0 + 9), 'stroke-dashoffset': x1 - x0, 'class': 'td' }, svg);
       var dots = S.map(function (x, i) {

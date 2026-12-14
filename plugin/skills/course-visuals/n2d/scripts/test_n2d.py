@@ -586,11 +586,16 @@ var OPT1 = Object.assign({}, OPT, {qualities: [OPT.qualities[1]], steps: [{line:
 var STP = {form: "steps", say: "Entering the compressor room.",
   steps: [{do: "Weather deck (gas-dangerous)", is: "pipe"}, {do: "Airlock", is: "valve"}, {do: "Gas-safe space", is: "tank"}, {do: "Compressor room", is: "pump"}]};
 var STP3 = {form: "steps", say: "Entering.", steps: [{do: "Airlock", is: "valve"}, {do: "Weather deck (gas-dangerous)", is: "pipe"}, {do: "Gas-safe space", is: "tank"}]};
+var STP11 = {form: "steps", tone: "teal", say: "The four features of an airlock, one after the other.",
+  steps: [{do: "Airlock", is: "fan"}, {do: "Two steel doors", is: "padlock", read: "1.5 to 2.5 m"}, {do: "Self-closing doors", is: "check"}, {do: "No hook", is: "padlock"}]};
 window.SIZES = [[900, 540], [760, 620], [420, 700], [480, 620], [560, 620]]; window.FIGS = [];
-SIZES.forEach(function (z) { [OPT, OPT1, STP, STP3].forEach(function (sp) {
+window.FLAT = [[1173, 123], [1759, 241], [938, 95]];     // the strip a figure-stage slide gives a figure at 1280 x 800, 1920 x 1080, 1024 x 768
+function put(sp, z) {
   var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
   document.getElementById('h').appendChild(h); var f = N2D.mount(h, JSON.parse(JSON.stringify(sp)));
-  FIGS.push({host: h, fig: f, spec: sp, size: z}); }); });
+  FIGS.push({host: h, fig: f, spec: sp, size: z}); }
+SIZES.forEach(function (z) { [OPT, OPT1, STP, STP3].forEach(function (sp) { put(sp, z); }); });
+FLAT.forEach(function (z) { put(STP11, z); });
 </script></body></html>"""
 OPTSTEPS_AUDIT = """async () => { var out = [];
   function ov(a, b) { return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2; }
@@ -601,7 +606,7 @@ OPTSTEPS_AUDIT = """async () => { var out = [];
       f.fig.go(k, true);
       await new Promise(function (r) { setTimeout(r, 400); });
       var hr = f.host.getBoundingClientRect(), svgr = svg.getBoundingClientRect();
-      var circ = [].slice.call(svg.querySelectorAll('circle')).filter(function (c) { return +c.getAttribute('r') > 15 && c.getAttribute('fill') !== 'none' && seen(c, svg); }).map(function (c) { return c.getBoundingClientRect(); });
+      var circ = [].slice.call(svg.querySelectorAll('circle')).filter(function (c) { return (+c.getAttribute('r') > 15 || c.getAttribute('class') === 'tc') && c.getAttribute('fill') !== 'none' && seen(c, svg); }).map(function (c) { return c.getBoundingClientRect(); });
       var T = [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return !t.closest('[data-may-overlap]') && t.textContent.trim().length > 1 && seen(t, svg); });
       T.forEach(function (t) {
         var b = t.getBoundingClientRect(), px = parseFloat(t.getAttribute('font-size')) * svgr.width / (svg.viewBox.baseVal.width || svgr.width);
@@ -785,15 +790,15 @@ def test_browser():
         tmp.write_text(OPTSTEPS % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
         try:
             pg.goto(tmp.as_uri())
-            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4")
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4 + FLAT.length")
             got = pg.evaluate(OPTSTEPS_AUDIT)
-            check("options (3 options, 1 or 2 qualities) and steps (3 or 4 steps, short and long names) at 900 x 540, 760 x 620 and "
-                  "420 x 700, at every step: no word under 18 px, none over a circle or another word, all inside the box "
+            check("options (3 options, 1 or 2 qualities) and steps (3 or 4 steps, short and long names) at 900 x 540, 760 x 620, "
+                  "420 x 700 and the flat boxes of a figure-stage slide (1173 x 123, 1759 x 241, 938 x 95), at every step: no word under 18 px, none over a circle or another word, all inside the box "
                   "(the 'Step 2 of 4' counter cut off, 'Airlock' over its circle, quality words at 17 px)", not got, got[:8])
             tmp.write_text(OPTSTEPS.replace("*{transition:none!important;animation:none!important}", "")
                            % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
             pg.goto(tmp.as_uri())
-            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4")
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4 + FLAT.length")
             got = pg.evaluate(OPTSTEPS_AUDIT.replace("f.fig.go(k, true);", "f.fig.go(k);").replace("setTimeout(r, 400)", "setTimeout(r, 120)"))
             check("... and while the figure moves to each step (transitions on, measured 120 ms in): the words going out and coming "
                   "in never cross the picture or the box's edge (Gas Basic M01 s11 failed only mid-step)", not got, got[:8])
