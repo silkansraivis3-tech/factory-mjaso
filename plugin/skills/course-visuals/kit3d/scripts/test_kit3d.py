@@ -192,7 +192,11 @@ CLEAR = J % ("(function(){var c=document.getElementById('chrome').getBoundingCli
              "if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push((b.textContent||'fs')+' over '+(o.textContent||'fs'))})});"
              # the scene stays inside the picture's box: the box does not scroll
              "var pc=document.querySelector('#s1 .pic');if(pc.scrollHeight-pc.clientHeight>1)out.push('pic scrolls '+(pc.scrollHeight-pc.clientHeight)+' px');"
-             "return {n:document.querySelectorAll('#s1 .k3-btn').length,under:out}})()")
+             # the label pills' own font size (the floor is 20 px at 1920 wide, 18 px at any size) and none runs out of the stage
+             "var pf=[],cut=[];[].forEach.call(document.querySelectorAll('#s1 .k3-lab:not(.k3-off) .k3-pill'),function(e){"
+             "pf.push(parseFloat(getComputedStyle(e).fontSize));var r=e.getBoundingClientRect(),w=e.closest('.k3-labels').getBoundingClientRect();"
+             "if(r.left<w.left-1||r.right>w.right+1||r.top<w.top-1||r.bottom>w.bottom+1)cut.push(e.textContent)});"
+             "return {n:document.querySelectorAll('#s1 .k3-btn').length,under:out,pills:pf.length,minfont:pf.length?Math.min.apply(null,pf):0,cut:cut}})()")
 STAGE = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_stage.html"      # a figure-stage slide: the scene across the slide
 SIZES = ((1024, 768), (1280, 720), (1280, 800), (1920, 1080))
 for _w, _h in SIZES:
@@ -321,6 +325,9 @@ for (_w, _h), (_k, _what) in ((s, k) for s in SIZES for k in (("side", "a pictur
     p = a.get("probe") or {}
     check("in a deck at %dx%d: a scene in " % (_w, _h) + _what + " keeps its buttons clear of each other, the Full screen button and the deck's Back and Next",
           p.get("n", 0) >= 2 and p.get("under") == [] and not a.get("errors"), a)
+    floor = 20 if _w >= 1920 else 18
+    check("in a deck at %dx%d: " % (_w, _h) + _what + " has labels no smaller than %d px, none run out of the stage" % floor,
+          p.get("pills", 0) >= 1 and p.get("minfont", 0) >= floor and p.get("cut") == [], p)
 
 r = R["nogl"]
 a = r[0].get("probe") or {}
