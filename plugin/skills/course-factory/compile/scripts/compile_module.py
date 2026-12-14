@@ -682,7 +682,9 @@ def n2d_figure(text, s, probs, where, figdir, mdir=None):
         probs.append("%s: its 2D figure is still the starter - write %s" % (where, spec["_todo"]))
         return ""
     worlds = n2d_check.load_worlds(figdir) if figdir else {}
-    n_lines = len(cs.lines_of(s.get("text")) or []) or None
+    # a slide whose template walks its "points" (figure-stage, pins) has more lines than its text: the slide as built is the
+    # judge then (n2d_built), so the spec is not held to the text's count (Gas Basic M01 s07: 1 line here, 4 as built)
+    n_lines = None if cs.lines_of(s.get("points")) else (len(cs.lines_of(s.get("text")) or []) or None)
     found = n2d_check.check(spec, worlds, n_lines)
     found += map_photo_problems(spec, mdir)
     probs += ["%s: its 2D figure is refused - %s (course-visuals\\n2d\\SPEC.md); the build stops until it is fixed, the "

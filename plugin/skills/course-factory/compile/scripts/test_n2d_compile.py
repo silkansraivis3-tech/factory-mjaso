@@ -99,6 +99,11 @@ def main():
     cm.n2d_figure(json.dumps(dict(SPEC, steps=[{"line": 7}])), SLIDE, probs, "M03 s14", figdir)
     check("a step naming a line the slide has not fails", any("line 7" in p for p in probs), probs)
     probs = []
+    walked = dict(SLIDE, text="One sentence the template shows above the points.", points="First\nSecond\nThird")
+    cm.n2d_figure(json.dumps(dict(SPEC, steps=[{"line": 1}, {"line": 2}, {"line": 3}])), walked, probs, "M03 s14", figdir)
+    check("a slide that walks its points is not held to its text's one line (Gas Basic M01 s07: the compile wanted 4 steps, "
+          "the spec check allowed 1)", not any("not one of the slide's" in p for p in probs), probs)
+    probs = []
     cm.n2d_figure(json.dumps(dict(SPEC, _todo="things")), SLIDE, probs, "M03 s14", figdir)
     check("a starter not yet written fails", any("still the starter" in p for p in probs), probs)
     test_map()
