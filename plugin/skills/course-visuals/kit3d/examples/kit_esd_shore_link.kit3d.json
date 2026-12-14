@@ -1,0 +1,112 @@
+{
+ "_about": "Kit part esd_shore_link (batch 1). Reference: SIGTTO ESD ship-shore link (Gas Library tanker-terminal ESD figures, kbga_0305/kbga_0696 era); Wikimedia Commons ship-shore connection photographs.",
+ "label": "Model of the ship-shore emergency shutdown link: the ship's junction box and the shore's box, the electric umbilical and the pneumatic hose hanging between their sockets, and the hand pendant with its red button.",
+ "units": "m",
+ "view": {
+  "az": -18,
+  "el": 14
+ },
+ "parts": [
+  {
+   "id": "link",
+   "type": "esd_shore_link",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "box",
+   "id": "shipdeck",
+   "pick": false,
+   "at": [
+    0,
+    -0.15,
+    0
+   ],
+   "size": [
+    3,
+    0.3,
+    3
+   ],
+   "mat": "deck"
+  },
+  {
+   "type": "box",
+   "id": "jetty",
+   "pick": false,
+   "at": [
+    6,
+    -0.15,
+    0
+   ],
+   "size": [
+    3,
+    0.3,
+    3
+   ],
+   "mat": "floor"
+  },
+  {
+   "type": "person",
+   "at": [
+    2.2,
+    0,
+    1.2
+   ],
+   "h": 1.75
+  }
+ ],
+ "labels": [
+  {
+   "part": "link_ship_box",
+   "text": "Ship junction box",
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "link_shore_box",
+   "text": "Shore junction box",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "link_cable",
+   "text": "Electric umbilical",
+   "up": -40,
+   "side": 1
+  },
+  {
+   "part": "link_hose",
+   "text": "Pneumatic hose",
+   "up": -70,
+   "side": -1
+  },
+  {
+   "part": "link_pendant",
+   "text": "Pendant",
+   "up": -30,
+   "side": -1
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "state": {
+    "link.trip": 1
+   },
+   "select": "link"
+  }
+ ],
+ "controls": [
+  {
+   "text": "Trip the link",
+   "text_on": "Reset the link",
+   "state": {
+    "link.trip": 1
+   }
+  }
+ ],
+ "reset": true
+}

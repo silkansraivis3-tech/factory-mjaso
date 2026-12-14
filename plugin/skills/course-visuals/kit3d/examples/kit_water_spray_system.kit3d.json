@@ -1,0 +1,115 @@
+{
+ "_about": "Kit part water_spray_system (batch 1). Reference: Gas Library kbga_0308 and kbga_0539 (water spray and fire main diagrams), kbga_0627 and kbga_0542 (LCHS simulator manifold with water spray).",
+ "label": "Model of two fixed water spray systems: a header with nozzles over a cargo manifold, and a ring round a tank dome. The spray can be switched on.",
+ "units": "m",
+ "view": {
+  "az": 28,
+  "el": 18
+ },
+ "parts": [
+  {
+   "id": "sl",
+   "type": "water_spray_system",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "sr",
+   "type": "water_spray_system",
+   "kind": "ring",
+   "at": [
+    16,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "dome",
+   "type": "cylinder",
+   "at": [
+    16,
+    0.9,
+    0
+   ],
+   "r": 0.9,
+   "len": 1.8,
+   "axis": "y",
+   "mat": "tank",
+   "name": "Tank dome"
+  },
+  {
+   "type": "person",
+   "at": [
+    3,
+    0,
+    1.8
+   ],
+   "h": 1.75
+  }
+ ],
+ "labels": [
+  {
+   "part": "sl",
+   "text": "Spray header over the manifold",
+   "at": [
+    2,
+    2.7,
+    0
+   ],
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "sl",
+   "text": "Spray nozzle",
+   "at": [
+    -3.5,
+    2.45,
+    0
+   ],
+   "up": -40,
+   "side": -1
+  },
+  {
+   "part": "sr",
+   "text": "Ring main round the dome",
+   "at": [
+    16,
+    2.7,
+    1.6
+   ],
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "dome",
+   "text": "Tank dome",
+   "up": -40,
+   "side": 1
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "state": {
+    "sl.on": 1,
+    "sr.on": 1
+   },
+   "select": "sl"
+  }
+ ],
+ "controls": [
+  {
+   "text": "Start the spray",
+   "text_on": "Stop the spray",
+   "state": {
+    "sl.on": 1,
+    "sr.on": 1
+   }
+  }
+ ],
+ "reset": true
+}

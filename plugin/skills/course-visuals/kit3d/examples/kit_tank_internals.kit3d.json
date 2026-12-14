@@ -1,0 +1,97 @@
+{
+ "_about": "Kit part tank_internals (batch 1). Reference: Gas Library kbga_0066 (vapour header and stripping line with sump), kbga_0769 and kbga_0776 (LCHS LPG tanker dome fittings), kbga_0077 (deepwell pump from dome to tank bottom).",
+ "label": "Cutaway model of a cargo tank's dome with its internals: the pump column down to the sump, the sample and temperature tubes, the spray line and header, the stripping line and the puddle-heat coil.",
+ "units": "m",
+ "view": {
+  "az": 14,
+  "el": 10
+ },
+ "parts": [
+  {
+   "id": "ti",
+   "type": "tank_internals",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "part": "ti_dome",
+   "text": "Dome",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "ti_column",
+   "text": "Deep-well pump column",
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "ti_sample",
+   "text": "Sample tube",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "ti_temp",
+   "text": "Temperature tube",
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "ti_spray",
+   "text": "Spray line and header",
+   "up": -40,
+   "side": -1
+  },
+  {
+   "part": "ti_stripping",
+   "text": "Stripping line",
+   "up": -40,
+   "side": 1
+  },
+  {
+   "part": "ti_puddle",
+   "text": "Puddle-heat coil",
+   "up": -40,
+   "side": -1
+  },
+  {
+   "part": "ti_sump",
+   "text": "Pump sump",
+   "up": -40,
+   "side": 1
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "view": {
+    "az": 14,
+    "el": 10,
+    "frame": [
+     "ti_dome",
+     "ti_column"
+    ]
+   },
+   "select": "ti_column"
+  },
+  {
+   "view": {
+    "az": 14,
+    "el": 10,
+    "frame": [
+     "ti_sump",
+     "ti_puddle",
+     "ti_stripping"
+    ]
+   },
+   "select": "ti_sump"
+  }
+ ],
+ "reset": true
+}

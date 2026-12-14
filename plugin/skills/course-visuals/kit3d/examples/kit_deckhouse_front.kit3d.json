@@ -1,0 +1,24 @@
+{
+  "_about": "Kit part deckhouse_front (batch 1): a gas tanker's accommodation front facing the cargo area. Reference: Wikimedia Commons EPS Gas Carrier vessel at Bullwell Bay jetty (geograph 7625729) and Category:Gas carriers; IGC Code 3.2.4 (entrances, air inlets and openings).",
+  "label": "Model of a gas tanker's accommodation seen from the cargo area: the forward bulkhead has fixed windows and no door or air inlet; the doors are on the side bulkheads set back from it and on the aft end; the air intake and the vent outlet are on the roof aft, with a closing flap over the intake.",
+  "units": "m",
+  "view": {"az": 60, "el": 22},
+  "parts": [
+    {"id": "dh", "type": "deckhouse_front", "at": [0, 0, 0]},
+    {"type": "dimension", "a": [7, 0.4, 11.6], "b": [2, 0.4, 11.6], "text": "Set back from the forward end"},
+    {"type": "deck_plate", "id": "deck", "pick": false, "at": [14, 0, 11], "size": [22, 22], "side": 0.3, "rot": 0},
+    {"id": "cargo", "type": "tank_c", "at": [26, 3.4, 0], "r": 3.4, "len": 16, "base": 0, "saddles": [-6, 6], "pick": true, "name": "Cargo area"}
+  ],
+  "labels": [
+    {"part": "dh_front", "text": "Forward bulkhead: fixed windows, no doors", "up": 50, "side": 1},
+    {"part": "dh_doors", "text": "Side door, set back from the forward end", "up": 40, "side": -1},
+    {"part": "dh_intake", "text": "Air intake", "up": 44, "side": -1},
+    {"part": "dh_vent", "text": "Vent outlet", "up": 44, "side": 1},
+    {"part": "cargo", "text": "Cargo area", "up": 36}
+  ],
+  "steps": [
+    {},
+    {"state": {"dh.closed": 1}, "select": "dh_intake"}
+  ],
+  "reset": true
+}

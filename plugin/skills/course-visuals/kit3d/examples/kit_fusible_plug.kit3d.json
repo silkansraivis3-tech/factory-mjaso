@@ -1,0 +1,23 @@
+{
+  "_about": "Kit part fusible_plug (batch 1): the plug of an ESD fire loop, cut open, drawn six times true size. Reference: Wikimedia Commons 'National' fusible plug, section (Army Service Corps Training) and Fusible plug drawing.jpg.",
+  "label": "Cutaway model of a fusible plug screwed into a plate: hex head, tapered thread and a tapered core of low-melting alloy; the loop's air line leaves its head. It melts away in a fire and the loop loses its air.",
+  "units": "m",
+  "view": {"az": 20, "el": 18},
+  "parts": [
+    {"id": "fp", "type": "fusible_plug", "at": [0, 0, 0], "scale": 6}
+  ],
+  "labels": [
+    {"part": "fp", "text": "Hex head", "at": [0, 0.17, 0], "up": 44, "side": 1},
+    {"part": "fp", "text": "Air line of the fire loop", "at": [0.42, 0.3, 0], "up": 40, "side": 1},
+    {"part": "fp", "text": "Fusible alloy core", "at": [0, 0.0, 0], "up": -40, "side": 1},
+    {"part": "fp", "text": "Tapered thread", "at": [-0.09, -0.1, 0], "up": -40, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"fp.melt": 1}, "select": "fp"}
+  ],
+  "controls": [
+    {"text": "Heat it to 98 degrees", "text_on": "Cool it again", "state": {"fp.melt": 1}}
+  ],
+  "reset": true
+}

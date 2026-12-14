@@ -1,0 +1,82 @@
+{
+ "_about": "Kit part foam_system (batch 1). Reference: Gas Library kbga_0218 (foam fire-fighting system diagram), foam_system_discharge_test (Wikimedia Commons, US Navy 040310-N-3241H-065), fixed_fire_monitor (Wikimedia Commons Fixed fire monitor.jpg).",
+ "label": "Cutaway model of a deck foam system: the foam concentrate tank, the pump, the proportioner where concentrate is drawn into the water, the foam monitor on its tower and a foam applicator on a rack.",
+ "units": "m",
+ "box": [-1, 0, -1.5, 13, 4, 3],
+ "view": {
+  "az": -14,
+  "el": 18
+ },
+ "parts": [
+  {
+   "id": "fs",
+   "reach": 6,
+   "type": "foam_system",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "person",
+   "at": [
+    2,
+    0,
+    2.4
+   ],
+   "h": 1.75
+  }
+ ],
+ "labels": [
+  {
+   "part": "fs_tank",
+   "text": "Foam concentrate tank",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "fs_pump",
+   "text": "Foam pump",
+   "up": -40,
+   "side": 1
+  },
+  {
+   "part": "fs_proportioner",
+   "text": "Proportioner (venturi)",
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "fs_monitor",
+   "text": "Foam monitor",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "fs_applicator",
+   "text": "Foam applicator",
+   "up": -40,
+   "side": 1
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "state": {
+    "fs.on": 1
+   },
+   "select": "fs_monitor"
+  }
+ ],
+ "controls": [
+  {
+   "text": "Start the foam",
+   "text_on": "Stop the foam",
+   "state": {
+    "fs.on": 1
+   }
+  }
+ ],
+ "reset": true
+}
