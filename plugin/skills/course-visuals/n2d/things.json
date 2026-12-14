@@ -54,7 +54,10 @@
   "type_plate",
   "stop_button",
   "start_button",
-  "wind"
+  "wind",
+  "compressor",
+  "loading_arm",
+  "pipe"
  ],
  "alias": {
   "probe": "sensor",
@@ -144,6 +147,34 @@
   "stop button": "stop_button",
   "emergency stop": "stop_button",
   "start": "start_button",
-  "start button": "start_button"
+  "start button": "start_button",
+  "cargo compressor": "compressor",
+  "bog compressor": "compressor",
+  "boil-off gas compressor": "compressor",
+  "gas compressor": "compressor",
+  "vapour compressor": "compressor",
+  "vapor compressor": "compressor",
+  "reliquefaction compressor": "compressor",
+  "loading arm": "loading_arm",
+  "marine loading arm": "loading_arm",
+  "cargo arm": "loading_arm",
+  "hard arm": "loading_arm",
+  "pipeline": "pipe",
+  "header": "pipe",
+  "liquid header": "pipe",
+  "vapour header": "pipe",
+  "vapor header": "pipe",
+  "liquid line": "pipe",
+  "vapour line": "pipe",
+  "vapor line": "pipe",
+  "cargo line": "pipe",
+  "crossover": "pipe",
+  "spray line": "pipe",
+  "condensate line": "pipe",
+  "condenser": "cooler",
+  "cargo condenser": "cooler",
+  "vaporizer": "cooler",
+  "vaporiser": "cooler",
+  "cargo heater": "cooler"
  }
 }

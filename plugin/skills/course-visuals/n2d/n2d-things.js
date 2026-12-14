@@ -226,6 +226,27 @@
     tank: function (t, p) {
       return rect(20, 10, 60, 82, W, 6, ' stroke="' + N + '" stroke-width="4"') + rect(22, 46, 56, 44, t, 3) + line('M22 46 h56', N, 2, ' opacity=".4"');
     },
+    /* a cargo compressor on its skid: the ribbed motor on the left, the coupling, the casing with its suction stub on top
+       and its discharge stub on the right - never round like a pump */
+    compressor: function (t, p) {
+      var s = rect(4, 84, 92, 8, N, 2) + rect(6, 44, 30, 38, S, 5);
+      for (var i = 0; i < 4; i++) s += rect(9 + i * 7, 48, 3, 30, N, 1, ' opacity=".35"');
+      return s + rect(36, 56, 8, 14, N, 2) + rect(44, 36, 42, 48, t, 9) + rect(50, 42, 30, 36, p, 5) +
+        path('M56 50 h18 l-4 6 h-10 z M56 60 h18 l-4 6 h-10 z M56 70 h18 l-4 6 h-10 z', N, ' opacity=".6"') +
+        rect(58, 18, 14, 18, t) + rect(54, 12, 22, 7, N, 2) + rect(86, 52, 8, 14, t) + rect(92, 48, 6, 22, N, 2);
+    },
+    /* a marine loading arm: the riser on its base, the inboard arm up to the knuckle, the outboard arm down to the
+       flange at the ship's manifold, the counterweight behind */
+    loading_arm: function (t, p) {
+      return rect(10, 86, 30, 8, N, 2) + rect(20, 34, 10, 54, S, 2) + rect(4, 22, 18, 16, N, 3) +
+        line('M25 34 L66 14', t, 9) + circ(25, 34, 7, N) + circ(68, 13, 8, N) + line('M68 14 L80 74', t, 8) +
+        circ(80, 76, 5, N) + rect(70, 82, 22, 8, S, 2) + line('M74 94 h14', N, 4);
+    },
+    /* a pipe or header: a run of pipe between two flanges, with branch stubs to the tanks or the manifold */
+    pipe: function (t, p) {
+      return rect(8, 40, 84, 20, t, 4) + rect(10, 44, 80, 5, p, 2, ' opacity=".7"') + rect(2, 32, 8, 36, N, 2) + rect(90, 32, 8, 36, N, 2) +
+        rect(26, 60, 10, 24, t) + rect(22, 82, 18, 6, N, 2) + rect(64, 60, 10, 24, t) + rect(60, 82, 18, 6, N, 2);
+    },
     ship: function (t, p) {
       return path('M50 6 C64 22 68 40 68 60 V92 H32 V60 C32 40 36 22 50 6 Z', t) + rect(38, 62, 24, 20, W, 3) + rect(40, 64, 20, 5, N, 1, ' opacity=".5"');
     },
@@ -287,7 +308,13 @@
     'battery bank': 'battery', cell: 'battery', cells: 'battery', accumulator: 'battery', ups: 'battery', 'pressure gauge': 'dial_gauge',
     gauge: 'dial_gauge', meter: 'dial_gauge', 'junction box': 'terminal_box', terminals: 'terminal_box', 'terminal strip': 'terminal_box',
     nameplate: 'type_plate', 'name plate': 'type_plate', 'rating plate': 'type_plate', 'motor plate': 'type_plate',
-    stop: 'stop_button', 'stop button': 'stop_button', 'emergency stop': 'stop_button', start: 'start_button', 'start button': 'start_button'
+    stop: 'stop_button', 'stop button': 'stop_button', 'emergency stop': 'stop_button', start: 'start_button', 'start button': 'start_button',
+    'cargo compressor': 'compressor', 'bog compressor': 'compressor', 'boil-off gas compressor': 'compressor', 'gas compressor': 'compressor',
+    'vapour compressor': 'compressor', 'vapor compressor': 'compressor', 'reliquefaction compressor': 'compressor',
+    'loading arm': 'loading_arm', 'marine loading arm': 'loading_arm', 'cargo arm': 'loading_arm', 'hard arm': 'loading_arm',
+    pipeline: 'pipe', header: 'pipe', 'liquid header': 'pipe', 'vapour header': 'pipe', 'vapor header': 'pipe', 'liquid line': 'pipe',
+    'vapour line': 'pipe', 'vapor line': 'pipe', 'cargo line': 'pipe', crossover: 'pipe', 'spray line': 'pipe', 'condensate line': 'pipe',
+    condenser: 'cooler', 'cargo condenser': 'cooler', vaporizer: 'cooler', vaporiser: 'cooler', 'cargo heater': 'cooler'
   };
 
   function find(is) {

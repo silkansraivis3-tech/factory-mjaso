@@ -81,7 +81,9 @@ what flows, what fails, what a wall stops, a change measured over time, a proced
   end. `"wrong"`: a link that should not exist, drawn red. `"bug"`: malware travels a chain and marks what it reaches.
   `"mark"` rings a thing. `"clear": true` starts a new story on the same drawing. The thing a `"go"` arrives at is
   ringed, so every step that sends something shows a new place.
-- Layout: things in columns by their order; a long chain folds into two rows; a link that skips a column is routed
+- Without `"links"`, the links are the chains the steps `"go"` along; with them, a step's `"go"` must follow a link.
+- Layout: things in columns by their order; a long chain folds into two rows; in a tall narrow box (or with no link at
+  all) the things stand in one column, each name beside its picture, never under the next; a link that skips a column is routed
   clear of the thing between. Links that arrive at the same side of a thing join before it: one line on from the
   join and one arrowhead, its point on the thing's circle. A cut's ✖ sits on its own link, as near the middle as it
   can, clear of every thing, name and word.

@@ -227,6 +227,11 @@ def test_things():
     check("things.json aliases = n2d-things.js aliases", alias == n2d_check.THINGS["alias"],
           set(alias.items()) ^ set(n2d_check.THINGS["alias"].items()))
     check("every alias names a picture", all(v in names for v in alias.values()))
+    plant = ["shore tank", "shore pump", "loading arm", "manifold valve", "liquid header", "cargo tank", "cargo compressor",
+             "bog compressor", "vapour header", "condenser", "expansion valve", "spray line"]
+    known = lambda w: w in names or w in alias or w.split()[-1] in names or w.split()[-1] in alias
+    check("a gas tanker's loading path and reliquefaction cycle name only things the library draws (a cargo compressor, "
+          "a loading arm and a header drew a '?')", all(known(w) for w in plant), [w for w in plant if not known(w)])
     small = [m.group(0)[:60] for m in re.finditer(r"<text[^>]*font-size=\"(\d+(?:\.\d+)?)\"[^>]*>[^<]*", js) if float(m.group(1)) < 40]
     check("no picture carries small words: a readout or a port number is drawn, not written (a conning display's \"045°\" "
           "was 12 px on a slide - under the reading floor)", not small, small)
@@ -533,6 +538,38 @@ DECK = """<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <script src="%s"></script><script src="%s"></script>"""
 
 
+NARROW = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}</style></head><body><div id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+var PATH = {form: "path", say: "Cargo flows from the shore tank to the cargo tank.",
+  things: [{id: "st", is: "tank", name: "Shore tank"}, {id: "sp", is: "pump", name: "Shore pump"}, {id: "la", is: "loading arm", name: "Loading arm"},
+           {id: "mv", is: "valve", name: "Manifold valve"}, {id: "lh", is: "pipe", name: "Liquid header"}, {id: "ct", is: "tank", name: "Cargo tank"}],
+  steps: [{line: 1, go: "st>sp>la"}, {line: 2, go: "la>mv>lh"}, {line: 3, go: "lh>ct", tag: {ct: "Filling"}}]};
+var STACK = {form: "path", say: "Four things with no link.", things: PATH.things.slice(0, 4), steps: [{line: 1, mark: "st"}]};
+var CYCLE = {form: "cycle", say: "Boil-off vapour goes round.", centre: "Cargo",
+  stages: [{id: "tank", is: "tank", name: "Cargo tank"}, {id: "comp", is: "compressor", name: "Cargo compressor"},
+           {id: "cond", is: "condenser", name: "Condenser"}, {id: "valve", is: "valve", name: "Expansion valve"}],
+  steps: [{line: 1, at: "tank"}, {line: 2, at: "comp"}, {line: 3, at: "cond"}, {line: 4, round: true}]};
+window.SIZES = [[420, 700], [360, 640], [560, 420], [900, 560], [1600, 900]]; window.FIGS = [];
+SIZES.forEach(function (z) { [PATH, STACK, CYCLE].forEach(function (sp) {
+  var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
+  document.getElementById('h').appendChild(h); var f = N2D.mount(h, JSON.parse(JSON.stringify(sp))); f.go(f.count - 1, true);
+  FIGS.push({host: h, spec: sp, size: z}); }); });
+</script></body></html>"""
+NARROW_AUDIT = """() => { var out = []; FIGS.forEach(function (f) {
+  var svg = f.host.querySelector('svg'), at = f.spec.form + ' ' + f.size.join('x') + ': ';
+  if (!svg) { out.push(at + 'not drawn'); return; }
+  var pics = [].slice.call(svg.querySelectorAll('circle')).filter(function (c) { return +c.getAttribute('r') > 15 && c.getAttribute('fill') !== 'none'; }).map(function (c) { return c.getBoundingClientRect(); });
+  var hr = f.host.getBoundingClientRect();
+  [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return !t.closest('[data-may-overlap]') && t.textContent.trim().length > 1; }).forEach(function (t) {
+    var b = t.getBoundingClientRect();
+    pics.forEach(function (d) { if (Math.min(b.right, d.right) - Math.max(b.left, d.left) > 2 && Math.min(b.bottom, d.bottom) - Math.max(b.top, d.top) > 2) out.push(at + '"' + t.textContent + '" over a picture'); });
+    if (b.left < hr.left - 1 || b.right > hr.right + 1 || b.top < hr.top - 1 || b.bottom > hr.bottom + 1) out.push(at + '"' + t.textContent + '" outside the box');
+  });
+  if (f.spec === PATH && svg.querySelectorAll('path.tc').length < 5) out.push(at + 'the links of its steps are not drawn');
+}); return out; }"""
+
+
 def test_browser():
     print("in a browser")
     sys.path.insert(0, str(SKILLS / "course-module-ux" / "measure" / "scripts"))
@@ -614,6 +651,19 @@ def test_browser():
             check("... stop k puts the figure at step k - 1 (stop 0 is the arrival)", at == 2, at)
             pg.evaluate("GB_HOOKS.s01.go(0, true)")
             check("... and stop 0 puts it back at its first step", pg.evaluate("N2D.figures[0].n") == 0)
+        finally:
+            tmp.unlink()
+        tmp = KIT / "scripts" / "_narrow_test.html"
+        tmp.write_text(NARROW % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 3")
+            got = pg.evaluate(NARROW_AUDIT)
+            check("a path and a cycle in narrow, square and wide boxes (420 x 700 to 1600 x 900), a path written without "
+                  "\"links\" too: no name over any picture, every name inside the box, the path's links drawn from its steps "
+                  "(Gas Basic: 'Shore tank' sat under the pump, 'Cargo compressor' ran off the box)", not got, got[:6])
+            flag = pg.evaluate("N2D.check(Object.assign({}, FIGS[0].spec, {links: ['st>sp']}))")
+            check("a step that sends along a link the path does not have is named", any("no such link" in x for x in flag), flag)
         finally:
             tmp.unlink()
         b.close()

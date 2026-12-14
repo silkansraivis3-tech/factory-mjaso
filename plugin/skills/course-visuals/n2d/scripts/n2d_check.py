@@ -60,9 +60,19 @@ def _chain(s):
     return [x.strip() for x in str(s).split(">")]
 
 
+def go_chains(spec):
+    """the links of a path written without "links": the chains its steps send something along, each link once"""
+    out = []
+    for x in spec.get("steps") or []:
+        for c in ([x["go"]] if isinstance(x.get("go"), str) else x.get("go") or []):
+            ids = _chain(c)
+            out += ["%s>%s" % (a, b) for a, b in zip(ids, ids[1:]) if "%s>%s" % (a, b) not in out]
+    return out
+
+
 def links(spec):
     out = []
-    for s in spec.get("links") or []:
+    for s in spec.get("links") or go_chains(spec):
         s = str(s).split(":")[0]
         ids = _chain(s)
         out += [(a, b) for a, b in zip(ids, ids[1:])]
@@ -95,6 +105,9 @@ def check_path(spec):
     if cols > 5 and not chain:
         P.append("%d things in a row with branches; a path with branches is at most 5 long - show the part this slide teaches" % cols)
     for i, x in enumerate(spec.get("steps") or [], 1):
+        for c in ([x["go"]] if isinstance(x.get("go"), str) else x.get("go") or []) if spec.get("links") else []:
+            ids_c = _chain(c)
+            P += ['step %d go "%s>%s": no such link - add it to "links"' % (i, a, b) for a, b in zip(ids_c, ids_c[1:]) if (a, b) not in L]
         for key in ("go", "bug", "add", "fail", "mark"):
             for c in ([x[key]] if isinstance(x.get(key), str) else x.get(key) or []):
                 for tid in _chain(c):
