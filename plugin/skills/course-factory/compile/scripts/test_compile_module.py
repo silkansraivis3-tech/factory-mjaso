@@ -917,6 +917,21 @@ def v2520_part(tmp):
                        2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", [])
     check("5: a slide that shows points gives its full text to the instructor's cue (the words check reads it there)",
           'data-cue="Say: The whole sentence for the instructor.' in pt and "Ask: why?" in pt, pt[:400])
+    # the words on screen are everything the trainee sees at the last stop: a table slide of 31 words by its lines and its
+    # question (the old count) is 44 with its title and the reveal, and says so
+    said = []
+    keep, cm.note_once = cm.note_once, said.append
+    try:
+        tb = {"id": "s08", "kind": "slide", "title": "Tank limits", "minutes": 2,
+              "text": "Item one here | value goes here\nItem two here | value goes here\nItem three here | value goes here\n"
+                      "Item four here | value goes here",
+              "ask": "Which limit applies when loading starts today?", "reveal": "The lower limit applies; the higher one is for stripping only."}
+        cm.slide_html(script(), tb, 3, 3, {"layout": "table"}, md, None, "F", [])
+    finally:
+        cm.note_once = keep
+    check("5: a table slide counts its title, both columns, the question and the reveal against the 35 words on screen",
+          any("44 words on screen" in x for x in said) and cm.cs.screen_words(tb) == 44
+          and cm.cs.wc(tb["text"]) + cm.cs.wc(tb["ask"]) == 31, said)
     pr = []
     mg = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2,
                                   "layer": "management"}, 2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", pr)

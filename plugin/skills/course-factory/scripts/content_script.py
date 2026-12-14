@@ -1025,6 +1025,13 @@ def wc(*texts):
     return sum(len(words(t)) for t in texts)
 
 
+def screen_words(s):
+    """the words a trainee sees on a slide at its last stop: the title, every line (both columns of a table), the table's
+    header, the question and its reveal, a claim, the choices and their whys, a recap's questions - never the notes or cue"""
+    return wc(*(as_text(s.get(f)) for f in ("title", "points" if s.get("points") else "text", "header", "ask", "reveal", "claim",
+                                             "choices", "why", "asks")))
+
+
 def terms(text):
     t = (text or "").lower()
     nums = {n.replace("−", "-").replace("–", "-").replace(",", ".") for n in NUM.findall(t)}
