@@ -51,7 +51,9 @@ PROBES = (("deck", "audit_deck.js", "AuditDeck"), ("collide", "audit_collide.js"
           # 2.148.0 S8 - every word, drawing label and mark against what is really behind it (WCAG 2.2: 4.5 / 3 / 3)
           ("contrast", "audit_contrast.js", "AuditContrast"),
           # a label against the photo or the 3D model behind it, at every step of every figure and part-way through each
-          ("labels", "audit_labels.js", "AuditLabels"))
+          ("labels", "audit_labels.js", "AuditLabels"),
+          # every 3D scene whole inside its panel, at every step, and filling a fair share of it (the kit's FRAMING_MIN_SHARE)
+          ("framing3d", "audit_framing3d.js", "AuditFraming3d"))
 
 RUN = """<script>
 (async function(){
@@ -239,6 +241,10 @@ def summarise(name, rec):
             lines += ["%s: %s" % (where({"slide": p.get("n"), "id": p.get("id")}), f) for f in p.get("findings") or []]
         tail = "%s slides, %s figure frames%s" % (r.get("slidesTotal", "?"), r.get("frames", 0),
                                                   ", %d label(s) over a photo not read" % r["unread"] if r.get("unread") else "")
+    elif name == "framing3d":
+        for p in r.get("problems") or []:
+            lines += ["%s: 3D %s" % (where({"slide": p.get("n"), "id": p.get("id")}), f) for f in p.get("findings") or []]
+        tail = "%s slides, %s 3D scene(s), %s step(s)" % (r.get("slidesTotal", "?"), r.get("scenes", 0), r.get("steps", 0))
     else:
         for p in r.get("problems") or []:
             lines.append("screen %s %s%s: %s" % (p.get("n"), p.get("verdict"), (" - " + p["title"]) if p.get("title") else "",
@@ -253,7 +259,7 @@ def summarise(name, rec):
         # a WEAK screen - its content in one corner, a half-empty body, an empty band beside a picture - fails gate 9
         # (docs/FACTORY_LAWS.md: no slide is left half empty); a REVIEW screen is listed and never fails
         word = "FAIL " + str(v)
-    elif ex and name in ("contrast", "labels"):
+    elif ex and name in ("contrast", "labels", "framing3d"):
         word = "FAIL " + str(v)
     return ("PASS" if ex == 0 else "FAIL"), "%s   %s" % (word, tail), lines
 

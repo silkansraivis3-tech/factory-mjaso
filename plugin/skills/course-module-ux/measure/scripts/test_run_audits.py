@@ -115,6 +115,7 @@ def main():
                  "contrast": {"res": {"slidesTotal": 5, "verdict": "PASS", "problems": [], "onPicture": 0,
                                       "need": "text 4.5:1"}, "exit": 0},           # 2.148.0 S8
                  "labels": {"res": {"slidesTotal": 5, "verdict": "PASS", "findings": [], "problems": [], "frames": 12}, "exit": 0},
+                 "framing3d": {"res": {"slidesTotal": 5, "verdict": "PASS", "problems": [], "scenes": 1, "steps": 3}, "exit": 0},
                  "viewport": [1280, 800]}
         ra.browser, ra.frame_offset = (lambda: "stub"), (lambda exe: (0, 0))
         ra.measure = lambda exe, deck, size, budget, offset=(0, 0): (clean, "")
@@ -143,7 +144,7 @@ def main():
         check("three viewports run at once (2.61.0): all three measured together, in about the slowest one's time "
               "(one after the other: 1.5 s)", code == 0 and most[0] == 3 and took < 1.4, (most[0], round(took, 2), out))
         check("... and are said in the order asked for, not the order they finished",
-              lines == ["1280x800"] * 6 + ["1024x768"] * 6 + ["1920x1080"] * 6, lines)   # six probes: the labels probe
+              lines == ["1280x800"] * 7 + ["1024x768"] * 7 + ["1920x1080"] * 7, lines)   # seven probes: the labels and framing3d probes
         live[0] = most[0] = 0
         code, out = cli(str(STEPS), "--viewport", "1024x768", "--jobs", "1")
         check("--jobs 1 measures one viewport after the other", code == 0 and most[0] == 1, most[0])

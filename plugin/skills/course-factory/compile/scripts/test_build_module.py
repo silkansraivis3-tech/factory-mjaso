@@ -78,6 +78,10 @@ def main():
           and not b.figures_only_round(["figures"], True, last, "k1")
           and not b.figures_only_round([], False, last, "k1")
           and not b.figures_only_round(["figures"], False, {}, "k1"))
+    two = [(1280, 800), (1024, 768)]
+    check("--slides: a slide with a 3D scene is judged at all four build sizes (the framing check), the others at the two",
+          b.sizes_for_slides(two, ['<section><div data-kit3d="#k"></div></section>']) == two + [(1280, 720), (1920, 1080)]
+          and b.sizes_for_slides(two, ["<section>words</section>"]) == two)
     changed_part()
     stale_answer_part()
     blanks_part()

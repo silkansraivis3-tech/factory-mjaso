@@ -566,6 +566,15 @@ def drawing_findings(deck_html, mdir, only):
     return probs
 
 
+def sizes_for_slides(sizes, sections):
+    """a 3D scene is framed to its panel and the panel changes with the size: when any of these slides holds one, the quick
+    check judges every size of the build (the framing probe's four), not only the first two"""
+    if not any("data-kit3d" in x for x in sections):
+        return list(sizes)
+    more = [tuple(int(n) for n in s.split("x")) for s in ALWAYS_SIZES]
+    return list(sizes) + [s for s in more if s not in sizes]
+
+
 def check_slides(course, module, sids, sizes, audit=None):
     """--slides s05,s10: the deck laid out in memory, those slides audited at both sizes, their neighbours compared, the
     compile's lines on them. Nothing is written: seconds, not a build. -> (exit code: 0 clean, 1 not, 2 not measured; [lines])"""
@@ -588,6 +597,7 @@ def check_slides(course, module, sids, sizes, audit=None):
         audit = browser_audit()
         if audit is None:
             return 2, lines + ["  no Chrome or Edge - nothing measured"]
+    sizes = sizes_for_slides(sizes, [x for _, sid, x in order if sid in want])
     got = audit_in_memory(deck, mdir, sizes, [idx[x] for x in want], audit)
     if any(res is None for _, res, _ in got):
         return 2, lines + ["  not measured: %s" % next(err for _, res, err in got if res is None)]
