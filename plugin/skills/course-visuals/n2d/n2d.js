@@ -1543,7 +1543,7 @@
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       var gRail = E('g', null, svg), gB = E('g', null, svg), gTop = E('g', null, svg), LV = {};
       Ls.forEach(function (q, i) {
-        var tn = tone(q.tone, i), yT = H - pad - (i + 1) * bh + gapB / 2, yc = yT + hb / 2, v = { tone: tn, yc: yc };
+        var tn = tone(q.tone, i), yT = H - pad - (i + 1) * bh + gapB / 2, yc = yT + hb / 2, v = { tone: tn, yc: yc, yT: yT };
         v.g = E('g', { 'class': 'tr' }, gB);
         v.band = E('rect', { x: x0, y: yT, width: x1 - x0, height: hb, rx: base * 0.45, fill: pale(tn, 0.86), stroke: tn, 'stroke-width': 3, 'class': 'tc' }, v.g);
         v.stripe = E('rect', { x: x0, y: yT, width: base * 0.42, height: hb, rx: base * 0.2, fill: carry, 'class': 'tc' }, v.g);
@@ -1572,7 +1572,7 @@
           Ls.forEach(function (q, i) {
             var v = LV[q.id], on = i < st.show, f = !!st.fail[q.id], lost = i > low && !f;
             if (on) { v.g.style.opacity = 1; v.g.style.transform = 'translateY(0px)'; }
-            else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(base * 1.5) + 'px)'; });
+            else instant(v.g, function () { v.g.style.opacity = 0; v.g.style.transform = 'translateY(-' + Math.round(Math.max(0, Math.min(base * 1.5, v.yT - 3))) + 'px)'; });
             v.band.setAttribute('fill', f ? C.ghost : lost ? C.amberWash : pale(v.tone, 0.86));
             if (v.pic) v.pic.style.filter = f ? 'grayscale(1)' : 'none';
             ring(v.ring, on && st.mark[q.id] ? 6 : 0);

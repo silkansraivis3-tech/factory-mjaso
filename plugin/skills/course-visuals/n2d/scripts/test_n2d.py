@@ -839,10 +839,45 @@ def test_browser():
                 ctx.close()
         finally:
             tmp.unlink()
+        tmp = KIT / "scripts" / "_layers_test.html"
+        tmp.write_text(LAYERS_PAGE % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length")
+            got = pg.evaluate(LAYERS_AUDIT)
+            check("layers: every layer, shown or waiting for a later step, keeps its band inside the figure's box (1280 x 800 "
+                  "projector and tablet boxes, 3 and 4 layers; the top layer's band waited 13 px above the edge: Gas Basic M03 s06, M04 s21)",
+                  not got, got[:6])
+        finally:
+            tmp.unlink()
         b.close()
 
 
-ZTAGS = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+LAYERS_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}*{transition:none!important;animation:none!important}</style></head><body><div id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+function mk(n) { var names = ['Hardware', 'System', 'Program', 'Data'], L = [];
+  for (var i = 0; i < n; i++) L.push({id: 'l' + i, name: names[i]});
+  return {form: 'layers', say: 'Each layer rests on the one below.', layers: L,
+          steps: [{line: 1, show: 1}, {line: 2, show: 2, tag: {l0: 'Base'}}, {line: 3, show: n}]}; }
+window.SIZES = [[1100, 640], [900, 540], [700, 600], [1100, 640]]; window.FIGS = [];
+SIZES.forEach(function (z, k) {
+  var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
+  document.getElementById('h').appendChild(h); var f = N2D.mount(h, mk(k === 3 ? 4 : 3)); FIGS.push({host: h, fig: f, size: z, count: f.count}); });
+</script></body></html>"""
+LAYERS_AUDIT = """() => { var out = []; FIGS.forEach(function (f) {
+  for (var k = 0; k < f.count; k++) {
+    f.fig.go(k, true);
+    var svg = f.host.querySelector('svg'), sr = svg.getBoundingClientRect();
+    [].slice.call(svg.querySelectorAll('g.tr')).forEach(function (g, i) {
+      var r = g.getBoundingClientRect();
+      if (r.top < sr.top - 1 || r.bottom > sr.bottom + 1 || r.left < sr.left - 1 || r.right > sr.right + 1)
+        out.push(f.size.join('x') + ' step ' + (k + 1) + ' layer ' + (i + 1) + ': ' + Math.round(sr.top - r.top) + ' px above the box');
+    });
+  } }); return out; }"""
+
+
+ZTAGS ="""<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <style>.host{position:relative;background:#F6F8FB;width:1000px;height:700px}</style></head><body><div class="host" id="h"></div>
 <script src="%s"></script><script src="%s"></script><script>
 var SP = {form: "zones", say: "An LNG ship carries methane; a chlorine ship carries a very toxic cargo.",
