@@ -548,7 +548,7 @@ var GBZoom = (function (w, d) {
     var key = w.innerWidth + "x" + w.innerHeight;
     if (slide.getAttribute("data-fit-at") === key) { return; }
     slide.setAttribute("data-fit-at", key);
-    each(["--fs", "--fs-lead", "--fs-h"], function (v) { slide.style.removeProperty(v); });
+    each(["--fs", "--fs-lead", "--fs-h", "--rs"], function (v) { slide.style.removeProperty(v); });
     var box = slide.querySelector(".words") || slide;
     function px(v) { var p = d.createElement("span"); p.style.cssText = "position:absolute;visibility:hidden;font-size:var(" + v + ")";
       slide.appendChild(p); var n = parseFloat(w.getComputedStyle(p).fontSize); slide.removeChild(p); return n; }
@@ -559,6 +559,16 @@ var GBZoom = (function (w, d) {
       return false;
     }
     var fs = px("--fs"), lead = px("--fs-lead"), hd = px("--fs-h"), k = 1;
+    /* the recap sets its list larger than the body (--rs, em of the body size): the largest size that leaves the list above
+       the footer bar, never below the body size itself */
+    var list = slide.classList.contains("L-recap") && slide.querySelector(".steps");
+    if (list && over()) {
+      var rs = parseFloat(w.getComputedStyle(list).fontSize) / fs;
+      while (over() && rs > 1.001) {
+        rs = Math.max(1, rs - 0.05);
+        slide.style.setProperty("--rs", rs.toFixed(2) + "em");
+      }
+    }
     while (over() && fs * k > FLOOR + 0.5) {
       k -= 0.04;
       slide.style.setProperty("--fs", Math.max(FLOOR, fs * k).toFixed(1) + "px");
