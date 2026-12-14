@@ -2386,63 +2386,82 @@
     });
   });
 
-  /* the front of a gas tanker's accommodation, the cargo area ahead of it (+x): the forward bulkhead with fixed windows and
-     no door or inlet, the side doors set back from it by "setback" (5 m) and one in the aft bulkhead, the wheelhouse, an air
-     intake with louvres on the roof aft with its closing flap, and a vent outlet. size [along, h, breadth] (14, 12.6, 22);
-     decks (4); at = the base's centre. Sub-parts: front, doors, intake, vent. The state "<id>.closed" (0..1) swings the
-     intake's closing flap shut over the louvres */
+  /* the front of a gas tanker's accommodation, the cargo area ahead of it (+x): five decks that step in, the forward
+     bulkheads with fixed windows and no door or inlet, the wheelhouse with open bridge wings, the funnel behind it, a side
+     door (frame, sill, canopy) set back from the forward end by "setback" (5 m), louvred air intakes on the sides set
+     back further with their closing flaps, and a vent outlet. size [along, h, breadth] (16, 14, 24); decks (5); at = the
+     base's centre. Sub-parts: front, doors, intake, vent. The state "<id>.closed" (0..1) swings the flaps shut (0 = open) */
   define('deckhouse_front', function (k, p) {
-    var self = k.cur, s = p.size || [14, 12.6, 22], L = s[0], H = s[1], B = s[2], n = num(p.decks, 4), dh = H / n, i, j, sb = num(p.setback, 5);
+    var self = k.cur, s = p.size || [16, 14, 24], L = s[0], H = s[1], B = s[2], n = num(p.decks, 5), dh = H / n, i, j, sb = num(p.setback, 5);
     var body = M(k, p, 'accommodation'), win = k.mat('window'), dark = k.mat('steel_dark'), ste = k.mat('steel'), blk = k.mat('steel_black');
     function sub(nm) { k.cur = self; return k.sub(subId(k, p, nm), { pick: true }); }
-    k.box(L, H, B, body, 0, H / 2, 0);
-    var lp = [];
-    for (i = 1; i < n; i++) { lp.push(-L / 2, i * dh, B / 2 + 0.01, L / 2, i * dh, B / 2 + 0.01, -L / 2, i * dh, -B / 2 - 0.01, L / 2, i * dh, -B / 2 - 0.01); }
-    k.lines(lp, '#9aa6b1');
-    var wsd = [], wfw = [];
+    /* the decks step in: each is a little shorter forward and narrower than the one under it, the aft end stays square */
+    var FL = [], BW = [], wsd = [], wfw = [], rail = [], lp = [];
     for (i = 0; i < n; i++) {
-      for (j = -L / 2 + 1.2; j < L / 2 - 0.8; j += 1.7) { if (!(i === 0 && Math.abs(j - (L / 2 - sb)) < 1.1)) { wsd.push([j, i * dh + dh * 0.58, B / 2 + 0.02], [j, i * dh + dh * 0.58, -B / 2 - 0.02]); } }
-      for (j = -B / 2 + 1.4; j < B / 2 - 1.0; j += 2.2) { wfw.push([L / 2 + 0.06, i * dh + dh * 0.58, j]); }
+      var Li = L * (1 - 0.085 * i), Bi = B * (1 - 0.06 * i), xc = -L / 2 + Li / 2, y0 = i * dh;
+      FL.push(-L / 2 + Li); BW.push(Bi);
+      k.box(Li, dh, Bi, body, xc, y0 + dh / 2, 0);
+      k.box(Li + 0.5, 0.12, Bi + 0.5, ste, xc + 0.1, y0 + dh + 0.06, 0);                               /* the deck's edge */
+      rail.push(-L / 2, y0 + dh + 0.6, Bi / 2 + 0.2, -L / 2 + Li + 0.3, y0 + dh + 0.6, Bi / 2 + 0.2, -L / 2, y0 + dh + 0.6, -Bi / 2 - 0.2, -L / 2 + Li + 0.3, y0 + dh + 0.6, -Bi / 2 - 0.2,
+        -L / 2 + Li + 0.3, y0 + dh + 0.6, -Bi / 2 - 0.2, -L / 2 + Li + 0.3, y0 + dh + 0.6, Bi / 2 + 0.2);
+      for (j = -L / 2 + 1.2; j < -L / 2 + Li - 0.8; j += 1.7) {
+        if (!(i === 0 && Math.abs(j - (L / 2 - sb)) < 1.6) && !(i === 1 && Math.abs(j - (L / 2 - sb - 3.4)) < 1.6)) { wsd.push([j, y0 + dh * 0.58, Bi / 2 + 0.02], [j, y0 + dh * 0.58, -Bi / 2 - 0.02]); }
+      }
+      for (j = -Bi / 2 + 1.4; j < Bi / 2 - 1.0; j += 2.2) { wfw.push([-L / 2 + Li + 0.06, y0 + dh * 0.58, j]); }
     }
+    k.lines(rail, '#9aa6b1');
     k.many(new T.BoxGeometry(0.9, dh * 0.34, 0.04), win, wsd, { cast: false });
     sub('front');
-    k.box(0.04, H, B, k.mat('accommodation'), L / 2 + 0.02, H / 2, 0, { cast: false });
-    var fw = k.many(new T.BoxGeometry(0.04, dh * 0.34, 1.2), win, wfw, { cast: false });
-    k.anchor('label', [L / 2, H * 0.55, B * 0.25]);
-    var wh = dh * 0.9;
+    FL.forEach(function (x, q) { k.box(0.04, dh, BW[q], k.mat('accommodation'), x + 0.02, q * dh + dh / 2, 0, { cast: false }); });
+    k.many(new T.BoxGeometry(0.04, dh * 0.34, 1.2), win, wfw, { cast: false });
+    k.anchor('label', [FL[1], dh * 1.5, BW[1] * 0.25]);
     k.cur = self;
-    k.box(L * 0.55, wh, B * 1.04, body, L * 0.12, H + wh / 2, 0);                                      /* the wheelhouse, wings out to each side */
-    k.box(0.05, wh * 0.4, B * 1.0, win, L * 0.12 + L * 0.275 + 0.01, H + wh * 0.58, 0, { cast: false });
-    k.box(L * 0.58, 0.12, B * 1.06, ste, L * 0.12, H + wh + 0.06, 0);
-    sub('doors');
-    [[B / 2, 1], [-B / 2, -1]].forEach(function (c) {                                                    /* side doors, "setback" from the forward end */
-      k.box(1.1, 2.1, 0.12, dark, L / 2 - sb, 1.05, c[0] + c[1] * 0.06);
-      k.box(1.4, 0.1, 0.5, ste, L / 2 - sb, 2.2, c[0] + c[1] * 0.25);
-      k.box(0.1, 0.12, 0.1, k.mat('amber'), L / 2 - sb + 0.4, 1.0, c[0] + c[1] * 0.14);
+    var wh = dh * 1.1, wx = -L / 2 + (FL[n - 1] + L / 2) / 2, wl = FL[n - 1] + L / 2 + 0.8, wb = BW[n - 1];
+    k.box(wl, wh, wb, body, wx + 0.3, H + wh / 2, 0);                                                   /* the wheelhouse */
+    k.box(0.06, wh * 0.42, wb * 0.98, win, wx + 0.3 + wl / 2 + 0.02, H + wh * 0.6, 0, { cast: false });
+    k.box(wl + 0.6, 0.14, wb + 0.6, ste, wx + 0.3, H + wh + 0.07, 0);
+    [-1, 1].forEach(function (e) {                                                                      /* the bridge wings, open, with rails */
+      k.box(wl * 0.5, 0.12, 3.0, ste, wx + 0.3 + wl * 0.2, H + 0.06, e * (wb / 2 + 1.5));
+      k.box(wl * 0.5, 0.9, 0.05, ste, wx + 0.3 + wl * 0.2, H + 0.55, e * (wb / 2 + 3.0));
+      k.box(wl * 0.5, 1.1, 0.05, win, wx + 0.3 + wl * 0.2, H + 0.7, e * (wb / 2 + 0.02), { cast: false });
     });
-    k.box(0.12, 2.1, 1.1, dark, -L / 2 - 0.06, 1.05, 0);                                                  /* and one in the aft end */
-    k.box(0.5, 0.1, 1.4, ste, -L / 2 - 0.25, 2.2, 0);
-    k.anchor('label', [L / 2 - sb, 2.4, B / 2 + 0.1]);
+    var fx = -L / 2 + 3.2, fz = 0, fh = 4.2;                                                           /* the funnel, behind the wheelhouse */
+    k.box(3.6, fh, 3.0, k.mat({ color: '#9a3a2f', rough: 0.6, metal: 0.2 }), fx, H + wh + fh / 2, fz);
+    k.box(3.7, 0.5, 3.1, k.mat('steel_black'), fx, H + wh + fh + 0.25, fz);
+    k.box(3.62, 0.5, 3.02, k.mat('yellow'), fx, H + wh + fh * 0.55, fz);
+    sub('doors');
+    [[1, 'a'], [-1, 'b']].forEach(function (c) {                                                          /* side doors, "setback" from the forward end */
+      var z = BW[0] / 2 * c[0], dx = L / 2 - sb;
+      k.box(1.9, 2.8, 0.1, k.mat('yellow'), dx, 1.4, z + c[0] * 0.05);                                   /* the frame, high sill and canopy */
+      k.box(1.4, 2.3, 0.16, dark, dx, 1.45, z + c[0] * 0.1);
+      k.box(1.7, 0.1, 0.8, ste, dx, 2.65, z + c[0] * 0.4);
+      k.box(1.5, 0.35, 0.3, ste, dx, 0.18, z + c[0] * 0.15);
+      k.box(0.1, 0.2, 0.1, k.mat('red'), dx + 0.4, 1.4, z + c[0] * 0.2);
+    });
+    k.box(0.12, 2.2, 1.2, dark, -L / 2 - 0.06, 1.2, 0);                                                    /* and one in the aft end */
+    k.anchor('label', [L / 2 - sb, 2.9, BW[0] / 2 + 0.3]);
     sub('intake');
-    var ix = -L / 2 + 3.0, iy = H, ih = 1.6;
-    k.box(2.4, ih, 2.6, k.mat('steel_mid'), ix, iy + ih / 2, B * 0.18);
-    var lv = [];
-    for (j = 0; j < 6; j++) { lv.push([ix - 1.2 - 0.03, iy + 0.3 + j * 0.2, B * 0.18]); }
-    k.many(new T.BoxGeometry(0.08, 0.07, 2.2), blk, lv, { cast: false });
-    var fl = k.push([ix - 1.2 - 0.12, iy + ih, B * 0.18]);                                                /* the closing flap, hinged at its top edge */
-    k.box(0.06, ih, 2.5, k.mat('red'), 0, -ih / 2, 0, { keep: true });
-    k.pop();
-    k.box(0.12, 0.14, 2.6, ste, ix - 1.2 - 0.05, iy + ih + 0.04, B * 0.18);
-    k.anchor('label', [ix, iy + ih + 0.2, B * 0.18]);
+    var ix = FL[1] - 3.4, iy = dh + 0.8, ih = 2.0, iw = 3.2, flaps = [];                                  /* the louvred intakes on the sides, set back */
+    [1, -1].forEach(function (e) {
+      var zz = BW[1] / 2 * e, lv = [];
+      k.box(iw, ih, 0.3, k.mat('steel_mid'), ix, iy + ih / 2, zz + e * 0.15);
+      for (j = 0; j < 7; j++) { lv.push([ix, iy + 0.2 + j * 0.2, zz + e * 0.32]); }
+      k.many(new T.BoxGeometry(iw * 0.9, 0.07, 0.08), blk, lv, { cast: false });
+      var fl = k.push([ix, iy + ih + 0.05, zz + e * 0.4]);                                                /* the closing flap, hinged at its top edge */
+      k.box(iw, ih, 0.07, k.mat('red'), 0, -ih / 2, 0, { keep: true });
+      k.pop();
+      flaps.push([fl, e]);
+    });
+    k.anchor('label', [ix, iy + ih + 0.4, BW[1] / 2 + 0.4]);
     sub('vent');
-    var vx = -L / 2 + 5.5, vz = -B * 0.2;
+    var vx = -L / 2 + 7.0, vz = -BW[n - 1] * 0.3;
     k.cyl('y', 0.28, 1.8, ste, vx, H + 0.9, vz, { seg: 16 });
     k.add(new T.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark, vx, H + 1.8, vz);
     k.cyl('y', 0.4, 0.06, ste, vx, H + 1.8, vz, { seg: 16 });
     k.anchor('label', [vx, H + 2.3, vz]);
     k.cur = self;
-    k.anchor('label', [0, H + wh + 0.5, 0]);
-    k.state(self.id + '.closed', 0, function (v) { fl.rotation.z = -(1 - v) * 1.35; });
+    k.anchor('label', [0, H + wh + fh + 0.6, 0]);
+    k.state(self.id + '.closed', 0, function (v) { flaps.forEach(function (f) { f[0].rotation.x = f[1] * (1 - v) * 1.25 * -1; }); });
   });
 
   /* a cross-section of a gas carrier's hold, cut through hull and insulation, showing what carries the cargo's load. kind
