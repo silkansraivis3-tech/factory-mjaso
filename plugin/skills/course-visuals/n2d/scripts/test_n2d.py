@@ -575,6 +575,45 @@ NARROW_AUDIT = """() => { var out = []; FIGS.forEach(function (f) {
 }); return out; }"""
 
 
+OPTSTEPS = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}*{transition:none!important;animation:none!important}</style></head><body><div id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+var OPT = {form: "options", say: "Three ways to carry gas.",
+  options: [{name: "Fully pressurized", is: "tank"}, {name: "Semi-pressurized", is: "tank"}, {name: "Fully refrigerated", is: "tank"}],
+  qualities: [{name: "Pressure", values: [3, 2, 1], words: ["High", "Moderate", "Atmospheric"]}, {name: "Cooling", values: [0, 1, 3], words: ["None", "Added", "Alone"]}],
+  steps: [{line: 1, show: 1}, {line: 2, show: 2}]};
+var OPT1 = Object.assign({}, OPT, {qualities: [OPT.qualities[1]], steps: [{line: 1, show: 1}]});
+var STP = {form: "steps", say: "Entering the compressor room.",
+  steps: [{do: "Weather deck (gas-dangerous)", is: "pipe"}, {do: "Airlock", is: "valve"}, {do: "Gas-safe space", is: "tank"}, {do: "Compressor room", is: "pump"}]};
+var STP3 = {form: "steps", say: "Entering.", steps: [{do: "Airlock", is: "valve"}, {do: "Weather deck (gas-dangerous)", is: "pipe"}, {do: "Gas-safe space", is: "tank"}]};
+window.SIZES = [[900, 540], [760, 620], [420, 700], [480, 620], [560, 620]]; window.FIGS = [];
+SIZES.forEach(function (z) { [OPT, OPT1, STP, STP3].forEach(function (sp) {
+  var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
+  document.getElementById('h').appendChild(h); var f = N2D.mount(h, JSON.parse(JSON.stringify(sp)));
+  FIGS.push({host: h, fig: f, spec: sp, size: z}); }); });
+</script></body></html>"""
+OPTSTEPS_AUDIT = """async () => { var out = [];
+  function ov(a, b) { return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2; }
+  function seen(e, svg) { var o = 1; for (var x = e; x && x !== svg.parentNode; x = x.parentNode) o *= +getComputedStyle(x).opacity; return o > 0.05; }
+  for (var fi = 0; fi < FIGS.length; fi++) { var f = FIGS[fi], svg = f.host.querySelector('svg');
+    for (var k = 0; k < f.fig.count; k++) {
+      var at = f.spec.form + ' ' + f.spec.steps.length + 'st ' + f.size.join('x') + ' step ' + (k + 1) + ': ';
+      f.fig.go(k, true);
+      await new Promise(function (r) { setTimeout(r, 400); });
+      var hr = f.host.getBoundingClientRect(), svgr = svg.getBoundingClientRect();
+      var circ = [].slice.call(svg.querySelectorAll('circle')).filter(function (c) { return +c.getAttribute('r') > 15 && c.getAttribute('fill') !== 'none' && seen(c, svg); }).map(function (c) { return c.getBoundingClientRect(); });
+      var T = [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return !t.closest('[data-may-overlap]') && t.textContent.trim().length > 1 && seen(t, svg); });
+      T.forEach(function (t) {
+        var b = t.getBoundingClientRect(), px = parseFloat(t.getAttribute('font-size')) * svgr.width / (svg.viewBox.baseVal.width || svgr.width);
+        if (px < 17.99) out.push(at + '"' + t.textContent + '" prints at ' + px.toFixed(1) + ' px');
+        if (b.left < hr.left - 1 || b.right > hr.right + 1 || b.top < hr.top - 1 || b.bottom > hr.bottom + 1) out.push(at + '"' + t.textContent + '" outside the box');
+        circ.forEach(function (d) { if (ov(b, d)) out.push(at + '"' + t.textContent + '" over a circle'); });
+      });
+      T.forEach(function (a, i) { T.slice(i + 1).forEach(function (c) { if (ov(a.getBoundingClientRect(), c.getBoundingClientRect())) out.push(at + '"' + a.textContent + '" over "' + c.textContent + '"'); }); });
+    } }
+  return out; }"""
+
+
 PILLS = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}</style></head><body><div id="h"></div>
 <script src="%s"></script><script src="%s"></script><script>
@@ -740,6 +779,17 @@ def test_browser():
                   "(Gas Basic: 'Shore tank' sat under the pump, 'Cargo compressor' ran off the box)", not got, got[:6])
             flag = pg.evaluate("N2D.check(Object.assign({}, FIGS[0].spec, {links: ['st>sp']}))")
             check("a step that sends along a link the path does not have is named", any("no such link" in x for x in flag), flag)
+        finally:
+            tmp.unlink()
+        tmp = KIT / "scripts" / "_optsteps_test.html"
+        tmp.write_text(OPTSTEPS % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4")
+            got = pg.evaluate(OPTSTEPS_AUDIT)
+            check("options (3 options, 1 or 2 qualities) and steps (3 or 4 steps, short and long names) at 900 x 540, 760 x 620 and "
+                  "420 x 700, at every step: no word under 18 px, none over a circle or another word, all inside the box "
+                  "(the 'Step 2 of 4' counter cut off, 'Airlock' over its circle, quality words at 17 px)", not got, got[:8])
         finally:
             tmp.unlink()
         tmp = KIT / "scripts" / "_pills_test.html"

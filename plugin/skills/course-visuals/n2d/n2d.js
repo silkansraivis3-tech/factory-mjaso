@@ -44,7 +44,13 @@
   function tw(s, size, wt) { cv.font = (wt || 700) + ' ' + size + 'px ' + FONT; return cv.measureText(String(s)).width; }
   function wrap(s, size, maxW, wt) {
     var ws = String(s).split(/\s+/), out = [], cur = '';
-    ws.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (cur && tw(t, size, wt) > maxW) { out.push(cur); cur = w; } else cur = t; });
+    ws.forEach(function (w) {
+      if (tw(w, size, wt) > maxW && /-./.test(w)) {      /* a word wider than the line breaks after its hyphens */
+        var parts = w.match(/[^-]+-?|-/g), glue = false;
+        parts.forEach(function (pt) { var t = cur ? cur + (glue ? '' : ' ') + pt : pt; if (cur && tw(t, size, wt) > maxW) { out.push(cur); cur = pt; } else cur = t; glue = true; });
+        return;
+      }
+      var t = cur ? cur + ' ' + w : w; if (cur && tw(t, size, wt) > maxW) { out.push(cur); cur = w; } else cur = t; });
     if (cur) out.push(cur);
     return out;
   }
@@ -665,6 +671,15 @@
       var gs = wide ? Math.min(heroH * 0.9, W * 0.34) : Math.min(heroH * 0.5, W * 0.6);
       var gx = wide ? pad + gs / 2 + W * 0.03 : W / 2, gy = wide ? heroTop + heroH / 2 : heroTop + gs / 2 + base * 0.3;
       var txL = wide ? gx + gs / 2 + base * 1.4 : pad, txW = wide ? W - pad - txL : W - 2 * pad;
+      var cntSz = Math.max(18, base * 0.8);
+      // the words beside the picture must hold the longest word of any step and the counter: if they cannot, the words go below it
+      var needW = Math.max(tw('Step ' + n + ' of ' + n, cntSz, 700), Math.max.apply(null, S.map(function (x) { return Math.max.apply(null, wrap(x['do'], 18, 1, 800).map(function (l) { return tw(l, 18, 800); })); }))) + 4;
+      if (wide && txW < needW) { wide = false; gs = Math.min(heroH * 0.5, W * 0.6); gx = W / 2; gy = heroTop + gs / 2 + base * 0.3; txL = pad; txW = W - 2 * pad; }
+      var nameFit = function (x) { var f = fit(x['do'], base * 2.1, base * 1.3, txW, 2, 800); return f.over ? fit(x['do'], base * 2.1, 18, txW, 3, 800) : f; };
+      if (!wide) {      /* the picture gives way to the longest words under it, so they stay above the rail */
+        var below = Math.max.apply(null, S.map(function (x) { var f = nameFit(x); return base * 0.55 + f.size + (f.lines.length - 1) * f.size * 1.13 + (x.read ? base * 2.4 : 0) + base * 0.4; }));
+        gs = Math.max(base * 3, Math.min(gs, heroH - base * 1.8 - below)); gy = heroTop + gs / 2 + base * 0.3;
+      }
       var heroes = [], tn = tone(s.tone || 'blue');
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       S.forEach(function (x, i) {
@@ -672,11 +687,11 @@
         var pg = E('g', { transform: 'translate(' + gx.toFixed(1) + ' ' + gy.toFixed(1) + ')' }, hg);
         E('circle', { r: gs * 0.5, fill: pale(tone(x.tone || s.tone || 'blue'), 0.86) }, pg);
         picture(pg, x.is, tone(x.tone || s.tone || 'blue'), gs * 0.74);
-        var f = fit(x['do'], base * 2.1, base * 1.3, txW, 2, 800);
+        var f = nameFit(x);
         var blockH = base * 1.2 + f.lines.length * f.size * 1.13 + (x.read ? base * 2.4 : 0);
         var ty = wide ? gy - blockH / 2 + base * 0.9 : gy + gs / 2 + base * 1.5;
         var anchor = wide ? 'start' : 'middle', ax = wide ? txL : W / 2;
-        text(hg, ax, ty, 'Step ' + (i + 1) + ' of ' + n, Math.max(18, base * 0.8), { fill: C.sub, anchor: anchor, wt: 700 });
+        text(hg, ax, ty, 'Step ' + (i + 1) + ' of ' + n, cntSz, { fill: C.sub, anchor: anchor, wt: 700 });
         text(hg, ax, ty + base * 0.55 + f.size, f.lines, f.size, { fill: C.navy, anchor: anchor, wt: 800 });
         if (x.read) {
           var ry = ty + base * 0.55 + f.size + (f.lines.length - 1) * f.size * 1.13 + base * 1.65;
@@ -739,32 +754,47 @@
       var W = cx.W, H = cx.H, base = cx.base, svg = cx.svg, O = s.options, Q = s.qualities, nO = O.length, nQ = Q.length;
       var pad = base * 0.8, qs = base * 0.95, cs = Math.max(18, base * 0.62);   // "more is better" under each quality: the 18 px floor
       var better = function (q) { return q.low ? 'less is better' : 'more is better'; };
+      var ws = Math.max(18, base * 0.86);      // a quality's word under the pips: never below the 18 px floor
       var Lw = Math.min(W * 0.3, Math.max.apply(null, Q.map(function (q) { return Math.min(Math.max(tw(q.name, qs, 800), tw(better(q), cs, 700)), W * 0.26); })) + base);
+      // the widest piece of any option name or quality word must fit a column; if not, the quality names go above their rows
+      var piece = function (w) { return Math.max.apply(null, wrap(w, 18, 1, 800).map(function (l) { return tw(l, 18, 800); })); };
+      var needCol = Math.max.apply(null, O.map(function (o) { return piece(o.name); }).concat(Q.reduce(function (a, q) { return a.concat((q.words || []).map(function (w) { return tw(w, ws, 800); })); }, []))) + base * 0.5;
+      var stacked = (W - 2 * pad - Lw) / nO < needCol;
+      if (stacked) Lw = 0;
       var colW = (W - 2 * pad - Lw) / nO, gh = Math.min(colW * 0.5, H * 0.24);
-      var nameY = pad + gh + base * 1.15, rowsTop = nameY + base * 1.1, rowH = (H - pad - rowsTop) / nQ;
+      var nf = O.map(function (o) { return fit(o.name, base, base * 0.8, colW * 0.96, 2, 800); }), nl = Math.max.apply(null, nf.map(function (f) { return f.lines.length; })), nsz = Math.min.apply(null, nf.map(function (f) { return f.size; }));
+      var labH = stacked ? base * 1.5 : 0, minRow = labH + base * 3.6 + (ws - 18);
+      var avail = H - pad - (pad + gh + base * 1.15 + (nl - 1) * nsz * 1.13 + base * 1.1);
+      if (avail < minRow * nQ) { gh = Math.max(base * 2.5, gh - (minRow * nQ - avail)); }
+      var nameY = pad + gh + base * 1.15, rowsTop = nameY + (nl - 1) * nsz * 1.13 + base * 1.1, rowH = (H - pad - rowsTop) / nQ;
       var colX = O.map(function (o, i) { return pad + Lw + colW * (i + 0.5); });
       var PK = [];
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
       O.forEach(function (o, i) {
         var tn = tone(o.tone, i), pos = E('g', { transform: 'translate(' + colX[i].toFixed(1) + ' ' + (pad + gh / 2).toFixed(1) + ')' }, svg);
         E('circle', { r: gh * 0.5, fill: pale(tn, 0.86) }, pos); picture(pos, o.is, tn, gh * 0.82);
-        var f = fit(o.name, base, base * 0.8, colW * 0.96, 1, 800);
-        text(svg, colX[i], nameY, f.lines, f.size, { wt: 800 });
+        text(svg, colX[i], nameY, nf[i].lines, nf[i].size, { wt: 800 });
         PK.push(E('rect', { x: colX[i] - colW * 0.47, y: pad - base * 0.3, width: colW * 0.94, height: H - pad * 2 + base * 0.6, rx: base * 0.6, fill: 'none', stroke: C.ring, 'stroke-width': 0, 'class': 'tc' }, svg));
       });
       var rows = Q.map(function (q, qi) {
-        var cy = rowsTop + rowH * (qi + 0.5), rg = E('g', { 'class': 'tc' }, svg), rv = { g: rg, cells: [], cy: cy };
+        var cy = rowsTop + rowH * (qi + 0.5) + labH / 2, rg = E('g', { 'class': 'tc' }, svg), rv = { g: rg, cells: [], cy: cy };
         E('path', { d: 'M' + pad + ' ' + (rowsTop + rowH * qi).toFixed(1) + ' H' + (W - pad), stroke: C.ghost, 'stroke-width': 2 }, rg);
-        var f = fit(q.name, qs, base * 0.75, Lw - base * 0.6, 2, 800);
-        text(rg, pad, cy - base * 0.1 - (f.lines.length - 1) * f.size * 0.56, f.lines, f.size, { anchor: 'start', wt: 800, fill: C.navy });
-        text(rg, pad, cy + base * 0.95, better(q), cs, { anchor: 'start', wt: 700, fill: C.sub });
+        if (stacked) {
+          var ly = rowsTop + rowH * qi + labH * 0.7;
+          text(rg, pad, ly, fit(q.name, qs, 18, (W - 2 * pad) * 0.45, 1, 800).lines, fit(q.name, qs, 18, (W - 2 * pad) * 0.45, 1, 800).size, { anchor: 'start', wt: 800, fill: C.navy });
+          text(rg, W - pad, ly, better(q), cs, { anchor: 'end', wt: 700, fill: C.sub });
+        } else {
+          var f = fit(q.name, qs, base * 0.75, Lw - base * 0.6, 2, 800);
+          text(rg, pad, cy - base * 0.3 - (f.lines.length - 1) * f.size * 0.56, f.lines, f.size, { anchor: 'start', wt: 800, fill: C.navy });
+          text(rg, pad, cy + base * 1.0 + (f.lines.length - 1) * f.size * 0.5, better(q), cs, { anchor: 'start', wt: 700, fill: C.sub });
+        }
         // pips always mean "better": a quality where low is good is filled the other way round
         var good = q.values.map(function (v) { return q.low ? 4 - v : v; });
         var pw = Math.min(colW * 0.17, rowH * 0.42), ph = pw * 0.62, gp = pw * 0.22, hasW = q.words && q.words.length;
         O.forEach(function (o, i) {
           var tn = tone(o.tone, i), cg = E('g', { 'class': 'tc' }, rg), py = cy - (hasW ? base * 0.5 : 0) - ph / 2, cell = { g: cg, pips: [] };
           for (var k = 0; k < 3; k++) cell.pips.push(E('rect', { x: colX[i] - (3 * pw + 2 * gp) / 2 + k * (pw + gp), y: py, width: pw, height: ph, rx: ph * 0.3, fill: k < good[i] ? tn : C.ghost, 'class': 'tc' }, cg));
-          if (hasW && q.words[i]) text(cg, colX[i], py + ph + base * 1.1, q.words[i], base * 0.86, { fill: C.ink, wt: 800 });
+          if (hasW && q.words[i]) text(cg, colX[i], py + ph + base * 1.1, q.words[i], ws, { fill: C.ink, wt: 800 });
           var trk = E('g', { 'class': 'tc' }, rg), tx0 = colX[i] - colW * 0.38, tx1 = colX[i] + colW * 0.38;
           E('path', { d: 'M' + tx0 + ' ' + cy + ' H' + tx1, stroke: pale(tn, 0.5), 'stroke-width': base * 0.3, 'stroke-linecap': 'round' }, trk);
           E('path', { d: 'M' + tx1 + ' ' + (cy - base * 0.6) + ' V' + (cy + base * 0.6), stroke: C.navy, 'stroke-width': 3 }, trk);
