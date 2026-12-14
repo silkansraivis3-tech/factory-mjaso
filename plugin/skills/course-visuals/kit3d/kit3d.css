@@ -10,6 +10,8 @@
 }
 .kit3d-fig{display:flex;flex-direction:column;min-height:0}
 .kit3d-stage{position:relative;flex:1 1 auto;width:100%;min-height:360px;height:100%}
+/* in a deck the picture's box is the limit: a 360 px floor would run 15 px past a 330 px box (figure-stage, 1280x720) */
+.pic>.kit3d-fig>.kit3d-stage{min-height:0}
 .kit3d-stage > [data-poster]{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .kit3d-stage.k3-ready > [data-poster]{display:none}
 .k3{position:absolute;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;

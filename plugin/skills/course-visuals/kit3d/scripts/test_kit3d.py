@@ -190,6 +190,8 @@ CLEAR = J % ("(function(){var c=document.getElementById('chrome').getBoundingCli
              "all.forEach(function(b,i){var r=b.getBoundingClientRect();"
              "all.forEach(function(o,j){if(j<=i)return;var q=o.getBoundingClientRect();"
              "if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push((b.textContent||'fs')+' over '+(o.textContent||'fs'))})});"
+             # the scene stays inside the picture's box: the box does not scroll
+             "var pc=document.querySelector('#s1 .pic');if(pc.scrollHeight-pc.clientHeight>1)out.push('pic scrolls '+(pc.scrollHeight-pc.clientHeight)+' px');"
              "return {n:document.querySelectorAll('#s1 .k3-btn').length,under:out}})()")
 STAGE = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_stage.html"      # a figure-stage slide: the scene across the slide
 SIZES = ((1024, 768), (1280, 720), (1280, 800), (1920, 1080))
