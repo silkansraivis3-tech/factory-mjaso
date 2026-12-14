@@ -102,6 +102,10 @@ def main():
           st == "FAIL" and det and "s03" in det[0] and "dark ground" in det[0] and "#12805a on #0a2463 = 2.95" in det[0]
           and ra.slides_hit({n: {"res": {"failingSlides": [], "problems": []}, "exit": 0} for n, _, _ in ra.PROBES
                              if n != "contrast"} | {"contrast": {"res": {"problems": [{"n": 3}]}, "exit": 1}}) == {2}, (st, det))
+    st, line, det = ra.summarise("labels", {"res": {"slidesTotal": 4, "frames": 9, "verdict": "FAIL n=1", "problems": [
+        {"n": 2, "id": "s02", "findings": ["label on photo: the label's words are under 4.5 : 1 [slide 2 (s02) step 1]"]}]}, "exit": 1})
+    check("a label finding names the slide and the finding, and the run fails",
+          st == "FAIL" and det and "s02" in det[0] and "label on photo" in det[0] and "9 figure frames" in line, (st, line, det))
     real_measure, real_browser, real_offset = ra.measure, ra.browser, ra.frame_offset
     try:
         clean = {"deck": ok, "collide": {"res": {"totalCollisions": 0, "slides": []}, "exit": 0},
@@ -110,6 +114,7 @@ def main():
                                     "verdict": "VERDICT: PASS"}, "exit": 0},   # 2.78.0 L65
                  "contrast": {"res": {"slidesTotal": 5, "verdict": "PASS", "problems": [], "onPicture": 0,
                                       "need": "text 4.5:1"}, "exit": 0},           # 2.148.0 S8
+                 "labels": {"res": {"slidesTotal": 5, "verdict": "PASS", "findings": [], "problems": [], "frames": 12}, "exit": 0},
                  "viewport": [1280, 800]}
         ra.browser, ra.frame_offset = (lambda: "stub"), (lambda exe: (0, 0))
         ra.measure = lambda exe, deck, size, budget, offset=(0, 0): (clean, "")
@@ -138,7 +143,7 @@ def main():
         check("three viewports run at once (2.61.0): all three measured together, in about the slowest one's time "
               "(one after the other: 1.5 s)", code == 0 and most[0] == 3 and took < 1.4, (most[0], round(took, 2), out))
         check("... and are said in the order asked for, not the order they finished",
-              lines == ["1280x800"] * 5 + ["1024x768"] * 5 + ["1920x1080"] * 5, lines)   # five probes since 2.148.0
+              lines == ["1280x800"] * 6 + ["1024x768"] * 6 + ["1920x1080"] * 6, lines)   # six probes: the labels probe
         live[0] = most[0] = 0
         code, out = cli(str(STEPS), "--viewport", "1024x768", "--jobs", "1")
         check("--jobs 1 measures one viewport after the other", code == 0 and most[0] == 1, most[0])

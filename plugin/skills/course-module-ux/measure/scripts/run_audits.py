@@ -4,7 +4,7 @@
 
     python run_audits.py <deck index.html | folder with one> [--viewport 1920x1080 ...] [--json out.json] [--quiet]
 
-Loads audit_deck.js, audit_collide.js, audit_compose.js, audit_motion.js (2.78.0, L65) and audit_contrast.js (2.148.0)
+Loads audit_deck.js, audit_collide.js, audit_compose.js, audit_motion.js (2.78.0, L65), audit_contrast.js (2.148.0) and audit_labels.js (labels on photos and 3D models, every step and frame)
 into the deck, runs each one's `.all()` in turn at
 1280x800 (and at every --viewport given), and prints one compact summary per probe and viewport:
 
@@ -49,7 +49,9 @@ PROBES = (("deck", "audit_deck.js", "AuditDeck"), ("collide", "audit_collide.js"
           # 2.78.0 L65 - a drawing that moves for ever under a filter or a mask: it judders on the classroom tablets
           ("motion", "audit_motion.js", "AuditMotion"),
           # 2.148.0 S8 - every word, drawing label and mark against what is really behind it (WCAG 2.2: 4.5 / 3 / 3)
-          ("contrast", "audit_contrast.js", "AuditContrast"))
+          ("contrast", "audit_contrast.js", "AuditContrast"),
+          # a label against the photo or the 3D model behind it, at every step of every figure and part-way through each
+          ("labels", "audit_labels.js", "AuditLabels"))
 
 RUN = """<script>
 (async function(){
@@ -232,6 +234,11 @@ def summarise(name, rec):
                 x.get("ground"), x.get("ratio"), x.get("need")) for x in p.get("low") or []]
         tail = "%s slides (%s)%s" % (r.get("slidesTotal", "?"), r.get("need", ""),
                                      ", %d word(s) over a picture not judged" % r["onPicture"] if r.get("onPicture") else "")
+    elif name == "labels":
+        for p in r.get("problems") or []:
+            lines += ["%s: %s" % (where({"slide": p.get("n"), "id": p.get("id")}), f) for f in p.get("findings") or []]
+        tail = "%s slides, %s figure frames%s" % (r.get("slidesTotal", "?"), r.get("frames", 0),
+                                                  ", %d label(s) over a photo not read" % r["unread"] if r.get("unread") else "")
     else:
         for p in r.get("problems") or []:
             lines.append("screen %s %s%s: %s" % (p.get("n"), p.get("verdict"), (" - " + p["title"]) if p.get("title") else "",
@@ -246,7 +253,7 @@ def summarise(name, rec):
         # a WEAK screen - its content in one corner, a half-empty body, an empty band beside a picture - fails gate 9
         # (docs/FACTORY_LAWS.md: no slide is left half empty); a REVIEW screen is listed and never fails
         word = "FAIL " + str(v)
-    elif ex and name == "contrast":
+    elif ex and name in ("contrast", "labels"):
         word = "FAIL " + str(v)
     return ("PASS" if ex == 0 else "FAIL"), "%s   %s" % (word, tail), lines
 

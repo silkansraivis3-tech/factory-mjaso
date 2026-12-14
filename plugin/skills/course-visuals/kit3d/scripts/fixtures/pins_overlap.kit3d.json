@@ -1,0 +1,78 @@
+{
+ "label": "Three small blocks in a row along the line of sight at 45 degrees: two labels meet there when the model is turned.",
+ "units": "m",
+ "view": {
+  "az": 0,
+  "el": 0,
+  "fill": 0.8
+ },
+ "parts": [
+  {
+   "id": "a",
+   "type": "box",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "mat": "steel_mid"
+  },
+  {
+   "id": "b",
+   "type": "box",
+   "at": [
+    -1,
+    0,
+    -1
+   ],
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "mat": "steel_mid"
+  },
+  {
+   "id": "c",
+   "type": "box",
+   "at": [
+    1,
+    0,
+    1
+   ],
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "mat": "steel_mid"
+  }
+ ],
+ "labels": [
+  {
+   "part": "a",
+   "text": "Alpha pump",
+   "up": 48
+  },
+  {
+   "part": "b",
+   "text": "Bravo valve",
+   "up": 48
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "view": {
+    "az": 90,
+    "el": 0,
+    "fill": 0.8
+   }
+  }
+ ]
+}

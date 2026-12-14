@@ -19,6 +19,8 @@
 .k3-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .k3-lab{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 .k3-lab.k3-off{display:none}
+/* the point is behind the model: the name stays but steps back, so it never reads as naming the part in front */
+.k3-lab.k3-occ{opacity:.3}
 .k3-dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--k3-amber);
   border:2px solid var(--k3-white);box-sizing:border-box}
 .k3-stem{position:absolute;left:-1px;width:2px;background:var(--k3-white);box-shadow:0 0 0 1px var(--k3-stem-edge)}

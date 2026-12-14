@@ -21,7 +21,12 @@ smoke3d, perf3d and a picture of every step in `working_claude\review\MNN_3d\` -
 - **Labels on the parts**: an amber dot on the part, a white stem, a white pill with a blue border. They never cover
   each other, a stem, a dot, a control, the Full screen button or the box edge: every frame each label that touches
   something tries other stem lengths, the other side of its point and a sideways shift (the hand-made
-  `settleLabels`, IGF slide review 2026-10-22). A label behind the camera or off the picture hides.
+  `settleLabels`, IGF slide review 2026-10-22). A label behind the camera or off the picture hides. A label whose
+  point lies behind the model (a ray from the camera to the point meets a solid part of another label's part first;
+  see-through and cut-away pieces do not count) dims to 30 % (`k3-occ`, `info().labels[].occluded`) rather than floating
+  over the part in front; a tapped part is always named. `api.hold(u)` draws a step's tween at u (0 to 1) and
+  `api.orbit(az, el)` turns the camera by degrees: what `audit_labels.js` uses to judge every step, part-way through it,
+  and at the default orbit and +/-45 degrees.
 - **A tap on a part** (not a drag): it glows blue, its pill lights, the camera frames it; a second tap, or a tap
   beside the parts, puts the step's view back. 12 px tolerance; see-through and cut-away pieces let the tap through.
 - **A label is a button for its part** (`data-3d-part`, registered with `GB3D.wire` - 2.63.2): a tap, Enter or

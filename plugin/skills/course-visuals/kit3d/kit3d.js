@@ -1073,6 +1073,41 @@
     if (l.tapOnly && !S.lit[l.key]) { return false; }      /* lit by a tap, a label, a control or the step's own select */
     return true;
   };
+  /* A label's point behind the model: the ray from the camera to the point meets a solid thing of another part first.
+     Its pill dims (CSS .k3-occ) instead of floating over the part in front. The label's own part, its kids and its
+     group let the ray through, so does anything see-through or cut away (the same rule a tap uses). Judged again only
+     when the camera or a state moved; while the model moves, every fourth frame. */
+  P.occluded = function (l) {
+    var S = this, v = S.view, sig = [v.az, v.el, v.zoom, v.tx, v.ty, v.tz, S.step, S.W, S.H, l.v.x, l.v.y, l.v.z].join(',');
+    if (S.sel && S.keysOf(S.sel).indexOf(l.key) >= 0) { return false; }          /* a tapped part is named whatever lies before it */
+    if (l.occSig === sig && !S.tween) { return !!l.occ; }
+    if (S.tween && !S.exact && S.frames % 4 !== 0 && l.occSig) { return !!l.occ; }
+    l.occSig = sig;
+    var ray = S.ray || (S.ray = new T.Raycaster()), cam = S.camera.position, dir = new T.Vector3(), own = S.keysOf(l.key), hits, i, h, k0, p, dist;
+    S.camera.updateMatrixWorld();
+    dir.copy(l.v).sub(cam);
+    dist = dir.length();
+    if (!(dist > 0)) { return false; }
+    for (p = S.parts[l.key]; p && p.parent; p = S.parts[p.parent]) { own.push(p.parent); }      /* the part it sits in is no cover */
+    dir.normalize();
+    ray.set(cam, dir);
+    ray.near = 0; ray.far = dist;
+    hits = ray.intersectObjects(S.root.children, true);
+    ray.far = Infinity;
+    for (i = 0; i < hits.length; i++) {
+      h = hits[i];
+      if (!h.object.isMesh || !S.live0(h.object, h.point) || h.object.material.transparent) { continue; }
+      if (h.distance > dist - Math.max(dist * 0.02, 1e-3)) { break; }           /* on the point's own surface */
+      k0 = h.object.userData.part;
+      if (k0) {
+        k0 = S.up(k0);
+        for (p = S.parts[k0]; p; p = p.parent && S.parts[p.parent]) { if (own.indexOf(p.id) >= 0) { k0 = null; break; } }
+        if (!k0) { continue; }
+      }
+      return true;
+    }
+    return false;
+  };
   var tmpV = null;
   P.updateLabels = function () {
     var S = this, W = S.W, H = S.H;
@@ -1087,6 +1122,8 @@
         if (tmpV.z > 1 || l.sx < 0 || l.sx > W || l.sy < 0 || l.sy > H) { s = false; }
       }
       l.shown = s;
+      l.occ = s ? S.occluded(l) : false;
+      setCls(l.el, 'k3-occ', l.occ);
       setCls(l.el, 'k3-off', !s);
       if (s) { l.el.style.transform = l.el.style.webkitTransform = 'translate(' + l.sx.toFixed(1) + 'px,' + l.sy.toFixed(1) + 'px)'; }
     });
@@ -1677,7 +1714,7 @@
       fill: { w: (Math.min(x1, 1) - Math.max(x0, -1)) / 2, h: (Math.min(y1, 1) - Math.max(y0, -1)) / 2 },
       labels: S.labels.map(function (l) {
         var r = l.pill.getBoundingClientRect();
-        return { part: l.key, text: l.text, shown: !!l.shown, x: l.sx, y: l.sy, pick: !!l.pick, lit: hasCls(l.pill, 'k3-hl'),
+        return { part: l.key, text: l.text, shown: !!l.shown, occluded: !!l.occ, x: l.sx, y: l.sy, pick: !!l.pick, lit: hasCls(l.pill, 'k3-hl'),
                  pill: l.shown ? [r.left - lr.left, r.top - lr.top, r.width, r.height] : null };
       }),
       warnings: S.warnings || []
@@ -1716,6 +1753,17 @@
       tap: function (x, y) { S.tap(x, y); },
       info: function () { return S.info(); },
       render: function () { S.endTween(); S.frame(); },
+      /* the step's tween held at u (0 to 1) and drawn once: what a trainee sees part-way through a step (a label audit) */
+      hold: function (u) {
+        if (S.tween) { S.tween.t0 = now() - clamp(u, 0, 1) * S.tween.dur; }
+        S.exact = true; S.frame(); S.exact = false;
+        return !!S.tween;
+      },
+      /* the camera turned by az / el degrees from where it stands, drawn once (the trainee's orbit); a step puts it back */
+      orbit: function (az, el) {
+        S.endTween(); S.view.az += (az || 0) * DEG; S.view.el += (el || 0) * DEG; S.free = true;
+        S.exact = true; S.frame(); S.exact = false;
+      },
       snapshot: function () { return S.snapshot(); },
       show: function () { return S.show(); },
       hide: function () { S.hide(); },
