@@ -2626,12 +2626,13 @@
   });
 
   /* a fusible plug of an ESD fire loop, cut open: the hex head, the taper thread, the tapered core of fusible alloy and
-     the air line it ends. True size (a plug is 6 cm long): draw it with "scale" ~ 6. at = the plug's seat on the wall;
+     the air line it ends. True size (a plug is 6 cm long): draw it with "scale" ~ 14 (brass; "wall": true adds the plate). at = the plug's seat;
      the state "<id>.melt" (0..1) melts the core away and lets a drop fall */
   define('fusible_plug', function (k, p) {
     var self = k.cur, clip = p.cut === false ? null : [k.clip([0, 0, -1], 0)], ex = clip ? { clip: clip } : null;
-    var body = M(k, p, 'steel', ex), dark = k.mat('steel_dark', ex), alloy = k.mat('membrane'), ste = k.mat('steel_mid');
-    if (p.wall !== false) {
+    var brass = { color: '#b98f3a', rough: 0.4, metal: 0.8 };
+    var body = M(k, p, brass, ex), dark = k.mat({ color: '#8f6d2a', rough: 0.45, metal: 0.8 }, ex), alloy = k.mat('membrane'), ste = k.mat({ color: '#a9812f', rough: 0.4, metal: 0.8 });
+    if (p.wall) {
       k.box(0.16, 0.012, 0.16, k.mat('steel_dark', ex), 0, 0.006, 0);                           /* the plate it screws into */
       k.cyl('y', 0.019, 0.012, k.mat('floor_dark'), 0, 0.006, 0, { seg: 18, open: true });
     }
@@ -2646,8 +2647,6 @@
     k.cyl('y', 0.005, 0.044, alloy, 0, 0.002, 0, { seg: 12, r2: 0.0085, keep: true });          /* the fusible core */
     k.pop();
     var drop = k.ball(0.004, alloy, 0, -0.04, 0, { seg: 8, keep: true });
-    var ring = k.mat('amber');
-    k.cyl('y', 0.0165, 0.003, ring, 0, 0.0285, 0, { seg: 6, open: true });
     if (clip) { k.lines([0.0155, -0.02, 0, 0.0155, 0.026, 0, -0.0155, -0.02, 0, -0.0155, 0.026, 0], '#3f4a54'); }
     k.anchor('label', [0, 0.07, 0]);
     k.anchor('core', [0, 0, 0]);
@@ -2711,9 +2710,10 @@
 
   /* a deck scupper with its plug: the deck plate with the drain opening, the pipe led overboard, the spill coaming round
      the deck side, and the plug on its chain. at = the opening's centre in the deck's top. The state "<id>.shut" (0..1)
-     seats the plug (1, the default) or lifts it out; cut: true opens the pipe to show the plug in it */
+     seats the plug (1, the default) or lays it beside the opening on its chain; cut (default true) opens the pipe to show
+     the tapered plug in it */
   define('scupper_plug', function (k, p) {
-    var self = k.cur, W = num(p.w, 1.6), D = num(p.d, 1.2), r = num(p.r, 0.1), clip = p.cut ? [k.clip([0, 0, -1], 0)] : null;
+    var self = k.cur, W = num(p.w, 1.0), D = num(p.d, 0.9), r = num(p.r, 0.11), clip = p.cut === false ? null : [k.clip([0, 0, -1], 0)];
     var ex = clip ? { clip: clip } : null, pm = k.mat('steel_dark', ex), fl = k.mat('flange', ex);
     var sh = new T.Shape(); sh.moveTo(-W / 2, -D / 2); sh.lineTo(W / 2, -D / 2); sh.lineTo(W / 2, D / 2); sh.lineTo(-W / 2, D / 2); sh.lineTo(-W / 2, -D / 2);
     var hole = new T.Path(); hole.absarc(0, 0, r, 0, Math.PI * 2, true); sh.holes.push(hole);
@@ -2725,25 +2725,29 @@
     k.cyl('z', r + 0.015, 0.55, pm, 0, -0.4, -0.28, { seg: 24, open: true });                   /* and out through the side */
     k.cyl('z', r + 0.06, 0.03, fl, 0, -0.4, -0.55, { seg: 24 });
     k.cyl('y', r + 0.05, 0.03, fl, 0, 0.0, 0, { seg: 24, open: true });                         /* the rim on the deck */
-    var cm = k.mat('steel', null);                                                              /* the spill coaming, along the front edge */
-    k.box(W, 0.18, 0.025, cm, 0, 0.09, D / 2 - 0.1);
-    k.box(0.025, 0.18, D - 0.2, cm, -W / 2 + 0.05, 0.09, -0.0);
-    k.box(0.025, 0.18, D - 0.2, cm, W / 2 - 0.05, 0.09, -0.0);
-    var pg = k.push([0, 0, 0]);                                                                 /* the plug */
-    k.cyl('y', r * 0.8, 0.14, k.mat('rubber'), 0, -0.05, 0, { seg: 20, r2: r * 0.95, keep: true });
-    k.cyl('y', r + 0.02, 0.03, k.mat('steel_black'), 0, 0.03, 0, { seg: 20, keep: true });
-    k.cyl('y', 0.012, 0.1, k.mat('steel'), 0, 0.1, 0, { seg: 8, keep: true });
-    k.cyl('x', 0.012, 0.14, k.mat('steel'), 0, 0.15, 0, { seg: 8, keep: true });
+    var cm = k.mat('steel_mid'), ch0 = 0.24, cz = -(D / 2 - 0.08);                              /* the spill coaming: three sides, with its toe */
+    k.box(W, ch0, 0.025, cm, 0, ch0 / 2, cz); k.box(0.025, ch0, D - 0.1, cm, -W / 2 + 0.03, ch0 / 2, 0.05); k.box(0.025, ch0, D - 0.1, cm, W / 2 - 0.03, ch0 / 2, 0.05);
+    k.box(W, 0.03, 0.08, cm, 0, 0.015, cz + 0.05);
+    k.ring('x', 0.025, 0.007, k.mat('steel'), 0.3, 0.14, cz + 0.02, { seg: 12 });                 /* the pad eye the chain hangs from */
+    var pg = k.push([0, 0, 0]);                                                                 /* the plug: a tapered rubber body, a steel cap and a T handle */
+    k.cyl('y', r * 0.78, 0.2, k.mat('rubber'), 0, -0.07, 0, { seg: 24, r2: r * 0.97, keep: true });
+    k.cyl('y', r * 1.12, 0.035, k.mat('steel_black'), 0, 0.045, 0, { seg: 24, keep: true });
+    k.cyl('y', 0.014, 0.08, k.mat('steel'), 0, 0.1, 0, { seg: 8, keep: true });
+    k.cyl('x', 0.014, 0.16, k.mat('steel'), 0, 0.145, 0, { seg: 8, keep: true });
+    k.ring('y', 0.025, 0.007, k.mat('steel'), 0, 0.1, 0.0, { seg: 12, keep: true });
     k.pop();
-    var ch = [], i;
-    for (i = 0; i < 6; i++) { ch.push([0.16 + i * 0.02, 0.01, 0.1 + i * 0.045]); }
-    k.run([[r + 0.05, 0.02, 0.0], [0.28, 0.0, 0.2], [0.4, 0.04, 0.32]], 0.006, k.mat('steel'));   /* the chain to its ring */
-    k.ring('y', 0.035, 0.008, k.mat('steel'), 0.4, 0.03, 0.34, { seg: 12 });
+    var cA = k.tube([[0.3, 0.14, cz + 0.02], [0.24, 0.03, -0.24], [0.14, 0.04, -0.1], [0.02, 0.1, 0.0]], 0.008, k.mat('steel'), { seg: 6, keep: true });
+    var cB = k.tube([[0.3, 0.14, cz + 0.02], [0.36, 0.02, -0.3], [0.52, 0.03, -0.22], [0.5, 0.11, -0.14]], 0.008, k.mat('steel'), { seg: 6, keep: true });
+    k.cyl('y', r + 0.02, 0.01, k.mat('steel'), 0, 0.004, 0, { seg: 28, open: true });
     if (clip) { k.lines([r + 0.015, -0.4, 0, r + 0.015, 0, 0, -r - 0.015, -0.4, 0, -r - 0.015, 0, 0], '#3f4a54'); }
-    k.anchor('label', [0, 0.28, 0]);
-    k.anchor('plug', [0, 0.05, 0]);
-    k.anchor('coaming', [0, 0.18, D / 2 - 0.1]);
-    k.state(self.id + '.shut', p.plugged === false ? 0 : 1, function (v) { pg.position.y = (1 - v) * 0.34; });
+    k.anchor('label', [0, 0.3, 0]);
+    k.anchor('plug', [0, 0.0, 0]);
+    k.anchor('coaming', [0, 0.24, cz]);
+    k.state(self.id + '.shut', p.plugged === false ? 0 : 1, function (v) {
+      var on = v > 0.5;                                                                         /* seated, or lying beside the opening on its chain */
+      pg.position.set(on ? 0 : 0.42, on ? 0 : r * 0.97, on ? 0 : -0.14); pg.rotation.z = on ? 0 : -Math.PI / 2;
+      cA.visible = on; cB.visible = !on;
+    });
   });
 
   /* the dome of a cargo tank with what hangs inside it, cut open: the tank's crown and bottom with its pump sump, the dome
@@ -2830,10 +2834,11 @@
       for (i = 0; i <= 28; i++) { a = i / 28 * Math.PI * 2; pts.push([Math.cos(a) * R, h, Math.sin(a) * R]); }
       k.run(pts, 0.05, pm, { seg: 10 });
       for (i = 0; i < N; i++) { a = i / N * Math.PI * 2; nz.push([Math.cos(a) * R, h - 0.14, Math.sin(a) * R]); }
-      [0, 2.1, 4.2].forEach(function (b) { k.cyl('y', 0.03, h, dk, Math.cos(b) * R, h / 2, Math.sin(b) * R, { seg: 8 }); });
-      k.run([[-R, h, 0], [-R - 0.9, h, 0], [-R - 0.9, 0, 0]], 0.06, pm);
-      k.cyl('y', 0.11, 0.4, dk, -R - 0.9, 1.1, 0, { seg: 14 });
-      k.cyl('y', 0.05, 0.3, k.mat('red'), -R - 0.9, 1.45, 0, { seg: 10 });
+      var pb = num(p.post_base, 0), fd = p.feed || [-R - 0.9, 0], fa = Math.atan2(fd[1], fd[0]);
+      [0, 2.1, 4.2].forEach(function (b) { k.cyl('y', 0.03, h - pb, dk, Math.cos(b) * R, (h + pb) / 2, Math.sin(b) * R, { seg: 8 }); });
+      k.run([[R * Math.cos(fa), h, R * Math.sin(fa)], [fd[0], h, fd[1]], [fd[0], 0, fd[1]]], 0.06, pm);
+      k.cyl('y', 0.11, 0.4, dk, fd[0], 1.1, fd[1], { seg: 14 });                                /* the deluge valve at the foot of the riser */
+      k.cyl('y', 0.05, 0.3, k.mat('red'), fd[0], 1.45, fd[1], { seg: 10 });
     } else {
       N = Math.max(2, Math.round(num(p.n, Math.round(len / 1.2) + 1)));
       k.cyl('x', 0.05, len, pm, 0, h, 0, { seg: 12 });
@@ -2852,7 +2857,7 @@
     k.many(new T.CylinderGeometry(0.018, 0.018, 0.16, 8), pm, stubs);
     k.many(new T.CylinderGeometry(0.03, 0.045, 0.06, 10), dk, nz);
     k.many(new T.ConeGeometry(0.05, 0.03, 10), k.mat('steel'), nz.map(function (q) { return [q[0], q[1] - 0.045, q[2]]; }));
-    var drop = h - 0.2, rb = Math.min(1.3, h * 0.45);
+    var drop = num(p.drop, h - 0.2), rb = Math.min(1.3, drop * 0.45);
     var cg = new T.ConeGeometry(rb, drop, 20, 1, true); cg.rotateX(Math.PI);
     var fan = k.many(cg, k.basic('#bfe0f2', 0.16), nz.map(function (q) { return [q[0], q[1] - drop / 2, q[2]]; }), { cast: false });
     fan.userData.noPick = true; fan.castShadow = false;
@@ -3153,13 +3158,21 @@
     k.run([[0.62, yb + 1.35, 0], [0.78, yb + 1.35, 0]], 0.02, pm); k.run([[0.62, yb + 0.15, 0], [0.78, yb + 0.15, 0]], 0.02, pm);
     k.anchor('label', [0, yb + 1.95, 0]);
     sub('pump');
-    k.run([[0.4, yb + 0.1, 0.6], [1.0, yb + 0.1, 0.6]], 0.05, fc);
-    k.push([1.5, yb, 0.35]); PART.pump(k, { r: 0.22 }); k.pop();
-    k.run([[1.9, yb + 0.6, 0.35], [2.4, yb + 0.6, 0.35], [2.4, yb + 0.6, 0.0], [3.8, yb + 0.6, 0.0], [3.8, 1.0, 0.0]], 0.035, fc);
-    k.anchor('label', [1.5, yb + 1.0, 0.35]);
+    k.cur = self;
+    var dec = new T.Shape(); dec.moveTo(-1.2, -2.2); dec.lineTo(8.6, -2.2); dec.lineTo(8.6, 2.6); dec.lineTo(-1.2, 2.6); dec.lineTo(-1.2, -2.2);
+    var dg = new T.ExtrudeGeometry(dec, { depth: 0.12, bevelEnabled: false }); dg.rotateX(Math.PI / 2);
+    k.add(dg, k.mat('deck'), 0, 0.0, 0, { cast: false });                                       /* the deck it all stands on */
+    sub('pump');
+    k.run([[0.62, yb + 0.25, 0], [1.0, yb + 0.25, 0], [1.0, yb + 0.25, 0.7], [1.25, yb + 0.25, 0.7]], 0.05, fc);   /* concentrate from the tank to the pump */
+    k.box(1.3, 0.1, 0.8, k.mat('foundation'), 1.75, yb + 0.05, 0.7);
+    k.cyl('z', 0.2, 0.3, k.mat('engine'), 1.45, yb + 0.3, 0.7, { seg: 28 });                    /* the pump's casing and motor */
+    k.cyl('x', 0.17, 0.6, k.mat('engine_dark'), 1.95, yb + 0.3, 0.7, { seg: 22 });
+    k.run([[1.45, yb + 0.5, 0.7], [1.45, 0.55, 0.7], [3.3, 0.55, 0.7], [3.3, 0.55, 0.0], [3.3, 0.92, 0.0]], 0.04, fc);   /* and from the pump up to the throat */
+    k.anchor('label', [1.7, yb + 0.6, 0.7]);
     sub('proportioner');
-    var wy = 1.0, vx = 3.8, cm = k.mat('steel_mid', ex);
-    k.cyl('x', 0.1, 1.4, pm, 2.8, wy, 0, { seg: 20 }); k.cyl('x', 0.16, 0.04, k.mat('flange'), 2.1, wy, 0, { seg: 20 });
+    var wy = 1.0, vx = 3.2, cm = k.mat('steel_mid', ex);
+    k.run([[-0.9, 0.12, -1.3], [2.0, 0.12, -1.3], [2.0, wy, -1.3], [2.0, wy, 0]], 0.1, pm);       /* the fire main, in */
+    k.cyl('x', 0.1, 0.4, pm, 2.3, wy, 0, { seg: 20 }); k.cyl('x', 0.16, 0.04, k.mat('flange'), 2.1, wy, 0, { seg: 20 });
     k.cyl('x', 0.1, 0.3, cm, vx - 0.55, wy, 0, { seg: 20, open: true });
     k.cyl('x', 0.1, 0.4, cm, vx - 0.2, wy, 0, { seg: 20, open: true, r2: 0.04 });
     k.cyl('x', 0.04, 0.2, cm, vx + 0.1, wy, 0, { seg: 16, open: true });
@@ -3167,24 +3180,25 @@
     k.cyl('x', 0.1, 0.3, cm, vx + 0.75, wy, 0, { seg: 20, open: true });
     k.cyl('y', 0.035, 0.12, fc, vx + 0.1, wy - 0.06, 0, { seg: 10 });
     k.lines([vx - 0.7, wy + 0.1, 0, vx - 0.4, wy + 0.1, 0, vx - 0.4, wy + 0.1, 0, vx - 0.0, wy + 0.04, 0, vx - 0.0, wy + 0.04, 0, vx + 0.2, wy + 0.04, 0, vx + 0.2, wy + 0.04, 0, vx + 0.6, wy + 0.1, 0, vx + 0.6, wy + 0.1, 0, vx + 0.9, wy + 0.1, 0], '#3f4a54');
-    k.ring('y', 0.06, 0.012, red, vx, 0.74, 0, { seg: 12 });                                    /* the metering valve in the concentrate line */
-    k.cyl('x', 0.1, 1.3, pm, vx + 1.6, wy, 0, { seg: 20 });
+    k.ring('y', 0.07, 0.012, red, 3.3, 0.7, 0, { seg: 12 });                                    /* the metering valve in the concentrate line */
     k.anchor('label', [vx + 0.1, wy + 0.25, 0]);
     sub('monitor');
-    var tx = 6.0, ty = 2.35;
-    k.run([[vx + 2.1, wy, 0], [tx, wy, 0], [tx, ty - 0.1, 0]], 0.09, pm);
+    var tx = 5.3, ty = 2.2;
+    k.run([[vx + 0.9, wy, 0], [tx, wy, 0], [tx, ty - 0.1, 0]], 0.09, pm);
     k.box(0.6, 0.06, 0.6, dk, tx, 0.03, 0); k.cyl('y', 0.14, 0.2, dk, tx, ty, 0, { seg: 16 });
     k.seg([tx, ty, 0], [tx + 0.75, ty + 0.35, 0], 0.07, ste);
     k.cone([tx + 0.95, ty + 0.44, 0], [0.86, 0.4, 0], 0.11, 0.25, dk);
     k.cyl('y', 0.025, 0.5, mid, tx - 0.2, ty + 0.3, 0.1, { seg: 6 }); k.box(0.3, 0.03, 0.03, red, tx - 0.2, ty + 0.55, 0.1);
     k.anchor('label', [tx + 0.5, ty + 0.7, 0]);
     sub('applicator');
-    k.box(0.08, 0.7, 0.08, dk, 3.6, 0.35, 1.9); k.box(0.08, 0.7, 0.08, dk, 4.9, 0.35, 1.9); k.box(1.5, 0.05, 0.12, dk, 4.25, 0.7, 1.9);
-    k.cyl('x', 0.04, 1.1, ste, 4.2, 0.78, 1.9, { seg: 12 });
-    k.cyl('x', 0.07, 0.2, k.mat('trim'), 4.85, 0.8, 1.9, { seg: 12, r2: 0.055 });
-    k.cyl('y', 0.02, 0.22, ste, 3.9, 0.9, 1.9, { seg: 6 });
-    k.tube([[3.65, 0.8, 1.9], [3.2, 0.3, 1.9], [2.9, 0.03, 1.7], [2.5, 0.03, 0.9], [vx + 1.2, 0.04, 0.2], [vx + 1.2, 0.6, 0.0]], 0.03, k.mat('rubber'), { seg: 8 });
-    k.anchor('label', [4.2, 1.0, 1.9]);
+    k.box(0.08, 0.7, 0.08, dk, 3.1, 0.35, 1.7); k.box(0.08, 0.7, 0.08, dk, 4.4, 0.35, 1.7); k.box(1.5, 0.05, 0.12, dk, 3.75, 0.7, 1.7);
+    k.cyl('x', 0.04, 1.1, ste, 3.7, 0.78, 1.7, { seg: 12 });
+    k.cyl('x', 0.07, 0.2, k.mat('trim'), 4.35, 0.8, 1.7, { seg: 12, r2: 0.055 });
+    k.cyl('y', 0.02, 0.22, ste, 3.4, 0.9, 1.7, { seg: 6 });
+    k.cyl('y', 0.06, 0.5, pm, 0.6, 0.35, -1.3, { seg: 10 });                                    /* a hydrant off the fire main */
+    k.ring('y', 0.09, 0.012, red, 0.6, 0.62, -1.3, { seg: 12 });
+    k.tube([[3.15, 0.8, 1.7], [2.7, 0.2, 1.7], [2.2, 0.03, 1.2], [1.0, 0.03, -0.4], [0.68, 0.3, -1.25]], 0.03, k.mat('rubber'), { seg: 8 });
+    k.anchor('label', [3.7, 1.0, 1.7]);
     k.cur = self;
     var x0 = tx + 1.05, y0 = ty + 0.5, reach = num(p.reach, 10), rise = num(p.rise, 1.6), N = 70, dm = new T.Object3D(), ph = [], seed = 11;
     for (i = 0; i < N; i++) { seed = (seed * 1664525 + 1013904223) % 4294967296; ph.push([seed / 4294967296, ((seed >>> 8) % 1000) / 500 - 1, ((seed >>> 4) % 1000) / 500 - 1]); }

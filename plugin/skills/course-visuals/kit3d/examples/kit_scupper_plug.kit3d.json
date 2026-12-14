@@ -1,16 +1,17 @@
 {
-  "_about": "Kit part scupper_plug (batch 1): a deck scupper with its plug and the spill coaming. Reference: Wikimedia Commons Scuppers.jpg and Deck scupper.png.",
-  "label": "Model of a deck scupper: the opening in the deck, the pipe that leads overboard through the ship's side, the low spill coaming and the rubber plug on its chain. The plug is in during cargo work.",
+  "_about": "Kit part scupper_plug (batch 1): a deck scupper in its spill coaming with the tapered plug on its chain and the pipe below. Reference: Wikimedia Commons Scuppers.jpg and Deck scupper.png.",
+  "label": "Cutaway model of a deck scupper: the opening in the deck inside the low spill coaming, the pipe below it that leads overboard through the ship's side, and the tapered rubber plug on its chain. The plug is in during cargo work.",
   "units": "m",
-  "view": {"az": 28, "el": 28},
+  "view": {"az": 24, "el": 24},
   "parts": [
-    {"id": "sc", "type": "scupper_plug", "at": [0, 0, 0], "cut": true}
+    {"id": "sc", "type": "scupper_plug", "at": [0, 0, 0]}
   ],
   "labels": [
-    {"part": "sc", "text": "Scupper plug", "at": [0, 0.16, 0], "up": 50},
-    {"part": "sc", "text": "Chain", "at": [0.28, 0.0, 0.2], "up": 40, "side": 1},
-    {"part": "sc", "text": "Spill coaming", "at": [-0.4, 0.18, 0.5], "up": 40, "side": -1},
-    {"part": "sc", "text": "Scupper pipe overboard", "at": [0, -0.4, -0.5], "up": -40, "side": 1}
+    {"part": "sc", "text": "Tapered plug", "at": [0, 0.12, 0], "up": 50, "side": 1},
+    {"part": "sc", "text": "Chain", "at": [0.2, 0.05, -0.2], "up": 44, "side": 1},
+    {"part": "sc", "text": "Spill coaming", "at": [-0.45, 0.24, -0.37], "up": 44, "side": -1},
+    {"part": "sc", "text": "Scupper pipe overboard", "at": [0, -0.4, -0.4], "up": -40, "side": 1},
+    {"part": "sc", "text": "Scupper opening", "at": [-0.12, 0.0, 0.0], "up": -40, "side": -1}
   ],
   "steps": [
     {},
