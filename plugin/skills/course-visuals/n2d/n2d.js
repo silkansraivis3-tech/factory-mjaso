@@ -1931,8 +1931,23 @@
       var topY = pad + (s.x ? base * 1.3 : 0), hh = base * 2.5, hs = base * 0.86;
       var rw = Math.min(W * 0.26, Math.max.apply(null, R.concat(s.y ? [s.y] : []).map(function (q) { return Math.min(tw(q, hs, 800), W * 0.24); })) + base * 0.9);
       var gx0 = pad + rw, gx1 = W - pad, gy0 = topY + hh, gy1 = H - pad, cw = (gx1 - gx0) / nC, chh = (gy1 - gy0) / nR;
+      // a tag goes in its own cell when it wraps to fit the cell's width and the cell has room for the items and the tag;
+      // otherwise the grid gives up a strip below it and the tag stands there, joined to its item by a line
+      var tagGap = base * 0.25, tagIn = true, stripH = 0, tagMax = 0;
+      (s.steps || []).forEach(function (x, j) {
+        if (!x.tag) return;
+        var st0 = MATRIX.state(s, j), cellN = {}, cellH = {};
+        I.forEach(function (it) { if (st0.shown[it.id] && st0.at[it.id]) { var k = st0.at[it.id].join(','); cellN[k] = (cellN[k] || 0) + 1; cellH[k] = (cellH[k] || 0) + chipSize(it.name, base * 0.8, cw * 0.92).h; } });
+        Object.keys(x.tag).forEach(function (id) {
+          if (!st0.shown[id] || !st0.at[id]) return;
+          var k = st0.at[id].join(','), z = chipSize(x.tag[id], base * 0.86, cw - 12), zw = chipSize(x.tag[id], base * 0.86, W * 0.6);
+          tagMax = Math.max(tagMax, zw.h);
+          if (z.w > cw - 12 + 0.5 || cellH[k] + (cellN[k] - 1) * base * 0.2 + z.h + tagGap + base * 0.2 > chh - 4) tagIn = false;
+        });
+      });
+      if (tagMax && !tagIn) { stripH = tagMax + base * 0.9; gy1 = H - pad - stripH; chh = (gy1 - gy0) / nR; }
       fills(svg, pad, pad, W - 2 * pad, H - 2 * pad);
-      var gG = E('g', null, svg), gRing = E('g', null, svg), gI = E('g', null, svg), gTag = E('g', null, svg), occ = [];
+      var gG = E('g', null, svg), gRing = E('g', null, svg), gLead = E('g', null, svg), gI = E('g', null, svg), gTag = E('g', null, svg), occ = [];
       if (s.x) { var fxn = fit(s.x, base * 0.86, base * 0.7, gx1 - gx0, 1, 800); text(gG, (gx0 + gx1) / 2, topY - base * 0.45, fxn.lines, fxn.size, { fill: C.sub }); occ.push(textBox((gx0 + gx1) / 2, topY - base * 0.45, fxn.lines, fxn.size, 'middle')); }
       if (s.y) { var fyn = fit(s.y, base * 0.86, base * 0.7, rw - base * 0.5, 2, 800); text(gG, gx0 - base * 0.4, gy0 - base * 0.45 - (fyn.lines.length - 1) * fyn.size * 1.13, fyn.lines, fyn.size, { fill: C.sub, anchor: 'end' }); }
       var heatC = [C.goodWash, C.amberWash, C.warnWash];
@@ -1956,18 +1971,25 @@
       var timers = [];
       return {
         show: function (st, fwd) {
-          timers.forEach(clearTimeout); timers = []; gTag.innerHTML = '';
+          timers.forEach(clearTimeout); timers = []; gTag.innerHTML = ''; gLead.innerHTML = '';
           if (st.row) rowRing.setAttribute('y', gy0 + (st.row - 1) * chh);
           if (st.col) colRing.setAttribute('x', gx0 + (st.col - 1) * cw);
           if (st.cell) { cellRing.setAttribute('x', gx0 + st.cell[0] * cw); cellRing.setAttribute('y', gy0 + st.cell[1] * chh); }
           ring(rowRing, st.row ? 5 : 0); ring(colRing, st.col ? 5 : 0); ring(cellRing, st.cell ? 5 : 0);
           var per = {}, boxes = occ.slice();
           I.forEach(function (it) { if (st.shown[it.id] && st.at[it.id]) { var k = st.at[it.id].join(','); (per[k] = per[k] || []).push(it.id); } });
+          // a cell with a tag in it lifts its items by half the tag's height, so the items and the tag are centred together
+          var lift = {}, tsz = {};
+          Object.keys(st.tag).forEach(function (id) {
+            if (!IV[id] || !st.shown[id] || !st.at[id]) return;
+            tsz[id] = chipSize(st.tag[id], base * 0.86, tagIn ? cw - 12 : W * 0.6);
+            if (tagIn) { var k = st.at[id].join(','); lift[k] = Math.max(lift[k] || 0, tsz[id].h + tagGap); }
+          });
           I.forEach(function (it) {
             var v = IV[it.id], on = !!st.shown[it.id] && !!st.at[it.id];
             ring(v.ring, on && st.mark[it.id] ? 5 : 0);
             if (!on) { hideNow(v.g); return; }
-            var a = st.at[it.id], grp = per[a.join(',')], j = grp.indexOf(it.id), y = gy0 + (a[1] + 0.5) * chh, x = gx0 + (a[0] + 0.5) * cw;
+            var a = st.at[it.id], grp = per[a.join(',')], j = grp.indexOf(it.id), y = gy0 + (a[1] + 0.5) * chh - (lift[a.join(',')] || 0) / 2, x = gx0 + (a[0] + 0.5) * cw;
             if (grp.length === 2) { var h0 = IV[grp[0]].c.h, h1 = IV[grp[1]].c.h, gap = base * 0.2; y += j ? (h0 + gap) / 2 : -(h1 + gap) / 2; }
             var was = v.g.style.opacity === '1';
             if (fwd && was) v.g.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
@@ -1977,9 +1999,18 @@
           });
           Object.keys(st.tag).forEach(function (id) {
             var v = IV[id]; if (!v || !st.shown[id]) return;
-            var sz = chipSize(st.tag[id], base * 0.86, Math.max(cw * 1.4, base * 6)), dx = v.c.w / 2 + sz.w / 2 + base * 0.3, dy = v.c.h / 2 + sz.h / 2 + base * 0.25;
-            var at = placeBox([[v.x, v.y - dy], [v.x, v.y + dy], [v.x + dx, v.y], [v.x - dx, v.y]], sz.w, sz.h, boxes, W, H);
-            boxes.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.86, Math.max(cw * 1.4, base * 6), fwd, timers);
+            var a = st.at[id], sz = tsz[id], mw = tagIn ? cw - 12 : W * 0.6, cx0 = gx0 + a[0] * cw, cy0 = gy0 + a[1] * chh, at;
+            if (tagIn) {
+              var grp = per[a.join(',')], bot = Math.max.apply(null, grp.map(function (q) { return IV[q].y + IV[q].c.h / 2; }));
+              at = placeBox([[cx0 + cw / 2, bot + tagGap + sz.h / 2]], sz.w, sz.h, boxes, W, H);
+            } else {
+              var tx = clamp(cx0 + cw / 2, gx0 + sz.w / 2, gx1 - sz.w / 2), ty = gy1 + base * 0.6 + sz.h / 2;
+              at = [tx, ty, box(tx, ty, sz.w, sz.h)];
+              var lead = E('g', { 'class': 'tz', 'data-leader': '' }, gLead);
+              E('path', { d: 'M' + tx.toFixed(1) + ' ' + (ty - sz.h / 2).toFixed(1) + ' L' + (cx0 + cw / 2).toFixed(1) + ' ' + (v.y + v.c.h / 2 + 3).toFixed(1), stroke: C.amberInk, 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none', 'data-may-overlap': '', 'data-no-contain': '' }, lead);
+              scaleShow(lead, false); timers.push(setTimeout(function () { scaleShow(lead, true); }, fwd ? 320 : 0));
+            }
+            boxes.push(at[2]); note(gTag, at[0], at[1], st.tag[id], base * 0.86, mw, fwd, timers);
           });
         },
         stop: function () { timers.forEach(clearTimeout); }
@@ -2243,6 +2274,20 @@
           [(left + right) / 2, ly2 - base * 0.7]], lw2, lh2, trace.concat(occ), W, H);
         text(gGrid, lat[0], lat[1] + base * 0.3, s.limit.name, f78, { fill: C.warn, wt: 800 });
         occ.push(lat[2]);
+        // the dashed line itself is taken: a pill never lies on it
+        occ.push({ x0: left, y0: ly2 - base * 0.4, x1: right, y1: ly2 + base * 0.4 });
+      }
+      // a pill stays inside the plot: the spots asked for first, then the free spot nearest to the thing it is about
+      function inPlot(cands, w, h, taken, ax, ay) {
+        var xa = left + w / 2 + 2, xb = right - w / 2 - 2, ya = top + h / 2 + 2, yb = bottom - h / 2 - 2;
+        var list = cands.map(function (c) { return [clamp(c[0], xa, xb), clamp(c[1], ya, yb)]; }), grid = [];
+        for (var gx = xa; gx <= xb; gx += base * 0.5) for (var gy = ya; gy <= yb; gy += base * 0.5) grid.push([gx, gy]);
+        function near(p) { return Math.hypot(Math.max(Math.abs(p[0] - ax) - w / 2, 0), Math.max(Math.abs(p[1] - ay) - h / 2, 0)); }
+        return placeBox(list.concat(grid).sort(function (p, q) { return near(p) - near(q); }), w, h, taken, W, H);
+      }
+      function around(x, y, w, h, g) {
+        var dx = w / 2 + g, dy = h / 2 + g;
+        return [[x + dx, y], [x - dx, y], [x, y - dy], [x, y + dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y - dy], [x - dx, y + dy]];
       }
       occ = occ.concat(trace);
       var clipId = 'n2c' + Math.random().toString(36).slice(2, 8), defs = E('defs', null, svg), clipR = [];
@@ -2269,16 +2314,23 @@
               var g2 = E('g', { 'class': 'tz' }, gGap), y0 = py(va), y1 = py(vb);
               E('path', { d: 'M' + xx + ' ' + y0 + ' V' + y1 + ' M' + (xx - base * 0.4) + ' ' + y0 + ' h' + base * 0.8 + ' M' + (xx - base * 0.4) + ' ' + y1 + ' h' + base * 0.8, stroke: C.warn, 'stroke-width': base * 0.2, 'stroke-linecap': 'round' }, g2);
               var words = (S[a].short || S[a].name) + ' − ' + (S[b].short || S[b].name) + ' = ' + (d > 0 ? '+' : d < 0 ? '−' : '') + fmtVal(Math.abs(d), rdec) + unit;
-              var sz = base * 0.9, w = tw(words, sz, 900) + sz * 1.2, h = sz * 1.6, ym = (y0 + y1) / 2;
-              var at = placeBox([[xx + w / 2 + base * 0.6, ym], [xx - w / 2 - base * 0.6, ym], [xx + w / 2 + base * 0.6, ym + h * 1.4], [xx - w / 2 - base * 0.6, ym + h * 1.4],
-                [xx + w / 2 + base * 0.6, ym - h * 1.4], [xx - w / 2 - base * 0.6, ym - h * 1.4], [xx, Math.min(y0, y1) - h], [xx, Math.max(y0, y1) + h]], w, h, taken, W, H);
+              var sz = Math.max(base * 0.9, 18), w = tw(words, sz, 800) + sz * 1.2, h = sz * 1.6, ym = (y0 + y1) / 2;
+              taken.push({ x0: xx - base * 0.4, y0: Math.min(y0, y1), x1: xx + base * 0.4, y1: Math.max(y0, y1) });
+              var at = inPlot([[xx + w / 2 + base * 0.6, ym], [xx - w / 2 - base * 0.6, ym], [xx + w / 2 + base * 0.6, ym + h * 1.4], [xx - w / 2 - base * 0.6, ym + h * 1.4],
+                [xx + w / 2 + base * 0.6, ym - h * 1.4], [xx - w / 2 - base * 0.6, ym - h * 1.4], [xx, Math.min(y0, y1) - h], [xx, Math.max(y0, y1) + h]], w, h, taken, xx, ym);
               taken.push(at[2]); pill(g2, at[0], at[1], words, sz, C.warn, C.white);
               scaleShow(g2, false); timers.push(setTimeout(function () { scaleShow(g2, true); }, 30));
             }
             if (st.tag) {
-              var sz2 = chipSize(st.tag, base * 0.86, W * 0.4), m = S[Math.max(0, Math.min(st.show, S.length) - 1)], tx = px(st.upto), ty = py(yOf(m.pts, st.upto));
-              var at2 = placeBox([[tx - sz2.w / 2, ty - sz2.h - base * 0.4], [tx - sz2.w / 2, ty + sz2.h + base * 0.4], [left + sz2.w / 2 + base * 0.5, top + sz2.h], [right - sz2.w / 2, bottom - sz2.h]], sz2.w, sz2.h, taken, W, H);
-              note(gGap, at2[0], at2[1], st.tag, base * 0.86, W * 0.4, fwd, timers);
+              var m = S[Math.max(0, Math.min(st.show, S.length) - 1)], mx = m.pts.map(function (p) { return p[0]; }), ux = clamp(st.upto, Math.min.apply(null, mx), Math.max.apply(null, mx)), tx = px(ux), ty = py(yOf(m.pts, ux));
+              // the tag stands beside its point; where a long one finds no clear spot that near, it wraps narrower
+              var sz2, at2, mw = W * 0.4;
+              [W * 0.4, W * 0.22].some(function (w0) {
+                mw = w0; sz2 = chipSize(st.tag, base * 0.86, w0); at2 = inPlot(around(tx, ty, sz2.w, sz2.h, base * 0.6), sz2.w, sz2.h, taken, tx, ty);
+                var b2 = at2[2], dx = Math.max(b2.x0 - tx, 0, tx - b2.x1), dy = Math.max(b2.y0 - ty, 0, ty - b2.y1);
+                return !taken.some(function (o) { return overlap(b2, o); }) && Math.hypot(dx, dy) <= 50;
+              });
+              note(gGap, at2[0], at2[1], st.tag, base * 0.86, mw, fwd, timers);
             }
           });
         },
