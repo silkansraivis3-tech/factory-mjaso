@@ -310,6 +310,10 @@ def deck_level(h, lvl="deck"):
     y0 = (h.get("at") or [0, 0, 0])[1] if is_at(h.get("at")) else 0
     if h.get("type") == "deck_plate":
         return y0
+    if h.get("type") == "ship_hull":
+        L = n(h.get("len"), 200)
+        B = n(h.get("beam"), L / 6.5)
+        return y0 + (n(h.get("depth"), B * 0.6) if lvl == "deck" else 0)
     bot = n(h.get("bottom"), 0)
     fl = n(h.get("floor"), bot + 1.2)
     return y0 + {"floor": fl, "bottom": bot}.get(lvl, n(h.get("top"), fl + 9))
@@ -317,7 +321,7 @@ def deck_level(h, lvl="deck"):
 
 def deck_problems(spec):
     parts = [p for p in spec.get("parts") or [] if isinstance(p, dict)]
-    hulls = {p.get("id"): p for p in parts if p.get("type") in ("hull", "deck_plate") and p.get("id")}
+    hulls = {p.get("id"): p for p in parts if p.get("type") in ("hull", "deck_plate", "ship_hull") and p.get("id")}
     out = []
     for p in parts:
         on = p.get("on")

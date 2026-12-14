@@ -1859,6 +1859,10 @@
     "enclosure": {"family": "structures", "at": "floor centre", "states": ["open"], "about": "a gas-tight steel box (TCS) whose walls fade away"},
     "panel": {"family": "structures", "at": "centre", "about": "a see-through wall"},
     "accommodation": {"family": "structures", "at": "base centre", "about": "a deckhouse with window rows and a wheelhouse"},
+    "ship_hull": {"family": "structures", "at": "the keel at the hull's middle: x along the ship (bow +x), y = keel 0, z = centre line",
+                  "about": "a merchant-ship hull: raked bow with a bulb, transom stern, sheer, bilge radius, boot-top, main deck, accommodation aft"},
+    "moss_tank": {"family": "tanks", "at": "the tank's axis on the deck line", "about": "a Moss spherical tank as seen on deck: the dome half sunk into the hull, skirt ring, dome on top"},
+    "compressor_house": {"family": "equipment", "at": "base centre", "about": "the cargo compressor room on deck: a deckhouse with louvres, door, air intake and exhaust trunk"},
     "tank_c": {"family": "tanks", "at": "axis centre", "subs": ["liquid"],
                "about": "IMO type C: cylinder, dished ends, rings, saddles; cut open, liquid level, insulation"},
     "tank_sphere": {"family": "tanks", "at": "centre", "subs": ["liquid"], "about": "a spherical (Moss) tank on its skirt; cut open, liquid, insulation"},
@@ -1935,12 +1939,13 @@
   function deckLevel(h, lvl) {
     var bot = num(h.bottom, 0), fl = num(h.floor, bot + 1.2), top = num(h.top, fl + 9), y0 = (h.at || [0, 0, 0])[1] || 0;
     if (h.type === 'deck_plate') return y0;
+    if (h.type === 'ship_hull') { return y0 + (lvl === 'deck' ? shipDims(h).D : 0); }
     return y0 + (lvl === 'floor' ? fl : lvl === 'bottom' ? bot : top);
   }
   function deckRelation(list, p, S) {
     var m = typeof p.on === 'string' && /^([\w-]+)\.(deck|floor|bottom)$/.exec(p.on);
     if (!m) return p;
-    var h = list.filter(function (q) { return q && q.id === m[1] && (q.type === 'hull' || q.type === 'deck_plate'); })[0];
+    var h = list.filter(function (q) { return q && q.id === m[1] && (q.type === 'hull' || q.type === 'deck_plate' || q.type === 'ship_hull'); })[0];
     if (!h) { S.warn('part "' + (p.id || p.type) + '" is "on" ' + p.on + ' - there is no hull or deck_plate ' + m[1]); return p; }
     var q = {}, a = (p.at || [0, 0, 0]).slice();
     for (var key in p) q[key] = p[key];
@@ -2098,6 +2103,151 @@
     k.anchor('label', [0, H + dh * 0.9, 0]);
   });
 
+  /* a merchant-ship hull seen from outside (the cargo ship slides): raked bow with a bulb, transom stern, sheer, flat bottom
+     with a bilge radius, boot-top band, main deck, the accommodation block aft. at = the keel at the hull's middle: x along
+     the ship (the bow at +x), y = 0 the keel, z = 0 the centre line. len (overall), beam (len / 6.5), depth (beam * 0.6, the
+     deck at the side amidships - "on": "H.deck" stands a part there), draft (depth * 0.46), rake (the stem's lean, depth *
+     0.5), sheer (bow rise, len * 0.012), bulb (true), bilge (radius, beam * 0.06); colours hull / boot / bottom / deck (a
+     palette name or #hex); acc (false: none) with acc_x (the block's centre, default aft), acc_len / acc_beam / acc_h /
+     acc_decks, funnel (true). The kit's proportions are those of the 125 000 m3 spherical-tank LNG carrier of the course's
+     sources (PARTS.md). */
+  function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function shipDims(p) {
+    var L = num(p.len, 200), B = num(p.beam, L / 6.5), D = num(p.depth, B * 0.6);
+    return { L: L, B: B, D: D, T: num(p.draft, D * 0.46), rake: num(p.rake, D * 0.5), sheer: num(p.sheer, L * 0.012) };
+  }
+  function shipColor(v, dflt) { return typeof v === 'string' && v.charAt(0) === '#' ? { color: v, rough: 0.6, metal: 0.2 } : (v || dflt); }
+  /* a surface through rows of points pts[row][station] (a 3-number array each), triangles as an indexed mesh */
+  function loft(pts) {
+    var nr = pts.length, ns = pts[0].length, pos = [], idx = [], i, j;
+    for (j = 0; j < nr; j++) { for (i = 0; i < ns; i++) { pos.push(pts[j][i][0], pts[j][i][1], pts[j][i][2]); } }
+    for (j = 0; j < nr - 1; j++) {
+      for (i = 0; i < ns - 1; i++) {
+        var a = j * ns + i, b = a + 1, c = a + ns + 1, d = a + ns;
+        idx.push(a, b, c, a, c, d);
+      }
+    }
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  define('ship_hull', function (k, p) {
+    var d = shipDims(p), L = d.L, B = d.B, D = d.D, Dr = d.T, rake = d.rake, sb = d.sheer;
+    var bt = D * 0.045, R0 = num(p.bilge, B * 0.06), rise = D * 0.24, N = 30, i, j, s;
+    var mH = k.mat(shipColor(p.hull, 'hull'), { double: true }), mB = k.mat(shipColor(p.boot, { color: '#b5483a', rough: 0.6, metal: 0.2 }), { double: true });
+    var mU = k.mat(shipColor(p.bottom, { color: '#7d3a32', rough: 0.7, metal: 0.2 }), { double: true });
+    var mD = k.mat(shipColor(p.deck, 'deck'), { double: true });
+    function ytop(u) { return D + sb * Math.pow(sstep(0.58, 1, u), 1.5); }
+    function plan(u) {                                           /* the half breadth at the deck, as a fraction of beam / 2 */
+      var fa = 0.74 + 0.26 * sstep(0, 0.14, u), g = clamp((u - 0.74) / 0.26, 0, 1);
+      return fa * Math.pow(1 - Math.pow(g, 2.2), 0.62);
+    }
+    function rows(u) {                                           /* the half section from the keel's centre up to the deck edge: [w, y] */
+      var Wd = B / 2 * plan(u), yt = ytop(u), bf = sstep(0.62, 1, u), fl = 0.26 * bf + 0.04 * (1 - sstep(0, 0.2, u));
+      var yk = rise * Math.pow(sstep(0.8, 1, u), 1.6) + rise * 0.35 * (1 - sstep(0, 0.16, u));
+      function side(y) { return Wd * (1 - fl * (1 - y / yt)); }
+      var R = Math.min(R0 * (0.4 + 0.6 * plan(u)), side(yk + R0) * 0.9), out = [], t, a, yb = Math.max(Dr, yk + R + 0.05 * D);
+      var Wm = side(yk + R), Wb = Math.max(0, Wm - R);
+      out.push([0, yk]);
+      for (t = 0; t <= 3; t++) { a = t / 3 * Math.PI / 2; out.push([Wb + R * Math.sin(a), yk + R * (1 - Math.cos(a))]); }
+      out.push([side(yb), yb], [side(yb + bt), yb + bt], [side(yt), yt]);
+      return out;
+    }
+    var st = [], nrow = 0;
+    for (i = 0; i <= N; i++) {
+      var u = 0.5 - 0.5 * Math.cos(Math.PI * i / N), r = rows(u), yt = ytop(u), bf = sstep(0.55, 1, u), x0 = -L / 2 + (L - rake) * u;
+      nrow = r.length;
+      st.push(r.map(function (q) { return [x0 + rake * bf * Math.pow(q[1] / yt, 1.3), q[1], q[0]]; }));
+    }
+    function band(j0, j1, mat, side, o) {                        /* rows j0..j1 of both sides */
+      [1, -1].forEach(function (sg) {
+        var m = [];
+        for (j = j0; j <= j1; j++) { m.push(st.map(function (sec) { return [sec[j][0], sec[j][1], sg * sec[j][2]]; })); }
+        if (sg < 0) { m.reverse(); }
+        k.add(loft(m), mat, 0, 0, 0, o);
+      });
+    }
+    band(0, nrow - 4, mU);                                       /* keel, bottom, bilge, up to the waterline */
+    band(nrow - 4, nrow - 3, mB);                                /* the boot-top band */
+    band(nrow - 3, nrow - 1, mH);                                /* the topside to the sheer line */
+    var deck = [-1, 0, 1].map(function (sg) { return st.map(function (sec) { var q = sec[nrow - 1]; return [q[0], q[1], sg * q[2]]; }); });
+    deck.reverse();
+    k.add(loft(deck), mD, 0, 0, 0);
+    /* the transom: the stern section filled flat */
+    var sh = new T.Shape(), s0 = st[0], x00 = s0[0][0];
+    sh.moveTo(-s0[nrow - 1][2], s0[nrow - 1][1]);
+    for (j = nrow - 1; j >= 0; j--) { sh.lineTo(-s0[j][2], s0[j][1]); }
+    for (j = 0; j < nrow; j++) { sh.lineTo(s0[j][2], s0[j][1]); }
+    var tg = new T.ShapeGeometry(sh);
+    tg.rotateY(-Math.PI / 2);
+    k.add(tg, mH, x00, 0, 0);
+    /* the bulb: an egg under the water, forward of the stem's foot */
+    if (p.bulb !== false) {
+      var rb = B * 0.085, bg = new T.SphereGeometry(rb, 18, 12), yb0 = Math.max(rb * 0.95, Dr * 0.45);
+      bg.scale(2.1, 0.9, 0.85);
+      k.add(bg, mU, L / 2 - rake - rb * 0.25, yb0, 0);
+    }
+    /* the sheer line: the deck edge, drawn light */
+    var ln = [];
+    for (i = 0; i < N; i++) {
+      [1, -1].forEach(function (sg) { var a = st[i][nrow - 1], b = st[i + 1][nrow - 1]; ln.push(a[0], a[1] + 0.02, sg * a[2], b[0], b[1] + 0.02, sg * b[2]); });
+    }
+    k.lines(ln, '#e4e9ee');
+    if (p.acc !== false) {
+      var AL = num(p.acc_len, L * 0.085), AW = num(p.acc_beam, B * 0.7), AH = num(p.acc_h, D * 1.0), ax = p.acc_x != null ? p.acc_x : -L / 2 + AL / 2 + L * 0.03;
+      k.push([ax, D, 0], 0);
+      PART.accommodation(k, { size: [AL, AH, AW], decks: num(p.acc_decks, 5) });
+      if (p.funnel !== false) {
+        k.cyl('y', B * 0.04, D * 0.22, k.mat('trim'), -AL * 0.3, AH + D * 0.35, 0, { seg: 20 });
+        k.cyl('y', B * 0.042, D * 0.05, k.mat('red'), -AL * 0.3, AH + D * 0.47, 0, { seg: 20 });
+      }
+      k.pop();
+    }
+    k.anchor('label', [0, D + 1, 0]);
+    k.anchor('bow', [L / 2, D, 0]);
+    k.anchor('stern', [-L / 2, D, 0]);
+  });
+
+  /* a Moss spherical tank as seen from the deck: the upper part of the sphere stands out of the hull under its weather
+     cover; the skirt ring where it meets the deck, a dome on top. at = where the tank's axis meets the deck line;
+     r (17.5), sink (0: the sphere's equator at the deck - half sunk; more sinks it deeper), seg (48), full (the whole ball is
+     drawn: a cut-away scene), cover / ring colours (palette name or #hex). */
+  define('moss_tank', function (k, p) {
+    var R = num(p.r, 17.5), sink = clamp(num(p.sink, 0), 0, 0.9), cy = -sink * R, th = Math.acos(sink), seg = num(p.seg, 48);
+    var mC = M(k, p, 'cover'), mR = k.mat(shipColor(p.ring, 'steel_dark')), tall = 1.12;
+    var g = new T.SphereGeometry(R, seg, Math.round(seg / 3), 0, Math.PI * 2, 0, p.full ? Math.PI : th);
+    g.scale(1, tall, 1);                                         /* the weather cover stands a little taller than the sphere */
+    k.add(g, mC, 0, cy, 0);
+    var rd = R * Math.sin(th);
+    k.cyl('y', rd * 1.012, R * 0.07, mR, 0, R * 0.035, 0, { seg: seg, open: true });
+    k.ring('y', rd * 1.01, R * 0.022, mR, 0, R * 0.07, 0, { seg: seg });
+    k.ring('y', R * Math.sin(Math.acos(0.55)), R * 0.014, mR, 0, cy + R * 0.55 * tall, 0, { seg: seg });     /* a stiffening band on the dome */
+    k.cyl('y', R * 0.14, R * 0.12, k.mat('steel'), 0, cy + R * tall + R * 0.04, 0, { seg: 20 });             /* the dome on top */
+    k.cyl('y', R * 0.1, R * 0.07, k.mat('steel_dark'), 0, cy + R * tall + R * 0.12, 0, { seg: 20 });
+    k.anchor('label', [0, cy + R * tall + R * 0.2, 0]);
+  });
+
+  /* the cargo compressor room on the deck: a pale deckhouse with louvres, a door, an air intake and an exhaust trunk on
+     its roof. at = base centre; size [w, h, d] (12, 5, 8): the door and louvres face +z. */
+  define('compressor_house', function (k, p) {
+    var s = p.size || [12, 5, 8], W = s[0], H = s[1], Dp = s[2], i, lv = [];
+    var body = M(k, p, 'cabinet'), dark = k.mat('steel_dark'), win = k.mat('window');
+    k.box(W, H, Dp, body, 0, H / 2, 0);
+    k.box(W * 1.04, H * 0.05, Dp * 1.04, k.mat('steel'), 0, H + H * 0.025, 0);                       /* the roof edge */
+    k.box(W * 0.16, H * 0.8, 0.12, k.mat('red'), -W * 0.34, H * 0.4, Dp / 2 + 0.06);                 /* the door */
+    for (i = 0; i < 4; i++) { lv.push([W * (-0.06 + i * 0.18), H * 0.5, Dp / 2 + 0.05]); }
+    k.many(new T.BoxGeometry(W * 0.14, H * 0.5, 0.1), win, lv, { cast: false });                     /* louvre panels */
+    var sl = [];
+    for (i = 0; i < 4; i++) { for (var q = 0; q < 5; q++) { sl.push(W * (-0.06 + i * 0.18), H * (0.3 + q * 0.1), Dp / 2 + 0.11, W * (-0.06 + i * 0.18) + W * 0.14, H * (0.3 + q * 0.1), Dp / 2 + 0.11); } }
+    k.lines(sl, '#9aa6b1');
+    k.box(W * 0.3, H * 0.28, Dp * 0.3, dark, W * 0.28, H + H * 0.17, 0);                              /* the air intake */
+    k.cyl('y', Math.min(W, Dp) * 0.07, H * 0.55, k.mat('steel'), -W * 0.2, H + H * 0.3, -Dp * 0.2, { seg: 18 });   /* the exhaust trunk */
+    k.cyl('y', Math.min(W, Dp) * 0.09, H * 0.06, dark, -W * 0.2, H + H * 0.6, -Dp * 0.2, { seg: 18 });
+    k.anchor('label', [0, H + H * 0.35, 0]);
+  });
+
   /* -------------------------------------------------------------------- tanks */
   /* IMO type C (IGF M01, M02, M07): a cylinder with 2:1 dished ends, stiffening rings, two saddles. at = the axis's
      centre; the axis runs along x (turn it with "rot"). r, len (the cylindrical part), head (end depth, r/2), rings
@@ -2108,11 +2258,11 @@
     var R = num(p.r, 3), L = num(p.len, 10), A = num(p.head, R / 2), X0 = -L / 2, X1 = L / 2, self = k.cur, i;
     var clip = p.cut ? [k.clip([0, 0, -1], 0)] : null, ex = clip ? { clip: clip } : null;
     var shell = M(k, p, p.cut ? 'shell' : 'tank', ex), ringM = k.mat('ring', ex);
-    var cyl = new T.CylinderGeometry(R, R, L, 72, 1, true);
+    var SG = num(p.seg, 72), cyl = new T.CylinderGeometry(R, R, L, SG, 1, true);
     cyl.rotateZ(Math.PI / 2);
     k.add(cyl, shell, 0, 0, 0);
     function head(sign, x, r, m) {
-      var g = new T.SphereGeometry(r, 72, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+      var g = new T.SphereGeometry(r, SG, Math.max(8, Math.round(SG / 3)), 0, Math.PI * 2, 0, Math.PI / 2);
       g.scale(1, (A + r - R) / r, 1);
       g.rotateZ(sign * Math.PI / 2);
       return k.add(g, m, x, 0, 0);
@@ -2121,7 +2271,7 @@
     var rings = p.rings != null ? p.rings : 4;
     if (typeof rings === 'number') { var rr = []; for (i = 0; i < rings; i++) { rr.push(X0 + L * (i + 0.5) / rings); } rings = rr; }
     var rt = num(p.ring_t, Math.max(0.05, R * 0.027));  /* ring_t: a thicker band (IGF M02's insulation bands) */
-    rings.forEach(function (x) { k.ring('x', R + 0.04 + (rt > 0.1 ? rt * 0.5 : 0), rt, ringM, x, 0, 0, { seg: 72 }); });
+    rings.forEach(function (x) { k.ring('x', R + 0.04 + (rt > 0.1 ? rt * 0.5 : 0), rt, ringM, x, 0, 0, { seg: SG }); });
     var base = num(p.base, -R - 0.6), zw = num(p.saddle_w, R * 0.88);
     (p.saddles || [X0 + L * 0.2, X1 - L * 0.2]).forEach(function (sx) {
       var Rr = R + (p.insulation || 0) + 0.03, yt = -Math.sqrt(Math.max(0.01, Rr * Rr - zw * zw)), a0 = Math.atan2(yt, zw);

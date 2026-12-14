@@ -29,6 +29,7 @@ Tints (hull spaces, panels): amber, green, blue, grey, red, violet - or any `#he
 | `enclosure` | floor centre | `size`, `wall` (0.25), `floor`, `keep_frame` (its light outline stays when open), `open_opacity` (open, the walls stay as glass, 0.15 - still a space); state **open** fades the walls | M02 TCS |
 | `panel` | centre | `size` [w, h] in the x-y plane, `tint`, `opacity` | |
 | `accommodation` | base centre | `size` [w, h, d], `decks` (window rows) | M15 |
+| `ship_hull` | the keel at the hull's middle: x along the ship (bow +x), y 0 = keel, z 0 = centre line | `len`, `beam` (len / 6.5), `depth` (beam * 0.6: the deck at the side - `"on": "H.deck"` stands a part there), `draft` (depth * 0.46), `rake`, `sheer`, `bulb`, `bilge`; colours `hull` / `boot` / `bottom` / `deck` (palette name or #hex); `acc` (false: none), `acc_x`, `acc_len`, `acc_beam`, `acc_h`, `acc_decks`, `funnel` | M01 ship slides |
 
 ## Tanks
 
@@ -36,6 +37,7 @@ Tints (hull spaces, panels): amber, green, blue, grey, red, violet - or any `#he
 |---|---|---|---|
 | `tank_c` | axis centre, axis along x | `r`, `len` (cylindrical part), `head` (end depth, r/2), `rings` [x] or a count, `ring_t` (band thickness), `saddles` [x], `saddle_w`, `base` (floor y, local), `cut` (front half away), `fill` (0..1 of the diameter; sub-part **liquid**), `insulation` (thickness, seen at the cut), `dome`, `liquid_color` | M01, M02, M07 |
 | `tank_sphere` | centre | `r`, `base`, `cut`, `fill` (sub-part **liquid**), `insulation`, `dome` | Moss |
+| `moss_tank` | the tank's axis on the deck line | `r` (17.5), `sink` (0: equator at the deck), `seg` (48), `full`, `cover` colour via `mat` / `color`, `ring` | M01 s05 |
 | `tank_prism` | centre, length along x | `size` [L, H, B], `chamfer`, `kind` "membrane" / "type_b" / "type_a" or `layers` [{`id`, `name`, `t`, `mat`}] from the inner hull inwards (each with an id is a sub-part), `hull` (inner hull plate 0.2), `cut` "end" (default: the section shows every layer) / "front" / false, `fill` (sub-part **liquid**) | containment |
 
 ## Piping
@@ -62,6 +64,7 @@ Tints (hull spaces, panels): amber, green, blue, grey, red, violet - or any `#he
 | `esd_button` | its foot, facing +z | `h` | M03 |
 | `detector` | where it is fixed | `face` down / up; state **alarm** (0.5 amber, 1 red) | M09 |
 | `person` | between the feet, facing +z | `h`, `wear` | scale |
+| `compressor_house` | base centre | `size` [w, h, d] (12, 5, 8): door and louvres face +z | M01 s09 |
 | `air_intake` | centre, louvres to +z | `size` | M15 |
 
 ## Measures and effects
@@ -97,3 +100,22 @@ The kit has no part for what the module needs? Make it a kit part from the first
 2. `python -I course-visuals/kit3d/scripts/check_kit3d.py spec <file> --parts <module>/assets/kit3d_parts.js`.
 3. Once the module is complete, the part moves into `kit3d.js` (add it to the catalogue block too) and the operator
    is asked for the merge.
+
+## Ships: `ship_hull`, `moss_tank`, `compressor_house`
+
+`tank_c` also takes `seg` (72): fewer segments for a scene with many tanks (a Type C tank is about 8 000 triangles at 72, 2 500 at 32).
+
+**The ship's proportions** come from the spherical-tank (Moss) LNG carrier of 125 000 m3 in the course's sources ("Understand LNG
+Fire Hazards", p. 15, in the knowledge base): length 282.0 m, breadth 41.6 m (L/B 6.8), moulded depth 25.0 m (D/B 0.60), draught 11.5 m
+(T/D 0.46), tank diameter 35 m (0.84 B), top of tank 37.7 m above the baseline. The hull's defaults are those ratios (beam = len / 6.5,
+depth = 0.6 beam, draft = 0.46 depth). A smaller LPG / chemical ship in the same sources: 161.1 x 23.0 x 13.4 m (L/B 7, D/B 0.58); a
+VLGC-sized one 248.9 x 43.8 m (the LCHS simulator ship). The bow, bulb, sheer and the accommodation block aft (about 8 % of the length, 0.7 B
+wide, as tall as the hull is deep, funnel aft) were set against real photographs: Wikimedia Commons, EPS Gas Carrier vessel at Bullwell Bay
+jetty (https://commons.wikimedia.org/wiki/File:EPS_Gas_Carrier_vessel_at_Bullwell_Bay_jetty_-_geograph.org.uk_-_7625729.jpg) and the
+Category pages https://commons.wikimedia.org/wiki/Category:LNG_carriers and https://commons.wikimedia.org/wiki/Category:Gas_carriers.
+
+The deck is flat at `depth` along the cargo area and rises only forward of 58 % of the length (the sheer, len * 0.012 at the stem).
+The block's height is `acc_h` (the hull's depth) above the deck, plus the wheelhouse. A tank that stands on the deck: `at.y` = deck
+height (`"on": "H.deck"` does it) and the part's own base.
+`moss_tank` stands as in the photographs: the dome as wide as 0.84 of the beam, the equator at the deck, a skirt ring where it meets the
+deck, a band and the dome housing on top. `compressor_house` is the deck compressor room; it is a room, not a labelled box.
