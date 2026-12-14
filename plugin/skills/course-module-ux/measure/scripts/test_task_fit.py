@@ -58,7 +58,10 @@ window.addEventListener("load", function () {
   var s = document.querySelector(".slide"); s.classList.add("active");
   setTimeout(function () {
     var w = s.querySelector(".words"), ol = s.querySelector("ol.steps"), r = ol.getBoundingClientRect(), b = s.getBoundingClientRect();
-    document.getElementById("out").textContent = JSON.stringify({words: w.scrollHeight - w.clientHeight,
+    var ink = function (el) { var g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+    var code = s.querySelector(".code"), h2 = s.querySelector("h2");
+    var gap = code && h2 ? Math.round((ink(h2).top - ink(code).bottom) * 10) / 10 : 99;
+    document.getElementById("out").textContent = JSON.stringify({words: w.scrollHeight - w.clientHeight, gap: gap,
       slide: s.scrollHeight - s.clientHeight, over: Math.round((r.bottom - b.bottom) * 10) / 10,
       fs: parseFloat(getComputedStyle(ol.querySelector("li")).fontSize)});
   }, 900);
@@ -94,6 +97,7 @@ def main():
             r = measure(exe, str(tmp / "prof"), f, w, h)
             ok = bool(r) and r["words"] <= 1 and r["slide"] <= 0 and r["over"] <= 1
             check("a task slide's words do not scroll at %dx%d" % (w, h), ok, r)
+            check("... and the code's text stays clear of the title at %dx%d" % (w, h), bool(r) and r.get("gap", -9) > -2, r)      # the collide audit's own tolerance
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
