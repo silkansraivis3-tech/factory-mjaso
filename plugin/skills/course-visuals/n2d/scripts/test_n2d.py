@@ -818,7 +818,48 @@ def test_browser():
                   "another pill or a name, and every chart pill is inside the plot", not got, got[:8])
         finally:
             tmp.unlink()
+        # a zone's tag pill stands, whole and inside its zone, the moment a stop is reached - also with motion off (the walk's shots)
+        tmp = KIT / "scripts" / "_ztags_test.html"
+        tmp.write_text(ZTAGS % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            for motion in ("reduce", "no-preference"):
+                ctx = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion=motion)
+                zp = ctx.new_page()
+                zp.goto(tmp.as_uri())
+                zp.wait_for_function("window.ZF")
+                bad = []
+                for n in range(5):
+                    zp.evaluate("ZF.go(%d)" % n)
+                    if motion == "no-preference":
+                        zp.wait_for_timeout(900)
+                    got = zp.evaluate(ZTAG_AUDIT)
+                    if got:
+                        bad.append("stop %d: %s" % (n + 1, got))
+                check("a zone's tag pill is shown, whole and inside its zone, at every stop (%s)" % motion, not bad, bad[:3])
+                ctx.close()
+        finally:
+            tmp.unlink()
         b.close()
+
+
+ZTAGS = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;width:1000px;height:700px}</style></head><body><div class="host" id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+var SP = {form: "zones", say: "An LNG ship carries methane; a chlorine ship carries a very toxic cargo.",
+  zones: [{id: "lng", name: "LNG ship", tone: "blue", things: [{is: "tank", name: "Methane, -163 C"}, {is: "engine", name: "Boil-off as fuel"}]},
+          {id: "cl", name: "Chlorine ship", tone: "orange", things: [{is: "type_plate", name: "Type 1G"}, {is: "tank", name: "Type C tanks"}, {is: "cooler", name: "Indirect cooling"}]}],
+  steps: [{line: 1, mark: "lng", tag: {lng: "Methane, -163 C"}}, {line: 2, mark: "lng", tag: {lng: "Boil-off burnt as fuel"}},
+          {line: 3, mark: "cl", tag: {cl: "Very toxic, type 1G"}}, {line: 4, mark: "cl", tag: {cl: "Type C, indirect cooling"}},
+          {line: 5, mark: "cl", tag: {cl: "1200 m3 at most"}}]};
+window.ZF = N2D.mount(document.getElementById('h'), SP);
+</script></body></html>"""
+ZTAG_AUDIT = """() => { var out = [], g = document.querySelectorAll('.n2-ztag');
+  if (g.length !== 1) return ['expected one tag pill, found ' + g.length];
+  var e = g[0], r = e.getBoundingClientRect();
+  if (!/scale\\(1\\)/.test(e.style.transform) || e.style.opacity !== '1') out.push('pill not shown: ' + e.style.transform + ' ' + e.style.opacity);
+  var host = document.getElementById('h').getBoundingClientRect();
+  if (r.left < host.left || r.right > host.right || r.bottom > host.bottom) out.push('pill outside the figure');
+  return out; }"""
 
 
 def main():

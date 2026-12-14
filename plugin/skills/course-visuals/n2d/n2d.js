@@ -2796,7 +2796,7 @@
     }
     fig.go = function (n, still) {
       n = clamp(n, 0, fig.count - 1);
-      var fwd = n > fig.n && !still; fig.n = n;
+      var fwd = n > fig.n && !still && !REDUCED; fig.n = n;
       settleAt = Math.max(settleAt, performance.now() + (still || REDUCED ? 0 : 1600));
       if (view) view.show(f.state(spec, n), fwd);
       if (fig.onstep) fig.onstep(n);
