@@ -4744,10 +4744,13 @@ def cmd_check(course, module):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("render", "check", "read", "propose", "apply", "discard", "approve", "status", "readiness"):
+    for name in ("render", "check", "read", "propose", "apply", "discard", "approve", "status", "readiness", "preflight"):
         s = sub.add_parser(name)
         s.add_argument("course")
         s.add_argument("--module", required=True)
+        if name == "preflight":
+            s.add_argument("--slides", help="the changed slides for the fit check, s05,s10 (default: every slide)")
+            s.add_argument("--no-fit", action="store_true", help="the script rules only, no fit check")
         if name == "readiness":
             s.add_argument("--record", help="the cold trainee's findings, a JSON list (agents/task-readiness.md)")
         if name == "read":
@@ -4787,7 +4790,8 @@ def main(argv=None):
             "apply": lambda: cmd_apply(a.course, a.module, a.confirmed, a.confirmed_by),
             "discard": lambda: cmd_discard(a.course, a.module),
             "approve": lambda: cmd_approve(a.course, a.module, a.by, a.despite_findings), "status": lambda: cmd_status(a.course, a.module),
-            "readiness": lambda: cmd_readiness(a.course, a.module, a.record)}[a.cmd]()
+            "readiness": lambda: cmd_readiness(a.course, a.module, a.record),
+            "preflight": lambda: __import__("preflight").main(a.course, a.module, a.slides, not a.no_fit)}[a.cmd]()
 
 
 if __name__ == "__main__":
