@@ -312,6 +312,13 @@ def main():
               "08:10: Attachment opened" in tl and "Attachment opened: Invoice e-mail" in tl
               and "Paint hull: 4 days, after Dock the ship" in gt and "Paint hull: 4 days" in tr
               and "Write the plan - Project manager: A" in mx and "Phishing: Severe, Likely" in mx, (tl, gt, tr, mx))
+        pa = fc.n2d_lines({"form": "path", "things": [{"id": "p", "name": "Permit signed"}, {"id": "t", "name": "Atmosphere tested"}],
+                           "steps": [{"line": 1, "go": "p>t"}]})
+        cy = fc.n2d_lines({"form": "cycle", "stages": [{"id": "t", "name": "Cargo tank"}, {"id": "c", "name": "Compressor"},
+                                                       {"id": "k", "name": "Condenser"}], "steps": []})
+        check("... the order a figure draws is a claim: a path's chain (from its links, else its steps), a cycle's stages "
+              "round (an enclosed-space path had the permit before the tests)",
+              "Permit signed -> Atmosphere tested" in pa and "Cargo tank -> Compressor -> Condenser -> Cargo tank" in cy, (pa, cy))
         script = cs.load(cs.paths(c, 1)["script"])
         check("the script's approval is not held by the figures (the compile holds them)",
               "c_unchecked" not in [x["rule"] for x in cs.proof_findings(c, script)], cs.proof_findings(c, script))

@@ -278,6 +278,18 @@ def n2d_lines(spec):
                 out.append("%s: %s" % (who, v))
         elif tag:
             out.append(tag)
+    # the order a figure draws is a claim too: which thing feeds which (a path's links, else the chains its steps send
+    # along), a cycle's stages round in order - a sequence in the wrong order, a result before its cause, is not proved
+    if spec.get("form") == "path":
+        chains = [str(c).split(":")[0] for c in spec.get("links") or []] or \
+            [c for st in spec.get("steps") or [] for c in ([st["go"]] if isinstance(st.get("go"), str) else st.get("go") or [])]
+        for c in chains:
+            ids = [i.strip() for i in c.split(">")]
+            if len(ids) > 1:
+                out.append(" -> ".join(str(names.get(i) or i) for i in ids))
+    if spec.get("form") == "cycle" and len(spec.get("stages") or []) > 1:
+        st = [t.get("name") for t in spec["stages"]]
+        out.append(" -> ".join(st + st[:1]))
     return [str(x).strip() for x in out if x]
 
 
