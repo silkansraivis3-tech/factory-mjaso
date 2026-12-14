@@ -714,7 +714,10 @@
       });
       return {
         show: function (st, fwd) {
-          heroes.forEach(function (hg, i) { hg.style.opacity = i === st.n ? 1 : 0; hg.style.transform = 'translateX(' + (i === st.n ? 0 : i < st.n ? -40 : 40) + 'px)'; });
+          // the words fade, never slide: sliding 40 px, the step going out crossed the picture and the one coming in the
+          // box's edge while the deck changed step (Gas Basic M01 s11: "Airlock" over the circle, "Step 2 of 4" cut off)
+          // and the step going out is gone at once while the new one fades in: two steps' words never share the place
+          heroes.forEach(function (hg, i) { hg.style.transition = i === st.n ? '' : 'none'; hg.style.opacity = i === st.n ? 1 : 0; hg.style.transform = ''; });
           prog.style.strokeDashoffset = (x1 - x0) * (1 - (n > 1 ? st.n / (n - 1) : 1));
           dots.forEach(function (d, i) {
             var done = i < st.n, cur = i === st.n;

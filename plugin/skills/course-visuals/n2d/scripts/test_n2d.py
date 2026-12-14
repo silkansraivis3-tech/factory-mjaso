@@ -790,6 +790,13 @@ def test_browser():
             check("options (3 options, 1 or 2 qualities) and steps (3 or 4 steps, short and long names) at 900 x 540, 760 x 620 and "
                   "420 x 700, at every step: no word under 18 px, none over a circle or another word, all inside the box "
                   "(the 'Step 2 of 4' counter cut off, 'Airlock' over its circle, quality words at 17 px)", not got, got[:8])
+            tmp.write_text(OPTSTEPS.replace("*{transition:none!important;animation:none!important}", "")
+                           % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4")
+            got = pg.evaluate(OPTSTEPS_AUDIT.replace("f.fig.go(k, true);", "f.fig.go(k);").replace("setTimeout(r, 400)", "setTimeout(r, 120)"))
+            check("... and while the figure moves to each step (transitions on, measured 120 ms in): the words going out and coming "
+                  "in never cross the picture or the box's edge (Gas Basic M01 s11 failed only mid-step)", not got, got[:8])
         finally:
             tmp.unlink()
         tmp = KIT / "scripts" / "_pills_test.html"
