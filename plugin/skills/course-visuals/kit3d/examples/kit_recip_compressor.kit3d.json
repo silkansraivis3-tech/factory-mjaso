@@ -1,0 +1,118 @@
+{
+  "_about": "Kit part recip_compressor (batch 2). Reference: Gas Library kbga_0861 and kbga_0868 (cutaway of a reciprocating BOG compressor), kbga_0867 (piston compressor skid).",
+  "label": "Cutaway model of a two-stage reciprocating compressor: the crank drives each piston up and down in its cylinder; valves in the head let gas in and out.",
+  "units": "m",
+  "view": {
+    "az": 10,
+    "el": 10
+  },
+  "parts": [
+    {
+      "id": "rec",
+      "type": "recip_compressor",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "rec",
+      "text": "Crankcase",
+      "at": [
+        -0.2,
+        0.45,
+        0.4
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "rec",
+      "text": "Flywheel",
+      "at": [
+        1.05,
+        0.5,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "rec",
+      "text": "Crosshead guide",
+      "at": [
+        -0.45,
+        1.0,
+        0.17
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "rec",
+      "text": "First-stage cylinder",
+      "at": [
+        -0.45,
+        1.6,
+        0.2
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "rec",
+      "text": "Piston and rings",
+      "at": [
+        -0.45,
+        1.3,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "rec",
+      "text": "Second-stage cylinder",
+      "at": [
+        0.45,
+        1.6,
+        0.14
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "rec",
+      "text": "Valves in the head",
+      "at": [
+        0.45,
+        2.1,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "rec.on": 1
+      },
+      "select": "rec"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Run the compressor",
+      "text_on": "Stop the compressor",
+      "state": {
+        "rec.on": 1
+      }
+    }
+  ],
+  "reset": true
+}

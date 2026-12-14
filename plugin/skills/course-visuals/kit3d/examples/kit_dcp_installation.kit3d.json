@@ -1,0 +1,118 @@
+{
+  "_about": "Kit part dcp_installation (batch 2). Reference: Gas Library kbga_0220 (dry powder system illustration: powder tank, valves, nitrogen cylinders, hose) and kbga_0219 (dry powder P&ID).",
+  "label": "Model of a fixed dry chemical powder installation: nitrogen from the bottles drives the powder out of the vessel to the deck monitor and the hose station.",
+  "units": "m",
+  "view": {
+    "az": 18,
+    "el": 14
+  },
+  "parts": [
+    {
+      "id": "dcp",
+      "type": "dcp_installation",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "dcp",
+      "text": "Powder vessel",
+      "at": [
+        0,
+        2.3,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "dcp",
+      "text": "Powder",
+      "at": [
+        0.2,
+        1.3,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "dcp",
+      "text": "Dip tube",
+      "at": [
+        0.2,
+        1.9,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "dcp",
+      "text": "Nitrogen bottles",
+      "at": [
+        1.6,
+        1.3,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "dcp",
+      "text": "Release valve",
+      "at": [
+        2.0,
+        1.1,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "dcp",
+      "text": "Powder monitor",
+      "at": [
+        -3.0,
+        1.35,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "dcp",
+      "text": "Hose station",
+      "at": [
+        0,
+        0.9,
+        2.3
+      ],
+      "up": 40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "dcp.on": 1
+      },
+      "select": "dcp"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Discharge",
+      "text_on": "Reset",
+      "state": {
+        "dcp.on": 1
+      }
+    }
+  ],
+  "reset": true
+}

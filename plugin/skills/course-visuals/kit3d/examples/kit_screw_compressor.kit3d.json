@@ -1,0 +1,107 @@
+{
+  "_about": "Kit part screw_compressor (batch 2). Reference: Wikimedia Commons Screw compressor.jpg (https://commons.wikimedia.org/wiki/File:Screw_compressor.jpg), GEA industrial screw compressor; rotor sketch after RotaryScrewCompressor.gif.",
+  "label": "Cutaway model of a screw compressor: two meshing helical rotors carry the gas from the suction port to the discharge end and squeeze it as they turn.",
+  "units": "m",
+  "view": {
+    "az": 14,
+    "el": 14
+  },
+  "parts": [
+    {
+      "id": "scr",
+      "type": "screw_compressor",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "scr",
+      "text": "Suction port",
+      "at": [
+        -0.25,
+        1.76,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "scr",
+      "text": "Male rotor",
+      "at": [
+        0.0,
+        0.98,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "scr",
+      "text": "Female rotor",
+      "at": [
+        0.0,
+        0.7,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "scr",
+      "text": "Discharge port",
+      "at": [
+        1.0,
+        0.93,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "scr",
+      "text": "Motor",
+      "at": [
+        -1.8,
+        0.85,
+        0.3
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "scr",
+      "text": "Oil sump",
+      "at": [
+        0.9,
+        0.4,
+        0.3
+      ],
+      "up": -40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "scr.on": 1
+      },
+      "select": "scr"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Run the compressor",
+      "text_on": "Stop the compressor",
+      "state": {
+        "scr.on": 1
+      }
+    }
+  ],
+  "reset": true
+}

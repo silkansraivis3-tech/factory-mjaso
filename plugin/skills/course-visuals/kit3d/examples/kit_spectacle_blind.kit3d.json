@@ -1,0 +1,85 @@
+{
+  "_about": "Kit part spectacle_blind (batch 2). Reference: Gas Library spectacle_blind_flange (photo, Wikimedia Commons, Duesseldorf 2014) and kbga_0357 (blank flange, spool and spectacle flange arrangements).",
+  "label": "Model of a spectacle blind between two flanges: with the ring end in line the pipe is open, with the solid disc end in line the pipe is blanked.",
+  "units": "m",
+  "view": {
+    "az": 24,
+    "el": 12
+  },
+  "parts": [
+    {
+      "id": "sb",
+      "type": "spectacle_blind",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "sb",
+      "text": "Flange",
+      "at": [
+        -0.1,
+        0.45,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "sb",
+      "text": "Ring end (open)",
+      "at": [
+        0,
+        0.0,
+        0.0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "sb",
+      "text": "Disc end (blank)",
+      "at": [
+        0,
+        -0.72,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "sb",
+      "text": "Handle",
+      "at": [
+        0,
+        -1.2,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "sb.shut": 1
+      },
+      "select": "sb"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Turn the blind in",
+      "text_on": "Turn the blind out",
+      "state": {
+        "sb.shut": 1
+      }
+    }
+  ],
+  "reset": true
+}

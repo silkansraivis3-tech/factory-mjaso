@@ -1,0 +1,93 @@
+{
+  "_about": "Kit part eductor (batch 2). Reference: Gas Library kbga_0389 (H-type and Y-type eductor drawings).",
+  "label": "Cutaway model of an eductor: driving water through the nozzle pulls the cargo in at the suction branch; both mix in the throat and leave through the diffuser.",
+  "units": "m",
+  "view": {
+    "az": 12,
+    "el": 10
+  },
+  "parts": [
+    {
+      "id": "edu",
+      "type": "eductor",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "edu",
+      "text": "Driving inlet",
+      "at": [
+        -0.95,
+        0.08,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "edu",
+      "text": "Driving nozzle",
+      "at": [
+        -0.55,
+        0.03,
+        0
+      ],
+      "up": 50,
+      "side": -1
+    },
+    {
+      "part": "edu",
+      "text": "Suction branch",
+      "at": [
+        -0.48,
+        -0.5,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "edu",
+      "text": "Mixing throat",
+      "at": [
+        0.1,
+        0.05,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "edu",
+      "text": "Diffuser",
+      "at": [
+        0.9,
+        0.1,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "edu",
+      "text": "Discharge",
+      "at": [
+        1.37,
+        0,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {}
+  ],
+  "controls": [],
+  "reset": true
+}

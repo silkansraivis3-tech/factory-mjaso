@@ -1,0 +1,115 @@
+{
+  "_about": "Kit part shell_tube_heater (batch 2). Reference: Gas Library kbga_0527 (cutaway of an LNG heater coil) and kbga_0072 (cargo heater schematic); shell-and-tube layout after TEMA.",
+  "label": "Cutaway model of a shell-and-tube cargo heater: cargo flows through the tube bundle, steam or hot water through the shell round the baffles.",
+  "units": "m",
+  "view": {
+    "az": 16,
+    "el": 12
+  },
+  "parts": [
+    {
+      "id": "sth",
+      "type": "shell_tube_heater",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "sth",
+      "text": "Steam or hot water in",
+      "at": [
+        -0.7,
+        1.8,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "sth",
+      "text": "Cargo in",
+      "at": [
+        -1.5,
+        1.8,
+        0
+      ],
+      "up": 60,
+      "side": -1
+    },
+    {
+      "part": "sth",
+      "text": "Channel head",
+      "at": [
+        -1.5,
+        0.95,
+        0.4
+      ],
+      "up": -40,
+      "side": -1
+    },
+    {
+      "part": "sth",
+      "text": "Tube bundle",
+      "at": [
+        0,
+        0.95,
+        0
+      ],
+      "up": -50,
+      "side": 1
+    },
+    {
+      "part": "sth",
+      "text": "Baffle",
+      "at": [
+        0.0,
+        1.35,
+        0
+      ],
+      "up": 50,
+      "side": 1
+    },
+    {
+      "part": "sth",
+      "text": "Shell with lagging",
+      "at": [
+        0.4,
+        0.55,
+        0.0
+      ],
+      "up": -40,
+      "side": 1
+    },
+    {
+      "part": "sth",
+      "text": "Return head",
+      "at": [
+        1.8,
+        0.95,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "sth",
+      "text": "Cargo out",
+      "at": [
+        -1.5,
+        0.1,
+        0
+      ],
+      "up": -40,
+      "side": -1
+    }
+  ],
+  "steps": [
+    {}
+  ],
+  "controls": [],
+  "reset": true
+}

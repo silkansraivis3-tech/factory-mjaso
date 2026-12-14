@@ -1973,6 +1973,30 @@
                        "about": "the ship-shore ESD link: junction boxes on both sides, the electric umbilical, the pneumatic hose and the hand pendant"},
     "foam_system": {"family": "safety", "at": "the foam tank's base centre", "subs": ["tank", "pump", "proportioner", "monitor", "applicator"], "states": ["on"],
                     "about": "a deck foam system: concentrate tank (cut open), pump, proportioner (venturi cut open), deck foam monitor on its tower, applicator on a rack"},
+    "deepwell_pump": {"family": "machinery", "at": "the tank top's centre, y = 0", "subs": ["motor", "head", "column", "shaft", "pump"], "states": ["on"],
+                      "about": "a deepwell cargo pump in its tank, cut open: motor, gland head, discharge column with line shaft and bearings, three-stage pump and suction bell in the sump"},
+    "eductor": {"family": "machinery", "at": "the driving inlet's axis, x along the flow", "subs": ["nozzle", "suction", "throat", "diffuser"],
+                "about": "an eductor (jet pump) cut open: driving nozzle, suction chamber and branch, mixing throat, diffuser"},
+    "shell_tube_heater": {"family": "machinery", "at": "the axis's centre, along x", "subs": ["shell", "channel", "return", "tubes", "baffles"],
+                          "about": "a shell-and-tube cargo heater cut open: tube bundle between tube sheets, baffles, steam inlet and condensate outlet, channel head with cargo nozzles and pass partition"},
+    "reliquefaction_plant": {"family": "machinery", "at": "the skid's centre on the floor", "subs": ["compressor", "cooler", "condenser", "receiver"],
+                             "about": "a reliquefaction plant on its skid: boil-off compressor with motor, intercooler, lagged condenser, receiver, expansion valve, lines, platform and handrails"},
+    "recip_compressor": {"family": "machinery", "at": "the crankcase's floor centre, shaft along x", "subs": ["crankcase", "pistons"], "states": ["on"],
+                         "about": "a reciprocating oil-free boil-off compressor cut open: crankcase, crankshaft, crossheads, two stages with pistons, rods, rings and valves in the heads; runs when on"},
+    "screw_compressor": {"family": "machinery", "at": "the casing's floor centre, rotors along x", "subs": ["casing", "male", "female", "drive", "oil"], "states": ["on"],
+                         "about": "a twin-screw compressor cut open: male and female rotors meshing in the casing, suction and discharge ports, slide valve, motor, oil sump; turns when on"},
+    "vacuum_relief_valve": {"family": "safety", "at": "the flange's underside", "states": ["open"],
+                            "about": "a vacuum relief valve on a tank's vent line, cut open: flange, body and seat, spring-loaded disc that opens inward, flame screen and weather hood"},
+    "level_switch_set": {"family": "safety", "at": "the tank top's centre", "subs": ["gauge", "high", "overfill"], "states": ["level"],
+                         "about": "the tank level instruments in a cut-away tank: float gauge, independent high-level alarm switch and independent overfill sensor; the liquid rises with level"},
+    "boiler_gcu": {"family": "machinery", "at": "the base centre", "subs": ["chamber", "burner", "air", "drums", "tubes", "firing"], "states": ["on"],
+                   "about": "a gas combustion unit (kind gcu) or an auxiliary boiler (kind boiler) that burns the boil-off, cut open: burner, lined chamber with flame, air, stack; boiler: drums, tube bank, firing front"},
+    "spectacle_blind": {"family": "piping", "at": "the pipe axis at the plate's centre, pipe along x", "states": ["shut"],
+                        "about": "a spectacle blind between two pipe flanges: the figure-eight plate with one ring end and one disc end, slid to open or blank the line"},
+    "vent_snuffer": {"family": "safety", "at": "the riser's foot", "subs": ["riser", "ring", "valve", "bank"], "states": ["snuff"],
+                     "about": "the nitrogen snuffer of a vent riser, cut open at the injection ring: riser and hood with flame, nozzle ring, supply line, quick-opening valve, nitrogen bottle bank"},
+    "dcp_installation": {"family": "safety", "at": "the vessel's base centre", "subs": ["vessel", "bottles", "monitor", "hose"], "states": ["on"],
+                         "about": "a fixed dry chemical powder installation: powder vessel cut open, nitrogen bottles, discharge line, deck monitor on its post and a hose station"},
     "tank_c": {"family": "tanks", "at": "axis centre", "subs": ["liquid"],
                "about": "IMO type C: cylinder, dished ends, rings, saddles; cut open, liquid level, insulation"},
     "tank_sphere": {"family": "tanks", "at": "centre", "subs": ["liquid"], "about": "a spherical (Moss) tank on its skirt; cut open, liquid, insulation"},
@@ -3262,6 +3286,662 @@
       return !reduce;
     });
     k.anchor('label', [3.0, 2.4, 0]);
+  });
+
+  /* -------------------------------------------------------------------- cargo machinery (batch 2) */
+  /* a deepwell cargo pump in its tank, cut open: motor and gland on the tank top, the discharge column down to the
+     bottom with its line shaft and bearing spiders, the three-stage pump and the suction bell in the sump. depth
+     (5) is the drop from the tank top (draw shortened: a real one is 20 m or more); at = the tank top's centre, y = 0.
+     the state "<id>.on" turns the shaft and the impellers */
+  define('deepwell_pump', function (k, p) {
+    var self = k.cur, D = num(p.depth, 5), cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)];
+    var ex = cut ? { clip: cut, double: true } : { double: true }, i;
+    var body = M(k, p, 'steel_mid', ex), dark = k.mat('steel_dark', ex), fl = k.mat('flange'), ste = k.mat('steel'), pm = k.mat('pipe');
+    var mot = k.mat('engine'), blk = k.mat('steel_black'), liq = k.mat('lng', { opacity: 0.45, clip: cut || undefined });
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    k.box(2.6, 0.06, 2.6, k.mat('deck', ex), 0, -0.03, 0);                                      /* the tank top */
+    k.box(2.6, 0.08, 2.6, k.mat('deck', ex), 0, -D - 0.04, 0);                                   /* the tank bottom */
+    k.box(0.02, D, 2.6, k.mat('glass', { opacity: 0.12 }), 1.3, -D / 2, 0, { cast: false });     /* the tank's walls, ghosted */
+    k.box(2.6, D, 0.02, k.mat('glass', { opacity: 0.12 }), 0, -D / 2, -1.3, { cast: false });
+    k.box(2.58, D * 0.62, 2.58, liq, 0, -D + D * 0.31, 0, { cast: false });                      /* the cargo */
+    sub('motor');
+    k.cyl('y', 0.34, 1.0, mot, 0, 1.6, 0, { seg: 28 });
+    for (i = 0; i < 7; i++) { k.ring('y', 0.345, 0.012, k.mat('engine_dark'), 0, 1.15 + i * 0.14, 0, { seg: 24 }); }
+    k.cyl('y', 0.3, 0.22, blk, 0, 2.21, 0, { seg: 24 });                                        /* the fan cover */
+    k.box(0.3, 0.26, 0.26, k.mat('cabinet'), 0.42, 1.7, 0.08);                                  /* terminal box */
+    k.ring('y', 0.07, 0.015, ste, 0, 2.36, 0, { seg: 12 });                                     /* lifting eye */
+    k.anchor('label', [0, 2.4, 0]);
+    sub('head');
+    k.cyl('y', 0.58, 0.08, fl, 0, 0.04, 0, { seg: 32 });                                         /* the tank-top flange */
+    k.cyl('y', 0.3, 0.8, body, 0, 0.5, 0, { seg: 28, open: true });                              /* the gland housing */
+    k.cyl('y', 0.38, 0.06, fl, 0, 0.93, 0, { seg: 28 });
+    k.cyl('y', 0.36, 0.1, dark, 0, 1.06, 0, { seg: 28 });
+    k.cyl('y', 0.045, 0.7, ste, 0, 0.75, 0, { seg: 10 });                                       /* the shaft at the coupling */
+    k.cyl('y', 0.12, 0.14, dark, 0, 0.7, 0, { seg: 16 });                                       /* coupling */
+    k.cyl('y', 0.14, 0.1, k.mat('amber'), 0, 0.3, 0, { seg: 16 });                              /* the seal */
+    k.run([[0.28, 0.52, 0], [1.0, 0.52, 0], [1.0, 0, 0.0]], 0.1, pm);                           /* the discharge line leaving the head */
+    k.cyl('x', 0.15, 0.04, fl, 0.5, 0.52, 0, { seg: 18 });
+    k.ball(0.06, k.mat('trim'), 0.65, 0.88, 0.0, { seg: 14 });                                  /* its pressure gauge */
+    k.run([[0.65, 0.58, 0], [0.65, 0.84, 0]], 0.012, pm);
+    k.anchor('label', [0.7, 0.55, 0]);
+    sub('column');
+    var L = D - 1.5;
+    k.cyl('y', 0.22, L, body, 0, -L / 2, 0, { seg: 24, open: true });                            /* the discharge column */
+    for (i = 0; i <= L; i += 1.5) { k.ring('y', 0.225, 0.02, fl, 0, -i, 0, { seg: 24 }); }       /* its joints */
+    k.cyl('y', 0.24, 0.07, fl, 0, -0.02, 0, { seg: 24 });
+    k.anchor('label', [0.22, -2.2, 0]);
+    sub('shaft');
+    k.cyl('y', 0.04, D - 0.4, ste, 0, -(D - 0.4) / 2 + 0.3, 0, { seg: 10 });                     /* the line shaft */
+    for (i = 0.7; i < L; i += 1.5) { k.cyl('y', 0.075, 0.1, dark, 0, -i, 0, { seg: 12 }); k.ring('y', 0.14, 0.012, dark, 0, -i, 0, { seg: 12 }); }   /* bearing spiders */
+    k.anchor('label', [0, -3.4, 0]);
+    sub('pump');
+    var yb = -D + 0.25, spin = k.push([0, 0, 0]);
+    for (i = 0; i < 3; i++) {
+      k.cyl('y', 0.2, 0.1, k.mat('stainless'), 0, yb + 0.6 + i * 0.36, 0, { seg: 18, keep: true });       /* an impeller */
+      k.cyl('y', 0.08, 0.1, dark, 0, yb + 0.6 + i * 0.36, 0, { seg: 10, keep: true });
+    }
+    k.cone([0, yb + 0.14, 0], [0, -1, 0], 0.11, 0.22, k.mat('stainless'), { keep: true });         /* the inducer */
+    k.pop();
+    for (i = 0; i < 3; i++) {
+      k.cyl('y', 0.31, 0.3, body, 0, yb + 0.6 + i * 0.36, 0, { seg: 24, open: true });           /* a stage casing */
+      k.ring('y', 0.31, 0.014, fl, 0, yb + 0.76 + i * 0.36, 0, { seg: 24 });
+    }
+    k.cyl('y', 0.45, 0.28, dark, 0, yb + 0.1, 0, { seg: 24, open: true, r2: 0.3 });              /* the suction bell */
+    k.cyl('y', 0.56, 0.95, dark, 0, yb + 0.15, 0, { seg: 24, open: true });                      /* the pump sump */
+    k.cyl('y', 0.58, 0.05, fl, 0, yb - 0.3, 0, { seg: 24 });
+    k.anchor('label', [0.3, yb + 0.85, 0]);
+    k.cur = self;
+    k.anchor('label', [0, 2.4, 0]);
+    k.state(self.id + '.on', 0, function (v) { spin.visible = true; });
+    k.anim(self.id, function (t, on) {
+      if (!on) { return false; }
+      spin.rotation.y = reduce ? 0 : t * 7; return !reduce;
+    });
+  });
+
+  /* an eductor (jet pump) cut open along its axis: the driving nozzle, the suction chamber with its suction branch, the
+     mixing throat and the diffuser. type "h" (suction branch at the side) as the maker's drawing; at = the nozzle's
+     axis at the inlet flange's centre; the flow runs along +x. the driving water and the suction are drawn as arrows */
+  define('eductor', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)];
+    var ex = cut ? { clip: cut, double: true } : { double: true }, i;
+    var body = M(k, p, 'steel_mid', ex), dark = k.mat('steel_dark', ex), fl = k.mat('flange'), ste = k.mat('stainless', ex);
+    var drv = k.mat('lng'), suc = k.mat('amber'), mix = k.mat({ color: '#9bd0e8', rough: 0.2, metal: 0 });
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    function flange(x, y, z, r, axis) { k.cyl(axis, r, 0.04, fl, x, y, z, { seg: 22 }); for (i = 0; i < 8; i++) { var a = i / 8 * 6.283; k.ball(0.012, ste, x + (axis === 'x' ? 0 : Math.cos(a) * r * 0.82), y + (axis === 'y' ? 0 : Math.cos(a) * r * 0.82 * (axis === 'x' ? 1 : 0)), z + Math.sin(a) * r * 0.82 * (axis === 'y' ? 1 : (axis === 'x' ? 1 : 0)), { seg: 5 }); } }
+    sub('nozzle');
+    k.cyl('x', 0.08, 0.3, body, -0.95, 0, 0, { seg: 20, open: true });                          /* the driving inlet pipe */
+    flange(-1.12, 0, 0, 0.17, 'x');
+    k.cyl('x', 0.08, 0.4, dark, -0.55, 0, 0, { seg: 20, open: true, r2: 0.03 });                 /* the driving nozzle, narrowing */
+    k.cyl('x', 0.2, 0.06, fl, -0.8, 0, 0, { seg: 24 });                                          /* the nozzle's flange into the chamber */
+    k.cone([-0.62, 0, 0], [1, 0, 0], 0.05, 0.14, drv);                                           /* the driving water */
+    k.cone([-0.92, 0, 0], [1, 0, 0], 0.05, 0.14, drv);
+    k.anchor('label', [-0.9, 0.12, 0]);
+    sub('suction');
+    k.cyl('x', 0.21, 0.6, body, -0.45, 0, 0, { seg: 28, open: true });                           /* the suction chamber */
+    k.cyl('y', 0.13, 0.55, body, -0.48, -0.4, 0, { seg: 22, open: true });                       /* the suction branch, down */
+    flange(-0.48, -0.7, 0, 0.19, 'y');
+    k.cone([-0.48, -0.1, 0], [0, 1, 0], 0.05, 0.14, suc);                                        /* what is sucked in */
+    k.cone([-0.48, -0.45, 0], [0, 1, 0], 0.05, 0.14, suc);
+    k.anchor('label', [-0.48, -0.7, 0]);
+    sub('throat');
+    k.cyl('x', 0.05, 0.55, body, 0.1, 0, 0, { seg: 20, open: true });                            /* the mixing throat */
+    k.cyl('x', 0.07, 0.04, fl, -0.18, 0, 0, { seg: 20 });
+    k.cone([0.2, 0, 0], [1, 0, 0], 0.035, 0.12, mix);
+    k.anchor('label', [0.1, 0.1, 0]);
+    sub('diffuser');
+    k.cyl('x', 0.05, 0.95, body, 0.88, 0, 0, { seg: 24, open: true, r2: 0.15 });                 /* the diffuser widening to the discharge */
+    flange(1.37, 0, 0, 0.23, 'x');
+    k.cone([1.0, 0, 0], [1, 0, 0], 0.07, 0.16, mix);
+    k.cone([0.62, 0, 0], [1, 0, 0], 0.045, 0.12, mix);
+    k.anchor('label', [1.1, 0.16, 0]);
+    k.cur = self;
+    [0.25, 1.0].forEach(function (x) { k.box(0.16, 0.5, 0.3, k.mat('saddle'), x, -0.43, 0); });
+    k.box(2.0, 0.04, 0.4, k.mat('foundation'), 0.15, -0.55 - 0.13, 0);
+    k.anchor('label', [0.2, 0.3, 0]);
+  });
+
+  /* a shell-and-tube cargo heater cut open along its length: the tube bundle between two tube sheets, the baffles, the
+     shell with its steam (hot water) inlet on top and outlet below, the channel head with the cargo inlet and outlet and
+     its pass partition, the return head. at = the axis's centre; the axis runs along x, 0.95 m above the base */
+  define('shell_tube_heater', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)];
+    var ex = cut ? { clip: cut, double: true } : { double: true }, i, j, ay = 0.95;
+    var body = M(k, p, 'steel_mid', ex), fl = k.mat('flange'), ste = k.mat('stainless', ex), lag = k.mat('insulation', ex), dark = k.mat('steel_dark', ex);
+    var cold = k.mat('cold'), hot = k.mat('red');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('shell');
+    k.cyl('x', 0.5, 2.5, body, 0, ay, 0, { seg: 36, open: true });
+    for (i = 0; i < 6; i++) { k.ring('x', 0.512, 0.012, k.mat('steel_dark'), -1.0 + i * 0.4, ay, 0, { seg: 36 }); }   /* the lagging's bands */
+    k.cyl('x', 0.54, 2.3, lag, 0.0, ay, 0, { seg: 36, open: true });                            /* the lagging */
+    [-0.8, 0.8].forEach(function (x) { k.box(0.2, 0.42, 0.7, k.mat('saddle'), x, 0.21, 0); k.box(0.34, 0.05, 0.8, k.mat('foundation'), x, 0.02, 0); });
+    k.cyl('y', 0.11, 0.4, body, -0.7, ay + 0.65, 0, { seg: 20 }); k.cyl('y', 0.18, 0.04, fl, -0.7, ay + 0.85, 0, { seg: 20 });   /* the steam inlet */
+    k.cyl('y', 0.08, 0.35, body, 0.8, 0.28 - 0.05, 0, { seg: 16 }); k.cyl('y', 0.14, 0.04, fl, 0.8, 0.0 + 0.05, 0, { seg: 16, keep: false });   /* condensate outlet */
+    k.cone([-0.7, ay + 0.62, 0], [0, -1, 0], 0.07, 0.16, hot);
+    k.anchor('label', [-0.7, ay + 0.9, 0]);
+    sub('channel');
+    k.cyl('x', 0.5, 0.5, body, -1.5, ay, 0, { seg: 36, open: true });
+    k.cyl('x', 0.58, 0.06, fl, -1.24, ay, 0, { seg: 36 });
+    k.cyl('x', 0.58, 0.06, fl, -1.78, ay, 0, { seg: 36 });
+    k.cyl('x', 0.5, 0.03, dark, -1.8, ay, 0, { seg: 36 });                                       /* the channel cover */
+    k.box(0.03, 0.02, 0.98, dark, -1.5, ay, 0);                                                  /* the pass partition */
+    k.box(0.45, 0.02, 0.96, dark, -1.5, ay + 0.0, 0);
+    k.cyl('y', 0.1, 0.35, body, -1.5, ay + 0.65, 0, { seg: 18 }); k.cyl('y', 0.17, 0.04, fl, -1.5, ay + 0.84, 0, { seg: 18 });     /* cargo in */
+    k.cyl('y', 0.1, 0.35, body, -1.5, ay - 0.65, 0, { seg: 18 }); k.cyl('y', 0.17, 0.04, fl, -1.5, ay - 0.84, 0, { seg: 18 });     /* cargo out */
+    k.cone([-1.5, ay + 0.64, 0], [0, -1, 0], 0.07, 0.16, cold);
+    k.cone([-1.5, ay - 0.62, 0], [0, -1, 0], 0.07, 0.16, k.mat('lng'));
+    k.anchor('label', [-1.5, ay + 0.9, 0]);
+    sub('return');
+    k.cyl('x', 0.5, 0.35, body, 1.55, ay, 0, { seg: 36, open: true });
+    k.cyl('x', 0.58, 0.06, fl, 1.27, ay, 0, { seg: 36 });
+    var hg = new T.SphereGeometry(0.5, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2); hg.scale(1, 0.45, 1); hg.rotateZ(-Math.PI / 2);
+    k.add(hg, body, 1.72, ay, 0);
+    k.anchor('label', [1.7, ay + 0.5, 0]);
+    sub('tubes');
+    k.cyl('x', 0.5, 0.07, ste, -1.2, ay, 0, { seg: 36 });                                        /* the tube sheets */
+    k.cyl('x', 0.5, 0.07, ste, 1.25, ay, 0, { seg: 36 });
+    var pos = [];
+    for (i = -4; i <= 4; i++) { for (j = -4; j <= 4; j++) { if (Math.sqrt(i * i + j * j) * 0.095 < 0.4 && Math.abs(j) > 0) { pos.push([0, ay + j * 0.095 - (j > 0 ? 0.0 : 0), i * 0.095]); } } }
+    var tg = new T.CylinderGeometry(0.02, 0.02, 2.5, 8); tg.rotateZ(-Math.PI / 2);
+    k.many(tg, ste, pos);                                                                         /* the tube bundle */
+    sub('baffles');
+    [-0.65, 0.0, 0.65].forEach(function (x, n) {                                                  /* each baffle leaves a window (top, bottom, top) */
+      var g = new T.CylinderGeometry(0.47, 0.47, 0.02, 32, 1, false, 0, Math.PI * 2); g.rotateZ(-Math.PI / 2);
+      var m = k.add(g, dark, x, ay + (n % 2 ? 0.0 : 0.0), 0);
+    });
+    k.cur = self;
+    k.anchor('label', [0, ay + 0.9, 0]);
+  });
+
+  /* a reliquefaction plant on its skid: the boil-off gas compressor with its motor, the intercooler above, the
+     horizontal condenser (cold, lagged), the receiver (separator) standing, the expansion valve and the lines that join
+     them, in a frame with a platform and handrails. at = the skid's centre on the floor; 6.4 x 3.2 m; the gas
+     comes in at the compressor (-x) and the liquid leaves the receiver (+x) */
+  define('reliquefaction_plant', function (k, p) {
+    var self = k.cur, i, dark = k.mat('steel_dark'), ste = k.mat('steel'), pm = k.mat('pipe'), found = k.mat('foundation'), fl = k.mat('flange');
+    var body = M(k, p, 'steel_mid'), gas = k.mat('gas'), cold = k.mat('cold'), lag = k.mat('insulation'), mot = k.mat('engine'), red = k.mat('red');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    k.box(6.4, 0.18, 0.2, found, 0, 0.09, 1.5); k.box(6.4, 0.18, 0.2, found, 0, 0.09, -1.5);       /* the skid frame */
+    for (i = 0; i < 5; i++) { k.box(0.16, 0.16, 3.2, found, -3.1 + i * 1.55, 0.09, 0); }
+    [[-3.1, 1.5], [3.1, 1.5], [-3.1, -1.5], [3.1, -1.5], [0, 1.5], [0, -1.5]].forEach(function (c) { k.box(0.14, 3.0, 0.14, dark, c[0], 1.68, c[1]); });
+    k.box(6.4, 0.12, 0.14, dark, 0, 3.12, 1.5); k.box(6.4, 0.12, 0.14, dark, 0, 3.12, -1.5);         /* the top frame */
+    k.box(0.14, 0.12, 3.14, dark, -3.1, 3.12, 0); k.box(0.14, 0.12, 3.14, dark, 3.1, 3.12, 0);
+    k.box(6.2, 0.04, 0.04, k.mat('yellow'), 0, 1.2, 1.5); k.box(6.2, 0.04, 0.04, k.mat('yellow'), 0, 1.65, 1.5);   /* handrails */
+    k.box(2.2, 0.04, 1.4, k.mat('floor_dark'), -1.4, 2.0, -0.1);                                    /* the platform */
+    sub('compressor');
+    k.box(2.0, 0.1, 1.0, found, -2.0, 0.05, 0.1);                                                    /* the compressor's bedplate */
+    k.box(1.0, 0.62, 0.8, body, -1.65, 0.45, 0.1); k.box(1.04, 0.08, 0.84, dark, -1.65, 0.8, 0.1);   /* the crankcase and its top plate */
+    for (i = 0; i < 3; i++) { k.box(0.04, 0.5, 0.82, dark, -1.95 + i * 0.3, 0.45, 0.1); }              /* its stiffening ribs */
+    k.box(0.4, 0.3, 0.05, k.mat('trim'), -1.65, 0.5, 0.52);                                         /* the inspection cover */
+    [[-2.0, 0.17], [-1.4, 0.12]].forEach(function (c) {
+      k.box(0.3, 0.3, 0.3, dark, c[0], 1.0, 0.1);                                                     /* the crosshead guide (distance piece) */
+      k.cyl('y', c[1], 0.62, red, c[0], 1.4, 0.1, { seg: 20 });                                       /* a stage cylinder */
+      k.ring('y', c[1] + 0.005, 0.012, ste, c[0], 1.18, 0.1, { seg: 20 }); k.ring('y', c[1] + 0.005, 0.012, ste, c[0], 1.62, 0.1, { seg: 20 });
+      k.cyl('y', c[1] + 0.05, 0.16, ste, c[0], 1.78, 0.1, { seg: 20 });                               /* the cooler head ... */
+      for (var f = 0; f < 5; f++) { k.ring('y', c[1] + 0.055, 0.012, ste, c[0], 1.72 + f * 0.03, 0.1, { seg: 20 }); }   /* ... with its fins */
+      k.cyl('x', 0.06, 0.34, k.mat('engine'), c[0], 1.7, 0.1 + c[1] + 0.1, { seg: 12 });             /* the valve cover */
+    });
+    k.cyl('x', 0.45, 0.6, mot, -2.7, 0.62, 0.1, { seg: 28 });                                         /* the motor */
+    for (i = 0; i < 4; i++) { k.ring('x', 0.455, 0.014, k.mat('engine_dark'), -2.9 + i * 0.13, 0.62, 0.1, { seg: 28 }); }
+    k.box(0.5, 0.1, 0.7, dark, -2.7, 0.12, 0.1); k.box(0.26, 0.22, 0.24, k.mat('cabinet'), -2.65, 1.14, 0.1);   /* its feet and terminal box */
+    k.cyl('x', 0.2, 0.28, k.mat('yellow'), -2.27, 0.62, 0.1, { seg: 18 });                            /* the coupling guard */
+    k.cyl('x', 0.08, 0.5, ste, -2.3, 0.62, 0.1, { seg: 10 });                                         /* the shaft through the coupling */
+    k.cyl('x', 0.38, 0.1, dark, -1.08, 0.62, 0.1, { seg: 24 });                                       /* the flywheel */
+    k.anchor('label', [-1.7, 1.95, 0.1]);
+    sub('cooler');
+    k.cyl('x', 0.3, 1.5, k.mat('shell'), -1.4, 2.35, 0.2, { seg: 24 });                              /* the intercooler */
+    k.cyl('x', 0.33, 0.06, fl, -2.12, 2.35, 0.2, { seg: 24 }); k.cyl('x', 0.33, 0.06, fl, -0.68, 2.35, 0.2, { seg: 24 });
+    k.cyl('x', 0.36, 0.3, k.mat('shell'), -2.35, 2.35, 0.2, { seg: 24 });
+    k.anchor('label', [-1.4, 2.8, 0.2]);
+    sub('condenser');
+    k.cyl('x', 0.52, 2.6, lag, 1.2, 0.85, 0.3, { seg: 30 });                                         /* the condenser, lagged */
+    k.cyl('x', 0.54, 0.08, fl, -0.12, 0.85, 0.3, { seg: 30 }); k.cyl('x', 0.54, 0.08, fl, 2.52, 0.85, 0.3, { seg: 30 });
+    for (i = 0; i < 4; i++) { k.ring('x', 0.525, 0.012, ste, 0.2 + i * 0.7, 0.85, 0.3, { seg: 30 }); }
+    k.cyl('y', 0.1, 0.45, ste, 0.6, 1.5, 0.3, { seg: 14 }); k.cyl('y', 0.1, 0.45, ste, 1.9, 0.2, 0.3, { seg: 14 });   /* the cooling water nozzles */
+    k.anchor('label', [1.3, 1.5, 0.3]);
+    sub('receiver');
+    k.cyl('y', 0.42, 1.9, k.mat('shell'), 2.6, 1.15, -0.8, { seg: 28 });                              /* the receiver (separator) */
+    var rg = new T.SphereGeometry(0.42, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2); rg.scale(1, 0.5, 1);
+    k.add(rg, k.mat('shell'), 2.6, 2.1, -0.8);
+    k.cyl('y', 0.05, 0.3, ste, 2.6, 0.12, -0.8, { seg: 8 });
+    k.box(0.1, 0.5, 0.02, k.mat('glass'), 2.2, 1.2, -0.8);                                           /* its level glass */
+    k.anchor('label', [2.6, 2.4, -0.8]);
+    k.cur = self;
+    k.run([[-1.4, 2.05, 0.2], [-1.4, 1.84, 0.1]], 0.05, gas);                                        /* the lines: gas stage to stage... */
+    k.run([[-1.4, 1.84, 0.1], [-0.7, 1.84, 0.1], [-0.7, 2.35, 0.2]], 0.05, gas);
+    k.run([[-2.35, 2.35, 0.2], [-2.35, 2.1, 0.2], [-2.0, 2.1, 0.1], [-2.0, 1.86, 0.1]], 0.05, gas);
+    k.run([[-0.68, 2.35, 0.2], [0.6, 2.35, 0.3], [0.6, 1.5, 0.3]], 0.06, gas);                      /* ... then to the condenser */
+    k.run([[1.9, 0.2, 0.3], [1.9, 0.12, 0.3], [2.6, 0.12, 0.3], [2.6, 0.12, -0.8]], 0.05, cold);    /* the liquid to the receiver */
+    k.run([[-3.1, 0.3, 0.9], [-2.0, 0.3, 0.9], [-2.0, 0.5, 0.5]], 0.07, gas);                       /* the boil-off in */
+    k.cyl('x', 0.22, 0.28, ste, 2.35, 0.12, 0.3, { seg: 14 });
+    k.cone([2.35, 0.12, 0.3], [1, 0, 0], 0.17, 0.2, red);                                            /* the expansion valve */
+    k.cyl('y', 0.03, 0.3, ste, 2.35, 0.32, 0.3, { seg: 6 }); k.ring('y', 0.1, 0.015, red, 2.35, 0.46, 0.3, { seg: 14 });
+    k.run([[2.6, 2.1, -0.8], [2.6, 2.4, -0.8], [3.4, 2.4, -0.8], [3.4, 0.6, -0.8]], 0.05, gas);      /* the vapour back, and the liquid out */
+    k.run([[2.6, 0.0, -0.8], [3.4, 0.0, -0.8]], 0.05, cold);
+    k.anchor('label', [0, 3.3, 0]);
+  });
+
+  /* a reciprocating (oil-free) boil-off compressor cut open: the crankcase, the crankshaft with its crank webs, the
+     crossheads, the first-stage (large) and second-stage (small) cylinders with piston, rod, rings and the suction and
+     discharge valves in the head, the cooling jackets. at = the crankcase's floor centre; the shaft runs along x.
+     the state "<id>.on" turns the crank and moves the pistons */
+  define('recip_compressor', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)], i;
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var cas = M(k, p, 'steel', ex), dark = k.mat('steel_dark', ex), red = k.mat('red', ex), blue = k.mat('engine'), ste = k.mat('stainless'), fl = k.mat('flange');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('crankcase');
+    k.box(1.7, 0.7, 0.8, cas, 0, 0.5, 0); k.box(1.9, 0.1, 1.0, k.mat('foundation'), 0, 0.05, 0);
+    k.box(1.74, 0.04, 0.84, dark, 0, 0.87, 0);
+    k.cyl('x', 0.06, 1.9, ste, 0, 0.5, 0, { seg: 12 });                                              /* the crankshaft */
+    k.cyl('z', 0.34, 0.1, dark, 0.95, 0.5, 0, { seg: 24 }); k.cyl('x', 0.38, 0.16, dark, 1.05, 0.5, 0, { seg: 28 });   /* the flywheel */
+    k.anchor('label', [0.5, 0.2, 0.4]);
+    var cx = [-0.45, 0.45], cr = [0.18, 0.13], pins = [], rods = [], heads = [], crossy = 0.95;
+    for (i = 0; i < 2; i++) {
+      var x = cx[i];
+      k.box(0.34, 0.28, 0.34, dark, x, 1.01, 0);                                                      /* the distance piece / crosshead guide */
+      k.cyl('y', cr[i], 0.85, red, x, 1.55, 0, { seg: 28, open: true });                              /* the cylinder with its water jacket */
+      k.cyl('y', cr[i] + 0.04, 0.06, red, x, 1.98, 0, { seg: 28 });
+      k.cyl('y', cr[i] + 0.03, 0.05, fl, x, 1.12, 0, { seg: 28 });
+      k.cyl('y', cr[i] + 0.03, 0.05, fl, x, 1.99 + 0.02, 0, { seg: 28 });
+      k.cyl('y', cr[i] * 0.55, 0.12, blue, x + cr[i] * 0.9 * 0, 2.1, 0, { seg: 16 });                 /* the valve cover (suction and discharge valves) */
+      k.cyl('y', cr[i] * 0.3, 0.1, ste, x - cr[i] * 0.4, 2.0, 0.0, { seg: 12 });
+      k.cyl('y', cr[i] * 0.3, 0.1, ste, x + cr[i] * 0.4, 2.0, 0.0, { seg: 12 });                      /* the valve discs seen in the cut */
+      k.cyl('x', 0.07, 0.34, blue, x + cr[i] + 0.15, 2.0, -cr[i] * 0.2, { seg: 14 });                 /* the gas nozzles */
+    }
+    sub('pistons');
+    var mv = [];
+    for (i = 0; i < 2; i++) {
+      var g = k.push([cx[i], 0, 0]);
+      k.cyl('y', cr[i] * 0.92, 0.2, ste, 0, 1.3, 0, { seg: 24, keep: true });                           /* the piston */
+      for (var r = 0; r < 3; r++) { k.ring('y', cr[i] * 0.93, 0.008, dark, 0, 1.24 + r * 0.05, 0, { seg: 24, keep: true }); }
+      k.cyl('y', 0.03, 0.6, ste, 0, 1.0, 0, { seg: 8, keep: true });                                    /* the piston rod */
+      k.box(0.16, 0.1, 0.14, dark, 0, 0.72, 0, { keep: true });                                         /* the crosshead */
+      k.pop(); mv.push(g);
+      rods.push(k.add(new T.CylinderGeometry(0.018, 0.018, 1, 8), ste, 0, 0, 0, { keep: true }));
+      pins.push(k.ball(0.04, dark, 0, 0, 0, { seg: 10, keep: true }));
+      k.cyl('x', 0.14, 0.04, dark, cx[i] - 0.1, 0.5, 0, { seg: 20 });
+    }
+    k.anchor('label', [cx[1], 1.5, 0]);
+    k.cur = self;
+    var cr0 = 0.1, lr = 0.5;
+    function turn(a) {
+      for (var n = 0; n < 2; n++) {
+        var th = a + n * 1.6, px = cx[n], py = 0.5 + cr0 * Math.cos(th), pz = cr0 * Math.sin(th);
+        var yc = 0.5 + cr0 * Math.cos(th) + Math.sqrt(lr * lr - Math.pow(cr0 * Math.sin(th), 2));
+        mv[n].position.y = yc - 0.62 - 0.0 + 0.0; pins[n].position.set(px, py, pz);
+        var dx = new T.Vector3(0, yc - py, -pz), len = dx.length();
+        rods[n].scale.set(1, len, 1); rods[n].position.set(px, (yc + py) / 2, pz / 2 * 0 + (-0)); rods[n].position.z = pz / 2 * 1;
+        rods[n].quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dx.normalize());
+      }
+    }
+    turn(0.0);
+    k.state(self.id + '.on', 0, function () {});
+    k.anim(self.id, function (t, on) { if (!on) { return false; } turn(reduce ? 0 : t * 4); return !reduce; });
+  });
+
+  /* a twin-rotor screw compressor cut open: the casing with the male (4 lobes) and female (6 lobes) rotors meshing on
+     the helix, the suction port at the motor end, the discharge port at the far end, the slide valve for capacity
+     control, the motor and the oil sump below. at = the casing's floor centre; the rotors run along x; the state
+     "<id>.on" turns them */
+  define('screw_compressor', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)], i, a;
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var cas = M(k, p, 'steel_dark', ex), rot = k.mat('stainless', ex), fl = k.mat('flange'), mot = k.mat('engine'), dark = k.mat('steel_black');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    var y1 = 0.98, y2 = 0.7, L = 1.1, M_ = 30;
+    sub('casing');
+    k.box(3.4, 0.14, 0.9, k.mat('foundation'), 0.3, 0.07, 0);
+    k.cyl('x', 0.28, L + 0.2, cas, 0.05, y1, 0, { seg: 28, open: true });                              /* the casing: two bores that meet */
+    k.cyl('x', 0.24, L + 0.2, cas, 0.05, y2, 0, { seg: 28, open: true });
+    k.cyl('x', 0.33, 0.08, fl, -0.58, y1, 0, { seg: 24 }); k.cyl('x', 0.33, 0.08, fl, 0.68, y1, 0, { seg: 24 });
+    k.cyl('x', 0.29, 0.08, fl, -0.58, y2, 0, { seg: 24 }); k.cyl('x', 0.29, 0.08, fl, 0.68, y2, 0, { seg: 24 });
+    k.cyl('y', 0.18, 0.5, k.mat('steel_mid'), -0.25, y1 + 0.5, 0, { seg: 18 });                           /* the suction port */
+    k.cyl('y', 0.26, 0.05, fl, -0.25, y1 + 0.76, 0, { seg: 18 });
+    k.cyl('x', 0.14, 0.5, k.mat('steel_mid'), 0.9, y1 - 0.05, 0, { seg: 18 });                             /* the discharge port, axial */
+    k.cyl('x', 0.2, 0.05, fl, 1.16, y1 - 0.05, 0, { seg: 18 });
+    k.cyl('x', 0.27, 0.34, cas, -0.9, (y1 + y2) / 2, 0, { seg: 20, open: true });                          /* the bearing and seal housing */
+    k.cyl('x', 0.2, 0.5, k.mat('steel_mid'), 0.55, y2 - 0.55, 0, { seg: 20, open: true });                  /* the slide valve's cylinder */
+    k.box(0.6, 0.12, 0.3, k.mat('steel_dark'), 0.1, (y1 + y2) / 2 - 0.3, 0.0);
+    k.anchor('label', [-0.25, y1 + 0.85, 0]);
+    var spin = [];
+    function rotor(cy, R, lobes, sgn, lab) {
+      sub(lab);
+      var g = k.push([0, cy, 0]), pos = [], n, m, th, xx;
+      k.cyl('x', R * 0.55, L, rot, 0.05, 0, 0, { seg: 20, keep: true });                                    /* the rotor's core */
+      for (n = 0; n < lobes; n++) {
+        for (m = 0; m < M_; m++) {
+          xx = 0.05 - L / 2 + (m + 0.5) * L / M_;
+          th = n / lobes * Math.PI * 2 + sgn * (m / M_) * Math.PI * (lobes === 4 ? 1.5 : 1.0);
+          pos.push({ at: [xx, Math.cos(th) * R * 0.8, Math.sin(th) * R * 0.8], rx: th });
+        }
+      }
+      var im = k.many(new T.BoxGeometry(L / M_ * 1.3, R * 0.55, R * (lobes === 4 ? 0.62 : 0.4)), rot, pos);
+      im.userData.keep = true; k.pop(); spin.push(g); return g;
+    }
+    var gm = rotor(y1, 0.27, 4, 1, 'male'), gf = rotor(y2, 0.22, 6, -1, 'female');
+    k.cyl('x', 0.06, 0.5, rot, -0.75, y1, 0, { seg: 12 }); k.cyl('x', 0.05, 0.4, rot, -0.75, y2, 0, { seg: 12 });
+    sub('drive');
+    k.cyl('x', 0.45, 1.1, mot, -1.8, y1 - 0.15, 0, { seg: 30 });
+    for (i = 0; i < 8; i++) { k.ring('x', 0.455, 0.012, k.mat('engine_dark'), -2.25 + i * 0.13, y1 - 0.15, 0, { seg: 28 }); }
+    k.cyl('x', 0.1, 0.5, k.mat('steel_mid'), -1.0, y1 - 0.15, 0, { seg: 14 });                              /* coupling */
+    k.cyl('x', 0.36, 0.12, dark, -2.4, y1 - 0.15, 0, { seg: 24 });
+    k.box(0.32, 0.26, 0.24, k.mat('cabinet'), -1.9, y1 + 0.45, 0.2);
+    k.anchor('label', [-1.8, y1 + 0.7, 0]);
+    sub('oil');
+    k.cyl('x', 0.3, 1.6, k.mat('shell'), 0.5, 0.42, 0.0, { seg: 26 });
+    k.cyl('y', 0.04, 0.3, k.mat('steel_mid'), 0.5, 0.62, 0.0, { seg: 8 });
+    k.anchor('label', [0.9, 0.3, 0.25]);
+    k.cur = self;
+    k.state(self.id + '.on', 0, function () {});
+    k.anim(self.id, function (t, on) {
+      if (!on) { return false; }
+      gm.rotation.x = reduce ? 0 : t * 2; gf.rotation.x = reduce ? 0 : -t * 2 * 4 / 6; return !reduce;
+    });
+  });
+
+  /* a vacuum relief valve on a cargo tank's vent line, cut open: the flange to the tank, the body with its seat, the
+     spring-loaded disc that opens INWARD when the tank pressure falls below the air outside, the guide stem, the
+     flame screen and the weather hood on top. at = the flange's underside; the state "<id>.open" (0..1) draws the
+     disc in and shows the air entering */
+  define('vacuum_relief_valve', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)], i;
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var body = M(k, p, 'steel_mid', ex), fl = k.mat('flange'), dark = k.mat('steel_dark'), ste = k.mat('steel'), mid = k.mat('steel_mid');
+    k.cyl('y', 0.32, 0.05, fl, 0, 0.025, 0, { seg: 30 });                                         /* the flange to the tank */
+    for (i = 0; i < 12; i++) { var a = i / 12 * 6.283; k.ball(0.014, ste, Math.cos(a) * 0.27, 0.055, Math.sin(a) * 0.27, { seg: 5 }); }
+    k.cyl('y', 0.2, 0.22, body, 0, 0.16, 0, { seg: 28, open: true });                              /* the neck */
+    k.cyl('y', 0.3, 0.3, body, 0, 0.4, 0, { seg: 30, open: true });                                /* the valve body */
+    k.cyl('y', 0.14, 0.06, dark, 0, 0.27, 0, { seg: 20, open: true });                             /* the seat ring */
+    k.cyl('y', 0.31, 0.04, fl, 0, 0.57, 0, { seg: 30 });
+    var mv = k.push([0, 0, 0]);
+    k.cyl('y', 0.18, 0.03, dark, 0, 0.3, 0, { seg: 24, keep: true });                              /* the disc, seated from above */
+    k.cyl('y', 0.2, 0.012, k.mat('rubber'), 0, 0.282, 0, { seg: 24, keep: true });                  /* its soft seal */
+    k.cyl('y', 0.025, 0.46, ste, 0, 0.2, 0, { seg: 8, keep: true });                               /* the stem */
+    for (i = 0; i < 7; i++) { k.ring('y', 0.075, 0.008, ste, 0, 0.1 + i * 0.026, 0, { seg: 10, keep: true }); }   /* the spring below it */
+    k.pop();
+    k.cyl('y', 0.06, 0.02, dark, 0, 0.06, 0, { seg: 10 });                                         /* the spring's seat, fixed */
+    k.seg([-0.18, 0.06, 0], [0.18, 0.06, 0], 0.012, dark); k.seg([0, 0.06, -0.18], [0, 0.06, 0.18], 0.012, dark);   /* the guide spider */
+    k.cyl('y', 0.26, 0.16, k.mat('steel_black', ex), 0, 0.66, 0, { seg: 28, open: true });         /* the flame screen */
+    for (i = 0; i < 10; i++) { k.ring('y', 0.262, 0.005, ste, 0, 0.6 + i * 0.016, 0, { seg: 28 }); }
+    k.cyl('y', 0.34, 0.03, k.mat('steel', ex), 0, 0.77, 0, { seg: 30, r2: 0.04 });                  /* the weather hood */
+    k.cyl('y', 0.04, 0.07, ste, 0, 0.8, 0, { seg: 8 });
+    var air = [];
+    for (i = 0; i < 2; i++) { air.push(k.cone([0.4 - i * 0.05, 0.64 - i * 0.18, 0.1], [-1, -0.2, 0], 0.05, 0.14, k.mat('lng'), { keep: true })); }
+    air.push(k.cone([0.0, 0.5, 0.0], [0, -1, 0], 0.05, 0.14, k.mat('lng'), { keep: true }));
+    if (cut) { k.lines([-0.3, 0.25, 0, -0.3, 0.55, 0, 0.3, 0.25, 0, 0.3, 0.55, 0], '#3f4a54'); }
+    k.anchor('label', [0, 0.85, 0]);
+    k.anchor('disc', [0.1, 0.3, 0]);
+    k.state(self.id + '.open', 0, function (v) { mv.position.y = -0.06 * v; air.forEach(function (c) { c.visible = v > 0.05; }); });
+  });
+
+  /* the tank level instruments on a cargo tank's top, with the liquid in a cut-away tank: the float level gauge
+     (still pipe, float and head), the independent high-level alarm switch (float on a rod, amber lamp) and the
+     independent overfill sensor (second float, red lamp, cuts the loading by ESD). at = the tank top's centre. the
+     state "<id>.level" (0..1) raises the liquid; the floats rise with it and each switch's lamp lights at its level */
+  define('level_switch_set', function (k, p) {
+    var self = k.cur, H = num(p.h, 3.4), i, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)];
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var ste = k.mat('steel'), dark = k.mat('steel_dark'), fl = k.mat('flange'), pm = k.mat('pipe'), blk = k.mat('steel_black');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    k.box(3.4, 0.06, 1.8, k.mat('deck', ex), 0, 0.03, 0);                                           /* the tank top */
+    var sh = k.mat('steel', ex), ins = k.mat('insulation', ex);
+    k.box(3.4, H, 0.1, sh, 0, -H / 2, -0.9);                                                         /* the tank's wall, cut: steel with its insulation */
+    k.box(3.4, H, 0.16, ins, 0, -H / 2, -1.03);
+    k.box(0.1, H, 1.8, sh, -1.7, -H / 2, 0); k.box(3.5, 0.1, 1.8, sh, 0, -H - 0.05, 0);              /* the end wall and the bottom */
+    var liq = k.box(3.3, 1, 1.7, k.mat('lng', { opacity: 0.72, clip: cut || undefined }), 0, -H + 0.5, 0.0, { cast: false, keep: true });
+    var top = k.box(3.3, 0.02, 1.7, k.mat('cold', { opacity: 0.9, clip: cut || undefined }), 0, -H + 1, 0, { cast: false, keep: true });
+    k.box(3.3, 0.05, 0.02, k.mat('amber'), 0, -1.2, -0.83);                                           /* the alarm levels marked on the wall */
+    k.box(3.3, 0.05, 0.02, k.mat('red'), 0, -0.7, -0.83);
+    function housing(x, lamp, nm) {
+      k.cyl('y', 0.3, 0.06, fl, x, 0.09, 0, { seg: 24 });                                             /* the flange on the tank top */
+      k.cyl('y', 0.2, 0.26, k.mat('steel_mid'), x, 0.25, 0, { seg: 20 });                              /* the neck */
+      k.box(0.5, 0.42, 0.36, k.mat('steel_mid'), x, 0.6, 0);                                           /* the switch housing */
+      k.box(0.54, 0.05, 0.4, dark, x, 0.84, 0);
+      k.cyl('z', 0.1, 0.06, lamp, x, 0.62, 0.2, { seg: 16 });                                          /* the lamp */
+      k.cyl('y', 0.06, 0.14, dark, x + 0.18, 0.94, 0, { seg: 10 });                                    /* the cable gland */
+    }
+    function cage(x, y0, y1) {
+      k.ring('y', 0.19, 0.02, dark, x, y1, 0, { seg: 20 }); k.ring('y', 0.19, 0.02, dark, x, y0, 0, { seg: 20 });
+      for (i = 0; i < 6; i++) { var a = i / 6 * 6.283; k.cyl('y', 0.016, y1 - y0, dark, x + Math.cos(a) * 0.19, (y0 + y1) / 2, Math.sin(a) * 0.19, { seg: 5 }); }
+      k.cyl('y', 0.035, 0.12 - y1, ste, x, (0.12 + y1) / 2, 0, { seg: 8 });                            /* the stem from the housing down to the cage */
+    }
+    sub('gauge');
+    housing(-1.05, k.mat('green'), 'gauge');
+    k.cyl('y', 0.13, H - 0.2, k.mat('stainless', ex), -1.05, -(H - 0.2) / 2 + 0.0, 0, { seg: 16, open: true });   /* the still pipe */
+    var gf = k.cyl('y', 0.11, 0.28, k.mat('amber'), -1.05, -H + 0.5, 0, { seg: 16, keep: true });    /* the float inside it */
+    k.anchor('label', [-1.05, 1.0, 0]);
+    sub('high');
+    housing(0.1, k.mat('amber', { emissive: '#e8a020', emissiveIntensity: 0.0 }), 'high');
+    cage(0.1, -1.55, -0.9);
+    var hf = k.cyl('y', 0.14, 0.26, k.mat('stainless'), 0.1, -1.4, 0, { seg: 18, keep: true });     /* the float rises on the stem */
+    k.anchor('label', [0.1, 1.0, 0]);
+    sub('overfill');
+    housing(1.1, k.mat('red', { emissive: '#e03a2a', emissiveIntensity: 0.0 }), 'overfill');
+    cage(1.1, -1.05, -0.4);
+    var of = k.cyl('y', 0.14, 0.26, k.mat('stainless'), 1.1, -0.9, 0, { seg: 18, keep: true });
+    k.anchor('label', [1.1, 1.0, 0]);
+    var hl = hf, ol = of;
+    k.cur = self;
+    function lamp(c, on) { c.material = c.material; }
+    var lh = k.cyl('z', 0.1, 0.06, k.mat('amber', { emissive: '#e8a020', emissiveIntensity: 1.5 }), 0.1, 0.62, 0.2, { seg: 16, keep: true });
+    var lo = k.cyl('z', 0.1, 0.06, k.mat('red', { emissive: '#e03a2a', emissiveIntensity: 1.5 }), 1.1, 0.62, 0.2, { seg: 16, keep: true });
+    k.run([[0.28, 0.94, 0.0], [0.28, 1.15, 0.0], [1.28, 1.15, 0.0], [1.28, 0.94, 0.0]], 0.02, k.mat('pipe'));    /* the cable to the alarm panel */
+    function lvl(v) {
+      var y = -H + 0.3 + v * (H - 0.5);
+      liq.scale.y = Math.max(0.01, y + H); liq.position.y = -H + (y + H) / 2; top.position.y = y;
+      gf.position.y = Math.min(y, -0.3); hf.position.y = Math.min(Math.max(y, -1.42), -0.98);
+      of.position.y = Math.min(Math.max(y, -0.92), -0.52);
+      lh.visible = y > -1.2; lo.visible = y > -0.7;
+    }
+    k.state(self.id + '.level', 0.3, lvl);
+  });
+
+  /* the gas combustion unit (kind "gcu", default) or an auxiliary boiler (kind "boiler") that burns the boil-off cut
+     open: the forced-draft fan, the gas burner on a skirt, the lined combustion chamber with the flame, the dilution
+     air and the stack. kind "boiler": a firing front, the furnace, the steam drum over the water drum with the tube
+     bank between. at = the base centre. the state "<id>.on" lights the flame */
+  define('boiler_gcu', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)], i, boiler = p.kind === 'boiler';
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var sh = M(k, p, 'steel_dark', ex), lin = k.mat('insulation', ex), fl = k.mat('flange'), ste = k.mat('steel'), pm = k.mat('pipe'), mid = k.mat('steel_mid');
+    var flame = k.mat({ color: '#ffb02e', rough: 0.9, metal: 0 }, { opacity: 0.8, emissive: '#ff7a10', emissiveIntensity: 1.1 }), gas = k.mat('gas');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    var fl1 = k.cone([0, 1.6, 0], [0, 1, 0], 0.28, 1.5, flame, { keep: true }), fl2 = k.cone([0, 1.1, 0], [0, 1, 0], 0.16, 1.0, k.mat('amber', { opacity: 0.9 }), { keep: true });
+    if (!boiler) {
+      sub('chamber');
+      k.box(2.0, 0.2, 2.0, k.mat('foundation'), 0, 0.1, 0);
+      k.cyl('y', 0.95, 4.2, sh, 0, 2.3, 0, { seg: 36, open: true });                                 /* the combustion chamber's shell */
+      k.cyl('y', 0.82, 4.1, lin, 0, 2.3, 0, { seg: 36, open: true });                                /* the refractory lining */
+      k.cyl('y', 0.98, 0.1, fl, 0, 0.3, 0, { seg: 36 });
+      k.cyl('y', 0.98, 0.1, fl, 0, 4.3, 0, { seg: 36 });
+      k.cyl('y', 0.95, 1.0, sh, 0, 4.9, 0, { seg: 36, open: true, r2: 0.55 });                       /* the cone to the stack */
+      k.cyl('y', 0.55, 1.6, sh, 0, 6.2, 0, { seg: 30, open: true });                                 /* the stack */
+      k.cyl('y', 0.6, 0.06, fl, 0, 7.0, 0, { seg: 30 });
+      for (i = 0; i < 4; i++) { k.ring('y', 0.96, 0.02, fl, 0, 1.2 + i * 1.0, 0, { seg: 36 }); }
+      k.anchor('label', [0, 7.1, 0]);
+      sub('burner');
+      k.cyl('y', 0.32, 0.5, k.mat('steel_mid'), 0, 0.5, 0, { seg: 24 });                              /* the burner and its windbox */
+      k.cyl('y', 0.14, 0.4, k.mat('steel_black'), 0, 0.95, 0, { seg: 16 });
+      for (i = 0; i < 6; i++) { var a = i / 6 * 6.283; k.cone([Math.cos(a) * 0.2, 1.18, Math.sin(a) * 0.2], [0, 1, 0], 0.03, 0.08, gas); }
+      k.run([[0.5, 0.35, 0.4], [0.9, 0.35, 0.4], [0.9, 0.35, 1.6]], 0.05, gas);                        /* the gas train */
+      k.cyl('x', 0.09, 0.3, mid, 0.9, 0.35, 0.9, { seg: 14 }); k.ring('x', 0.08, 0.012, k.mat('red'), 0.9, 0.5, 0.9, { seg: 14 });
+      sub('air');
+      var sc = new T.TorusGeometry(0.32, 0.13, 10, 24, Math.PI * 1.6); sc.rotateX(Math.PI / 2);
+      k.cyl('y', 0.36, 0.34, mid, -1.5, 0.45, 0, { seg: 24 });                                          /* the forced-draft fan's scroll */
+      k.cyl('y', 0.12, 0.3, k.mat('engine'), -1.5, 0.82, 0, { seg: 14 }); k.cyl('x', 0.3, 0.5, k.mat('engine'), -2.2, 0.45, 0, { seg: 20 });
+      k.cyl('x', 0.12, 1.2, mid, -0.65, 0.45, 0, { seg: 14 });
+      k.cyl('x', 0.2, 0.3, mid, 0.0, 3.3, 0.9, { seg: 16, r2: 0.2, keep: false });
+      k.run([[-1.5, 0.75, 0], [-1.5, 3.3, 0.0], [-0.9, 3.3, 0.0]], 0.1, pm);                            /* the dilution air to the upper chamber */
+      k.anchor('label', [-1.5, 0.9, 0]);
+      k.cur = self;
+      k.cyl('y', 0.04, 0.5, ste, 0.7, 3.4, 0.0, { seg: 6 });                                          /* the temperature probe */
+      k.lines([-0.82, 0.3, 0, -0.82, 4.3, 0, 0.82, 0.3, 0, 0.82, 4.3, 0], '#3f4a54');
+    } else {
+      sub('drums');
+      k.box(4.2, 0.15, 1.8, k.mat('foundation'), 0, 0.08, 0);
+      k.cyl('x', 0.55, 3.2, sh, 0.3, 3.2, 0, { seg: 32, open: true });                                 /* the steam drum */
+      k.cyl('x', 0.38, 3.2, sh, 0.3, 0.7, 0, { seg: 28, open: true });                                 /* the water drum */
+      for (i = 0; i < 6; i++) {
+        k.ring('x', 0.56, 0.015, fl, -1.0 + i * 0.5, 3.2, 0, { seg: 32 });
+      }
+      k.box(3.2, 0.45, 0.02, k.mat('lng', { opacity: 0.6 }), 0.3, 3.0, 0.0);                           /* the water level in the drum */
+      k.cyl('x', 0.12, 0.7, ste, 0.9, 3.9, 0, { seg: 14 }); k.cyl('y', 0.08, 0.4, ste, 0.9, 3.85, 0, { seg: 12 });   /* the steam outlet and safety valve */
+      k.cone([0.9, 4.1, 0], [0, 1, 0], 0.08, 0.14, k.mat('cold'));
+      k.anchor('label', [0.3, 3.9, 0]);
+      sub('tubes');
+      var tp = [];
+      for (i = 0; i < 9; i++) { tp.push([0.3 - 1.4 + i * 0.35, 2.0, -0.2]); tp.push([0.3 - 1.4 + i * 0.35, 2.0, 0.2]); }
+      var tg = new T.CylinderGeometry(0.04, 0.04, 2.6, 8);
+      k.many(tg, ste, tp.map(function (q) { return [q[0], q[1], q[2]]; }));
+      k.cyl('x', 0.05, 3.2, k.mat('steel_dark'), 0.3, 1.5, 0.45, { seg: 8 });
+      k.box(3.2, 2.6, 0.04, lin, 0.3, 2.0, -0.55);                                                      /* the casing's back wall */
+      sub('firing');
+      k.cyl('x', 0.3, 0.5, k.mat('steel_mid'), -1.9, 1.7, 0, { seg: 24 });                              /* the burner, firing front */
+      k.cyl('x', 0.14, 0.4, k.mat('steel_black'), -1.6, 1.7, 0, { seg: 16 });
+      k.cyl('x', 0.4, 1.0, lin, -0.9, 1.7, 0, { seg: 24, open: true });                                 /* the furnace */
+      k.cyl('y', 0.35, 0.7, k.mat('steel_mid'), -1.9, 0.9, 0.4, { seg: 20 });
+      k.cyl('y', 0.4, 0.9, sh, 2.0, 2.6, 0, { seg: 20, open: true, r2: 0.3 });                          /* the uptake */
+      k.anchor('label', [-1.9, 2.2, 0]);
+      fl1.visible = false; fl2.visible = false;
+      k.cur = self;
+      k.cone([-0.9, 1.7, 0.0], [1, 0, 0], 0.18, 1.0, flame, { keep: true });
+    }
+    k.cur = self;
+    k.state(self.id + '.on', 1, function (v) { fl1.visible = !boiler && v > 0.5; fl2.visible = !boiler && v > 0.5; });
+    k.anim(self.id, function (t, on) { if (!on || reduce) { return false; } fl1.scale.set(1 + 0.06 * Math.sin(t * 9), 1 + 0.08 * Math.sin(t * 13), 1); return true; });
+  });
+
+  /* a spectacle blind between two flanges of a gas pipe: the figure-eight plate with one open ring end and one solid
+     disc end, the two flanges with their bolts and the gaps they open to take it, the plate's handle. state "<id>.shut"
+     (0..1): 0 = the ring end in line (the pipe is open), 1 = the disc end in line (the pipe is blanked). at = the
+     pipe axis at the plate's centre; the pipe runs along x */
+  define('spectacle_blind', function (k, p) {
+    var self = k.cur, i, R = num(p.r, 0.3), gas = M(k, p, 'gas', { double: true }), fl = k.mat('flange'), ste = k.mat('steel'), dark = k.mat('steel_dark'), plate = k.mat('stainless');
+    var yl = R + 0.06;
+    k.cyl('x', R, 1.4, gas, -0.8, 0, 0, { seg: 30, open: true });                                               /* the pipe each side */
+    k.cyl('x', R, 1.4, gas, 0.8, 0, 0, { seg: 30, open: true });
+    [[-0.1, -1], [0.1, 1]].forEach(function (f) {
+      k.cyl('x', R + 0.14, 0.07, fl, f[0] + f[1] * 0.0, 0, 0, { seg: 36 });
+      for (i = 0; i < 12; i++) { var a = i / 12 * 6.283; k.cyl('x', 0.016, 0.34, ste, 0, Math.cos(a) * (R + 0.09), Math.sin(a) * (R + 0.09), { seg: 6 }); }
+    });
+    k.cyl('x', R + 0.02, 0.04, k.mat('rubber'), -0.0, 0, 0, { seg: 30, open: true });
+    for (i = 0; i < 12; i++) { var b = i / 12 * 6.283; k.cyl('x', 0.016, 0.34, ste, 0, Math.cos(b) * (R + 0.09), Math.sin(b) * (R + 0.09), { seg: 6 }); k.ring('x', 0.03, 0.012, dark, -0.17, Math.cos(b) * (R + 0.09), Math.sin(b) * (R + 0.09), { seg: 6 }); k.ring('x', 0.03, 0.012, dark, 0.17, Math.cos(b) * (R + 0.09), Math.sin(b) * (R + 0.09), { seg: 6 }); }
+    var pg = k.push([0, 0, 0]);
+    var ringg = new T.RingGeometry(R * 0.82, R + 0.1, 36); ringg.rotateY(Math.PI / 2);
+    var disc = new T.CircleGeometry(R + 0.1, 36); disc.rotateY(Math.PI / 2);
+    k.add(ringg, plate, 0, 0, 0, { keep: true });                                                    /* the open end */
+    k.add(disc, plate, 0, -2 * yl, 0, { keep: true });                                               /* the solid end */
+    k.cyl('x', R + 0.1, 0.03, plate, 0, -2 * yl, 0, { seg: 36, keep: true });
+    k.cyl('x', R * 0.82 + 0.0, 0.0, plate, 0, 0, 0, { seg: 3, keep: true });
+    k.box(0.03, 0.3, 0.2, plate, 0, -yl, 0, { keep: true });                                         /* the neck joining them */
+    k.box(0.03, 0.28, 0.12, plate, 0, -2 * yl - R - 0.22, 0, { keep: true });                        /* the handle */
+    k.cyl('x', 0.03, 0.03, dark, 0, -2 * yl - R - 0.3, 0, { seg: 10, keep: true });
+    k.cyl('x', R + 0.1, 0.03, plate, 0, 0, 0, { seg: 36, open: true, keep: true });
+    k.pop();
+    k.box(0.4, 0.5, 0.4, k.mat('foundation'), 1.35, -0.4, 0); k.box(0.4, 0.5, 0.4, k.mat('foundation'), -1.35, -0.4, 0);
+    k.anchor('label', [0, R + 0.35, 0]);
+    k.anchor('plate', [0, -yl, 0]);
+    k.state(self.id + '.shut', 0, function (v) { pg.position.y = 2 * yl * v; });
+  });
+
+  /* the nitrogen snuffer of a vent riser, cut open at the injection ring: the riser (vent mast) with its outlet hood
+     and flame, the nitrogen bottle bank, the quick-opening valve on the supply, the check valve, the ring of nozzles that
+     blows nitrogen into the riser below the outlet. at = the riser's foot; the state "<id>.snuff" (0..1) puts the
+     flame out under a blanket of nitrogen */
+  define('vent_snuffer', function (k, p) {
+    var self = k.cur, H = num(p.h, 5), cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)], i;
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var body = M(k, p, 'steel', ex), fl = k.mat('flange'), pm = k.mat('pipe'), dark = k.mat('steel_dark'), red = k.mat('red'), blue = k.mat('lng');
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    var yi = H * 0.62;
+    sub('riser');
+    k.box(1.0, 0.1, 1.0, k.mat('deck'), 0, 0.05, 0);
+    k.cyl('y', 0.25, 0.1, fl, 0, 0.15, 0, { seg: 24 });
+    k.cyl('y', 0.18, H, body, 0, H / 2 + 0.1, 0, { seg: 24, open: true });                           /* the vent riser */
+    for (i = 1; i < 4; i++) { k.ring('y', 0.19, 0.012, fl, 0, i * H / 4, 0, { seg: 24 }); }
+    k.cyl('y', 0.28, 0.05, fl, 0, H + 0.1, 0, { seg: 24 });
+    k.cyl('y', 0.36, 0.3, body, 0, H + 0.28, 0, { seg: 24, open: true, r2: 0.22 });                   /* the outlet hood */
+    var fl1 = k.cone([0, H + 0.4, 0], [0, 1, 0], 0.16, 1.1, k.mat({ color: '#ffb02e', rough: 0.9, metal: 0 }, { opacity: 0.8, emissive: '#ff7a10', emissiveIntensity: 1.1 }), { keep: true });
+    k.anchor('label', [0, H + 1.3, 0]);
+    sub('ring');
+    k.ring('y', 0.27, 0.07, k.mat('steel_mid'), 0, yi, 0, { seg: 24 });                              /* the injection ring around the riser */
+    for (i = 0; i < 8; i++) { var a = i / 8 * 6.283; k.cone([Math.cos(a) * 0.18, yi, Math.sin(a) * 0.18], [-Math.cos(a), 0.2, -Math.sin(a)], 0.03, 0.1, blue, { keep: true }); }
+    k.run([[0.33, yi, 0], [1.4, yi, 0], [1.4, 1.35, 0]], 0.05, pm);                                  /* the nitrogen supply line */
+    k.anchor('label', [0.3, yi + 0.2, 0]);
+    sub('valve');
+    k.cyl('x', 0.12, 0.32, dark, 1.4, 1.6, 0, { seg: 16 }); k.cyl('y', 0.03, 0.3, dark, 1.4, 1.8, 0, { seg: 8 });
+    k.cyl('y', 0.14, 0.26, red, 1.4, 2.02, 0, { seg: 16 });                                           /* the quick-opening valve and its actuator */
+    k.cyl('x', 0.1, 0.26, dark, 1.4, yi - 1.0, 0, { seg: 14 }); k.cone([1.52, yi - 1.0, 0], [1, 0, 0], 0.06, 0.1, k.mat('steel'));
+    k.run([[1.4, 1.35, 0], [1.4, 0.9, 0], [2.0, 0.9, 0]], 0.05, pm);
+    k.ball(0.07, k.mat('trim'), 1.7, 1.4, 0, { seg: 12 });
+    k.anchor('label', [1.4, 2.3, 0]);
+    sub('bank');
+    for (i = 0; i < 4; i++) {                                                                         /* the nitrogen bottles */
+      k.cyl('y', 0.115, 1.5, k.mat('steel_black'), 2.2 + i * 0.28, 0.85, 0.0, { seg: 16 });
+      k.cyl('y', 0.115, 0.04, k.mat('steel_black'), 2.2 + i * 0.28, 1.62, 0, { seg: 16 });
+      k.cyl('y', 0.04, 0.12, dark, 2.2 + i * 0.28, 1.7, 0, { seg: 8 });
+    }
+    k.box(1.2, 0.04, 0.4, k.mat('foundation'), 2.5, 0.1, 0);
+    k.run([[2.2, 1.78, 0], [3.1, 1.78, 0]], 0.03, pm); k.run([[2.2, 1.78, 0], [2.0, 1.78, 0], [2.0, 0.9, 0]], 0.04, pm);
+    k.anchor('label', [2.6, 1.95, 0]);
+    k.cur = self;
+    k.state(self.id + '.snuff', 0, function (v) { fl1.scale.set(1, Math.max(0.01, 1 - v), 1); fl1.visible = v < 0.95; });
+  });
+
+  /* a fixed dry chemical powder (DCP) installation: the powder vessel on its skirt cut open (powder, dip tube, the
+     pressurising nitrogen feed), the nitrogen bottle rack with its pilot and release valve, the discharge line, the
+     deck monitor on its post and the powder hose station. at = the vessel's base centre; the state "<id>.on"
+     (0..1) runs the discharge: the powder level falls and the monitor sprays */
+  define('dcp_installation', function (k, p) {
+    var self = k.cur, cut = p.cut === false ? null : [k.clip([0, 0, -1], 0)], i;
+    var ex = cut ? { clip: cut, double: true } : { double: true };
+    var sh = M(k, p, 'red', ex), fl = k.mat('flange'), pm = k.mat('pipe'), dark = k.mat('steel_dark'), grn = k.mat('green');
+    var pow = k.mat({ color: '#f2e6c8', rough: 0.95, metal: 0 }, { clip: cut || undefined });
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('vessel');
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { k.box(0.1, 0.6, 0.1, dark, c[0] * 0.5, 0.3, c[1] * 0.5); });
+    k.cyl('y', 0.7, 1.7, sh, 0, 1.45, 0, { seg: 32, open: true });
+    var tg = new T.SphereGeometry(0.7, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2); tg.scale(1, 0.4, 1);
+    k.add(tg, sh, 0, 2.3, 0);
+    var bg = new T.SphereGeometry(0.7, 32, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); bg.scale(1, 0.4, 1);
+    k.add(bg, sh, 0, 0.6, 0);
+    var pw = k.cyl('y', 0.68, 1, pow, 0, 1.2, 0, { seg: 30, keep: true });                            /* the powder */
+    k.cyl('y', 0.06, 1.6, k.mat('stainless'), 0.2, 1.4, 0, { seg: 10 });                              /* the dip tube */
+    k.cyl('y', 0.04, 0.4, k.mat('stainless'), -0.25, 0.8, 0, { seg: 8 });                             /* the fluidising feed */
+    k.cyl('y', 0.2, 0.06, fl, 0, 2.62, 0, { seg: 20 });                                              /* the filling hatch */
+    k.cyl('y', 0.05, 0.2, k.mat('steel'), 0.35, 2.7, 0, { seg: 8 });                                  /* the safety valve */
+    k.cone([0.35, 2.82, 0], [0, 1, 0], 0.05, 0.1, k.mat('red'));
+    k.anchor('label', [0, 2.9, 0]);
+    sub('bottles');
+    for (i = 0; i < 3; i++) {
+      k.cyl('y', 0.11, 1.4, grn, 1.3 + i * 0.26, 0.8, 0, { seg: 18 }); k.cyl('y', 0.11, 0.03, grn, 1.3 + i * 0.26, 1.52, 0, { seg: 18 });
+      k.cyl('y', 0.04, 0.1, dark, 1.3 + i * 0.26, 1.62, 0, { seg: 8 });
+    }
+    k.box(0.9, 0.04, 0.4, k.mat('foundation'), 1.56, 0.05, 0); k.box(0.9, 0.05, 0.05, dark, 1.56, 0.95, 0.15);
+    k.run([[1.3, 1.7, 0], [2.0, 1.7, 0], [2.0, 1.2, 0]], 0.03, pm);
+    k.cyl('y', 0.06, 0.12, k.mat('red'), 2.0, 1.1, 0, { seg: 12 }); k.ball(0.06, k.mat('trim'), 2.0, 1.42, 0.1, { seg: 10 });   /* the release valve and gauge */
+    k.run([[2.0, 1.05, 0], [2.0, 0.5, 0], [0.5, 0.5, 0], [0.4, 0.8, 0]], 0.03, pm);               /* the nitrogen to the vessel */
+    k.anchor('label', [1.6, 1.9, 0]);
+    sub('monitor');
+    k.run([[0.55, 1.35, 0], [1.0, 1.35, 0], [1.0, 1.5, 0]], 0.07, k.mat('red'));                     /* the discharge line to the deck */
+    k.run([[-0.55, 0.9, 0], [-1.6, 0.9, 0], [-1.6, 0.25, 0], [-3.2, 0.25, 0]], 0.07, k.mat('red'));
+    k.cyl('y', 0.09, 1.2, k.mat('red'), -3.2, 0.7, 0, { seg: 16 });                                    /* the monitor's post */
+    k.cyl('y', 0.2, 0.05, fl, -3.2, 0.12, 0, { seg: 20 });
+    k.cyl('x', 0.07, 0.5, k.mat('red'), -3.0, 1.35, 0, { seg: 14 });                                   /* the monitor's barrel */
+    k.cyl('x', 0.1, 0.12, dark, -2.7, 1.35, 0, { seg: 14, r2: 0.07 });
+    k.ring('y', 0.1, 0.02, k.mat('steel'), -3.2, 1.3, 0, { seg: 14 });
+    var spray = k.cone([-2.65, 1.35, 0], [1, -0.1, 0], 0.55, 2.2, k.mat('cabinet', { opacity: 0.35 }), { keep: true, cast: false });
+    k.anchor('label', [-3.0, 1.7, 0]);
+    sub('hose');
+    k.box(0.7, 0.9, 0.35, k.mat('red'), 0.0, 0.55, 2.3);                                               /* the hose station cabinet */
+    k.cyl('z', 0.28, 0.2, dark, 0.0, 0.62, 2.45, { seg: 24 });                                         /* the reel */
+    k.ring('z', 0.22, 0.04, k.mat('rubber'), 0.0, 0.62, 2.55, { seg: 24 });
+    k.cyl('z', 0.04, 0.35, k.mat('steel'), 0.4, 0.3, 2.45, { seg: 8 });                                /* the nozzle gun */
+    k.run([[-0.4, 0.3, 2.3], [-0.4, 0.6, 1.6], [-0.4, 0.85, 0.1]], 0.03, k.mat('red'));
+    k.anchor('label', [0.0, 1.25, 2.3]);
+    k.cur = self;
+    k.state(self.id + '.on', 0, function (v) { pw.scale.y = Math.max(0.05, 1 - v * 0.8); pw.position.y = 0.7 + 0.5 * pw.scale.y; spray.visible = v > 0.05; });
   });
 
   /* -------------------------------------------------------------------- tanks */

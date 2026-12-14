@@ -1,0 +1,118 @@
+{
+  "_about": "Kit part deepwell_pump (batch 2). Reference: Gas Library kbga_0077 (deepwell pump drawing), kbga_0778 (render of a deepwell head).",
+  "label": "Cutaway model of a deepwell cargo pump in a tank: the motor on the tank top, the discharge column with its line shaft, and the three-stage pump in the sump at the bottom.",
+  "units": "m",
+  "view": {
+    "az": 20,
+    "el": 8
+  },
+  "parts": [
+    {
+      "id": "dwp",
+      "type": "deepwell_pump",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "part": "dwp",
+      "text": "Electric motor",
+      "at": [
+        0,
+        2.1,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "dwp",
+      "text": "Gland and seal",
+      "at": [
+        0,
+        0.3,
+        0.14
+      ],
+      "up": 30,
+      "side": 1
+    },
+    {
+      "part": "dwp",
+      "text": "Discharge line",
+      "at": [
+        1.0,
+        0.3,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "dwp",
+      "text": "Discharge column",
+      "at": [
+        0.22,
+        -1.6,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "dwp",
+      "text": "Line shaft",
+      "at": [
+        0,
+        -2.8,
+        0
+      ],
+      "up": 40,
+      "side": -1
+    },
+    {
+      "part": "dwp",
+      "text": "Three-stage pump",
+      "at": [
+        0.3,
+        -4.0,
+        0
+      ],
+      "up": 40,
+      "side": 1
+    },
+    {
+      "part": "dwp",
+      "text": "Suction bell and sump",
+      "at": [
+        0.5,
+        -4.8,
+        0
+      ],
+      "up": -40,
+      "side": 1
+    }
+  ],
+  "steps": [
+    {},
+    {
+      "state": {
+        "dwp.on": 1
+      },
+      "select": "dwp"
+    }
+  ],
+  "controls": [
+    {
+      "text": "Run the pump",
+      "text_on": "Stop the pump",
+      "state": {
+        "dwp.on": 1
+      }
+    }
+  ],
+  "reset": true
+}
