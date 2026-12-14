@@ -15,6 +15,9 @@
     {"id": "tcs", "type": "enclosure", "at": [20, 0, 0], "size": [3, 2.4, 3]},
     {"id": "panel", "type": "panel", "at": [26, 1.5, -1], "size": [3, 3], "tint": "green"},
     {"id": "house", "type": "accommodation", "at": [34, 0, 0], "size": [6, 5, 5], "decks": 3},
+    {"id": "ship_hull", "type": "ship_hull", "at": [-10, 0, 44], "len": 60, "beam": 9},
+    {"id": "moss_tank", "type": "moss_tank", "at": [18, 1.1, 44], "r": 4},
+    {"id": "compressor_house", "type": "compressor_house", "at": [30, 0, 44], "size": [6, 3, 4]},
 
     {"id": "tank_c", "type": "tank_c", "at": [-28, 3, 12], "r": 2, "len": 6, "cut": true, "fill": 0.6, "insulation": 0.25, "base": -3, "dome": true},
     {"id": "tank_sphere", "type": "tank_sphere", "at": [-16, 3.5, 12], "r": 2.5, "cut": true, "fill": 0.5, "insulation": 0.2, "base": -3.5},
