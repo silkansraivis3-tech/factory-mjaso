@@ -37,6 +37,7 @@ import content_script as cs  # noqa: E402
 import fact_check as fc  # noqa: E402
 import kb_tool  # noqa: E402
 
+os.environ["NOVIKONTAS_AGENT_ROLE"] = "fact-checker"       # what the fact-checker agent card sets; the tests judge as that agent
 PASS, FAIL = [], []
 PIECES = [("Handout.pdf", 5, "Type C tanks are pressure vessels designed for about 18 bar gauge. They need no secondary barrier."),
           ("Handout.pdf", 6, "A semi-refrigerated ship cools the cargo, so its tanks can be lighter, and it needs a reliquefaction plant."),
@@ -410,13 +411,14 @@ def main():
         check("a line dropped from the script keeps its verdict in the store's history",
               any(r["text"] == cold and r["verdict"] == "found" for r in fc.load_store(c, 2).get("history", {}).values()),
               fc.load_store(c, 2).get("history"))
+        os.remove(fc.shared_paths(c)[0])             # the shared store would carry these too: this part is about --reuse
         old = os.path.join(tmp, "old_M03.json")
         io.open(old, "w", encoding="utf-8").write(json.dumps({"claims": {
-            "a": {"field": "text", "text": "Type C tanks are always painted bright orange.", "verdict": "found",
+            "a": {"field": "text", "text": "Type C tanks are always painted bright orange.", "verdict": "found", "by": "fact-checker",
                   "quote": "Type C tanks are always painted bright orange", "source": "Handout.pdf p.5"},
-            "b": {"field": "text", "text": "Ammonia tankers carry brass fittings in every cargo line.", "verdict": "found",
+            "b": {"field": "text", "text": "Ammonia tankers carry brass fittings in every cargo line.", "verdict": "found", "by": "fact-checker",
                   "quote": "Ammonia attacks copper and zinc", "source": "Guide.pdf p.40"},
-            "c": {"field": "text", "text": "The example ship A carries 3,500 m3 of LPG at sea.", "verdict": "not_a_claim",
+            "c": {"field": "text", "text": "The example ship A carries 3,500 m3 of LPG at sea.", "verdict": "not_a_claim", "by": "fact-checker",
                   "why": "an example made up for the task"}}}))
         three = {"module": 3, "title": "Gas tankers 3", "operator_language": "en", "status": "draft", "screens": [
             {"id": "s01", "kind": "slide", "title": "Old", "text": "Type C tanks are always painted bright orange.\n"
@@ -429,6 +431,60 @@ def main():
               by["The example ship A carries 3,500 m3 of LPG at sea."].get("verdict") == "not_a_claim" and n["reused"] == 1, (by, n))
         check("... a found whose quote the sources no longer hold is not carried: the line is judged again",
               not by["Type C tanks are always painted bright orange."].get("verdict") and n["stale"] == 1, (by, n))
+
+        print("\n-- a proved claim stays proved across modules, and who judged it is recorded")
+        d = os.path.join(tmp, "course_d")
+        os.makedirs(os.path.join(d, "working_claude", "script"))
+        io.open(os.path.join(d, "working_claude", "kb_sources.json"), "w", encoding="utf-8").write(json.dumps({"knowledge_base": kb}))
+        mod = lambda n, text: cs.save(cs.paths(d, n)["script"], {"module": n, "title": "M%d" % n, "operator_language": "en",
+                                      "status": "draft", "screens": [{"id": "s01", "kind": "slide", "title": "T", "text": text,
+                                                                      "notes": "- Pairs.", "minutes": 3}]})
+        one = "Semi-refrigerated ships cool the cargo and so carry lighter tanks."
+        mod(1, one)
+        st, _, _ = fc.prepare(d, 1)
+        cid = next(iter(st["claims"]))
+        done, probs = fc.judge(d, 1, [{"id": cid, "verdict": "found", "quote": "its tanks can be lighter", "source": "Handout.pdf p.6"}])
+        check("judge records who judged: the role the agent card set", done == 1 and fc.load_store(d, 1)["claims"][cid]["by"] == "fact-checker", probs)
+        mod(2, one)
+        n = {}
+        st, _, _ = fc.prepare(d, 2, counts=n)
+        r = next(iter(st["claims"].values()))
+        check("the same sentence in another module is proved already (the shared store, no --reuse): not judged again",
+              r.get("verdict") == "found" and r.get("by") == "reuse" and n["reused"] == 1, (r, n))
+        mod(3, "Semi-refrigerated ships carry lighter tanks and cool the cargo.")
+        st, _, _ = fc.prepare(d, 3)
+        r = next(iter(st["claims"].values()))
+        check("a line that only moves and trims a proved claim's words (no new word or number) is not re-opened",
+              r.get("verdict") == "found" and r.get("by") == "reuse", r)
+        for n_, text in ((4, "Semi-refrigerated ships cool the cargo and so carry lighter tanks at 5 bar."),
+                         (5, "Semi-refrigerated ships cool the cargo and so carry heavier tanks."),
+                         (6, "Semi-refrigerated ships never cool the cargo and so carry lighter tanks.")):
+            mod(n_, text)
+            st, _, _ = fc.prepare(d, n_)
+            check("... but a new number, a new word or a new negation re-opens it: %s" % text[-24:],
+                  not next(iter(st["claims"].values())).get("verdict"), st)
+        os.environ.pop("NOVIKONTAS_AGENT_ROLE")
+        try:
+            mod(7, "Ammonia must never touch copper alloys such as brass on a gas tanker.")
+            st, _, _ = fc.prepare(d, 7)
+            cid7 = next(iter(st["claims"]))
+            fc.judge(d, 7, [{"id": cid7, "verdict": "found", "quote": "Ammonia attacks copper and zinc", "source": "Guide.pdf p.40"}])
+            check("a verdict given with no role is recorded as unstated, and a writer judging its own lines (--by writer) too",
+                  fc.load_store(d, 7)["claims"][cid7]["by"] == "unstated"
+                  and fc.judge(d, 7, [{"id": cid7, "verdict": "found", "quote": "Ammonia attacks copper and zinc"}], by="writer")[0] == 1
+                  and fc.load_store(d, 7)["claims"][cid7]["by"] == "writer")
+            check("... it counts as not judged (the checker has not looked), and the shared store never takes it",
+                  fc.status(d, 7)["unchecked"] and not any("alloys" in r["text"] for r in fc.shared_rows(d)), fc.status(d, 7))
+            mod(8, "Ammonia must never touch copper alloys such as brass on a gas tanker.")
+            st, _, _ = fc.prepare(d, 8)
+            check("prepare never carries a verdict whose judge was not the fact-checker, even from another module's store",
+                  not next(iter(st["claims"].values())).get("verdict") or next(iter(st["claims"].values())).get("by") == "the words match",
+                  st)
+            st, _, _ = fc.prepare(d, 7)
+            check("... and reopens such a verdict in its own module", not next(iter(st["claims"].values())).get("verdict")
+                  or next(iter(st["claims"].values())).get("by") != "writer", st)
+        finally:
+            os.environ["NOVIKONTAS_AGENT_ROLE"] = "fact-checker"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
