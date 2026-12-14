@@ -3469,12 +3469,24 @@
     k.box(6.2, 0.04, 0.04, k.mat('yellow'), 0, 1.2, 1.5); k.box(6.2, 0.04, 0.04, k.mat('yellow'), 0, 1.65, 1.5);   /* handrails */
     k.box(2.2, 0.04, 1.4, k.mat('floor_dark'), -1.4, 2.0, -0.1);                                    /* the platform */
     sub('compressor');
-    k.box(1.7, 0.7, 0.8, body, -1.7, 0.55, 0.1); k.box(1.7, 0.12, 0.8, dark, -1.7, 0.95, 0.1);       /* crankcase */
-    k.cyl('y', 0.17, 0.8, red, -2.0, 1.4, 0.1, { seg: 20 }); k.cyl('y', 0.12, 0.8, red, -1.4, 1.4, 0.1, { seg: 20 });   /* two stages */
-    k.cyl('y', 0.21, 0.07, ste, -2.0, 1.83, 0.1, { seg: 20 }); k.cyl('y', 0.16, 0.07, ste, -1.4, 1.83, 0.1, { seg: 20 });
-    k.cyl('x', 0.5, 1.1, mot, -3.2 + 0.1, 0.62, 0.1, { seg: 28 }); k.cyl('x', 0.12, 0.25, dark, -2.4, 0.62, 0.1, { seg: 14 });   /* the motor and coupling */
-    k.box(1.4, 0.1, 0.9, found, -2.9, 0.05, 0.1);
-    k.cyl('x', 0.38, 0.1, dark, -0.78, 0.7, 0.1, { seg: 24 });                                      /* the flywheel */
+    k.box(2.0, 0.1, 1.0, found, -2.0, 0.05, 0.1);                                                    /* the compressor's bedplate */
+    k.box(1.0, 0.62, 0.8, body, -1.65, 0.45, 0.1); k.box(1.04, 0.08, 0.84, dark, -1.65, 0.8, 0.1);   /* the crankcase and its top plate */
+    for (i = 0; i < 3; i++) { k.box(0.04, 0.5, 0.82, dark, -1.95 + i * 0.3, 0.45, 0.1); }              /* its stiffening ribs */
+    k.box(0.4, 0.3, 0.05, k.mat('trim'), -1.65, 0.5, 0.52);                                         /* the inspection cover */
+    [[-2.0, 0.17], [-1.4, 0.12]].forEach(function (c) {
+      k.box(0.3, 0.3, 0.3, dark, c[0], 1.0, 0.1);                                                     /* the crosshead guide (distance piece) */
+      k.cyl('y', c[1], 0.62, red, c[0], 1.4, 0.1, { seg: 20 });                                       /* a stage cylinder */
+      k.ring('y', c[1] + 0.005, 0.012, ste, c[0], 1.18, 0.1, { seg: 20 }); k.ring('y', c[1] + 0.005, 0.012, ste, c[0], 1.62, 0.1, { seg: 20 });
+      k.cyl('y', c[1] + 0.05, 0.16, ste, c[0], 1.78, 0.1, { seg: 20 });                               /* the cooler head ... */
+      for (var f = 0; f < 5; f++) { k.ring('y', c[1] + 0.055, 0.012, ste, c[0], 1.72 + f * 0.03, 0.1, { seg: 20 }); }   /* ... with its fins */
+      k.cyl('x', 0.06, 0.34, k.mat('engine'), c[0], 1.7, 0.1 + c[1] + 0.1, { seg: 12 });             /* the valve cover */
+    });
+    k.cyl('x', 0.45, 0.6, mot, -2.7, 0.62, 0.1, { seg: 28 });                                         /* the motor */
+    for (i = 0; i < 4; i++) { k.ring('x', 0.455, 0.014, k.mat('engine_dark'), -2.9 + i * 0.13, 0.62, 0.1, { seg: 28 }); }
+    k.box(0.5, 0.1, 0.7, dark, -2.7, 0.12, 0.1); k.box(0.26, 0.22, 0.24, k.mat('cabinet'), -2.65, 1.14, 0.1);   /* its feet and terminal box */
+    k.cyl('x', 0.2, 0.28, k.mat('yellow'), -2.27, 0.62, 0.1, { seg: 18 });                            /* the coupling guard */
+    k.cyl('x', 0.08, 0.5, ste, -2.3, 0.62, 0.1, { seg: 10 });                                         /* the shaft through the coupling */
+    k.cyl('x', 0.38, 0.1, dark, -1.08, 0.62, 0.1, { seg: 24 });                                       /* the flywheel */
     k.anchor('label', [-1.7, 1.95, 0.1]);
     sub('cooler');
     k.cyl('x', 0.3, 1.5, k.mat('shell'), -1.4, 2.35, 0.2, { seg: 24 });                              /* the intercooler */
@@ -3673,40 +3685,54 @@
     var ste = k.mat('steel'), dark = k.mat('steel_dark'), fl = k.mat('flange'), pm = k.mat('pipe'), blk = k.mat('steel_black');
     function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
     k.box(3.4, 0.06, 1.8, k.mat('deck', ex), 0, 0.03, 0);                                           /* the tank top */
-    k.box(0.04, H, 1.8, k.mat('glass', { opacity: 0.15 }), 1.7, -H / 2, 0, { cast: false });
-    k.box(0.04, H, 1.8, k.mat('glass', { opacity: 0.15 }), -1.7, -H / 2, 0, { cast: false });
-    k.box(3.4, H, 0.04, k.mat('glass', { opacity: 0.15 }), 0, -H / 2, -0.9, { cast: false });
-    var liq = k.box(3.36, 1, 1.76, k.mat('lng', { opacity: 0.5, clip: cut || undefined }), 0, -H + 0.5, 0, { cast: false, keep: true });
-    var top = k.box(3.36, 0.012, 1.76, k.mat('cold', { opacity: 0.7, clip: cut || undefined }), 0, -H + 1, 0, { cast: false, keep: true });
+    var sh = k.mat('steel', ex), ins = k.mat('insulation', ex);
+    k.box(3.4, H, 0.1, sh, 0, -H / 2, -0.9);                                                         /* the tank's wall, cut: steel with its insulation */
+    k.box(3.4, H, 0.16, ins, 0, -H / 2, -1.03);
+    k.box(0.1, H, 1.8, sh, -1.7, -H / 2, 0); k.box(3.5, 0.1, 1.8, sh, 0, -H - 0.05, 0);              /* the end wall and the bottom */
+    var liq = k.box(3.3, 1, 1.7, k.mat('lng', { opacity: 0.72, clip: cut || undefined }), 0, -H + 0.5, 0.0, { cast: false, keep: true });
+    var top = k.box(3.3, 0.02, 1.7, k.mat('cold', { opacity: 0.9, clip: cut || undefined }), 0, -H + 1, 0, { cast: false, keep: true });
+    k.box(3.3, 0.05, 0.02, k.mat('amber'), 0, -1.2, -0.83);                                           /* the alarm levels marked on the wall */
+    k.box(3.3, 0.05, 0.02, k.mat('red'), 0, -0.7, -0.83);
+    function housing(x, lamp, nm) {
+      k.cyl('y', 0.3, 0.06, fl, x, 0.09, 0, { seg: 24 });                                             /* the flange on the tank top */
+      k.cyl('y', 0.2, 0.26, k.mat('steel_mid'), x, 0.25, 0, { seg: 20 });                              /* the neck */
+      k.box(0.5, 0.42, 0.36, k.mat('steel_mid'), x, 0.6, 0);                                           /* the switch housing */
+      k.box(0.54, 0.05, 0.4, dark, x, 0.84, 0);
+      k.cyl('z', 0.1, 0.06, lamp, x, 0.62, 0.2, { seg: 16 });                                          /* the lamp */
+      k.cyl('y', 0.06, 0.14, dark, x + 0.18, 0.94, 0, { seg: 10 });                                    /* the cable gland */
+    }
+    function cage(x, y0, y1) {
+      k.ring('y', 0.19, 0.02, dark, x, y1, 0, { seg: 20 }); k.ring('y', 0.19, 0.02, dark, x, y0, 0, { seg: 20 });
+      for (i = 0; i < 6; i++) { var a = i / 6 * 6.283; k.cyl('y', 0.016, y1 - y0, dark, x + Math.cos(a) * 0.19, (y0 + y1) / 2, Math.sin(a) * 0.19, { seg: 5 }); }
+      k.cyl('y', 0.035, 0.12 - y1, ste, x, (0.12 + y1) / 2, 0, { seg: 8 });                            /* the stem from the housing down to the cage */
+    }
     sub('gauge');
-    k.cyl('y', 0.3, 0.05, fl, -1.0, 0.085, 0, { seg: 24 }); k.cyl('y', 0.08, H - 0.2, k.mat('stainless', ex), -1.0, -(H - 0.2) / 2, 0, { seg: 14, open: true });
-    k.cyl('y', 0.22, 0.4, k.mat('steel_mid'), -1.0, 0.3, 0, { seg: 20 }); k.box(0.34, 0.3, 0.3, k.mat('cabinet'), -1.0, 0.68, 0);
-    k.box(0.2, 0.1, 0.02, k.mat('screen'), -1.0, 0.7, 0.16);
-    var gf = k.cyl('y', 0.065, 0.14, k.mat('amber'), -1.0, -H + 0.5, 0, { seg: 14, keep: true });          /* the float, with the tape */
-    k.anchor('label', [-1.0, 0.95, 0]);
+    housing(-1.05, k.mat('green'), 'gauge');
+    k.cyl('y', 0.13, H - 0.2, k.mat('stainless', ex), -1.05, -(H - 0.2) / 2 + 0.0, 0, { seg: 16, open: true });   /* the still pipe */
+    var gf = k.cyl('y', 0.11, 0.28, k.mat('amber'), -1.05, -H + 0.5, 0, { seg: 16, keep: true });    /* the float inside it */
+    k.anchor('label', [-1.05, 1.0, 0]);
     sub('high');
-    k.cyl('y', 0.2, 0.05, fl, 0.1, 0.085, 0, { seg: 20 }); k.cyl('y', 0.025, 1.4, ste, 0.1, -0.7, 0, { seg: 8 });
-    k.cyl('y', 0.14, 0.34, k.mat('steel_mid'), 0.1, 0.27, 0, { seg: 18 }); k.cyl('y', 0.15, 0.1, k.mat('amber'), 0.1, 0.5, 0, { seg: 18 });
-    var hf = k.ball(0.09, k.mat('stainless'), 0.1, -1.3, 0, { seg: 14, keep: true });                       /* the float rides on the rod */
-    k.cyl('y', 0.03, 0.08, dark, 0.1, -1.44, 0, { seg: 8 });
-    var hl = k.ball(0.07, k.mat('amber', { emissive: '#e8a020', emissiveIntensity: 0 }), 0.1, 0.62, 0, { seg: 12, keep: true });
-    k.anchor('label', [0.1, 0.72, 0]);
+    housing(0.1, k.mat('amber', { emissive: '#e8a020', emissiveIntensity: 0.0 }), 'high');
+    cage(0.1, -1.55, -0.9);
+    var hf = k.cyl('y', 0.14, 0.26, k.mat('stainless'), 0.1, -1.4, 0, { seg: 18, keep: true });     /* the float rises on the stem */
+    k.anchor('label', [0.1, 1.0, 0]);
     sub('overfill');
-    k.cyl('y', 0.2, 0.05, fl, 1.05, 0.085, 0, { seg: 20 }); k.cyl('y', 0.025, 0.9, ste, 1.05, -0.45, 0, { seg: 8 });
-    k.cyl('y', 0.14, 0.34, k.mat('steel_mid'), 1.05, 0.27, 0, { seg: 18 }); k.cyl('y', 0.15, 0.1, k.mat('red'), 1.05, 0.5, 0, { seg: 18 });
-    var of = k.ball(0.09, k.mat('stainless'), 1.05, -0.85, 0, { seg: 14, keep: true });
-    k.cyl('y', 0.03, 0.08, dark, 1.05, -0.94, 0, { seg: 8 });
-    var ol = k.ball(0.07, k.mat('red', { emissive: '#e03a2a', emissiveIntensity: 0 }), 1.05, 0.62, 0, { seg: 12, keep: true });
-    k.anchor('label', [1.05, 0.72, 0]);
+    housing(1.1, k.mat('red', { emissive: '#e03a2a', emissiveIntensity: 0.0 }), 'overfill');
+    cage(1.1, -1.05, -0.4);
+    var of = k.cyl('y', 0.14, 0.26, k.mat('stainless'), 1.1, -0.9, 0, { seg: 18, keep: true });
+    k.anchor('label', [1.1, 1.0, 0]);
+    var hl = hf, ol = of;
     k.cur = self;
-    k.run([[0.1, 0.4, 0.0], [0.1, 0.8, 0.1], [0.6, 0.8, 0.1], [1.05, 0.8, 0.1]], 0.012, k.mat('pipe'));    /* the cable to the alarm panel */
+    function lamp(c, on) { c.material = c.material; }
+    var lh = k.cyl('z', 0.1, 0.06, k.mat('amber', { emissive: '#e8a020', emissiveIntensity: 1.5 }), 0.1, 0.62, 0.2, { seg: 16, keep: true });
+    var lo = k.cyl('z', 0.1, 0.06, k.mat('red', { emissive: '#e03a2a', emissiveIntensity: 1.5 }), 1.1, 0.62, 0.2, { seg: 16, keep: true });
+    k.run([[0.28, 0.94, 0.0], [0.28, 1.15, 0.0], [1.28, 1.15, 0.0], [1.28, 0.94, 0.0]], 0.02, k.mat('pipe'));    /* the cable to the alarm panel */
     function lvl(v) {
       var y = -H + 0.3 + v * (H - 0.5);
       liq.scale.y = Math.max(0.01, y + H); liq.position.y = -H + (y + H) / 2; top.position.y = y;
-      gf.position.y = Math.min(y + 0.07, -0.4); hf.position.y = Math.min(Math.max(y + 0.05, -1.3), -0.55);
-      of.position.y = Math.min(Math.max(y + 0.05, -0.85), -0.15);
-      var hon = y > -1.3, oon = y > -0.85;
-      hl.material.emissiveIntensity = hon ? 1.4 : 0; ol.material.emissiveIntensity = oon ? 1.6 : 0;
+      gf.position.y = Math.min(y, -0.3); hf.position.y = Math.min(Math.max(y, -1.42), -0.98);
+      of.position.y = Math.min(Math.max(y, -0.92), -0.52);
+      lh.visible = y > -1.2; lo.visible = y > -0.7;
     }
     k.state(self.id + '.level', 0.3, lvl);
   });
