@@ -568,9 +568,13 @@ def main():
                             "text": "\n".join("Item %s here | value goes here" % n for n in ("one", "two", "three", "four")),
                             "ask": "Which limit applies when loading starts today?",
                             "reveal": "The lower limit applies; the higher one is for stripping only."}]}
-        check("the words limit counts a table's title, both columns, the question and the reveal (31 by lines and question, 44 on screen)",
-              cs.wc(tbl["screens"][0]["text"], tbl["screens"][0]["ask"]) == 31 and preflight.screen_words(tbl["screens"][0]) == 44
+        check("the words limit counts a table's both columns, the question and the reveal, not the title (31 by lines and question, 42 body)",
+              cs.wc(tbl["screens"][0]["text"], tbl["screens"][0]["ask"]) == 31 and preflight.screen_words(tbl["screens"][0]) == 42
               and preflight.word_problems(tbl), preflight.word_problems(tbl))
+        check("a title of 11 words is a problem, 10 is not, and the title does not count toward the 35",
+              preflight.word_problems(slide(5, title=" ".join("w" * 3 for _ in range(11))))
+              and not preflight.word_problems(slide(5, title=" ".join("w" * 3 for _ in range(10))))
+              and not preflight.word_problems(slide(35, title="One two three four five")), "")
         # P2: render keeps the file's own indent and rewrites it only when something changed
         ci = new_course(tmp, "indent4")
         pi = cs.paths(ci, 1)["script"]

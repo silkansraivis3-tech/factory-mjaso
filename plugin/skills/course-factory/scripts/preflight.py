@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 import content_script as cs  # noqa: E402
 
 HARD_WORDS = 35
+TITLE_WORDS = 10
 SIZES = ("1024x768", "1280x720", "1280x800", "1920x1080")
 BUILD = os.path.join(os.path.dirname(HERE), "compile", "scripts", "build_module.py")
 
@@ -30,11 +31,13 @@ def word_limit(s):
 
 
 def screen_words(s):
-    """the words a trainee sees on a slide at its last stop: the title, every line (both columns of a table), the table's
-    header, the question and its reveal, a claim, the choices and their whys, a recap's questions - never the notes or cue.
+    """the BODY a trainee reads on a slide at its last stop: every line (both columns of a table), the table's header, the
+    reveal, a recap's step captions, and the on-screen question of a teaching slide. Never the title (TITLE_WORDS), the
+    notes or cue; a question slide's claim, choices and whys are judged by the question rules.
     The same count as content_script.screen_words in the build's branch; this one stands alone until the two meet"""
-    return cs.wc(*(cs.as_text(s.get(f)) for f in ("title", "points" if s.get("points") else "text", "header", "ask", "reveal",
-                                                  "claim", "choices", "why", "asks")))
+    question = bool(s.get("choices") or s.get("claim") or s.get("why"))
+    fields = ["points" if s.get("points") else "text", "header", "reveal", "asks"] + ([] if question else ["ask"])
+    return cs.wc(*(cs.as_text(s.get(f)) for f in fields))
 
 
 def word_problems(script):
@@ -42,6 +45,8 @@ def word_problems(script):
     for s in script.get("screens", []):
         if s.get("kind") != "slide" or s.get("recap"):
             continue
+        if cs.wc(s.get("title")) > TITLE_WORDS:
+            out.append("%s: a title of %d words - %d at most" % (s.get("id"), cs.wc(s.get("title")), TITLE_WORDS))
         w, lim = screen_words(s), word_limit(s)
         if w > lim:
             out.append("%s: %d words on the screen - %d at most" % (s.get("id"), w, lim))
