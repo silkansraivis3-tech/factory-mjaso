@@ -927,11 +927,17 @@ def v2520_part(tmp):
                       "Item four here | value goes here",
               "ask": "Which limit applies when loading starts today?", "reveal": "The lower limit applies; the higher one is for stripping only."}
         cm.slide_html(script(), tb, 3, 3, {"layout": "table"}, md, None, "F", [])
+        said_body = list(said)
+        del said[:]
+        lt = dict(tb, id="s09", title="One two three four five six seven eight nine ten eleven")
+        cm.slide_html(script(), lt, 3, 3, {"layout": "table"}, md, None, "F", [])
     finally:
         cm.note_once = keep
-    check("5: a table slide counts its title, both columns, the question and the reveal against the 35 words on screen",
-          any("44 words on screen" in x for x in said) and cm.cs.screen_words(tb) == 44
-          and cm.cs.wc(tb["text"]) + cm.cs.wc(tb["ask"]) == 31, said)
+    check("5: a table slide counts both columns, the question and the reveal against the 35 words on screen, not its title",
+          any("42 words on screen" in x for x in said_body) and cm.cs.screen_words(tb) == 42
+          and cm.cs.wc(tb["text"]) + cm.cs.wc(tb["ask"]) == 31, said_body)
+    check("5: a title of more than 10 words is a note",
+          any("the title is 11 words" in x for x in said) and not any("the title is" in x for x in said_body), (said, said_body))
     pr = []
     mg = cm.slide_html(script(), {"id": "s07", "kind": "slide", "title": "T", "text": "One.\nTwo.", "minutes": 2,
                                   "layer": "management"}, 2, 2, {"figure": "assets/fig/scale.svg", "layout": "steps"}, md, None, "F", pr)

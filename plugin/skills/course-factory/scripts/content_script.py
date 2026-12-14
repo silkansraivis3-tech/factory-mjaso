@@ -1026,10 +1026,15 @@ def wc(*texts):
 
 
 def screen_words(s):
-    """the words a trainee sees on a slide at its last stop: the title, every line (both columns of a table), the table's
-    header, the question and its reveal, a claim, the choices and their whys, a recap's questions - never the notes or cue"""
-    return wc(*(as_text(s.get(f)) for f in ("title", "points" if s.get("points") else "text", "header", "ask", "reveal", "claim",
-                                             "choices", "why", "asks")))
+    """the BODY a trainee reads on a slide at its last stop: every line (both columns of a table), the table's header, the
+    reveal, a recap's step captions, and the on-screen question of a teaching slide. Never the title (TITLE_WORDS has its
+    own cap), the notes or cue; a question slide's claim, choices and whys are judged by the question rules"""
+    question = bool(s.get("choices") or s.get("claim") or s.get("why"))
+    fields = ["points" if s.get("points") else "text", "header", "reveal", "asks"] + ([] if question else ["ask"])
+    return wc(*(as_text(s.get(f)) for f in fields))
+
+
+TITLE_WORDS = 10
 
 
 def terms(text):

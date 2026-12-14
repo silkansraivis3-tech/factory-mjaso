@@ -2674,6 +2674,8 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         claim_is = claim_is.strip().lower() in ("true", "yes", "t")
     options = cs.lines_of(s.get("choices")) or (s.get("options") if s.get("claim") is None and kind == "slide" and s.get("correct") is not None else None)
     words = cs.screen_words(dict(s, header=b.get("header", s.get("header"))))
+    if n and cs.wc(s.get("title")) > cs.TITLE_WORDS:
+        note_once("Note: %s - the title is %d words; keep it to %d" % (where, cs.wc(s.get("title")), cs.TITLE_WORDS))
     c = {"attrs": d, "title": s.get("title"), "label": label, "place": "%s · %d / %d" % (programme_code(script, m), n, total), "n": n, "kind": kind,
          "lines": list(enumerate(lines, 1)), "field": field, "words": words, "header": b.get("header", s.get("header")),
          "fig": fill(fig) if fig and not is_photo else fig, "is_photo": is_photo, "panel": panel, "is_3d": is_3d(s) or "data-kit3d" in (fig or ""),
