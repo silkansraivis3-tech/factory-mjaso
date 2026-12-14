@@ -2213,7 +2213,8 @@
       var yl = Math.max.apply(null, Y.ticks.map(function (v) { return tw(v.toFixed(dec), tick, 700); }));
       // the limit's name stands past the line's right end, where no measured line runs; a long name goes on the line
       var lim0 = s.limit ? tw(s.limit.name, f78, 800) : 0, outside = s.limit && lim0 < W * 0.2;
-      var top = ly + base * 2.0, left = pad + yl + base * 0.9, right = W - pad - (outside ? lim0 + base * 0.7 : base * 1.3), bottom = H - pad - base * 2.5;
+      // the y axis's title sits above the top tick's number, clear of it (900 x 540: "(bar abs)" ran into the "15")
+      var top = s.y && s.y.name ? Math.max(ly + base * 2.0, ly + base * 1.3 + f78 * 0.3 + tick * 0.72 + base * 0.3) : ly + base * 2.0, left = pad + yl + base * 0.9, right = W - pad - (outside ? lim0 + base * 0.7 : base * 1.3), bottom = H - pad - base * 2.5;
       function px(x) { return left + (x - X0) / (X1 - X0 || 1) * (right - left); }
       function py(y) { return bottom - (y - Y.lo) / (Y.hi - Y.lo || 1) * (bottom - top); }
       var gGrid = E('g', null, svg);

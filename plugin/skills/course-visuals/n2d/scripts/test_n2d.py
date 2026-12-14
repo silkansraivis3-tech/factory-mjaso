@@ -550,8 +550,11 @@ var CYCLE = {form: "cycle", say: "Boil-off vapour goes round.", centre: "Cargo",
   stages: [{id: "tank", is: "tank", name: "Cargo tank"}, {id: "comp", is: "compressor", name: "Cargo compressor"},
            {id: "cond", is: "condenser", name: "Condenser"}, {id: "valve", is: "valve", name: "Expansion valve"}],
   steps: [{line: 1, at: "tank"}, {line: 2, at: "comp"}, {line: 3, at: "cond"}, {line: 4, round: true}]};
-window.SIZES = [[420, 700], [360, 640], [560, 420], [900, 560], [1600, 900]]; window.FIGS = [];
-SIZES.forEach(function (z) { [PATH, STACK, CYCLE].forEach(function (sp) {
+var CHART = {form: "chart", say: "The vapour pressure of propane rises with temperature.", x: {name: "Cargo temperature", unit: "C"},
+  y: {name: "Vapour pressure", unit: "bar abs"}, series: [{id: "c3", name: "Propane", short: "C3", pts: [[-42, 1.0], [-20, 2.4], [0, 4.7], [20, 8.4], [40, 13.7]]},
+  {id: "c4", name: "Butane", short: "C4", pts: [[-0.5, 1.0], [20, 2.1], [40, 3.8]]}], steps: [{line: 1, show: 1}, {line: 2, show: 2}]};
+window.SIZES = [[420, 700], [360, 640], [560, 420], [900, 540], [900, 560], [1600, 900]]; window.FIGS = [];
+SIZES.forEach(function (z) { [PATH, STACK, CYCLE, CHART].forEach(function (sp) {
   var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
   document.getElementById('h').appendChild(h); var f = N2D.mount(h, JSON.parse(JSON.stringify(sp))); f.go(f.count - 1, true);
   FIGS.push({host: h, spec: sp, size: z}); }); });
@@ -567,6 +570,8 @@ NARROW_AUDIT = """() => { var out = []; FIGS.forEach(function (f) {
     if (b.left < hr.left - 1 || b.right > hr.right + 1 || b.top < hr.top - 1 || b.bottom > hr.bottom + 1) out.push(at + '"' + t.textContent + '" outside the box');
   });
   if (f.spec === PATH && svg.querySelectorAll('path.tc').length < 5) out.push(at + 'the links of its steps are not drawn');
+  var T = [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return !t.closest('[data-may-overlap]') && t.textContent.trim(); }).map(function (t) { return [t.textContent, t.getBoundingClientRect()]; });
+  T.forEach(function (a, i) { T.slice(i + 1).forEach(function (b) { if (Math.min(a[1].right, b[1].right) - Math.max(a[1].left, b[1].left) > 2 && Math.min(a[1].bottom, b[1].bottom) - Math.max(a[1].top, b[1].top) > 2) out.push(at + '"' + a[0] + '" over "' + b[0] + '"'); }); });
 }); return out; }"""
 
 
@@ -657,7 +662,7 @@ def test_browser():
         tmp.write_text(NARROW % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
         try:
             pg.goto(tmp.as_uri())
-            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 3")
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length * 4")
             got = pg.evaluate(NARROW_AUDIT)
             check("a path and a cycle in narrow, square and wide boxes (420 x 700 to 1600 x 900), a path written without "
                   "\"links\" too: no name over any picture, every name inside the box, the path's links drawn from its steps "
