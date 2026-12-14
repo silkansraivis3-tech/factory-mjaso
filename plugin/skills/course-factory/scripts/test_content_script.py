@@ -545,6 +545,36 @@ def main():
               not os.path.exists(pk["review"]) and not os.path.exists(pk["docx"]) and
               io.open(pk["script"], encoding="utf-8", newline="").read() == before and "must-fix" in out, out[-300:])
         check("... and exits 1 only while a must-fix is open", code == (0 if "No must-fix open" in out else 1), code)
+        import preflight
+        bad = copy.deepcopy(SCRIPT)
+        s1 = bad["screens"][0]
+        s1["points"] = "Cold\nPressure\nBoth"                      # the points say as much as the text
+        s1["text"] = "Kept liquid."
+        cp = new_course(tmp, "preflight", bad)
+        seen = []
+        lines, red = preflight.run(cp, 1, fit_fn=lambda c_, m_, sids: seen.append(sids) or (1, "  s01 - section: DOES NOT FIT - x"))
+        txt = "\n".join(lines)
+        check("preflight lists the shape rule check hides, the words on screen and the fit, red, in one list",
+              red >= 3 and "the points say as much as the text" in txt and "words on screen" in txt and "DOES NOT FIT" in txt
+              and "s01" in seen[0], txt[-600:])
+        code, out = cs_run("preflight", cp, "--module", "1", "--no-fit")
+        check("... exit 1 while red; --no-fit leaves the fit check out", code == 1 and "RED" in out and "quick fit" not in out, out[-300:])
+        slide = lambda n, **kw: {"screens": [dict({"id": "s01", "kind": "slide", "title": "T", "text": " ".join("tank" for _ in range(n))}, **kw)]}
+        check("the words limit: 35 hard, a layout's own limit where the slide names one",
+              not preflight.word_problems(slide(34)) and preflight.word_problems(slide(36))
+              and preflight.word_problems(slide(30, layout="photo-full")) and not preflight.word_problems(slide(55, layout="steps")),
+              (preflight.word_problems(slide(36)), cs.LAYOUTS["photo-full"]["words"]))
+        tbl = {"screens": [{"id": "s08", "kind": "slide", "title": "Tank limits",
+                            "text": "\n".join("Item %s here | value goes here" % n for n in ("one", "two", "three", "four")),
+                            "ask": "Which limit applies when loading starts today?",
+                            "reveal": "The lower limit applies; the higher one is for stripping only."}]}
+        check("the words limit counts a table's both columns, the question and the reveal, not the title (31 by lines and question, 42 body)",
+              cs.wc(tbl["screens"][0]["text"], tbl["screens"][0]["ask"]) == 31 and preflight.screen_words(tbl["screens"][0]) == 42
+              and preflight.word_problems(tbl), preflight.word_problems(tbl))
+        check("a title of 11 words is a problem, 10 is not, and the title does not count toward the 35",
+              preflight.word_problems(slide(5, title=" ".join("w" * 3 for _ in range(11))))
+              and not preflight.word_problems(slide(5, title=" ".join("w" * 3 for _ in range(10))))
+              and not preflight.word_problems(slide(35, title="One two three four five")), "")
         # P2: render keeps the file's own indent and rewrites it only when something changed
         ci = new_course(tmp, "indent4")
         pi = cs.paths(ci, 1)["script"]

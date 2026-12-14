@@ -284,7 +284,10 @@ format. By family:
 ```
 python scripts/content_script.py check  <course> --module N     the findings, nothing written; exit 1 while a gate fails
 python scripts/content_script.py render <course> --module N     once, for the operator: to_review/MNN_SCRIPT_REVIEW.html + .docx
+python scripts/content_script.py preflight <course> --module N  every script rule, the words per slide and the fit check at four sizes: one green/red list
 ```
+
+Before any hand-over, run `preflight` and hand over only on all green (claims the fact-checker has not judged yet are noted, never red).
 
 You do not need the factory's rules: `check` reads them for you and prints what it finds. A `must fix` line is fixed;
 a `note` is a measurement (words on screen, variety, pictures, active time, Bloom reach) - act on it when it makes the

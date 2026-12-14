@@ -63,6 +63,10 @@ PROVED_SHARE = 0.8          # a passage sentence holding this share of a claim's
 WRITER_SHARE = 0.5          # a writer's quote holds this share of its line's words and all its numbers: it is that line's
 REUSED = ("found", "not_a_claim")
 WRITER_BY = "writer quote"  # the verdict an earlier version gave a line on the writer's quote alone - judged again now
+CHECKER = "fact-checker"    # the role of the independent agent: a verdict by anyone else is never carried over
+CARRIED_BY = (CHECKER, "reuse", "the words match", "corrected from the source")   # judged by the checker, or by a source word for word
+ROLE_ENV = "NOVIKONTAS_AGENT_ROLE"   # the agent card sets it; judge --by says it too
+NEGATIONS = {"not", "never", "no", "none", "cannot", "without", "nor", "neither"}
 SAME_KIND = {"points": "text"}   # a slide's points are its text's words
 PASSAGE_CHARS = 450
 VERDICTS = ("found", "partly", "not_found", "not_a_claim")
@@ -86,6 +90,48 @@ def save_store(course, module, st):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     io.open(p, "w", encoding="utf-8", newline="\n").write(json.dumps(st, ensure_ascii=False, indent=1))
     return p
+
+
+def shared_paths(course):
+    """the stores of proved claims every module (and, with NOVIKONTAS_PROVED_CLAIMS, every course) reads and adds to"""
+    out = [workspace.claude_path(course, "fact_check", "proved.json")]
+    env = os.environ.get("NOVIKONTAS_PROVED_CLAIMS")
+    return out + ([env] if env else [])
+
+
+def shared_rows(course):
+    rows = []
+    for p in shared_paths(course):
+        try:
+            rows += [r for r in json.load(io.open(p, encoding="utf-8")).get("claims", {}).values() if isinstance(r, dict)]
+        except (OSError, ValueError, AttributeError):
+            pass
+    return rows
+
+
+def save_shared(course, rows):
+    """what the checker proved stays proved: one row for each normalised sentence, with who judged it"""
+    for p in shared_paths(course):
+        try:
+            have = json.load(io.open(p, encoding="utf-8")).get("claims", {})
+        except (OSError, ValueError, AttributeError):
+            have = {}
+        new = dict(have)
+        for r in rows:
+            new.setdefault(same_claim(r.get("field"), r["text"]), r)
+        if new != have:
+            os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+            io.open(p, "w", encoding="utf-8", newline="\n").write(json.dumps({"claims": new}, ensure_ascii=False, indent=1))
+
+
+def tokens(text):
+    return set(re.findall(r"[^\W_]+", (text or "").lower(), re.U))
+
+
+def only_moved(text, proved):
+    """the line only moves, trims or reorders a proved claim's words: no new word, no new number, no negation dropped"""
+    t, p = tokens(text), tokens(proved)
+    return len(t) >= 4 and t <= p and numbers(text) <= numbers(proved) and (t & NEGATIONS) == (p & NEGATIONS)
 
 
 def course_kbs(course):
@@ -483,9 +529,9 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
     index = index or Index(kbs)
     old, hist = st.get("claims") or {}, st.get("history") or {}
     pool = {}
-    for r in list(old.values()) + list(hist.values()) + [r for p in reuse for r in old_rows(p, module)]:
-        if r.get("by") == WRITER_BY:
-            continue                        # the writer's own quote proved nothing: it is judged, never carried over
+    for r in list(old.values()) + list(hist.values()) + [r for p in reuse for r in old_rows(p, module)] + shared_rows(course):
+        if r.get("by") not in CARRIED_BY:
+            continue                        # the writer's own judging proved nothing: only the checker's verdict is carried over
         if r.get("verdict") in REUSED and r.get("text") and (r["verdict"] == "not_a_claim" or r.get("quote")):
             pool.setdefault(same_claim(r.get("field"), r["text"]), r)
     quotes = writer_quotes(script)
@@ -495,11 +541,12 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
     st["claims"], new, auto = {}, 0, 0
     for cid, sid, field, n, text in claims_of(script) + figure_claims(course, module):
         prev = old.get(cid)
-        if prev and prev.get("verdict") and prev.get("by") != WRITER_BY:
+        if prev and prev.get("verdict") and prev.get("by") in CARRIED_BY:
             st["claims"][cid] = dict(prev, line=n)
             continue
-        if prev and prev.get("by") == WRITER_BY:       # proved before by the writer's quote alone: judged now
-            prev = {k: v for k, v in prev.items() if k not in ("verdict", "quote", "source", "by")}
+        if prev and prev.get("verdict"):       # judged by the writer's quote, or by anyone but the checker: judged now
+            c["not_independent"] = c.get("not_independent", 0) + 1
+            prev = {k: v for k, v in prev.items() if k not in ("verdict", "quote", "source", "by", "fix", "why")}
         new += 0 if prev else 1
         row = {"screen": sid, "field": field, "line": n, "text": text}
         was, wq = pool.get(same_claim(field, text)), quotes.get((sid, norm(text)))
@@ -508,6 +555,11 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
             c["reused"] += 1
         elif was and index.says(was["quote"], was.get("source")):
             row.update(verdict="found", quote=was["quote"], source=was.get("source") or "", by="reuse")
+            c["reused"] += 1
+        elif not was and (moved := next((r for r in pool.values() if r["verdict"] == "found"
+                                         and SAME_KIND.get(r.get("field"), r.get("field")) == SAME_KIND.get(field, field)
+                                         and only_moved(text, r["text"]) and index.says(r["quote"], r.get("source"))), None)):
+            row.update(verdict="found", quote=moved["quote"], source=moved.get("source") or "", by="reuse")
             c["reused"] += 1
         elif wq:
             want, got = set(stems(text)), set(stems(wq))
@@ -537,12 +589,16 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
         st["claims"][cid] = row
     for cid, r in old.items():              # a line gone from the script keeps its verdict for when its words come back
         if cid not in st["claims"] and r.get("verdict") in REUSED and r.get("text"):
-            hist[same_claim(r.get("field"), r["text"])] = {k: r[k] for k in ("field", "text", "verdict", "quote", "source", "why")
+            hist[same_claim(r.get("field"), r["text"])] = {k: r[k] for k in ("field", "text", "verdict", "quote", "source", "why", "by")
                                                            if k in r}
     if hist:
         st["history"] = hist
     if save:
         save_store(course, module, st)
+        save_shared(course, [{k: r[k] for k in ("field", "text", "verdict", "quote", "source", "why", "by") if k in r}
+                             for r in st["claims"].values()
+                             if r.get("verdict") in REUSED and r.get("by") in (CHECKER, "the words match", "corrected from the source")
+                             and (r["verdict"] == "not_a_claim" or r.get("quote"))])
     return st, new, auto
 
 
@@ -552,9 +608,12 @@ def quote_in(quote, texts):
     return len(q) >= 10 and any(q in norm(t).replace(" ", "") for t in texts)
 
 
-def judge(course, module, verdicts, index=None, notes=None):
+def judge(course, module, verdicts, index=None, notes=None, by=None):
     """-> (recorded, [problems]) - a verdict whose quote no source passage holds is refused, so nothing is proved from
-    memory. A fix equal to the line's own words is no correction: the verdict stands (said in `notes`, if given)"""
+    memory. A fix equal to the line's own words is no correction: the verdict stands (said in `notes`, if given).
+    `by` is the role that judged (the agent card sets NOVIKONTAS_AGENT_ROLE): only "fact-checker" is the independent
+    checker - any other role, or none, is recorded as it is and never carried over by prepare"""
+    by = (by or os.environ.get(ROLE_ENV) or "unstated").strip()
     st = load_store(course, module)
     probs, done = [], 0
     for v in verdicts if isinstance(verdicts, list) else []:
@@ -573,7 +632,7 @@ def judge(course, module, verdicts, index=None, notes=None):
                 probs.append("%s: not_a_claim needs its why - an instruction, a made-up example, a situation, a statement "
                              "meant to be wrong" % cid)
                 continue
-            row.update(verdict=verdict, why=why, by="fact-checker")
+            row.update(verdict=verdict, why=why, by=by)
             done += 1
             continue
         if verdict != "found" and not fix:
@@ -592,9 +651,12 @@ def judge(course, module, verdicts, index=None, notes=None):
             if notes is not None:
                 notes.append("%s: the fix is the script's own line, word for word - that is no correction; the verdict %s is kept, "
                              "the line is still unproven (cut it or give the source's different words)" % (cid, verdict))
-        row.update(verdict=verdict, quote=quote, source=(v.get("source") or "").strip(), fix=fix, by="fact-checker")
+        row.update(verdict=verdict, quote=quote, source=(v.get("source") or "").strip(), fix=fix, by=by)
         done += 1
     save_store(course, module, st)
+    save_shared(course, [{k: r[k] for k in ("field", "text", "verdict", "quote", "source", "why", "by") if k in r}
+                         for r in st["claims"].values()
+                         if r.get("verdict") in REUSED and r.get("by") == CHECKER and (r["verdict"] == "not_a_claim" or r.get("quote"))])
     return done, probs
 
 
@@ -652,7 +714,7 @@ def status(course, module, script=None, which="all"):
     for cid, sid, field, n, text in rows:
         out["claims"] += 1
         row = have.get(cid)
-        if not row or not row.get("verdict"):
+        if not row or not row.get("verdict") or row.get("by") not in CARRIED_BY:   # a writer judging its own line is no check
             out["unchecked"].append(text)
             continue
         out["judged"] += 1
@@ -675,6 +737,8 @@ def main(argv=None):
     ap.add_argument("--apply", action="store_true", help="fixes: apply the change list - an unattended build only")
     ap.add_argument("--reuse", action="append", default=[], help="prepare: an earlier store (or its folder) whose verdicts carry over")
     ap.add_argument("--dry", action="store_true", help="prepare: count what would be proved, write nothing")
+    ap.add_argument("--by", help="judge: the role that judged - \"fact-checker\" only when run as the fact-checker agent "
+                                 "(or set %s); any other role is recorded and never carried over" % ROLE_ENV)
     a = ap.parse_args(argv)
     course = workspace.work_folder(a.course, create=False)
     if not os.path.isfile(cs.paths(course, a.module)["script"]):
@@ -717,7 +781,7 @@ def main(argv=None):
             print("Stopped - --file is a JSON list of {id, verdict, quote, source, fix} (not_a_claim: {id, verdict, why}): %s" % err)
             return 2
         notes = []
-        done, probs = judge(course, a.module, verdicts, notes=notes)
+        done, probs = judge(course, a.module, verdicts, notes=notes, by=a.by)
         print("Recorded %d verdict(s).%s%s" % (done, "".join("\n  refused: " + p for p in probs), "".join("\n  note: " + n for n in notes)))
         return 1 if probs else 0
     if a.cmd == "fixes":
