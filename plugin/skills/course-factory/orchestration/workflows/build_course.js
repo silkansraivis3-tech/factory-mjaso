@@ -172,6 +172,15 @@ const CHECKED = {
   type: 'object', required: ['checked', 'failed'],
   properties: { checked: { type: 'number' }, failed: { type: 'array', items: { type: 'string' } } },
 }
+const compose3d = (n) => `Compose the 3D scenes of module ${n} of ${A.master}. The builder placed the parts only. Read
+${AGENTS}/scene-composer.md and follow it: it sets each scene's camera, framing and what each step lights, looking at the
+rendered picture of every step before it reports. If ${C}/working_claude/figures/M${two(n)} holds no .kit3d.json, change
+nothing and answer composed = 0. ${ONE_SHELL} composed = the scenes you looked at and set; problems = each part the builder
+must fix.${NOTES}`
+const COMPOSED = {
+  type: 'object', required: ['composed'],
+  properties: { composed: { type: 'number' }, problems: { type: 'array', items: { type: 'string' } } },
+}
 const look = (n, builders) => `You did NOT build or fix module ${n}. Review it as the owner would: gate 9 first - a slide that does not
 teach is a fail (the wrong subject or a shore photo on a ship slide, a half-empty slide, a question that only repeats the
 slide before it, the right option plainly the longest, a box standing in for a machine) - then gates 5 and 6.
@@ -204,6 +213,7 @@ async function oneModule(n) {
   const builders = [`build:${n} (workflow builder)`]
   let b = await agent(build(n),{ label: `build:${n}`, phase: 'Build', schema: BUILT, ...SONNET })
   if (!b || !b.clean) return { module: n, stage: 4, build: b }
+  await agent(compose3d(n), { label: `compose3d:${n}`, phase: 'Build', schema: COMPOSED, model: 'opus', effort: 'medium' })   /* the camera is an Opus job, never the builder's */
   let v = await agent(look(n, builders), { label: `visual:${n}`, phase: 'Review', schema: VIS, ...SONNET })
   if (v && v.fails && v.fails.length) {                       /* one fix round, one more look - never a third; the slot takes the next module only after this */
     builders.push(`fix:${n} (workflow fixer)`)

@@ -104,7 +104,11 @@
   figures, 3D scenes from the approved scripts, seeded ones counted less) in a rolling pool of `wave` at a time; its builder
   reads `compile/BUILDER_CARD.md`, not this guide. A module with a 3D-kit scene gets the 3D step after its build:
   `course-visuals/kit3d/scripts/scene3d_check.py <course> --module N` (spec check, smoke3d, perf3d, a picture of every
-  step in `working_claude\review\MNN_3d\`), then a reviewer who did not build the scene judges the pictures. 2.72.5: the
+  step in `working_claude\review\MNN_3d\`), then a reviewer who did not build the scene judges the pictures. **Who sets what:**
+  the module builder places the 3D parts only; the `scene-composer` agent (Opus, `plugin/agents/scene-composer.md`) sets the
+  camera (`view` az / el, a step's `frame`), what each step lights and which labels show, looking at the rendered picture of
+  every step before it reports, and the build's 3D framing check (the model whole inside its panel and at least 45 % of it, at
+  all four sizes; `--slides` runs it too) must pass. 2.72.5: the
   3D step, the figure step and QA judge the built module at the same time, and ONE fix round takes every BROKEN finding
   of the three (two builds, at most six studio runs a figure); then only what was BROKEN is judged again.
 - **Figure fits (2.71.0)**: the COLUMN re-fit tries one width at a time and stops at the first clean fit (the same fit the

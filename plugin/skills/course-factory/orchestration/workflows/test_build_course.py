@@ -61,6 +61,15 @@ def main():
     check("every factory file a prompt names exists", names and not missing, missing)
     for n in ("walk_review.py",):
         check("the review script it names exists (%s)" % n, os.path.isfile(os.path.join(SKILLS, "course-module-ux", "measure", "scripts", n)))
+    card = io.open(os.path.join(os.path.dirname(SKILLS), "agents", "scene-composer.md"), encoding="utf-8").read() \
+        if os.path.isfile(os.path.join(os.path.dirname(SKILLS), "agents", "scene-composer.md")) else ""
+    builder_card = io.open(os.path.join(CF, "compile", "BUILDER_CARD.md"), encoding="utf-8").read()
+    check("3D: the camera is an Opus agent's job (card scene-composer, model opus, looks at the pictures, never touches a part); "
+          "the workflow runs it on opus after the build; the builder card says the builder only places parts",
+          "model: opus" in card and "never moves, adds or removes a part" in card and "Never report a scene you did not look at" in card
+          and "scene-composer" in builder_card and "only place the parts" in builder_card
+          and re.search(r"compose3d\(n\).*model: 'opus'", JS) and JS.index("compose3d(n)") > JS.index("build(n),"),
+          (card[:120], "compose3d(n)" in JS))
     for a in ("fact-checker", "task-readiness"):
         check("the reviewer agent %s exists" % a, os.path.isfile(os.path.join(os.path.dirname(SKILLS), "agents", a + ".md")))
 

@@ -41,7 +41,9 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
 - Fill the build sheet (each slide's picture, layout, photos); a starter figure spec is edited only for what the build
   prints. A machine, vessel or device is a drawn part, never a labelled box (the build fails a box standing for
   equipment). 3D only where the figure's why is spatial: its `sNN.kit3d.json` (`course-visuals/kit3d/SPEC.md`) - place
-  the parts as on board, delete `"_todo"`.
+  the parts as on board, delete `"_todo"`. **You only place the parts** (and their label words): the camera (`view`, `frame`,
+  `fill`), what each step lights and which labels show are set by the `scene-composer` agent, which looks at the picture;
+  leave the starter's `view` and steps as they are, and never write a `zoom`, `target` or distance.
 - **BUILD FIRST, then fix only what the build prints:** never delete or rewrite a starter, never open the studio on a
   figure the build did not name. A starter marked `"_pattern"` is a tested, physically correct figure: change only its
   words and its steps' lines. A figure you do change: place parts by what they stand on or join (`"on"`, `"in"`, `"at"`,
