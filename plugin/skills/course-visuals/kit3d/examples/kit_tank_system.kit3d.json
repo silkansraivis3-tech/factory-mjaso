@@ -1,0 +1,35 @@
+{
+  "_about": "Kit part tank_system (batch 1): the four tank-system cross-sections of a gas carrier's hold. Reference: Gas Library tank_type_b_prismatic_spb, tank_type_c_bilobe, membrane_tank_mark3, type_a_ics_fig4_1_hr (ICS Tanker Safety Guide Liquefied Gas, IMO Model Course 1.04 fig.); Wikimedia Commons Category:LNG carriers cross-section drawings.",
+  "label": "Four cross-sections of a gas carrier's hold, each cut through hull and insulation: a membrane tank, a semi-membrane tank, an independent tank on chocks, and an integral tank. They show what carries the load of the cargo.",
+  "units": "m",
+  "view": {"az": 90, "el": 6},
+  "parts": [
+    {"id": "mem", "type": "tank_system", "kind": "membrane", "at": [0, 0, 39]},
+    {"id": "semi", "type": "tank_system", "kind": "semi_membrane", "at": [0, 0, 13]},
+    {"id": "ind", "type": "tank_system", "kind": "independent", "at": [0, 0, -13]},
+    {"id": "int", "type": "tank_system", "kind": "integral", "at": [0, 0, -39]}
+  ],
+  "groups": {"m": ["mem"], "s": ["semi"], "i": ["ind"], "g": ["int"]},
+  "labels": [
+    {"part": "mem", "text": "Membrane tank", "at": [0, 16.4, 39], "up": 30},
+    {"part": "mem_membrane", "text": "Membrane", "up": 40, "side": 1},
+    {"part": "mem_insulation", "text": "Insulation", "up": -40, "side": -1},
+    {"part": "mem_hull", "text": "Inner hull carries the load", "up": 40, "side": -1},
+    {"part": "semi", "text": "Semi-membrane tank", "at": [0, 16.4, 13], "up": 30},
+    {"part": "semi_membrane", "text": "Self-supporting corners", "up": 40, "side": 1},
+    {"part": "semi_insulation", "text": "Insulation", "up": -40, "side": -1},
+    {"part": "ind", "text": "Independent tank", "at": [0, 16.4, -13], "up": 30},
+    {"part": "ind_tank", "text": "Tank carries its own load", "up": 40, "side": 1},
+    {"part": "ind_supports", "text": "Chocks", "up": -40, "side": 1},
+    {"part": "int", "text": "Integral tank", "at": [0, 16.4, -39], "up": 30},
+    {"part": "int_hull", "text": "The hull is the tank", "up": 40, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"view": {"az": 90, "el": 6, "frame": ["mem"]}, "select": "mem"},
+    {"view": {"az": 90, "el": 6, "frame": ["semi"]}, "select": "semi"},
+    {"view": {"az": 90, "el": 6, "frame": ["ind"]}, "select": "ind"},
+    {"view": {"az": 90, "el": 6, "frame": ["int"]}, "select": "int"}
+  ],
+  "reset": true
+}

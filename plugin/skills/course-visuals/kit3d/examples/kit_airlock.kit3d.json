@@ -1,0 +1,23 @@
+{
+  "_about": "Kit part airlock (batch 1): a ship's air lock between the weather deck and a gas-safe space. Reference: IGC Code 3.6 / Gas Library kbga_0163-0165 style air lock drawings; Wikimedia Commons ship watertight / weathertight steel door photographs.",
+  "label": "Cutaway model of a ship's air lock: a small space with two self-closing steel doors, one to the weather deck and one to the gas-safe space, and a differential-pressure gauge and alarm panel on the outside of each door.",
+  "units": "m",
+  "view": {"az": 28, "el": 20},
+  "parts": [
+    {"id": "al", "type": "airlock", "at": [0, 0, 0]},
+    {"id": "man", "type": "person", "at": [-2.6, 0, 1.1], "h": 1.75}
+  ],
+  "labels": [
+    {"part": "al_outer_door", "text": "Outer door (to the weather deck)", "up": 44, "side": -1},
+    {"part": "al_inner_door", "text": "Inner door (to the gas-safe space)", "up": 44, "side": 1},
+    {"part": "al_panel_out", "text": "Pressure gauge and alarm, deck side", "up": 40, "side": -1},
+    {"part": "al_panel_in", "text": "Pressure gauge and alarm, safe side", "up": 40, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"state": {"al.outer": 1}, "select": "al_outer_door"},
+    {"state": {"al.outer": 0, "al.inner": 1}, "select": "al_inner_door"},
+    {"state": {"al.inner": 0, "al.alarm": 1}, "select": "al_panel_in"}
+  ],
+  "reset": true
+}

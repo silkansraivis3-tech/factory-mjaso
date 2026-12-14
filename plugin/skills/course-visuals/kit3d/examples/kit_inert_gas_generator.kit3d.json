@@ -1,0 +1,102 @@
+{
+ "_about": "Kit part inert_gas_generator (batch 1). Reference: Gas Library kbga_0081 (IMO Model Course 1.04 p.149, inert gas generator with burner, scrubber, oxygen analyser and deck seal); inert_gas_pipe_tanker (Wikimedia Commons, Herve Cozanet); kbga_0290.",
+ "label": "Cutaway model of a flue-gas inert gas generator: burner and combustion chamber above, scrubber with sprayers and demister, water seal below; then the blower, the cooler and dryer, two check valves and an oxygen analyser. A dry-air plant stands behind it.",
+ "units": "m",
+ "view": {
+  "az": -20,
+  "el": 16
+ },
+ "parts": [
+  {
+   "id": "igg",
+   "type": "inert_gas_generator",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "dry",
+   "type": "inert_gas_generator",
+   "kind": "dry_air",
+   "at": [
+    3,
+    0,
+    -8
+   ]
+  },
+  {
+   "type": "person",
+   "at": [
+    -2.4,
+    0,
+    1.4
+   ],
+   "h": 1.75
+  }
+ ],
+ "labels": [
+  {
+   "part": "igg_burner",
+   "text": "Burner",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "igg_scrubber",
+   "text": "Scrubber and combustion chamber",
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "igg_seal",
+   "text": "Water seal",
+   "up": -40,
+   "side": -1
+  },
+  {
+   "part": "igg_blower",
+   "text": "Blower",
+   "up": -40,
+   "side": 1
+  },
+  {
+   "part": "igg_cooler",
+   "text": "Cooler and dryer",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "igg_analyser",
+   "text": "Oxygen analyser",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "dry_towers",
+   "text": "Dry-air towers",
+   "up": 40,
+   "side": -1
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "state": {
+    "igg.on": 1
+   },
+   "select": "igg_burner"
+  }
+ ],
+ "controls": [
+  {
+   "text": "Light the burner",
+   "text_on": "Stop the burner",
+   "state": {
+    "igg.on": 1
+   }
+  }
+ ],
+ "reset": true
+}

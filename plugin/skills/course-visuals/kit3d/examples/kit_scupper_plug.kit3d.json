@@ -1,0 +1,23 @@
+{
+  "_about": "Kit part scupper_plug (batch 1): a deck scupper with its plug and the spill coaming. Reference: Wikimedia Commons Scuppers.jpg and Deck scupper.png.",
+  "label": "Model of a deck scupper: the opening in the deck, the pipe that leads overboard through the ship's side, the low spill coaming and the rubber plug on its chain. The plug is in during cargo work.",
+  "units": "m",
+  "view": {"az": 28, "el": 28},
+  "parts": [
+    {"id": "sc", "type": "scupper_plug", "at": [0, 0, 0], "cut": true}
+  ],
+  "labels": [
+    {"part": "sc", "text": "Scupper plug", "at": [0, 0.16, 0], "up": 50},
+    {"part": "sc", "text": "Chain", "at": [0.28, 0.0, 0.2], "up": 40, "side": 1},
+    {"part": "sc", "text": "Spill coaming", "at": [-0.4, 0.18, 0.5], "up": 40, "side": -1},
+    {"part": "sc", "text": "Scupper pipe overboard", "at": [0, -0.4, -0.5], "up": -40, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"state": {"sc.shut": 0}, "select": "sc"}
+  ],
+  "controls": [
+    {"text": "Pull the plug", "text_on": "Plug it", "state": {"sc.shut": 0}, "off": {"sc.shut": 1}}
+  ],
+  "reset": true
+}

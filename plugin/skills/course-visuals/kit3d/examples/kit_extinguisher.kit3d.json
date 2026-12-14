@@ -1,0 +1,25 @@
+{
+  "_about": "Kit part extinguisher (batch 1): dry powder, CO2 and foam portable extinguishers, cut open. Reference: Wikimedia Commons, Blythe House Science Museum cut fire extinguisher; Fire extinguisher (Wikipedia) component photographs.",
+  "label": "Cutaway models of three portable extinguishers: dry powder with a pressure gauge, carbon dioxide with a horn, and foam. Each shows the shell, the fill, the dip tube, the valve head with lever and pin, and the hose.",
+  "units": "m",
+  "view": {"az": 12, "el": 10},
+  "parts": [
+    {"id": "ex_powder", "type": "extinguisher", "at": [0, 0, 0], "kind": "powder"},
+    {"id": "ex_co2", "type": "extinguisher", "at": [0.55, 0, 0], "kind": "co2"},
+    {"id": "ex_foam", "type": "extinguisher", "at": [1.1, 0, 0], "kind": "foam"}
+  ],
+  "labels": [
+    {"part": "ex_powder", "text": "Dry powder extinguisher", "at": [0, 0.8, 0], "up": 50},
+    {"part": "ex_powder", "text": "Pressure gauge", "at": [-0.045, 0.6, 0.05], "up": 40, "side": -1},
+    {"part": "ex_powder", "text": "Powder", "at": [0, 0.2, 0], "up": -40, "side": -1},
+    {"part": "ex_powder", "text": "Dip tube", "at": [-0.025, 0.4, -0.012], "up": 40, "side": -1},
+    {"part": "ex_co2", "text": "CO2 extinguisher", "at": [0.55, 0.78, 0], "up": 70},
+    {"part": "ex_co2", "text": "Horn", "at": [0.65, 0.18, 0.1], "up": -40, "side": 1},
+    {"part": "ex_foam", "text": "Foam extinguisher", "at": [1.1, 0.8, 0], "up": 50, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"state": {"ex_powder.use": 1, "ex_co2.use": 1, "ex_foam.use": 1}, "select": "ex_powder", "labels": ["ex_powder"]}
+  ],
+  "reset": true
+}

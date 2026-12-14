@@ -1,0 +1,77 @@
+{
+ "_about": "Kit part cargo_control_room (batch 1). Reference: Wikimedia Commons 'Managing cargo systems on an oil-chemical tanker' (Wikipedia: Cargo control room); Gas Library kbga_0525 (cargo section with gauging system and CCR).",
+ "label": "Cutaway model of a cargo control room: the mimic panel of the tanks on the back wall, the cargo console and the valve console with screens and chairs, the ESD panel, the fire and gas cabinet and the door.",
+ "units": "m",
+ "view": {
+  "az": 22,
+  "el": 26
+ },
+ "parts": [
+  {
+   "id": "ccr",
+   "type": "cargo_control_room",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "person",
+   "at": [
+    0.2,
+    0,
+    1.2
+   ],
+   "h": 1.75
+  }
+ ],
+ "labels": [
+  {
+   "part": "ccr_mimic",
+   "text": "Mimic panel",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "ccr_console",
+   "text": "Cargo console",
+   "up": 40,
+   "side": -1
+  },
+  {
+   "part": "ccr_esd",
+   "text": "ESD panel",
+   "up": 40,
+   "side": 1
+  },
+  {
+   "part": "ccr",
+   "text": "Fire and gas cabinet",
+   "at": [
+    -2.9,
+    1.8,
+    -2.7
+   ],
+   "up": 40,
+   "side": -1
+  }
+ ],
+ "steps": [
+  {},
+  {
+   "view": {
+    "az": 22,
+    "el": 26,
+    "frame": [
+     "ccr_esd"
+    ]
+   },
+   "state": {
+    "ccr.alarm": 1
+   },
+   "select": "ccr_esd"
+  }
+ ],
+ "reset": true
+}

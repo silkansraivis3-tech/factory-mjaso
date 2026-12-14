@@ -1,0 +1,26 @@
+{
+  "_about": "Kit part pilot_relief_valve (batch 1): a pilot-operated tank relief valve, cut open. Reference: Gas Library kbga_0068 / kbga_0369 (IMO Model Course 1.04 p. 133, a maker's pilot-operated valve section).",
+  "label": "Cutaway model of a pilot-operated tank relief valve: the main valve with its seat and piston under the dome, and the pilot valve with its spring and setter cap on top, joined by the sensing line from the inlet.",
+  "units": "m",
+  "view": {"az": 18, "el": 12},
+  "parts": [
+    {"id": "prv", "type": "pilot_relief_valve", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "prv", "text": "Pilot valve setter", "at": [0, 0.92, 0], "up": 44},
+    {"part": "prv", "text": "Pilot valve", "at": [0.08, 0.55, 0.0], "up": 40, "side": 1},
+    {"part": "prv", "text": "Sensing line from the inlet", "at": [-0.34, 0.4, 0.1], "up": 40, "side": -1},
+    {"part": "prv", "text": "Dome", "at": [0.0, 0.43, 0.0], "up": 30, "side": 1},
+    {"part": "prv", "text": "Main valve piston", "at": [0.1, 0.255, 0.0], "up": -40, "side": 1},
+    {"part": "prv", "text": "Outlet", "at": [0.5, 0.2, 0.0], "up": 36, "side": 1},
+    {"part": "prv", "text": "Inlet", "at": [0.0, 0.0, 0.22], "up": -40, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"state": {"prv.open": 1}, "select": "prv"}
+  ],
+  "controls": [
+    {"text": "Lift the valve", "text_on": "Close the valve", "state": {"prv.open": 1}}
+  ],
+  "reset": true
+}
