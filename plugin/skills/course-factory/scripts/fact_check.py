@@ -62,6 +62,7 @@ import workspace  # noqa: E402
 PROVED_SHARE = 0.8          # a passage sentence holding this share of a claim's words, and all its numbers, proves it
 WRITER_SHARE = 0.5          # a writer's quote holds this share of its line's words and all its numbers: it is that line's
 REUSED = ("found", "not_a_claim")
+WRITER_BY = "writer quote"  # the verdict an earlier version gave a line on the writer's quote alone - judged again now
 SAME_KIND = {"points": "text"}   # a slide's points are its text's words
 PASSAGE_CHARS = 450
 VERDICTS = ("found", "partly", "not_found", "not_a_claim")
@@ -483,6 +484,8 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
     old, hist = st.get("claims") or {}, st.get("history") or {}
     pool = {}
     for r in list(old.values()) + list(hist.values()) + [r for p in reuse for r in old_rows(p, module)]:
+        if r.get("by") == WRITER_BY:
+            continue                        # the writer's own quote proved nothing: it is judged, never carried over
         if r.get("verdict") in REUSED and r.get("text") and (r["verdict"] == "not_a_claim" or r.get("quote")):
             pool.setdefault(same_claim(r.get("field"), r["text"]), r)
     quotes = writer_quotes(script)
@@ -492,9 +495,11 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
     st["claims"], new, auto = {}, 0, 0
     for cid, sid, field, n, text in claims_of(script) + figure_claims(course, module):
         prev = old.get(cid)
-        if prev and prev.get("verdict"):
+        if prev and prev.get("verdict") and prev.get("by") != WRITER_BY:
             st["claims"][cid] = dict(prev, line=n)
             continue
+        if prev and prev.get("by") == WRITER_BY:       # proved before by the writer's quote alone: judged now
+            prev = {k: v for k, v in prev.items() if k not in ("verdict", "quote", "source", "by")}
         new += 0 if prev else 1
         row = {"screen": sid, "field": field, "line": n, "text": text}
         was, wq = pool.get(same_claim(field, text)), quotes.get((sid, norm(text)))
@@ -508,7 +513,9 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
             want, got = set(stems(text)), set(stems(wq))
             src = (numbers(text) <= numbers(wq) and want and len(want & got) >= WRITER_SHARE * len(want)) and index.says(wq)
             if src:
-                row.update(verdict="found", quote=wq, source=src, by="writer quote")
+                # the quote is real, but whether it says what the line says is the fact-checker's judgement: it is put
+                # first among the line's passages, never taken as the verdict (Gas Basic M01: two lines shipped unjudged)
+                row["writer_quote"] = {"quote": wq, "source": src}
                 c["writer"] += 1
             else:
                 row["writer_quote"] = "refused - not in the sources word for word, or not this line's words and numbers"
@@ -517,6 +524,9 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
         if not row.get("verdict"):
             hits = None if prev and prev.get("passages") else index.search(text, 3)
             row["passages"] = prev["passages"] if hits is None else [{"src": h["src"], "text": passage(text, h["text"])} for h in hits]
+            if isinstance(row.get("writer_quote"), dict) and not any(p.get("text") == row["writer_quote"]["quote"] for p in row["passages"]):
+                row["passages"] = [{"src": row["writer_quote"]["source"], "text": row["writer_quote"]["quote"],
+                                    "from": "the writer's quote"}] + row["passages"]
             for h in hits or []:
                 share, has, s = best_sentence(text, h["text"])
                 if share >= PROVED_SHARE and has:
@@ -677,9 +687,9 @@ def main(argv=None):
         n = {}
         st, new, auto = prepare(course, a.module, reuse=a.reuse, counts=n, save=not a.dry)
         left = sum(1 for r in st["claims"].values() if not r.get("verdict"))
-        print("Module %s: %d claim(s), %d new - %d proved here: %d by an earlier verdict on the same words, %d by the writer's "
-              "quote, %d a source says word for word; %d for the fact-checker (next).%s%s\n    %s"
-              % (a.module, len(st["claims"]), new, auto, n["reused"], n["writer"], n["words"], left,
+        print("Module %s: %d claim(s), %d new - %d proved here: %d by an earlier verdict on the same words, %d a source says "
+              "word for word; %d for the fact-checker (next), %d of them with the writer's quote shown first.%s%s\n    %s"
+              % (a.module, len(st["claims"]), new, auto, n["reused"], n["words"], left, n["writer"],
                  "\n    %d earlier verdict(s) whose quote the sources no longer hold: judged again" % n["stale"] if n["stale"] else "",
                  "\n    %d writer's quote(s) refused - not in the sources word for word, or not the line's words and numbers"
                  % n["writer_refused"] if n["writer_refused"] else "",

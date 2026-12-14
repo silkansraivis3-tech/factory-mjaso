@@ -386,9 +386,18 @@ def main():
         check("the agent's verdict on the same words carries over to another screen and field kind (text -> points), with its quote",
               by[cold].get("verdict") == "found" and by[cold].get("by") == "reuse" and "semi-refrigerated" in by[cold]["quote"]
               and n["reused"] == 1, (by[cold], n))
-        check("the writer's quote a passage holds word for word proves its line, without the agent",
-              by[brass].get("verdict") == "found" and by[brass].get("by") == "writer quote" and by[brass]["source"] == "Guide.pdf p.40"
-              and n["writer"] == 1, (by[brass], n))
+        check("the writer's quote a passage holds word for word proves nothing by itself: the line goes to the fact-checker with "
+              "that quote shown first (Gas Basic M01: an ammonia line and an airlock line shipped that nobody judged)",
+              by[brass].get("by") != "writer quote" and by[brass]["passages"][0].get("from") == "the writer's quote"
+              and by[brass]["passages"][0]["src"] == "Guide.pdf p.40" and n["writer"] == 1, (by[brass], n))
+        legacy = fc.load_store(c, 2)
+        bid = next(k for k, r in st["claims"].items() if r["text"] == brass)
+        legacy.setdefault("claims", {})[bid] = dict(st["claims"][bid], verdict="found", by="writer quote",
+                                                    quote="Ammonia attacks copper and zinc", source="Guide.pdf p.40")
+        fc.save_store(c, 2, legacy)
+        st2, _, _ = fc.prepare(c, 2, save=False)
+        check("... and a line an earlier version proved on the writer's quote alone is judged again",
+              not st2["claims"][bid].get("verdict"), st2["claims"][bid])
         check("... a writer's quote no passage holds is refused: the line goes to the agent with its passages",
               not by[forty].get("verdict") and by[forty].get("passages") and n["writer_refused"] == 1, (by[forty], n))
         two["screens"][0]["quotes"] = {forty: "Type C tanks are pressure vessels designed for about 18 bar gauge"}
