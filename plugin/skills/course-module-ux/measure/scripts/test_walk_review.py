@@ -958,6 +958,19 @@ def visual_part(tmp):
     course3, _ = fixture(tmp, "visual3")
     wr.module_sheet(course3, 1)
     check("the builder cannot sign its own module's visual review", wr.sign_visual(course3, 1, p, BUILDER)[0] == 2)
+    fix = {"unit": "s03", "kind": "line colour", "what": "the pipe line was pale grey on white; made navy in the build sheet"}
+    Path(p).write_text(json.dumps({"reviewed_by": BUILDER, "fails": [], "fixed_by_reviewer": [fix]}), encoding="utf-8")
+    check("... not even when it says it only fixed trivial things itself", wr.sign_visual(course3, 1, p, BUILDER)[0] == 2)
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [], "fixed_by_reviewer": [dict(fix, kind="words")]}), encoding="utf-8")
+    rc, lines = wr.sign_visual(course3, 1, p, BUILDER)
+    check("a reviewer's own fix of words (or the script) is refused: that goes to the builder as a fail",
+          rc == 2 and "never words" in " ".join(lines), lines)
+    Path(p).write_text(json.dumps({"reviewed_by": REVIEWER, "fails": [], "fixed_by_reviewer": [fix]}), encoding="utf-8")
+    rc, lines = wr.sign_visual(course3, 1, p, BUILDER)
+    notes = json.loads(Path(wr.build_dir(course3), "M01_visual_notes.json").read_text(encoding="utf-8"))
+    check("a trivial fix the reviewer made itself is recorded as fixed by the reviewer; it is no fail and the module signs",
+          rc == 0 and notes["fixed_by_reviewer"] == [fix] and wr.open_fails(course3, 1) == []
+          and any("fixed by the reviewer itself" in x for x in lines), (rc, lines))
 
 
 def early_part(tmp):

@@ -18,8 +18,9 @@ THE VISUAL REVIEW (the default - one contact sheet a module):
   build, fix or review it has looked and recorded it:
     python walk_review.py ai-check <course> --module N --by "<name>" [--built-by "<who built it>"]
   (MNN_ai_check.json: the name, the date, how it was run, and each picture's hash - a changed picture needs a new look).
-  sign-visual signs the reviewer's {reviewed_by, notes, fails: [{unit, gate, what}]}
-  as the walk review of every unit on the sheet, so verify, accept and reopen below work on it unchanged; the notes go to
+  sign-visual signs the reviewer's {reviewed_by, notes, fails: [{unit, gate, what}], fixed_by_reviewer: [{unit, kind, what}]}
+  (kind: line colour / picture height / contrast / label position - the trivial findings the reviewer fixed itself in the
+  build sheet or a drawn asset, never words or the script; recorded, never a fail) as the walk review of every unit on the sheet, so verify, accept and reopen below work on it unchanged; the notes go to
   working_claude/_build/MNN_visual_notes.json.
 
 THE STOP-BY-STOP WALK (a slide at a time - only when a module's sheet raised a question it cannot settle):
@@ -1171,14 +1172,41 @@ def module_sheet(course, module, out_path=None, width=600, judge_all=False):
                "walk_review: the brief for the reviewer: %s" % path]
 
 
+# What the visual reviewer may fix itself, in the build sheet and the drawn assets - never a word, never the script
+REVIEWER_FIXES = {
+    "line colour": "the colour of a drawn line or mark",
+    "picture height": "a picture's height or crop",
+    "contrast": "the contrast of a drawn mark",
+    "label position": "where a label sits",
+}
+
+
+def reviewer_fixes(rv):
+    """-> ([{unit, kind, what}], problem or None): the trivial findings the reviewer fixed itself, recorded in visual.json as
+    "fixed_by_reviewer": [{unit, kind, what}]. A kind outside REVIEWER_FIXES (words, the script, a question) is refused"""
+    out = []
+    for f in rv.get("fixed_by_reviewer") or []:
+        kind = str((f or {}).get("kind") or "").strip().lower() if isinstance(f, dict) else ""
+        if kind not in REVIEWER_FIXES or not str(f.get("unit") or "").strip() or not str(f.get("what") or "").strip():
+            return [], ("a reviewer's own fix needs \"unit\", \"what\" and a \"kind\" of %s - never words or the script; "
+                        "that goes to the builder as a fail: %s" % (" / ".join(REVIEWER_FIXES), json.dumps(f, ensure_ascii=False)))
+        out.append({"unit": str(f["unit"]).strip(), "kind": kind, "what": str(f["what"]).strip()})
+    return out, None
+
+
 def sign_visual(course, module, review_path, built_by=None):
-    """-> (exit code, [lines]). The visual reviewer's JSON ({reviewed_by, notes, fails: [{unit, gate, what}]}) signed as a
-    walk review of every unit on the module's sheet: a unit with a gate fail fails, every other passes; a fail on a task
-    page's tile fails all of that page's units. The notes go to MNN_visual_notes.json and never block."""
+    """-> (exit code, [lines]). The visual reviewer's JSON ({reviewed_by, notes, fails: [{unit, gate, what}],
+    fixed_by_reviewer: [{unit, kind, what}]}) signed as a walk review of every unit on the module's sheet: a unit with a gate
+    fail fails, every other passes; a fail on a task page's tile fails all of that page's units. The notes go to
+    MNN_visual_notes.json and never block; so do the reviewer's own trivial fixes, kept there as "fixed_by_reviewer" (the
+    reviewer is still refused when it built or fixed the module's words or build)."""
     d = Deck(course, module)
     rv = load_json(review_path)
     if not isinstance(rv, dict) or not str(rv.get("reviewed_by") or "").strip():
         return 2, ["walk_review: %s is not visual-review JSON ({\"reviewed_by\", \"notes\", \"fails\"})" % review_path]
+    mine, bad = reviewer_fixes(rv)
+    if bad:
+        return 2, ["walk_review: " + bad]
     seen = load_json(manifest_file(course, d.module), {}) or {}
     if seen.get("sheet") != SHEET or not (seen.get("slides") or seen.get("all")):
         return 2, ["walk_review: no module sheet was made for %s - walk_review.py sheet first" % d.name]
@@ -1212,8 +1240,11 @@ def sign_visual(course, module, review_path, built_by=None):
     save_json(tmp, {"reviewed_by": rv["reviewed_by"], "built_by": rv.get("built_by"), "slides": slides})
     save_json(os.path.join(build_dir(course), "%s_visual_notes.json" % d.name),
               {"reviewed_by": rv["reviewed_by"], "date": date.today().isoformat(), "notes": rv.get("notes") or {},
-               "fails": rv.get("fails") or []})
+               "fails": rv.get("fails") or [], "fixed_by_reviewer": mine})
     rc, lines = sign(course, d.module, tmp, built_by)
+    if mine and rc != 2:
+        lines = lines + ["walk_review: fixed by the reviewer itself, not sent to the builder: %s" % "; ".join(
+            "%s (%s) %s" % (m["unit"], m["kind"], m["what"]) for m in mine)]
     pending = ai_unchecked(course, d.module)
     if pending:
         lines = lines + ["walk_review: NOT DONE - %s: %s not checked by a person; ai-check <course> --module %s --by \"<name>\"" % (
