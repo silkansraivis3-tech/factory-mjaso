@@ -226,26 +226,40 @@
     tank: function (t, p) {
       return rect(20, 10, 60, 82, W, 6, ' stroke="' + N + '" stroke-width="4"') + rect(22, 46, 56, 44, t, 3) + line('M22 46 h56', N, 2, ' opacity=".4"');
     },
-    /* a cargo compressor on its skid: the ribbed motor on the left, the coupling, the casing with its suction stub on top
-       and its discharge stub on the right - never round like a pump */
+    /* a reciprocating cargo compressor on its skid: two finned cylinders standing on the crankcase, the motor beside it
+       through a coupling, the suction header over the cylinder heads and the discharge line out to the right */
     compressor: function (t, p) {
-      var s = rect(4, 84, 92, 8, N, 2) + rect(6, 44, 30, 38, S, 5);
-      for (var i = 0; i < 4; i++) s += rect(9 + i * 7, 48, 3, 30, N, 1, ' opacity=".35"');
-      return s + rect(36, 56, 8, 14, N, 2) + rect(44, 36, 42, 48, t, 9) + rect(50, 42, 30, 36, p, 5) +
-        path('M56 50 h18 l-4 6 h-10 z M56 60 h18 l-4 6 h-10 z M56 70 h18 l-4 6 h-10 z', N, ' opacity=".6"') +
-        rect(58, 18, 14, 18, t) + rect(54, 12, 22, 7, N, 2) + rect(86, 52, 8, 14, t) + rect(92, 48, 6, 22, N, 2);
+      var s = rect(2, 84, 96, 10, N, 5) + rect(70, 46, 28, 38, S, 6) + rect(78, 38, 12, 8, N, 2);
+      for (var i = 0; i < 4; i++) s += rect(75 + i * 6, 52, 2.5, 26, N, 1, ' opacity=".3"');
+      s += rect(58, 68, 12, 7, N, 1) + rect(8, 58, 52, 26, t, 4) + rect(15, 68, 38, 10, p, 3) +
+        rect(3, 68, 6, 8, S) + rect(1, 64, 3, 16, N, 1);
+      [12, 28, 44].forEach(function (x) {
+        s += rect(x, 28, 11, 31, t, 1) + rect(x - 1.5, 23, 14, 6, N, 2);
+        [36, 42, 48].forEach(function (y) { s += rect(x, y, 11, 2.5, N, 1, ' opacity=".35"'); });
+        s += line('M' + (x + 5.5) + ' 23 V15', S, 4);
+      });
+      return s + line('M17.5 15 H66', S, 4) + rect(64, 9, 4, 12, N, 1);
     },
-    /* a marine loading arm: the riser on its base, the inboard arm up to the knuckle, the outboard arm down to the
-       flange at the ship's manifold, the counterweight behind */
+    /* a marine loading arm: the riser on its base, the inboard arm up to the swivel, the outboard arm hanging down to the
+       coupler on the ship's manifold flange, the counterweight behind the riser head */
     loading_arm: function (t, p) {
-      return rect(10, 86, 30, 8, N, 2) + rect(20, 34, 10, 54, S, 2) + rect(4, 22, 18, 16, N, 3) +
-        line('M25 34 L66 14', t, 9) + circ(25, 34, 7, N) + circ(68, 13, 8, N) + line('M68 14 L80 74', t, 8) +
-        circ(80, 76, 5, N) + rect(70, 82, 22, 8, S, 2) + line('M74 94 h14', N, 4);
+      var s = rect(4, 90, 34, 6, N, 2) + rect(14, 26, 10, 64, S, 2) + rect(11, 58, 16, 5, N, 2) +
+        line('M17 26 L8 32', N, 6) + rect(0, 28, 13, 26, N, 3) +
+        line('M17 26 L72 12', t, 10) + circ(17, 26, 8, N) + circ(17, 26, 3, W) + circ(72, 12, 7, N) +
+        line('M72 12 L76 62', t, 9) + circ(76, 64, 5.5, N) + rect(72, 68, 8, 22, S) + rect(68, 67, 16, 6, N, 2);
+      [70.5, 76, 81.5].forEach(function (x) { s += circ(x, 70, 1.2, W); });
+      return s;
     },
-    /* a pipe or header: a run of pipe between two flanges, with branch stubs to the tanks or the manifold */
+    /* a pipe header on deck: a lagged run with bolted flanges, a branch up to a valve with its handwheel and a branch down */
     pipe: function (t, p) {
-      return rect(8, 40, 84, 20, t, 4) + rect(10, 44, 80, 5, p, 2, ' opacity=".7"') + rect(2, 32, 8, 36, N, 2) + rect(90, 32, 8, 36, N, 2) +
-        rect(26, 60, 10, 24, t) + rect(22, 82, 18, 6, N, 2) + rect(64, 60, 10, 24, t) + rect(60, 82, 18, 6, N, 2);
+      var s = rect(2, 42, 96, 20, t, 3) + rect(30, 26, 10, 18, t) + rect(44, 60, 10, 20, t) + rect(80, 28, 10, 16, t);
+      [[27, 22, 16], [41, 80, 16]].forEach(function (b) { s += rect(b[0], b[1], b[2], 4, N, 2); });
+      s += rect(78, 16, 14, 12, S, 3) + line('M85 16 V9', N, 3) + rect(77, 5, 16, 3.5, N, 2);
+      [20, 66].forEach(function (x) {
+        s += rect(x, 36, 4, 32, N, 1);
+        [40, 46, 52, 58, 64].forEach(function (y) { s += circ(x + 2, y, 1, W); });
+      });
+      return s;
     },
     ship: function (t, p) {
       return path('M50 6 C64 22 68 40 68 60 V92 H32 V60 C32 40 36 22 50 6 Z', t) + rect(38, 62, 24, 20, W, 3) + rect(40, 64, 20, 5, N, 1, ' opacity=".5"');
