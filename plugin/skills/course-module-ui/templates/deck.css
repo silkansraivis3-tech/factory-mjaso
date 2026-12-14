@@ -499,6 +499,7 @@ body.dark-active #counter b{color:var(--navy)}
 .L-recap .steps>li{max-width:none;padding:.7em 0 0;border-top:var(--rule);font-weight:500}
 .L-recap .steps>li::before{position:static;display:block;margin-bottom:.1em;font-size:1.4em;line-height:1;letter-spacing:-.02em}
 .dark.L-recap .steps>li{border-top-color:var(--blue)}
+.dark.L-recap .asks{color:var(--white)}
 .L-recap .words{justify-content:flex-start;padding-top:3vh}
 
 /* ------------------------------------------------------------------ dense: more words than the layout holds */
