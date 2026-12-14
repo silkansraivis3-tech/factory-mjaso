@@ -63,6 +63,9 @@
 .k3-small .k3-pill.k3-tag{font-size:13px;padding:1px 6px}
 .k3-small .k3-ctl{right:8px;bottom:8px;gap:6px}
 .k3-small .k3-btn{min-height:44px;min-width:44px;padding:0 12px;font-size:14px;border-width:1px}
+/* in a deck: the deck's Full screen button (44 px, 8 px from a corner) may stand in the corner the buttons use - they
+   keep to its left */
+.gb-fs3d .k3-ctl,.gb-fs3d .k3-small .k3-ctl{right:64px;max-width:calc(100% - 140px)}
 /* in a deck: a picture that runs to the screen's bottom-right corner has the deck's Back and Next (#chrome) over that
    corner - the scene's buttons stand above them, as the slide's own words do (--pad-b clears #chrome) */
 .side:not([data-side="left"])>.pic>.kit3d-fig:not(.gb-fs3d-on) .k3-ctl,

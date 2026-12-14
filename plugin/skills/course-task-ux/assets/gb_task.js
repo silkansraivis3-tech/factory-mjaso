@@ -1679,7 +1679,13 @@
         var hd = $('.q', q.sec), bd = band(), from = q.why;
         if (hd && end && end.getBoundingClientRect().bottom - hd.getBoundingClientRect().top <= bd.bot - bd.top) { from = hd; }
         bring(end || q.why, from);
-      } else { bring(q.why, null); }
+      } else {
+        /* the feedback comes into view, but not by scrolling the question's heading under the top bar: when both do not
+           fit, the heading wins (Gas Basic M01 m15: after a wrong tap the heading's top 33 px sat under the bar) */
+        var qh = $('.q', q.sec);
+        var qh = $('.q', q.sec);
+        bring(q.why, qh && W.getComputedStyle && W.getComputedStyle(qh).position !== 'sticky' ? qh : null);
+      }
     }
   }
   /* bring an element into the band between the top bar and the dock (2.46.0). The top bar is sticky: scrollIntoView

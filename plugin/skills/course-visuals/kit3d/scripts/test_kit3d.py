@@ -184,11 +184,20 @@ CLEAR = J % ("(function(){var c=document.getElementById('chrome').getBoundingCli
              "[].forEach.call(document.querySelectorAll('#s1 .k3-btn'),function(b){var r=b.getBoundingClientRect(),"
              "t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);"
              "if(r.left<c.right&&c.left<r.right&&r.top<c.bottom&&c.top<r.bottom||!(t===b||b.contains(t)))out.push(b.textContent)});"
+             # the deck puts its Full screen button in whatever corner is free; the worst case is the bottom right, beside the scene's buttons
+             "var fs=document.querySelector('#s1 .gb-fs3d-btn');fs.style.top='auto';fs.style.left='auto';fs.style.bottom='8px';fs.style.right='8px';"
+             "var all=[].slice.call(document.querySelectorAll('#s1 .k3-btn'));all.push(fs);"
+             "all.forEach(function(b,i){var r=b.getBoundingClientRect();"
+             "all.forEach(function(o,j){if(j<=i)return;var q=o.getBoundingClientRect();"
+             "if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push((b.textContent||'fs')+' over '+(o.textContent||'fs'))})});"
              "return {n:document.querySelectorAll('#s1 .k3-btn').length,under:out}})()")
-for _w, _h in ((1280, 800), (1920, 1080)):
-    plan("side%d" % _w, [{"url": SIDE, "wait": "document.getElementById('startBtn')",
-                          "do": ["document.getElementById('startBtn').click()"], "settle": 1500, "probe": CLEAR}],
-         "--w=%d" % _w, "--h=%d" % _h)
+STAGE = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_stage.html"      # a figure-stage slide: the scene across the slide
+SIZES = ((1024, 768), (1280, 720), (1280, 800), (1920, 1080))
+for _w, _h in SIZES:
+    for _k, _url in (("side", SIDE), ("stage", STAGE)):
+        plan("%s%dx%d" % (_k, _w, _h), [{"url": _url, "wait": "document.getElementById('startBtn')",
+                                         "do": ["document.getElementById('startBtn').click()"], "settle": 4000, "probe": CLEAR}],
+             "--w=%d" % _w, "--h=%d" % _h)
 
 # ---------------------------------------------------------------- no WebGL: it says so, nothing breaks
 plan("nogl", [{"url": STUDIO % ("m01_hull", 800, 500), "settle": 3000,
@@ -305,10 +314,10 @@ check("in a deck: Next after the last step turns the slide", d == "s3", d)
 check("in a deck: Back returns to the scene", e.get("active") == "s2", e)
 check("in a deck: no page error", not any(x.get("errors") for x in r), [x.get("errors") for x in r])
 
-for _w in (1280, 1920):
-    a = R["side%d" % _w][0]
+for (_w, _h), (_k, _what) in ((s, k) for s in SIZES for k in (("side", "a picture side on the right"), ("stage", "a figure-stage slide"))):
+    a = R["%s%dx%d" % (_k, _w, _h)][0]
     p = a.get("probe") or {}
-    check("in a deck at %d px: a scene in a picture side on the right keeps its buttons clear of the deck's Back and Next" % _w,
+    check("in a deck at %dx%d: a scene in " % (_w, _h) + _what + " keeps its buttons clear of each other, the Full screen button and the deck's Back and Next",
           p.get("n", 0) >= 2 and p.get("under") == [] and not a.get("errors"), a)
 
 r = R["nogl"]
