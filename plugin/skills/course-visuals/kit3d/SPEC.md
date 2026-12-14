@@ -138,7 +138,8 @@ A part can make its own labels (a dimension's value, a hull space's `name`).
 ]
 ```
 
-Step 0 is what the slide opens with. Each step may set `view` (`az`, `el`, `frame` [parts], `zoom`, `target`),
+Step 0 is what the slide opens with. Each step may set `view` (`az`, `el`, `frame` [parts], `fill`; the camera's distance and
+centre are the kit's, fitted to the panel at every size - an old scene's `zoom` and `target` are read and not used),
 `state` (kept by the later steps unless they change it), `select` (a part or group lit), `labels` (only these
 parts' labels), `line` (the slide line `data-i` it lights; that line is then a way to the step). The deck's Next
 walks the steps before it turns the slide; Back walks them back.

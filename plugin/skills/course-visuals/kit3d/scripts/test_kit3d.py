@@ -241,7 +241,32 @@ EDGE = ("(function(){var S=k3.scene,l=S.labels.filter(function(x){return x.shown
 plan("edge", [{"url": STUDIO % ("m01_hull", 1280, 720), "wait": "window.k3ready", "do": HELP, "settle": 500, "probe": EDGE}],
      "--w=1280", "--h=720")
 
+# ---------------------------------------------------------------- the camera fits the panel it is in, at every step, whatever the builder set
+# a scene whose steps carry hand-set distances (zoom), a hand-set target and an over-full "fill": each step's box must still
+# sit inside the panel and fill a fair share of it, at each deck size
+FRAMED = os.path.join(KIT, "examples", "_t_framed.kit3d.json")
+FRAME_MIN = 0.45          # the share of the panel the model fills (kit3d.js FRAMING_MIN_SHARE)
+FRAMED_PROBE = (
+    "(function(){var S=k3.scene,n=k3.steps(),o=[],p=new THREE.Vector3(),i;"
+    "function px(b){var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,j,x,y;for(j=0;j<8;j++){"
+    "p.set(j&1?b.max.x:b.min.x,j&2?b.max.y:b.min.y,j&4?b.max.z:b.min.z).project(S.camera);"
+    "x=(p.x*0.5+0.5)*S.W;y=(-p.y*0.5+0.5)*S.H;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}"
+    "return [x0,y0,x1,y1];}"
+    "for(i=0;i<n;i++){k3.step(i);k3.hold(1);var st=S.steps()[i],f=st.view&&st.view.frame,b=(f&&S.boxOf(f))||S.box;"
+    "o.push({i:i,W:S.W,H:S.H,framed:!!f,box:px(S.box),focus:px(b)});}return o;})()")
+for _w, _h in SIZES:
+    plan("framed%dx%d" % (_w, _h), [{"url": STUDIO % ("_t_framed", _w, _h), "wait": "window.k3ready", "settle": 600,
+                                     "probe": J % FRAMED_PROBE}], "--w=%d" % (_w + 40), "--h=%d" % (_h + 40))
+
 # every run at once, each its own browser; the computer's pool (browser_slots.mjs) holds them to its slots
+with open(FRAMED, "w", encoding="utf-8") as f:
+    json.dump({"label": "test: a tank and a valve, steps with hand-set distances", "units": "m",
+               "view": {"az": 30, "el": 22, "fill": 1.5},
+               "parts": [{"id": "tank", "type": "tank_c", "at": [0, 3, 0], "r": 3, "len": 12, "head": 1.5},
+                         {"id": "valve", "type": "valve", "at": [9, 2, 0]}],
+               "steps": [{}, {"view": {"zoom": 0.35}}, {"view": {"zoom": 2.6}},
+                         {"view": {"frame": ["valve"], "target": [30, 0, 0]}},
+                         {"view": {"frame": ["tank"], "zoom": 0.3, "fill": 1.8}}, {"view": {"fill": 0.3, "az": 80}}]}, f)
 with open(GROUND, "w", encoding="utf-8") as f:
     json.dump({"label": "test: a tank standing on nothing", "units": "m",
                "parts": [{"id": "tank", "type": "tank_c", "at": [0, 5, 0], "r": 3, "len": 10, "head": 1.5}]}, f)
@@ -251,6 +276,20 @@ try:
         R = {name: fu.result() for name, fu in futures.items()}
 finally:
     os.remove(GROUND)
+    os.remove(FRAMED)
+
+for _w, _h in SIZES:
+    for s in (R["framed%dx%d" % (_w, _h)][0].get("probe") or [{"i": "no answer"}]):
+        if "focus" not in s:
+            check("framed %dx%d: the scene answered" % (_w, _h), False, s)
+            continue
+        W, H = s["W"], s["H"]
+        for what, b in (("focus", s["focus"]),) + ((("box", s["box"]),) if not s["framed"] else ()):
+            inside = b[0] >= -1 and b[1] >= -1 and b[2] <= W + 1 and b[3] <= H + 1
+            check("framed %dx%d step %d: the %s stays inside the panel" % (_w, _h, s["i"], what), inside, (b, W, H))
+        share = max((s["focus"][2] - s["focus"][0]) / W, (s["focus"][3] - s["focus"][1]) / H)
+        check("framed %dx%d step %d: the picture fills >= %d %% of the panel (%d %%)" % (_w, _h, s["i"], FRAME_MIN * 100, share * 100),
+              share >= FRAME_MIN, round(share, 2))
 
 r = R["m01"]
 a = r[0].get("probe") or {}

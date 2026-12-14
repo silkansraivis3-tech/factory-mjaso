@@ -45,6 +45,10 @@
   var GOOD = tok('--good', '#12805A'), HAZARD = tok('--fig-hazard', tok('--warn', '#B4453A'));
   var DEG = Math.PI / 180;
   var PIXEL_BUDGET = 2.4e6;           /* 2.70.0 - the most pixels a frame draws (P.size) */
+  /* the camera is the kit's: it fits the box to the panel it is in. The builder's "fill" is only a margin hint, kept inside
+     these limits; FRAMING_MIN_SHARE is the least a model may fill of the panel (its longer side against the panel's side),
+     the one number the build's framing check (audit_framing3d.js, P.framing) judges by */
+  var FILL_MIN = 0.6, FILL_MAX = 0.96, FRAMING_MIN_SHARE = 0.45;
   /* lite light: a device a scene juddered on is remembered, and every scene after builds lite there (P.goLite) */
   var LITE_KEY = 'kit3d.lite';
   function slowDevice(set) {
@@ -701,10 +705,11 @@
     var az = num(v.az, num(home.az, 30)) * DEG, el0 = num(v.el, num(home.el, 24)) * DEG;
     var b = S.box;
     if (v.frame && v.frame.length) { b = S.boxOf(v.frame) || S.box; }
-    var f = S.fit(b, az, el0, num(v.fill, num(home.fill, 0.94)));
+    /* the distance and the centre come from the box and the panel alone: an old scene's step "zoom" and "target" (hand-set
+       distances that cropped the picture or left it small) are read and left unused, "fill" is kept as a margin hint */
+    var f = S.fit(b, az, el0, clamp(num(v.fill, num(home.fill, 0.94)), FILL_MIN, FILL_MAX));
     if (!v.frame || !v.frame.length) { S.fitDist = f.d; }
-    var zoom = (f.d / (S.fitDist || f.d)) * num(v.zoom, 1);
-    if (v.target) { f.tx = v.target[0]; f.ty = v.target[1]; f.tz = v.target[2]; }
+    var zoom = f.d / (S.fitDist || f.d);
     return { az: az, el: el0, zoom: zoom, tx: f.tx, ty: f.ty, tz: f.tz };
   };
   P.boxOf = function (keys) {
@@ -748,7 +753,8 @@
     if (small !== S.small) { S.small = small; setCls(S.wrap, 'k3-small', small); S.labels.forEach(function (l) { l.pw = 0; }); }
     S.homeFit();
     /* the view follows its box: a step's view is fitted again; a view the presenter turned keeps its turn */
-    if (!S.free && !S.tween) { S.setView(S.target()); }
+    if (S.tween && !S.free) { S.tween.to = S.target(); }          /* a step on its way ends fitted to the new size */
+    else if (!S.free) { S.setView(S.target()); }
     return true;
   };
 
@@ -1721,6 +1727,35 @@
     };
   };
   P.snapshot = function () { this.frame(); return this.r.domElement.toDataURL('image/png'); };
+  /* a box on the screen as it is drawn now: [x0, y0, x1, y1] in px of the panel (a corner behind the camera: infinite) */
+  P.screenBox = function (b) {
+    var S = this, p = new T.Vector3(), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i;
+    S.camera.updateMatrixWorld();
+    for (i = 0; i < 8; i++) {
+      p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(S.camera);
+      if (p.z > 1) { return [-1e9, -1e9, 1e9, 1e9]; }
+      x0 = Math.min(x0, (p.x * 0.5 + 0.5) * S.W); x1 = Math.max(x1, (p.x * 0.5 + 0.5) * S.W);
+      y0 = Math.min(y0, (-p.y * 0.5 + 0.5) * S.H); y1 = Math.max(y1, (-p.y * 0.5 + 0.5) * S.H);
+    }
+    return [x0, y0, x1, y1];
+  };
+  /* does the picture of the step on screen sit inside its panel and fill a fair share of it? The step's focus (its "frame" parts)
+     or, with none, the whole scene; the shown labels too. Read once the step's camera has arrived (api.hold(1)). */
+  P.framing = function () {
+    var S = this, W = S.W || 0, H = S.H || 0, st = S.steps()[S.step] || {}, fr = st.view && st.view.frame && st.view.frame.length ? st.view.frame : null;
+    var b = (fr && S.boxOf(fr)) || S.box, r = S.screenBox(b), problems = [], share, edge = 1, lr = S.labelLayer.getBoundingClientRect();
+    share = Math.max((r[2] - r[0]) / W, (r[3] - r[1]) / H);
+    if (r[0] < -edge || r[1] < -edge || r[2] > W + edge || r[3] > H + edge) {
+      problems.push((fr ? 'the focus' : 'the model') + ' crosses the panel edge (' + Math.round(r[0]) + ',' + Math.round(r[1]) + ' to ' + Math.round(r[2]) + ',' + Math.round(r[3]) + ' in ' + W + ' x ' + H + ')');
+    }
+    if (share < FRAMING_MIN_SHARE) { problems.push((fr ? 'the focus' : 'the model') + ' fills only ' + Math.round(share * 100) + ' % of the panel (needs ' + Math.round(FRAMING_MIN_SHARE * 100) + ' %)'); }
+    S.labels.forEach(function (l) {
+      if (!l.shown) { return; }
+      var q = l.pill.getBoundingClientRect();
+      if (q.left < lr.left - edge || q.right > lr.right + edge || q.top < lr.top - edge || q.bottom > lr.bottom + edge) { problems.push('the label "' + l.text + '" crosses the panel edge'); }
+    });
+    return { size: [W, H], step: S.step, focus: !!fr, box: r, share: share, min: FRAMING_MIN_SHARE, problems: problems };
+  };
   P.dispose = function () {
     var S = this;
     S.hide();
@@ -1752,6 +1787,7 @@
       control: function (i) { var b = (S.btns || [])[i]; if (b) { S.control(b.__c); } },
       tap: function (x, y) { S.tap(x, y); },
       info: function () { return S.info(); },
+      framing: function () { return S.framing(); },
       render: function () { S.endTween(); S.frame(); },
       /* the step's tween held at u (0 to 1) and drawn once: what a trainee sees part-way through a step (a label audit) */
       hold: function (u) {
