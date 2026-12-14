@@ -304,6 +304,7 @@ body.dark-active #counter b{color:var(--navy)}
    focus point, so the tiles' tops and feet line up */
 .col .pic{min-height:0;background:transparent;aspect-ratio:var(--tile,4/3);width:100%;height:auto;max-height:100%;align-self:start}
 .col .pic:not(.keep)>img{object-fit:cover}
+.col .pic.fit>img{object-fit:contain}   /* a tile far from the shared shape (a tall drawing) is shown whole, never cropped to a strip */
 .col .lab{padding-top:.5em;border-top:var(--rule)}
 .dark .col .lab{border-top-color:var(--blue)}
 .col .line{font-weight:400}            /* a tile's one line is set in the same ink as the words under it */

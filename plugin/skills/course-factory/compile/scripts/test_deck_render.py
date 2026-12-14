@@ -573,6 +573,16 @@ def main():
     check("... under the cap nothing is lightened, and a full photograph is not counted",
           dr.lighten(mix[:4], 1.0) == [] and dr.lighten([("a", "photo-full", True, False)] * 5, 0.2) == [])
 
+    # a tall drawing among wide tiles is fitted whole, never cropped to a strip (Gas Basic M04 s27: deepwell pump at 48 %)
+    out, got, _ = dr.render(slide(layout="compare", lines=lines("Deepwell | motor outside", "Submerged | motor inside"),
+                                  tiles=[dict(TILE, aspect=0.5), dict(TILE, aspect=1.2), dict(TILE, aspect=1.2)]))
+    pics = re.findall(r'<div class="pic photo keep( fit)?"', out)
+    check("compare: a tile whose shape is far from the slide's tile shape is fitted whole (class fit), the others are not",
+          got == "compare" and pics == [" fit", "", ""], (got, pics))
+    css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "course-module-ui", "templates",
+                            "deck.css"), encoding="utf-8").read()
+    check("... and deck.css draws a fit tile with contain", re.search(r"\.col \.pic\.fit>img\{[^}]*object-fit:contain", css) is not None)
+
     print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
     return 1 if FAIL else 0
 

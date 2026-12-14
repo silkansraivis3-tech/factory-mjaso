@@ -588,6 +588,8 @@ def render(c):
         groups = split_lines(lines, len(tiles)) if lines and len(lines) >= len(tiles) else [[] for _ in tiles]
         rest = [] if lines and len(lines) >= len(tiles) else lines
         cols = []
+        shapes = sorted(t["aspect"] for t in tiles if t.get("aspect"))
+        tile_shape = min(1.6, max(0.8, shapes[len(shapes) // 2])) if shapes else None     # one box shape for every tile
         for t, ls in zip(tiles, groups):
             # each thing: its photograph in its own shape, its name, one line (the build sheet's "items") and the slide's words
             # the slide's own words already saying the tile's name or its line show them once (SCMA M02 s05: "PVC" and
@@ -597,12 +599,13 @@ def render(c):
             cap = t.get("caption") or ""
             line = '<p class="line" data-script-ignore>%s</p>' % e(t["line"]) if t.get("line") and not said_already(t["line"], said) else ""
             cap = "" if ls and cap and re.match(r"\s*%s\s*(?:\||:|\s-\s)" % re.escape(cap.strip()), said, re.I) else cap
-            cols.append('<div class="col"><div class="pic photo keep" data-script-ignore>%s</div><div class="lab">%s%s%s</div></div>'
-                        % (t["img"],
+            # a tile far from the shared shape (a tall drawing among wide photographs) is fitted whole, never cropped to a strip
+            far = bool(tile_shape and t.get("aspect") and not 0.85 <= t["aspect"] / tile_shape <= 1.18)
+            cols.append('<div class="col"><div class="pic photo keep%s" data-script-ignore>%s</div><div class="lab">%s%s%s</div></div>'
+                        % (" fit" if far else "", t["img"],
                            "<h3 data-script-ignore>%s</h3>" % e(cap) if cap or not ls else "",
                            line, under))
-        shapes = sorted(t["aspect"] for t in tiles if t.get("aspect"))
-        tile = "--tile:%.3f;" % min(1.6, max(0.8, shapes[len(shapes) // 2])) if shapes else ""     # one box shape for every tile
+        tile = "--tile:%.3f;" % tile_shape if tile_shape else ""
         body = head(c) + ['<div class="cols" style="%s--n:%d">' % (tile, max(1, len(cols)))] + cols + ["</div>"]
         if rest or c.get("ask"):     # the words under the pictures, then the question and its answer
             body += ['<div class="words">'] + words_block(rest, field, stp, lead=False) + asked(c, len(rest) if stp else 0) + ["</div>"]
