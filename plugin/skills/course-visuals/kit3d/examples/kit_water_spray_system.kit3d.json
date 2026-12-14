@@ -1,115 +1,31 @@
 {
- "_about": "Kit part water_spray_system (batch 1). Reference: Gas Library kbga_0308 and kbga_0539 (water spray and fire main diagrams), kbga_0627 and kbga_0542 (LCHS simulator manifold with water spray).",
- "label": "Model of two fixed water spray systems: a header with nozzles over a cargo manifold, and a ring round a tank dome. The spray can be switched on.",
+ "_about": "Kit part water_spray_system (batch 1): one piped system on a deck - the fire main, the header over the manifold and the ring main round a tank dome. Reference: Gas Library kbga_0308 and kbga_0539 (water spray and fire main diagrams), kbga_0627 and kbga_0542 (LCHS simulator manifold with water spray).",
+ "label": "Model of a fixed water spray system on a tanker's deck: the fire main along the deck feeds two deluge valves, one to the header with nozzles over the cargo manifold and one to the ring main with nozzles round a tank dome. The spray can be switched on.",
  "units": "m",
- "view": {
-  "az": 28,
-  "el": 18
- },
+ "view": {"az": 28, "el": 20},
  "parts": [
-  {
-   "id": "sl",
-   "type": "water_spray_system",
-   "at": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "sr",
-   "type": "water_spray_system",
-   "kind": "ring",
-   "at": [
-    16,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "dome",
-   "type": "cylinder",
-   "at": [
-    16,
-    0.9,
-    0
-   ],
-   "r": 0.9,
-   "len": 1.8,
-   "axis": "y",
-   "mat": "tank",
-   "name": "Tank dome"
-  },
-  {
-   "type": "person",
-   "at": [
-    3,
-    0,
-    1.8
-   ],
-   "h": 1.75
-  }
+  {"type": "deck_plate", "id": "deck", "pick": false, "at": [8, 0, 5.5], "size": [30, 11], "side": 0.3},
+  {"id": "manifold", "type": "pipe", "path": [[-4, 0.9, -0.9], [4, 0.9, -0.9]], "r": 0.16, "mat": "steel", "flanges": "ends", "bands": 2, "name": "Cargo manifold"},
+  {"type": "box", "at": [-2.5, 0.45, -0.9], "size": [0.3, 0.9, 0.3], "mat": "steel_dark"},
+  {"type": "box", "at": [2.5, 0.45, -0.9], "size": [0.3, 0.9, 0.3], "mat": "steel_dark"},
+  {"id": "sl", "type": "water_spray_system", "at": [0, 0, 0], "feed": [-4.9, 0]},
+  {"id": "tank", "type": "tank_c", "at": [14.5, 2.5, 0], "r": 2.5, "len": 6, "base": -2.5, "saddles": [-1.8, 1.8], "rings": 3, "dome": true, "name": "Cargo tank dome"},
+  {"id": "sr", "type": "water_spray_system", "kind": "ring", "at": [16, 0, 0], "r": 0.95, "h": 6.2, "n": 8, "drop": 1.3, "post_base": 5.1, "feed": [0, 3.4]},
+  {"id": "main", "type": "pipe", "path": [[-4.9, 0.1, 0], [-4.9, 0.1, 3.4], [16, 0.1, 3.4]], "r": 0.1, "mat": "pipe", "flanges": [0], "name": "Fire main"},
+  {"type": "person", "at": [3.5, 0, 2], "h": 1.75}
  ],
  "labels": [
-  {
-   "part": "sl",
-   "text": "Spray header over the manifold",
-   "at": [
-    2,
-    2.7,
-    0
-   ],
-   "up": 40,
-   "side": -1
-  },
-  {
-   "part": "sl",
-   "text": "Spray nozzle",
-   "at": [
-    -3.5,
-    2.45,
-    0
-   ],
-   "up": -40,
-   "side": -1
-  },
-  {
-   "part": "sr",
-   "text": "Ring main round the dome",
-   "at": [
-    16,
-    2.7,
-    1.6
-   ],
-   "up": 40,
-   "side": 1
-  },
-  {
-   "part": "dome",
-   "text": "Tank dome",
-   "up": -40,
-   "side": 1
-  }
+  {"part": "main", "text": "Fire main", "at": [6, 0.2, 3.4], "up": 40, "side": 1},
+  {"part": "sl", "text": "Spray header over the manifold", "at": [0, 2.7, 0], "up": 44, "side": -1},
+  {"part": "sl", "text": "Spray nozzle", "at": [-3.5, 2.45, 0], "up": -44, "side": -1},
+  {"part": "manifold", "text": "Cargo manifold", "at": [2, 0.9, -0.9], "up": -40, "side": 1},
+  {"part": "sr", "text": "Ring main round the dome", "at": [16.9, 6.2, 0], "up": 44, "side": 1},
+  {"part": "tank", "text": "Tank dome", "at": [16, 5.1, 0], "up": -50, "side": 1}
  ],
  "steps": [
   {},
-  {
-   "state": {
-    "sl.on": 1,
-    "sr.on": 1
-   },
-   "select": "sl"
-  }
+  {"state": {"sl.on": 1, "sr.on": 1}, "select": "sl"}
  ],
- "controls": [
-  {
-   "text": "Start the spray",
-   "text_on": "Stop the spray",
-   "state": {
-    "sl.on": 1,
-    "sr.on": 1
-   }
-  }
- ],
+ "controls": [{"text": "Start the spray", "text_on": "Stop the spray", "state": {"sl.on": 1, "sr.on": 1}}],
  "reset": true
 }

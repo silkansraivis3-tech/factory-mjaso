@@ -22,7 +22,7 @@
     {"id": "deckhouse_front", "type": "deckhouse_front", "at": [-10, 0, 66]},
     {"id": "tank_system", "type": "tank_system", "kind": "semi_membrane", "at": [20, 0, 64], "size": [12, 8, 1.5]},
     {"id": "pilot_relief_valve", "type": "pilot_relief_valve", "at": [-30, 0, 76]},
-    {"id": "fusible_plug", "type": "fusible_plug", "at": [-24, 0, 76], "scale": 6},
+    {"id": "fusible_plug", "type": "fusible_plug", "at": [-24, 0, 76], "scale": 14},
     {"id": "extinguisher", "type": "extinguisher", "at": [-20, 0, 76]},
     {"id": "scupper_plug", "type": "scupper_plug", "at": [-14, 0, 76]},
     {"id": "tank_internals", "type": "tank_internals", "at": [-4, 0, 78], "r": 2.4},
