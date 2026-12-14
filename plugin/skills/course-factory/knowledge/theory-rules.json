@@ -110,6 +110,13 @@
  "skeleton": {
   "block_size": 2,
   "block_alone_from_minutes": 60,
+  "dense": {
+   "_why": "A module whose programme minutes cannot hold one plain slide a Sub-ILO and a self-check every block_size Sub-ILOs (IMO 1.04: 287 outcomes in 43 hours). Applied step by step, only as far as the time needs: bigger blocks with short self-checks, no team task, the smallest module check, slides shared by several Sub-ILOs, and at last no self-check (the module check stays). Every Sub-ILO keeps a slide.",
+   "block_sizes": [4, 8],
+   "self_check_questions": 3,
+   "plain_slide_min_minutes": 2,
+   "sub_ilos_per_slide_max": 3
+  },
   "plain_max_per_sub_ilo": 12,
   "active_slide_max_minutes": 8,
   "figure_kinds": [

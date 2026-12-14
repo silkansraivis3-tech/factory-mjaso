@@ -387,10 +387,39 @@ def main():
         check("no activity where nothing needs one and the programme gives no practical hours",
               not [s for s in s1["screens"] if s["kind"] == "activity"])
         try:
-            ms.build(course(tmp, "tiny", subs7, 0.25, 0, hour=40, module=5), 5)
-            check("too few minutes for the Sub-ILOs: refused with the numbers", False)
+            ms.build(course(tmp, "tiny", subs7, 0.15, 0, hour=40, module=5), 5)
+            check("too few minutes even for the module check and one slide: refused with the numbers", False)
         except ValueError as e:
-            check("too few minutes for the Sub-ILOs: refused with the numbers", "too few" in str(e), str(e))
+            check("too few minutes even for the module check and one slide: refused with the numbers", "too few" in str(e), str(e))
+
+        print("\n-- dense: 18 Sub-ILOs in 2 h of 40 min (IMO 1.04), and 7 in a quarter of an hour")
+        subs18 = [("1.%d" % i, t) for i, t in enumerate([
+            "States the five cargo categories of gas tanker", "Distinguishes fully pressurized from refrigerated ships",
+            "Examines an LPG ship layout", "Examines an LNG ship layout", "Examines an ethylene ship layout",
+            "Examines a chlorine ship layout", "Examines an LPG/chemical ship layout", "Identifies the IGC ship types",
+            "Distinguishes the cargo area as gas-dangerous", "Relates a gas-safe space to a gas-dangerous space",
+            "Evaluates an air lock arrangement", "Evaluates the accommodation openings", "Evaluates the cargo control room",
+            "Evaluates the motor room bulkhead", "Examines the cargo tank types", "Examines the hold space",
+            "Examines the secondary barrier", "Examines the interbarrier space"], 1)]
+        for name, sb, th, mod in (("dense", subs18, 2, 1), ("dense-tiny", subs7, 0.25, 5)):
+            dc = course(tmp, name, sb, th, 0, hour=40, module=mod)
+            sk = ms.build(dc, mod)
+            sc = sk["screens"]
+            ids = {i for i, _ in sb}
+            taught = {t for s in sc if s["kind"] == "slide" for t in cs.sub_ilos_of(s)}
+            asked = {t for s in sc if s["kind"] in ("self-check", "module-check") for t in cs.sub_ilos_of(s)}
+            shared = [s for s in sc if s["kind"] == "slide" and len(cs.sub_ilos_of(s)) > 1]
+            check("%s: the dense steps are recorded, the minutes add up to the programme's, every Sub-ILO is taught on a "
+                  "slide and checked by a question" % name, sk["skeleton"].get("dense") and
+                  sum(cs.minutes(s) for s in sc if s["kind"] in cs.INSTRUCTOR) == sk["minutes_allocated"]
+                  and taught == ids and asked == ids, (sk["skeleton"].get("dense"), taught ^ ids, asked ^ ids))
+            check("%s: shared slides say what they teach, plain slides of at least %d min" % (name, ms.DN["plain_slide_min_minutes"]),
+                  shared and all("on this one slide" in s["to_write"] for s in shared)
+                  and all(cs.minutes(s) >= ms.DN["plain_slide_min_minutes"] for s in sc if s["kind"] == "slide"),
+                  [(s["id"], cs.minutes(s)) for s in sc if s["kind"] == "slide"])
+            check("%s: the module check is there (L27)" % name, any(s.get("opens") == "MC" for s in sc))
+        sk = ms.build(c, 3)
+        check("a module whose minutes hold it takes no dense step", "dense" not in sk["skeleton"])
 
         print("\n-- the command")
         code, out = quiet(ms.main, ["make", c, "--module", "3"])

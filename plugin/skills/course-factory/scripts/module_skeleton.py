@@ -300,9 +300,43 @@ def course_groups(course, module):
     return None
 
 
-def build(course, module, minutes=None, write_register=False, with_groups=True):
+DN = SK["dense"]
+DENSE_STEPS = ["", "blocks of %d, self-checks of %d questions" % (DN["block_sizes"][0], DN["self_check_questions"]),
+               "no team task", "the smallest module check", "blocks of %d" % DN["block_sizes"][1], "one self-check",
+               "no self-check", "no look-back question, slides shared as the minutes allow"]
+
+
+def _share(blocks, slots, most=None):
+    """dense: the plain slides of a module whose minutes cannot give each Sub-ILO its own - [(block index, [rows])],
+    consecutive Sub-ILOs of a block on one slide, at most `most` (sub_ilos_per_slide_max) a slide; None when slots are
+    too few"""
+    most = most or DN["sub_ilos_per_slide_max"]
+    k = [max(1, -(-len(b) // most)) for b in blocks]
+    left = slots - sum(k)
+    if left < 0:
+        return None
+    while left:
+        cand = [i for i, b in enumerate(blocks) if k[i] < len(b)]
+        if not cand:
+            break
+        i = max(cand, key=lambda i: (len(blocks[i]) / float(k[i]), -i))
+        k[i] += 1
+        left -= 1
+    out = []
+    for bi, b in enumerate(blocks):
+        sizes = _split(len(b), k[bi])
+        at = 0
+        for n in sizes:
+            out.append((bi, b[at:at + n]))
+            at += n
+    return out
+
+
+def build(course, module, minutes=None, write_register=False, with_groups=True, dense=0):
     """the skeleton script (dict), or raise ValueError with what is missing. write_register: the plan's task types and TLA
-    names go into instructor_led.json's register where it has none, as instructor_led.py plan does"""
+    names go into instructor_led.json's register where it has none, as instructor_led.py plan does. dense: how many of
+    the dense steps (theory-rules.json skeleton "dense") are taken - build takes the next one itself while the module's
+    minutes do not hold it"""
     got = _plan(course, module, write_register)
     if not got:
         raise ValueError("no Sub-ILOs for module %s in the ILO map (working_claude/ilo_map.json)" % module)
@@ -324,9 +358,14 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     n_sub = len(rows)
 
     # -- the questions: each Sub-ILO's planned self-check mechanic, blocks of block_size, filled to a self-check's size
+    step = dense
     bs = max(1, int(SK["block_size"]))
     if theory / float(n_sub) >= SK["block_alone_from_minutes"]:      # much theory a Sub-ILO: a self-check after each one
         bs = 1
+    if step:                                              # dense: bigger blocks, each closed by a short self-check
+        bs = max(bs, DN["block_sizes"][0] if step < 4 else DN["block_sizes"][1] if step == 4 else n_sub)
+    sc_cap = DN["self_check_questions"] if step else None
+    with_sc = step < 6
     blocks = [rows[i:i + bs] for i in range(0, n_sub, bs)]
     if len(blocks) > 1 and len(blocks[-1]) < bs:          # a short last block joins the one before
         last = blocks.pop()
@@ -392,6 +431,10 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
 
     sc_sets, earlier = [], []
     for b in blocks:
+        if not with_sc:
+            sc_sets.append([])
+            earlier += b
+            continue
         qs = [(p["sid"], p["questions"]["self_check"]) for p in b if p["questions"]["self_check"]]
         if earlier:                                          # a quick Part A on an earlier block (t_not_spaced)
             e = earlier[-1]
@@ -402,6 +445,10 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                 used_m[m] += 1
                 used_f[task_plan.family(m)] += 1
                 qs.append((e["sid"], m))
+        if sc_cap and len(qs) > sc_cap:                      # dense: the block's highest Sub-ILOs, and the earlier one
+            own = {p["sid"] for p in b}
+            back_q = [x for x in qs if x[0] not in own][:1]
+            qs = back_q + sorted([x for x in qs if x[0] in own], key=lambda x: -want[x[0]])[:sc_cap - len(back_q)]
         top = max(b, key=lambda p: p["level"])
         while len(qs) < SC_RULES["min_questions"]:
             m = (reach(top, avoid=[x for _, x in qs], rich=True, fams=[task_plan.family(x) for _, x in qs])
@@ -434,7 +481,7 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
 
     team = None
     tops = [p for p in rows if p["level"] >= task_plan.TP["challenge_from_level"]]
-    if alloc >= cs.RULES["team_task"]["from_module_minutes"] and tops:
+    if alloc >= cs.RULES["team_task"]["from_module_minutes"] and tops and step < 2:
         top = max(tops, key=lambda p: p["level"])
         bi = next(i for i, b in enumerate(blocks) if top in b)
         others = [p for p in blocks[bi] if p is not top] or [top]
@@ -450,9 +497,13 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                 tq.append((p["sid"], m))
         if tq:
             team = (bi, tq)
+    min_mc = cs.RULES["module_check"]["min_questions"]
+    if step >= 3 and len(mc) > min_mc:                       # dense: the smallest module check, its highest Sub-ILOs
+        keep = sorted(range(len(mc)), key=lambda i: (-want[mc[i][0]], i))[:min_mc]
+        mc = [mc[i] for i in sorted(keep)]
     allq = [m for st in sc_sets for _, m in st] + [m for _, m in (team[1] if team else [])] + [m for _, m in mc]
     if not any((MEDIA.get(m) or {}).get("hands_on") for m in allq) and mc:        # m_no_hands_on
-        top = max(rows, key=lambda p: p["level"])
+        top = max((by_sid[sid] for sid, _ in mc), key=lambda p: p["level"])
         hands = [m for m in task_plan.ORDER if (MEDIA.get(m) or {}).get("hands_on") and m in task_plan._pool(top["task_type"])]
         k = next(i for i, (sid, _) in enumerate(mc) if sid == top["sid"])
         mc[k] = (top["sid"], min(hands, key=lambda m: (used_m[m], abs(level(m) - top["level"]))))
@@ -461,22 +512,38 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     # earlier module's Sub-ILO, from Module 2 on - in the set's order, Part A where it is quick
     back = {}
     full = {i for i, st in enumerate(sc_sets) if sum(is_basic(m) for _, m in st) >= SC_RULES["basic_max"]}
-    for i, x in enumerate(task_plan.look_back(ilo_map.mkey(module), il.earlier_rows(course, mid), len(sc_sets) + 1,
-                                              used_m, used_f, avoid_basic=full)):
+    n_sets = len(sc_sets) if with_sc else 0
+    for i, x in enumerate(task_plan.look_back(ilo_map.mkey(module), il.earlier_rows(course, mid), n_sets + 1,
+                                              used_m, used_f, avoid_basic=full) if step < 7 else []):
         if not x["mechanic"]:
             continue
         back[x["sid"]] = x["from_module"]
         used_m[x["mechanic"]] += 1
         used_f[task_plan.family(x["mechanic"])] += 1
-        st = (sc_sets[i] if i < len(sc_sets) else mc) + [(x["sid"], x["mechanic"])]
+        st = (sc_sets[i] if i < n_sets else mc) + [(x["sid"], x["mechanic"])]
         fams = [task_plan.family(m) for _, m in st]
-        parts = [int(level(m) >= 3) for _, m in st] if i < len(sc_sets) else None
+        parts = [int(level(m) >= 3) for _, m in st] if i < n_sets else None
         order = task_plan.spread(fams, parts) or task_plan.spread(fams) or list(range(len(st)))
         st = [st[j] for j in order]
-        if i < len(sc_sets):
+        if i < n_sets:
             sc_sets[i] = st
         else:
             mc = st
+
+    # -- dense: a Sub-ILO no question is left on is checked by a question of its own block (else the module check's),
+    # the question asking it beside its own (i_not_checked) - no minute more
+    fold = {}                                                # (set id, the question's Sub-ILO) -> [Sub-ILOs it also checks]
+    if step:
+        have = {sid for st in sc_sets + [mc] for sid, _ in st}
+        for bi, b in enumerate(blocks):
+            own = {p["sid"] for p in b}
+            for p in b:
+                if p["sid"] in have:
+                    continue
+                pool = [("SC%d" % (bi + 1), sid) for sid, _ in sc_sets[bi] if sid in own] or [("MC", sid) for sid, _ in mc]
+                key = min(pool, key=lambda k: (len(fold.get(k, [])), pool.index(k)))
+                fold.setdefault(key, []).append(p["sid"])
+                have.add(p["sid"])
 
     # -- which Sub-ILOs work something out (t_no_worked_example) and which need an activity (i_not_practised, a_type_unserved)
     works = {sid for st in sc_sets + [team[1] if team else [], mc] for sid, m in st
@@ -518,42 +585,54 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
     # -- the slides: one plain slide a point of its Sub-ILO - the content sets the count, never the minutes; plain theory
     # takes at most the share the target leaves, the rest of the theory time goes to a few cases that apply or combine
     # the block's points (theory-rules.json split.plan)
-    sc_min = [len(st) * SC_RULES["minutes_per_question"] + SK["task_slide_extra_minutes"] for st in sc_sets]
+    sc_min = [len(st) * SC_RULES["minutes_per_question"] + SK["task_slide_extra_minutes"] if st else 0 for st in sc_sets]
     mc_min = len(mc) * cs.RULES["module_check"]["minutes_per_question"] + SK["task_slide_extra_minutes"]
     fixed = sum(sc_min) + mc_min + SK["recap_minutes"] + (SK["team_minutes"] if team else 0)
     room = theory_left - fixed
     lo, hi = SK["plain_slide_min_minutes"], SK["plain_slide_max_minutes"]
+    share = None                             # dense: the slides several Sub-ILOs share, [(block index, [rows])]
     if room < n_sub * lo:
-        raise ValueError("module %s: %d minutes leave %d for the theory slides of %d Sub-ILOs - too few (theory %d, practical "
-                         "%d, tasks %d)" % (module, alloc, room, n_sub, theory, practical, fixed))
-    pts = points_by_sub(rows)
+        most = n_sub if step >= 7 else DN["sub_ilos_per_slide_max"]
+        need = -(-n_sub // most)
+        slots = room // lo if room // lo >= need else room // DN["plain_slide_min_minutes"]
+        share = _share(blocks, min(slots, n_sub - 1), most) if step and slots >= need else None
+        if share is None and step < len(DENSE_STEPS) - 1:
+            return build(course, module, minutes, write_register, with_groups, dense=step + 1)
+        if share is None:
+            raise ValueError("module %s: %d minutes leave %d for the theory slides of %d Sub-ILOs - too few, even with every "
+                             "dense step (theory %d, practical %d, tasks %d)" % (module, alloc, room, n_sub, theory, practical, fixed))
     mixed = [bi for bi, b in enumerate(blocks) if len({layer_of(p["sid"]) for p in b}) > 1]
-    want_cases = len(blocks) + len(mixed)
-    while sum(map(len, pts.values())) * lo > room - want_cases * PL["case_min_minutes"]:
-        k = max(pts, key=lambda s: len(pts[s]))                # short of time: the points of the fullest Sub-ILO share slides
-        if len(pts[k]) <= 1:
-            break
-        pts[k] = _merge(pts[k], len(pts[k]) - 1)
-    n_plain = sum(map(len, pts.values()))
-    cap = int(math.floor(alloc * (1 - cs.RULES["split"]["target_active_share"]) + 1e-9)) - SK["recap_minutes"]
-    plain_total = max(n_plain * lo, min(n_plain * hi, cap, room - want_cases * PL["case_min_minutes"]))
-    plain_min = _split(plain_total, n_plain)
-    case_total = room - plain_total
-    n_cases = max(want_cases, -(-case_total // PL["case_max_minutes"])) if case_total > 0 else 0
-    while n_cases > 1 and case_total < n_cases * SK["active_slide_minutes"]:
-        n_cases -= 1
-    per = [0] * len(blocks)                  # the cases of each block: one a block (those whose tasks work something out
-    left = n_cases                           # first), one more in a block of both layers, the rest where the points are
-    for bi in sorted(range(len(blocks)), key=lambda bi: (not any(p["sid"] in works for p in blocks[bi]), bi)) + mixed:
-        if left:
+    if share is not None:                    # dense: the room goes to the shared slides, no case
+        pts, n_cases, per, case_min = {}, 0, [0] * len(blocks), []
+        plain_min = _split(room, len(share))
+    else:
+        pts = points_by_sub(rows)
+        want_cases = len(blocks) + len(mixed)
+        while sum(map(len, pts.values())) * lo > room - want_cases * PL["case_min_minutes"]:
+            k = max(pts, key=lambda s: len(pts[s]))            # short of time: the points of the fullest Sub-ILO share slides
+            if len(pts[k]) <= 1:
+                break
+            pts[k] = _merge(pts[k], len(pts[k]) - 1)
+        n_plain = sum(map(len, pts.values()))
+        cap = int(math.floor(alloc * (1 - cs.RULES["split"]["target_active_share"]) + 1e-9)) - SK["recap_minutes"]
+        plain_total = max(n_plain * lo, min(n_plain * hi, cap, room - want_cases * PL["case_min_minutes"]))
+        plain_min = _split(plain_total, n_plain)
+        case_total = room - plain_total
+        n_cases = max(want_cases, -(-case_total // PL["case_max_minutes"])) if case_total > 0 else 0
+        while n_cases > 1 and case_total < n_cases * SK["active_slide_minutes"]:
+            n_cases -= 1
+        per = [0] * len(blocks)              # the cases of each block: one a block (those whose tasks work something out
+        left = n_cases                       # first), one more in a block of both layers, the rest where the points are
+        for bi in sorted(range(len(blocks)), key=lambda bi: (not any(p["sid"] in works for p in blocks[bi]), bi)) + mixed:
+            if left:
+                per[bi] += 1
+                left -= 1
+        weight = lambda bi: sum(len(pts[p["sid"]]) for p in blocks[bi])
+        while left:
+            bi = max(range(len(blocks)), key=lambda bi: (weight(bi) / float(per[bi] + 1), -bi))
             per[bi] += 1
             left -= 1
-    weight = lambda bi: sum(len(pts[p["sid"]]) for p in blocks[bi])
-    while left:
-        bi = max(range(len(blocks)), key=lambda bi: (weight(bi) / float(per[bi] + 1), -bi))
-        per[bi] += 1
-        left -= 1
-    case_min = _split(case_total, n_cases)
+        case_min = _split(case_total, n_cases)
 
     # -- the screens
     screens, ids = [], Counter()
@@ -594,6 +673,24 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
         if layer_of(p["sid"]) == "operational":
             op_ids.setdefault(pair_key(p), []).append(s["id"])
         made.append(s)
+        return s
+
+    def shared_slide(ps, mins, points):
+        """dense: one plain slide that teaches several Sub-ILOs, a line or a pin for each"""
+        s = plain_slide(ps[0], 0, 1, mins, points, ps[0]["text"])
+        if len(ps) == 1:
+            return s
+        sids = [p["sid"] for p in ps]
+        s["sub_ilo"] = sids
+        layer_tag(s, sids)
+        s["to_write"] = ("Teach %s on this one slide (the programme gives this module too few minutes for a slide each): "
+                         "one short line for each, its own words - %s; \"text\" about %d words%s; \"notes\" about %d words, "
+                         "Say: / Ask: / Show: lines, one Say: for each Sub-ILO; the picture: %s that shows all of them (\"visual\", "
+                         "and \"shows\" in the slot - a pin or label for each)." % (
+                             ", ".join(sids), " | ".join("%s: %s" % (p["sid"], p["text"][:120]) for p in ps), SK["text_words"],
+                             ", the same in 2-6 short \"points\" for the screen" if points else "",
+                             max(NOTES["min_words"], int(math.ceil(SK["note_words_per_minute"] * mins / 5.0) * 5)),
+                             "a real photograph" if s["visual_kind"] == "photo" else "a figure"))
         return s
 
     def case_slide(ps, f, mins):
@@ -657,7 +754,14 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                                      % name + q["to_write"])
                     screens.append(q)
             else:
-                screens.append(_mechanic_q(m, sid, set_id, kind, part(m), nid(prefix), back.get(sid)))
+                q = _mechanic_q(m, sid, set_id, kind, part(m), nid(prefix), back.get(sid))
+                extra = fold.pop((set_id, sid), None)
+                if extra:
+                    q["sub_ilo"] = [sid] + extra
+                    q["to_write"] = ("One question checks %s together (the programme gives this module too few minutes for a "
+                                     "question each): its case or options touch each of them. " % ", ".join(q["sub_ilo"])
+                                     + q["to_write"])
+                screens.append(q)
 
     case_left = list(case_min)
     last_case = {}
@@ -682,7 +786,11 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
 
     for bi, b in enumerate(blocks):
         k_b, first = per[bi], True
-        for j, p in enumerate(b):
+        for gb, ps in share or []:
+            if gb == bi:
+                prev = screens[-1] if screens else {}
+                screens.append(shared_slide(ps, plain_min.pop(0), not (prev.get("kind") == "slide" and "points" in prev)))
+        for j, p in enumerate([] if share is not None else b):
             ps_ = pts[p["sid"]]
             for i, point in enumerate(ps_):
                 prev = screens[-1] if screens else {}
@@ -720,8 +828,9 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
                                   "a \"choice\") - limits from the sources; \"criteria\" with the critical items; \"mistakes\".")
             screens.append(a)
         set_id = "SC%d" % (bi + 1)
-        screens.append(task_slide(set_id, sc_sets[bi], sc_min[bi]))
-        emit(set_id, "self-check", sc_sets[bi], lambda m: "Part B" if level(m) >= 3 else "Part A", "q")
+        if sc_sets[bi]:
+            screens.append(task_slide(set_id, sc_sets[bi], sc_min[bi]))
+            emit(set_id, "self-check", sc_sets[bi], lambda m: "Part B" if level(m) >= 3 else "Part A", "q")
         if team and team[0] == bi:
             screens.append(task_slide("TT1", team[1], SK["team_minutes"], team_t=True))
             emit("TT1", "self-check", team[1], lambda m: "team task", "q")
@@ -742,7 +851,9 @@ def build(course, module, minutes=None, write_register=False, with_groups=True):
             "operator_language": cinfo.get("operator_language") or "en", "status": "draft", "minutes_allocated": alloc,
             "operator_facts": [], "sources": [], **({"groups": grp} if grp else {}),
             "skeleton": {"made": date.today().isoformat(), "theory_minutes": theory, "practical_minutes": practical,
-                         "blocks": [[p["sid"] for p in b] for b in blocks]},
+                         "blocks": [[p["sid"] for p in b] for b in blocks],
+                         **({"dense": [DENSE_STEPS[i] for i in range(1, step + 1)] + (["shared slides"] if share else [])}
+                            if step else {})},
             "screens": screens}
     return skel
 
