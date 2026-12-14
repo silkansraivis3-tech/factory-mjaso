@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - labels over a photograph (audit_labels.js, labels on photos)</title>
+<style>
+  body{margin:0;font:20px sans-serif}
+  .frame{position:relative;width:400px;height:200px;margin:10px;overflow:hidden}
+  .frame>img{display:block;width:100%;height:100%;object-fit:cover}
+  .pin-lbl{position:absolute;color:#fff;font-weight:700;white-space:nowrap}
+  .pin{position:absolute;width:20px;height:20px;border-radius:10px;background:#E9A51E}
+  svg{display:block;margin:10px}
+</style></head>
+<body>
+<!-- the photo: its left half is pale, its right half is dark (made here, so the fixture needs no file) -->
+<div class="frame" id="f1"><img id="ph1" alt="">
+  <span class="pin-lbl" id="light-bad" style="left:20px;top:20px">Fuel valve</span>
+  <span class="pin-lbl" id="dark-ok" style="left:250px;top:20px">Fuel valve</span>
+  <span class="pin-lbl" id="plate-ok" style="left:20px;top:80px;background:#0A2463;padding:2px 8px">Fuel valve</span>
+  <span class="pin-lbl" id="halo-ok" style="left:20px;top:140px;text-shadow:0 0 4px #000">Fuel valve</span>
+  <span class="pin-lbl" id="covers" style="left:20px;top:170px;color:#0A2463" data-anchor="#target">Vent pipe</span>
+  <i class="pin" id="target" style="left:40px;top:172px"></i>
+</div>
+<svg id="s1" width="400" height="200" viewBox="0 0 400 200"><image id="ph2" href="" x="0" y="0" width="400" height="200" preserveAspectRatio="xMidYMid slice"/>
+  <text id="svg-bad" x="20" y="40" font-size="22" fill="#fff">Gauge</text>
+  <text id="svg-ok" x="250" y="40" font-size="22" fill="#fff">Gauge</text>
+  <rect x="10" y="80" width="120" height="34" fill="#0A2463"/><text id="svg-plate" x="20" y="105" font-size="22" fill="#fff">Gauge</text>
+</svg>
+<pre id="out"></pre>
+<script src="../scripts/audit_labels.js"></script>
+<script>
+  var c = document.createElement("canvas"); c.width = 400; c.height = 200;
+  var g = c.getContext("2d"); g.fillStyle = "#f0f0f0"; g.fillRect(0, 0, 200, 200); g.fillStyle = "#101820"; g.fillRect(200, 0, 200, 200);
+  var url = c.toDataURL("image/png");
+  document.getElementById("ph1").src = url;
+  document.getElementById("ph2").setAttribute("href", url);
+  AuditLabels.preload(document).then(function () {
+    var f = AuditLabels.photo(document, "fixture");
+    document.getElementById("out").textContent = JSON.stringify({
+      findings: f.map(function (x) { return { check: x.check, sel: x.sel, ratio: x.ratio, detail: x.detail }; }), skipped: f.skipped || 0 });
+  });
+</script>
+</body>
+</html>

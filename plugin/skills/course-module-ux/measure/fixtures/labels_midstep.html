@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - a label covered only part-way through a step (audit_labels.js, every step and frame)</title>
+<style>
+  body{margin:0;font:20px sans-serif}
+  .fig{position:relative;width:700px;height:200px}
+  .lbl{position:absolute;top:60px;white-space:nowrap;background:#0A2463;color:#fff;padding:2px 8px}
+  #a{left:300px}
+  /* step 0: b stands at the left; step 1: b has moved to the right, through where a stands. Both ends are clear. */
+  #b{left:20px;transition:left 1s linear}
+  .fig.s1 #b{left:560px}
+  /* the clear figure: its label moves along a path that never meets another */
+  #c{left:20px;top:140px;transition:left 1s linear}
+  .fig.s1 #c{left:560px}
+</style></head>
+<body>
+<div class="fig" id="fig"><span class="lbl pin-lbl" id="a">Tank</span><span class="lbl pin-lbl" id="b">Valve</span><span class="lbl pin-lbl" id="c">Pump</span></div>
+<pre id="out"></pre>
+<script src="../scripts/audit_labels.js"></script>
+<script>
+  var fig = document.getElementById("fig");
+  /* the duck type the audit walks: count, and go(step, still) */
+  fig.__auditSteps = { count: 2, n: 0, go: function (k, still) {
+    this.n = k;
+    if (still) { [].forEach.call(fig.querySelectorAll(".lbl"), function (e) { e.style.transition = "none"; });
+                 fig.classList.toggle("s1", k === 1); fig.getBoundingClientRect();
+                 [].forEach.call(fig.querySelectorAll(".lbl"), function (e) { e.style.transition = ""; }); }
+    else { fig.classList.toggle("s1", k === 1); }
+  } };
+  /* the old way: judged where it stands at each step's end only */
+  var ends = [];
+  fig.__auditSteps.go(0, true); ends.push(AuditLabels.collide(fig, "end 0").length);
+  fig.__auditSteps.go(1, true); ends.push(AuditLabels.collide(fig, "end 1").length);
+  fig.__auditSteps.go(0, true);
+  var f = AuditLabels.figures(document, "fixture");
+  document.getElementById("out").textContent = JSON.stringify({ ends: ends, frames: f.frames,
+    findings: f.map(function (x) { return { check: x.check, sel: x.sel, other: x.other, step: x.step, phase: x.phase }; }) });
+</script>
+</body>
+</html>

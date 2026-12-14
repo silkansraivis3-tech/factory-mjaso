@@ -1,0 +1,63 @@
+{
+ "label": "A wall in front of a small block: the block's label points at a part behind the wall.",
+ "units": "m",
+ "view": {
+  "az": 0,
+  "el": 0,
+  "fill": 0.8
+ },
+ "parts": [
+  {
+   "id": "wall",
+   "type": "box",
+   "at": [
+    0,
+    0,
+    1
+   ],
+   "size": [
+    3,
+    2,
+    0.2
+   ],
+   "mat": "steel_mid"
+  },
+  {
+   "id": "tgt",
+   "type": "box",
+   "at": [
+    0,
+    0,
+    -1
+   ],
+   "size": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "mat": "steel_mid"
+  }
+ ],
+ "labels": [
+  {
+   "part": "wall",
+   "text": "Wall",
+   "at": [
+    1.2,
+    0.9,
+    1.1
+   ],
+   "up": 30
+  },
+  {
+   "part": "tgt",
+   "text": "Hidden valve",
+   "at": [
+    0,
+    0,
+    -1
+   ],
+   "up": 30
+  }
+ ]
+}
