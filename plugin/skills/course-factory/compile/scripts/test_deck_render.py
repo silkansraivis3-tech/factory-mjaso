@@ -171,8 +171,8 @@ def main():
     check("task: long fields are clamped by the layout, never spill (deck.css line-clamp on the roles, the band, the safety)",
           re.search(r"\.L-task \.roles\{[^}]*-webkit-line-clamp", css) and re.search(r"\.L-task \.tband p\{[^}]*-webkit-line-clamp", css)
           and re.search(r"\.L-task \.safety\{[^}]*-webkit-line-clamp", css))
-    check("task: the steps spread over the full height", re.search(r"\.L-task \.words>\.steps\{[^}]*flex:1", css)
-          and re.search(r"\.L-task \.words>\.steps>li\{margin-top:auto\}", css))
+    check("task: the lists keep their own height (no stretching; test_task_slide_rhythm.py measures the gaps)",
+          re.search(r"\.L-task \.words>\.steps\{flex:0 0 auto", css) and not re.search(r"\.steps>li\{margin-top:auto\}", css))
 
     # one source photograph fits every screen: beside the words it fills its column's full height round its focus point
     # (SCMA M01 s05 and a01: a photo in the top half, Navy below); the column is one of three fixed widths

@@ -459,14 +459,14 @@ body.dark-active #counter b{color:var(--navy)}
    words may run down to the foot; a narrower column keeps the foot clear */
 .L-task.side[data-side="right"]{--pad-b:clamp(24px,calc((480px - var(--pw) - var(--pad-x)) * 100),clamp(84px,10.5vh,112px))}
 /* a 4:3 screen: the steps a little smaller, so a task's whole sheet fits beside its picture */
-@media (max-aspect-ratio:7/5){.L-task .words>.steps{font-size:.88em}.L-task .words{gap:.35em}}
+@media (max-aspect-ratio:7/5){.L-task .words>.steps{font-size:.88em;gap:.4em}.L-task .words{gap:.35em}}
 /* ... and on a short screen (1280 x 720) a task's picture column stays narrow, the words wide */
 @media (max-height:760px) and (min-aspect-ratio:7/5){.L-task .words>.steps{font-size:.94em}}
 .L-task .words>*{flex:0 0 auto}         /* nothing is squeezed: a long field is shortened by its own line count */
-.L-task .words>.steps{flex:1 0 auto;display:flex;flex-direction:column;gap:.3em}
+.L-task .words>.steps{flex:0 0 auto;display:flex;flex-direction:column;gap:.5em}
 .L-task .words>.steps>li{flex:none}
-.L-task .words>.steps>li{margin-top:auto}
-.L-task .words>.steps::after{content:"";margin-top:auto}
+.L-task .words>.intro{margin:0;max-width:none;font-size:var(--fs);line-height:1.3}
+.L-task .words>.intro+.steps{margin-top:.9em}                   /* a fixed, larger gap between the lead lines and the list */
 .L-task .words>.steps>li{max-width:none;line-height:1.28;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
   line-clamp:3;overflow:hidden}
 .L-task .words>.steps.before{flex:0 1 auto;font-size:var(--fs)}     /* what the set covers, at reading size */

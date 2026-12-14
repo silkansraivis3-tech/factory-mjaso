@@ -732,7 +732,10 @@ def task_body(c, t, lines, field, cls):
         said.append(hand)
     steps = []
     nums = [STEP_NUM.match(x) for _, x in lines]
-    if len(lines) >= 3 and not nums[0] and [int(m.group(1)) if m else 0 for m in nums[1:]] == list(range(1, len(lines))):
+    if t.get("before") and not any(nums):
+        # what the set is and how it works are instructions, not steps: plain lines; only what the set covers is numbered
+        steps = items(lines, field, "p", step=False, cls="intro")
+    elif len(lines) >= 3 and not nums[0] and [int(m.group(1)) if m else 0 for m in nums[1:]] == list(range(1, len(lines))):
         # a lead line, then steps the writer numbered from 1 (SCMA M12 a04 showed "02 1 Write ..."): the lead stands above the list
         steps = items(lines[:1], field, "p", step=False, cls="lead") + \
             ['<ol class="steps">'] + items(lines[1:], field, step=False, off=1) + ["</ol>"]
