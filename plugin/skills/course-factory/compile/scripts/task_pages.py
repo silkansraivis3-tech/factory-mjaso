@@ -1252,7 +1252,7 @@ def rebox(box, vb, nvb):
 def label_width_problems(places, vb, where):
     """a box placed by hand in the build sheet that is narrower than the longest label needs - a card would be cut off.
     label_px is measured for the widest font, so a hand box within 5 % of it still fits (IGF M01-M03, measured)"""
-    if not vb:
+    if not vb or not places:
         return []
     need = max(label_px(p["t"]) for p in places) * 100.0 / (vb[2] * ppu(vb))
     return ["%s: the label box of \"%s\" in the build sheet is %.1f %% wide - the longest label needs %.1f %%; leave \"box\" out "
