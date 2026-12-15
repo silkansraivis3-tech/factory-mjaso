@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.4.10 task screens: the cards of a plan to build beside a picture are never under 44 px (they were 42 px, GB M04 q14, q23, q42; L42). Test: test_task_picture_fit.py asserts every card is 44 px or more, with a short-card plan added.
 - 3.4.9 task screens: a long plan to build (five long cards) with a picture clears the Check bar at 1024 x 768 and 1280 x 720 - the cards in one column with tighter spacing, the picture down to 60 px in the question row (GB M04 q44 ran 59 px under). Test: test_task_picture_fit.py gains the five-card plan.
 - 3.4.8 task screens: a plan to build or a timeline with a picture keeps the picture at the end of the question's row (90 to 240 px) and the plan's places and cards side by side under it (the cards in two columns) - the cards sat under the Check bar at 1024 x 768 and 1280 x 800 (GB M04 q14, q23, M08 q03, M12 m06, M13 q02). Test: test_task_picture_fit.py (build the plan, timeline, order, four sizes).
 - 3.4.7 3D kit in a deck: with the slide's caption card over one side of a full-picture slide (section, share most) the model is fitted into the free side, so its pills, pins and the Vapour line label are no longer under the card (white on white 1 : 1; a pin over the slide's words, GB M04 s01) - the fit no longer runs away on an off-centre room, and the framing share is judged on the free side. Test: test_k3_controls_clear.py now also checks every label's point is off the card.
