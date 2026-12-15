@@ -499,7 +499,7 @@ def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0, 
         probs.append("%s: the size of the photograph %s cannot be read (is it a .jpg, .png or .webp?) - the places on it cannot be worked out" % (where, rel))
         size = (4, 3)
     name = cm.slug(rel)
-    alt = b.get("alt") or q.get("visual") or photo_alt(meta)
+    alt = b.get("alt") or q.get("visual") or photo_alt(meta) or (b.get("reuse_why") or b.get("why_text") if still else "")
     if not alt:
         probs.append("%s: the photograph %s has no alt text - put \"alt\" in the build sheet's entry (or a \"description\" in its "
                      "record in _photo_meta.json): a screen reader reads nothing there otherwise" % (where, rel))

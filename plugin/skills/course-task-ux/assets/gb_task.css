@@ -217,6 +217,16 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
     --gaw:min(33vw,calc((100vh - 310px) * var(--ar,1.6)))}
   .scr:is([data-mech="scenario"],[data-mech="cloze"],[data-mech="choose_and_justify"],[data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{
     grid-column:2;margin-left:0;margin-right:0;max-width:none}
+  /* ... choose the answer and the reason: the two halves keep the full width (in the right-hand column they ran the last
+     reason under the Check bar at 1024 x 768, GB M15 m02), so the picture sits at the end of the question's row, as tall as
+     the screen's spare room allows (90 to 240 px) and opens full screen on a tap */
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on{grid-template-columns:minmax(0,1fr) auto}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>*{grid-column:1/-1}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.q{grid-column:1;grid-row:1}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument{grid-column:2;grid-row:1;align-self:center}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument .ga{
+    --gaw:min(32vw,calc(clamp(90px,calc(100vh - 700px),240px) * var(--ar,1.6)))}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{grid-column:1/-1}
   /* ... a long list to put in order, build or match with a picture: the picture under the numbered places, the cards
      beside both - the cards are the taller column, so the picture takes room the screen had left empty */
   .scr[data-many="1"]:has(>.instrument).on>.instrument{grid-column:1;grid-row:5;margin:10px 0 0;max-width:none}
