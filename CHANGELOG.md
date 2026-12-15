@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.4.6 guidance only: course-visuals says a module gets about 1 to 3 3D scenes, scaled by its size and how spatial it is - a recommendation, never a block or a check (real photo first, 3D for what is spatial, pure-recall task screens may stay text-only, prefer a photo or existing figure when replacing a picture).
 - 3.4.5 3D kit in a deck: on a full-picture slide with the caption card over its right half (L-section, share most) the Labels / Reset view buttons keep to the free left, and a label pill is placed off the slide's caption card and Back / Next (white on white 1 : 1 and Navy on Navy 1.22 : 1 in the contrast audit, GB M04 s01, s37). Test: test_k3_controls_clear.py (the minified kit3d copy is made by whoever has esbuild; modules ship the source meanwhile).
 - 3.4.4 deck: on a right-hand task slide (L-task, picture right) the 3D scene's Labels button stood under Back, Next and the counter, and the contrast audit read the navy Next button as its ground (1.22 : 1); the scene's buttons keep the full foot clearance there. Test: test_k3btn_chrome.py.
 - 3.4.3 task screens: "tap where it sits" accepts a 3D-kit scene as its picture - drawn still with no labels, every pickable part a tap area at the kit's own projection of its box on the still (kept beside the PNG), the part the answer names (a label's words, a part's name or id) the right tap. Test: test_where_it_sits_3d.py.

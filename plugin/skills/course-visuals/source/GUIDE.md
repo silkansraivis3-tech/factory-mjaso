@@ -194,7 +194,9 @@ paid picture (its `realistic-visuals` §0), is shown the prompt, and says yes to
 (the `image-director` agent makes a set of approved ones). The count and cost are reported every time; nothing is
 generated past the budget without a new yes. The picture order: a web photo (any licence, credited in the lightbox; `rights_state` `WEB_CREDITED` with
 `owner` and `source` - never "cleared", the package check lists it), a
-generated picture (any subject - a person checks it), a 2D / 3D figure, then a photo to take. A real photo still missing is listed
+generated picture (any subject - a person checks it), a 2D / 3D figure, then a photo to take. A 3D scene is for what is
+genuinely spatial (tap a part, see how parts connect): about 1 to 3 a module, scaled by its size - a recommendation only,
+never a block or a failed check; a pure-recall task screen may stay text-only. A real photo still missing is listed
 in `PHOTOS_TO_TAKE.md` - a list, never a stop and never a question to the operator. When the plugin is not
 installed, the brief is still useful immediately: a human can take it to any generator, or commission a photograph from it.
 

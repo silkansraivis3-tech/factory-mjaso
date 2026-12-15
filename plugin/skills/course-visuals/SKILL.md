@@ -84,7 +84,8 @@ euros) and covers paid generation inside it; the free Gemini-app route (`gemini-
 Outside a course build, the person describes each paid picture and says yes to it. The count and cost are reported
 every time; nothing is generated past the budget without a new yes. The picture order for every slot: a real photo from
 the web (any licence, credited in the lightbox), then a generated picture (any subject - a person checks it), then a 2D /
-3D figure, and only then a photo to take. A real photo still missing
+3D figure, and only then a photo to take (a 3D scene is for what is genuinely spatial - about 1 to 3 a module, a
+recommendation only). A real photo still missing
 is listed in `PHOTOS_TO_TAKE.md` - a list, never a stop and never a question to the operator.
 
 ---
@@ -326,7 +327,11 @@ reference: IGF M03 `m03_station3d.js`).
 
 **3D: only where the why is spatial, never at a lower quality, and smooth (L46, L67).** 3D only where a shape, an
 inside or a layout in space is the lesson - never a chart, a symbol, a document, an idea, or 3D only because it can
-be; it has no share and no cap. Each 3D scene is made at full quality and built to `course-factory/knowledge/media-and-tasks.json` →
+be; it has no share and no cap. **A recommendation, never a block or a failed check** (owner, 2026-12-15): about 1 to 3
+3D scenes a module, scaled by the module's size and how spatial its subject is - a short or mostly-recall module needs one
+or none, a long one about three; a real photo comes first; a scene goes where the trainee taps a part or sees how parts
+connect; a pure-recall task screen may stay text-only; when a picture has to be replaced, prefer a photo or an existing
+figure to a new 3D scene. Each 3D scene is made at full quality and built to `course-factory/knowledge/media-and-tasks.json` →
 `three_d.performance`, where the speed comes from how the scene runs: one shared renderer for the deck; the scene
 built when its slide comes up and disposed two slides later (two alive at most); no frame drawn while nothing moves or
 is touched; soft shadows kept, and worked out once while the model is still (`shadowMap.autoUpdate = false`); the
