@@ -1989,6 +1989,18 @@
                             "about": "a vacuum relief valve on a tank's vent line, cut open: flange, body and seat, spring-loaded disc that opens inward, flame screen and weather hood"},
     "level_switch_set": {"family": "safety", "at": "the tank top's centre", "subs": ["gauge", "high", "overfill"], "states": ["level"],
                          "about": "the tank level instruments in a cut-away tank: float gauge, independent high-level alarm switch and independent overfill sensor; the liquid rises with level"},
+    "oxygen_meter": {"family": "instruments", "at": "the floor under the body's centre (drawn 10 times real size)", "subs": ["body", "display", "sensor", "hose"], "states": ["reading", "alarm"],
+                     "about": "a portable oxygen analyser: rubber-booted body, sensor head, display with the % O2 reading, low-oxygen lamps, sample hose and probe on the deck"},
+    "explosimeter": {"family": "instruments", "at": "the floor under the body's centre (drawn 10 times real size)", "subs": ["body", "head", "display", "bulb", "line"], "states": ["reading", "alarm", "squeeze"],
+                     "about": "a portable catalytic explosimeter: face plate with the % LEL reading, sensor head with flame-arrester cap, aspirator bulb in the sample line, probe"},
+    "multigas_detector": {"family": "instruments", "at": "the floor under the body's centre (drawn 10 times real size)", "subs": ["body", "display", "leds", "inlet", "clip"], "states": ["reading", "alarm"],
+                          "about": "a personal four-gas detector: display with O2, LEL, H2S and CO, red alarm lamps, gas inlet slots, buttons and the clip on the back"},
+    "tankscope": {"family": "instruments", "at": "the floor under the case's centre (drawn 10 times real size)", "subs": ["case", "display", "pump", "line"], "states": ["reading", "on"],
+                  "about": "a portable infrared hydrocarbon meter for an inert atmosphere: display with % vol and bar, keys, handle, pump bay with the pump, long sample line with filter and weighted probe"},
+    "gas_detection_panel": {"family": "instruments", "at": "the floor under the cabinet's centre (true size)", "subs": ["display", "lamps", "selector", "pump", "lines"], "states": ["point", "alarm"],
+                            "about": "the fixed gas detection cabinet: display, sample-point lamps, ALARM and FAULT lamps, point selector, service bay with pump, sensor, solenoid valves and flame arresters, eight sample lines to their points"},
+    "detector_tube_set": {"family": "instruments", "at": "the floor under the carton's centre (drawn 10 times real size)", "subs": ["box", "label", "tubes", "pump", "tube"], "states": ["squeeze", "stain"],
+                          "about": "a box of gas detector tubes with its label and expiry date, ten glass tubes inside, and the hand bellows pump with one tube fitted, its printed scale and the stain along it"},
     "boiler_gcu": {"family": "machinery", "at": "the base centre", "subs": ["chamber", "burner", "air", "drums", "tubes", "firing"], "states": ["on"],
                    "about": "a gas combustion unit (kind gcu) or an auxiliary boiler (kind boiler) that burns the boil-off, cut open: burner, lined chamber with flame, air, stack; boiler: drums, tube bank, firing front"},
     "spectacle_blind": {"family": "piping", "at": "the pipe axis at the plate's centre, pipe along x", "states": ["shut"],
@@ -3735,6 +3747,451 @@
       lh.visible = y > -1.2; lo.visible = y > -0.7;
     }
     k.state(self.id + '.level', 0.3, lvl);
+  });
+
+  /* ---- the gas measuring instruments (batch 3): a rounded body, letters drawn as strokes, seven-segment readings ----
+     The hand instruments are drawn ten times their real size (scale 0.1 is true size) so the display reads; the
+     cabinet is true size. Facing +z. */
+  var GL = {
+    O: [[[0, 0], [0.6, 0], [0.6, 1], [0, 1], [0, 0]]], L: [[[0, 1], [0, 0], [0.6, 0]]],
+    E: [[[0.6, 1], [0, 1], [0, 0], [0.6, 0]], [[0, 0.5], [0.45, 0.5]]],
+    H: [[[0, 0], [0, 1]], [[0.6, 0], [0.6, 1]], [[0, 0.5], [0.6, 0.5]]],
+    S: [[[0.6, 1], [0, 1], [0, 0.5], [0.6, 0.5], [0.6, 0], [0, 0]]], C: [[[0.6, 1], [0, 1], [0, 0], [0.6, 0]]],
+    V: [[[0, 1], [0.3, 0], [0.6, 1]]], A: [[[0, 0], [0.3, 1], [0.6, 0]], [[0.12, 0.35], [0.48, 0.35]]],
+    P: [[[0, 0], [0, 1], [0.6, 1], [0.6, 0.5], [0, 0.5]]], M: [[[0, 0], [0, 1], [0.3, 0.45], [0.6, 1], [0.6, 0]]],
+    G: [[[0.6, 1], [0, 1], [0, 0], [0.6, 0], [0.6, 0.45], [0.3, 0.45]]], I: [[[0.3, 0], [0.3, 1]]],
+    R: [[[0, 0], [0, 1], [0.6, 1], [0.6, 0.5], [0, 0.5]], [[0.25, 0.5], [0.6, 0]]],
+    N: [[[0, 0], [0, 1], [0.6, 0], [0.6, 1]]], T: [[[0, 1], [0.6, 1]], [[0.3, 1], [0.3, 0]]],
+    U: [[[0, 1], [0, 0], [0.6, 0], [0.6, 1]]], D: [[[0, 0], [0, 1], [0.4, 1], [0.6, 0.8], [0.6, 0.2], [0.4, 0], [0, 0]]],
+    F: [[[0, 0], [0, 1], [0.6, 1]], [[0, 0.5], [0.45, 0.5]]], K: [[[0, 0], [0, 1]], [[0.6, 1], [0, 0.45]], [[0.15, 0.6], [0.6, 0]]],
+    '%': [[[0, 0], [0.6, 1]], [[0, 1], [0.18, 1]], [[0.42, 0], [0.6, 0]]],
+    B: [[[0, 0], [0, 1], [0.5, 1], [0.6, 0.85], [0.6, 0.65], [0.5, 0.5], [0, 0.5]], [[0.5, 0.5], [0.6, 0.35], [0.6, 0.15], [0.5, 0], [0, 0]]],
+    X: [[[0, 0], [0.6, 1]], [[0, 1], [0.6, 0]]], Y: [[[0, 1], [0.3, 0.5], [0.6, 1]], [[0.3, 0.5], [0.3, 0]]],
+    '-': [[[0.05, 0.5], [0.55, 0.5]]], '/': [[[0, 0], [0.6, 1]]]
+  };
+  var SEGS = [[[0, 1], [0.6, 1]], [[0.6, 1], [0.6, 0.5]], [[0.6, 0.5], [0.6, 0]], [[0, 0], [0.6, 0]], [[0, 0.5], [0, 0]], [[0, 1], [0, 0.5]], [[0, 0.5], [0.6, 0.5]]];
+  var DIG = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+  function glyphLines(ch) {
+    if (GL[ch]) { return GL[ch]; }
+    var d = ch >= '0' && ch <= '9' ? DIG[ch.charCodeAt(0) - 48] : '';
+    return d.split('').map(function (c) { return SEGS[c.charCodeAt(0) - 97]; });
+  }
+  function stroke(k, mat, a, b, t, keep) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, e = t * 0.4 / l;
+    return k.seg([a[0] - dx * e, a[1] - dy * e, a[2] - dz * e], [b[0] + dx * e, b[1] + dy * e, b[2] + dz * e], t / 2, mat, { seg: 5, cast: false, recv: false, keep: !!keep });
+  }
+  /* letters and figures drawn as strokes, centred on (x, y), h high; align "l" / "r" puts x at the left / right end */
+  function text(k, s, x, y, z, h, mat, o) {
+    var adv = h * 0.92, w = (s.length - 1) * adv + h * 0.6, t = h * 0.15, i;
+    var x0 = o && o.align === 'l' ? x : (o && o.align === 'r' ? x - w : x - w / 2);
+    function draw(pl) { for (var j = 0; j < pl.length - 1; j++) { stroke(k, mat, [x0 + i * adv + pl[j][0] * h, y + (pl[j][1] - 0.5) * h, z], [x0 + i * adv + pl[j + 1][0] * h, y + (pl[j + 1][1] - 0.5) * h, z], t); } }
+    for (i = 0; i < s.length; i++) { glyphLines(s.charAt(i)).forEach(draw); }
+  }
+  /* n seven-segment digits whose segments are shown or hidden; returns set("20.9") - right-aligned, a "." lights the point after the figure before it */
+  function readout(k, n, x, y, z, h, mat) {
+    var adv = h * 0.95, x0 = x - (n - 1) * adv / 2, t = h * 0.15, slots = [], i, j, s, cx;
+    for (i = 0; i < n; i++) {
+      cx = x0 + i * adv; s = [];
+      for (j = 0; j < 7; j++) { s.push(stroke(k, mat, [cx + (SEGS[j][0][0] - 0.3) * h, y + (SEGS[j][0][1] - 0.5) * h, z], [cx + (SEGS[j][1][0] - 0.3) * h, y + (SEGS[j][1][1] - 0.5) * h, z], t, true)); }
+      slots.push({ sg: s, dot: k.ball(t * 0.8, mat, cx + 0.47 * h, y - h / 2, z, { seg: 6, cast: false, recv: false, keep: true }) });
+    }
+    return function (str) {
+      var ch = [], dots = [], c, off, m;
+      for (c = 0; c < str.length; c++) { if (str.charAt(c) === '.') { dots[ch.length - 1] = true; } else { ch.push(str.charAt(c)); } }
+      off = n - ch.length;
+      slots.forEach(function (sl, q) {
+        var cc = ch[q - off], on = cc === '-' ? 'g' : (cc >= '0' && cc <= '9' ? DIG[cc.charCodeAt(0) - 48] : '');
+        sl.sg.forEach(function (m0, g) { m0.visible = on.indexOf(String.fromCharCode(97 + g)) >= 0; });
+        sl.dot.visible = !!dots[q - off];
+      });
+    };
+  }
+  /* a rounded block of w x h x d, corners r, centred */
+  function rbox(k, w, h, d, r, mat, x, y, z, o) {
+    var bt = Math.min(r * 0.3, d * 0.2), a = w / 2 - bt, b = h / 2 - bt, rr = Math.max(0.001, r - bt), sh = new T.Shape();
+    sh.moveTo(-a + rr, -b); sh.lineTo(a - rr, -b); sh.quadraticCurveTo(a, -b, a, -b + rr); sh.lineTo(a, b - rr);
+    sh.quadraticCurveTo(a, b, a - rr, b); sh.lineTo(-a + rr, b); sh.quadraticCurveTo(-a, b, -a, b - rr); sh.lineTo(-a, -b + rr); sh.quadraticCurveTo(-a, -b, -a + rr, -b);
+    var g = new T.ExtrudeGeometry(sh, { depth: d - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bt, bevelSegments: 1, curveSegments: 4 });
+    g.translate(0, 0, -(d - 2 * bt) / 2);
+    return k.add(g, mat, x, y, z, o);
+  }
+  /* a lamp or a valve coil with a light of its own: the state sets its glow with glow() */
+  function lampMat(k, color, glowHex, ei) {
+    var m = k.S.lite ? new T.MeshLambertMaterial({ color: k.col(color), emissive: k.col(glowHex), emissiveIntensity: ei })
+      : new T.MeshStandardMaterial({ color: k.col(color), roughness: 0.4, metalness: 0, emissive: k.col(glowHex), emissiveIntensity: ei });
+    return k.reg(m);
+  }
+  function glow(m, ei, color, glowHex, k) {
+    m.emissiveIntensity = ei;
+    if (color) { m.color.copy(k.col(color)); m.emissive.copy(k.col(glowHex)); }
+    if (m.userData.c0) { m.userData.c0.copy(m.color); }
+    if (m.userData.e0) { m.userData.e0.copy(m.emissive); }
+    if (m.userData.ei0 != null) { m.userData.ei0 = ei; }
+  }
+  function fix1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+
+  /* a portable oxygen analyser (drawn 10 times real size): rubber-booted body, the sensor head, the display with the
+     % O2 reading, a sample hose with its probe lying on the deck. States "<id>.reading" (0 = 20.9 % air, 1 = 5.0 % inerted
+     atmosphere) and "<id>.alarm" (the red low-oxygen lamps). Sub-parts: body, display, sensor, hose */
+  define('oxygen_meter', function (k, p) {
+    var self = k.cur, W = 0.9, H = 1.5, D = 0.4, zf = D / 2 + 0.012, zs = zf + 0.034, ste = k.mat('stainless');
+    var boot = k.mat({ color: '#303b46', rough: 0.78, metal: 0.05 }), grip = k.mat({ color: '#4a5662', rough: 0.85, metal: 0.05 }), blk = k.mat('steel_black');
+    var ink = k.mat({ color: '#16221a', rough: 0.7, metal: 0 }), lcd = k.mat({ color: '#a9c18c', rough: 0.25, metal: 0 });
+    var wht = k.mat({ color: '#eef2f5', rough: 0.5, metal: 0 }), blu = k.mat({ color: '#2a7fc0', rough: 0.5, metal: 0.05 });
+    var led = lampMat(k, '#9c2a22', '#ff3a2a', 0);
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('body');
+    rbox(k, W, H, D, 0.14, boot, 0, H / 2, 0);
+    [-1, 1].forEach(function (e) { [0.2, H - 0.2].forEach(function (y) { rbox(k, 0.2, 0.34, D + 0.05, 0.07, grip, e * (W / 2 - 0.05), y, 0); }); });
+    rbox(k, 0.7, 0.12, 0.02, 0.03, blu, 0, 0.97, zf);
+    text(k, 'O2', 0, 0.97, zf + 0.022, 0.08, wht);
+    [-1, 1].forEach(function (e) { rbox(k, 0.18, 0.08, 0.14, 0.04, led, e * 0.3, H + 0.02, 0.04, { cast: false }); });   /* the low-oxygen lamps */
+    [-1, 1].forEach(function (e) { rbox(k, 0.12, 0.06, 0.04, 0.02, blk, e * 0.27, 0.2, zf + 0.0); k.cyl('z', 0.065, 0.03, k.mat('steel_dark'), e * 0.27, 0.2, zf + 0.025, { seg: 20 }); });
+    k.cyl('z', 0.1, 0.04, k.mat('steel_dark'), 0, 0.2, zf + 0.025, { seg: 24 });                                     /* the buttons */
+    k.ring('z', 0.075, 0.012, k.mat('green'), 0, 0.2, zf + 0.047, { seg: 20 });
+    k.cyl('y', 0.05, 0.14, ste, -0.28, H + 0.07, 0, { seg: 12 });                                                      /* the sample inlet */
+    k.ring('y', 0.055, 0.012, ste, -0.28, H + 0.1, 0, { seg: 12 }); k.ring('y', 0.055, 0.012, ste, -0.28, H + 0.05, 0, { seg: 12 });
+    k.anchor('label', [0, H + 0.12, 0]);
+    sub('sensor');
+    k.cyl('z', 0.19, 0.04, blk, 0, 1.24, zf + 0.012, { seg: 28 });                                                     /* the sensor head: housing, ring, cap */
+    k.ring('z', 0.17, 0.02, ste, 0, 1.24, zf + 0.034, { seg: 28 });
+    k.cyl('z', 0.13, 0.03, k.mat('glass', { opacity: 0.55 }), 0, 1.24, zf + 0.04, { seg: 24, cast: false });
+    k.cyl('z', 0.06, 0.04, k.mat('steel_dark'), 0, 1.24, zf + 0.04, { seg: 14 });
+    k.anchor('label', [0, 1.24, zf + 0.06]);
+    sub('display');
+    rbox(k, 0.76, 0.5, 0.03, 0.05, blk, 0, 0.6, zf);
+    rbox(k, 0.66, 0.4, 0.02, 0.03, lcd, 0, 0.6, zf + 0.012);
+    var set = readout(k, 3, -0.07, 0.62, zs, 0.19, ink);
+    text(k, '%', 0.26, 0.72, zs, 0.1, ink); text(k, 'O2', 0.26, 0.52, zs, 0.09, ink);
+    k.anchor('label', [0, 0.6, zf + 0.06]);
+    sub('hose');
+    var rub = k.mat('rubber');
+    k.tube([[-0.28, H + 0.12, 0], [-0.28, 1.75, 0], [-0.5, 1.82, 0.1], [-0.9, 1.3, 0.3], [-1.1, 0.7, 0.6], [-1.3, 0.08, 1.0], [-1.6, 0.06, 1.4]], 0.05, rub, { seg: 10 });
+    k.seg([-1.6, 0.07, 1.4], [-1.9, 0.07, 1.7], 0.075, blk, { seg: 12 });                                              /* the probe's handle */
+    k.seg([-1.9, 0.07, 1.7], [-2.5, 0.07, 2.3], 0.035, ste, { seg: 10 });                                               /* the probe tube */
+    k.ball(0.055, k.mat('steel_dark'), -2.54, 0.07, 2.34, { seg: 10 });
+    k.anchor('label', [-1.2, 0.7, 0.6]);
+    k.cur = self;
+    k.state(self.id + '.reading', 0, function (v) { set(fix1(20.9 - v * 15.9)); });
+    k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
+  });
+
+  /* a portable combustible gas indicator, the catalytic explosimeter (drawn 10 times real size): yellow face plate with
+     the % LEL reading and the buttons, the sensor head with its flame-arrester cap on top, the sample line with the
+     aspirator bulb in it and the probe. States "<id>.reading" (0..1 = 0..100 % LEL), "<id>.alarm" (red lamp),
+     "<id>.squeeze" (the bulb pressed). Sub-parts: body, head, display, bulb, line */
+  define('explosimeter', function (k, p) {
+    var self = k.cur, W = 0.86, H = 1.9, D = 0.46, zf = D / 2 + 0.012, zs = zf + 0.056, ste = k.mat('stainless'), dk = k.mat('steel_dark');
+    var boot = k.mat({ color: '#20272e', rough: 0.8, metal: 0.05 }), yel = k.mat({ color: '#f0c419', rough: 0.5, metal: 0 }), blk = k.mat('steel_black');
+    var ink = k.mat({ color: '#16221a', rough: 0.7, metal: 0 }), lcd = k.mat({ color: '#a9c18c', rough: 0.25, metal: 0 }), wht = k.mat({ color: '#eef2f5', rough: 0.5, metal: 0 });
+    var led = lampMat(k, '#9c2a22', '#ff3a2a', 0), rub = k.mat({ color: '#3a444e', rough: 0.85, metal: 0.05 });
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('body');
+    rbox(k, W, H, D, 0.16, boot, 0, H / 2, 0);
+    rbox(k, 0.76, 1.1, 0.03, 0.22, yel, 0, 1.17, zf);
+    rbox(k, 0.62, 0.2, 0.02, 0.03, wht, 0, 0.38, zf); text(k, 'CH4', 0, 0.38, zf + 0.022, 0.11, ink);   /* the gas it is set for */
+    rbox(k, 0.3, 0.18, 0.2, 0.07, led, -0.26, H + 0.04, 0, { cast: false });                                       /* the alarm lamp */
+    k.cyl('z', 0.12, 0.05, k.mat('red'), 0, 0.93, zf + 0.03, { seg: 28 });                                           /* the buttons */
+    k.ring('z', 0.125, 0.012, wht, 0, 0.93, zf + 0.056, { seg: 28 });
+    [-1, 1].forEach(function (e) { k.cyl('z', 0.075, 0.05, blk, e * 0.27, 0.9, zf + 0.03, { seg: 20 }); });
+    k.anchor('label', [0, 0.38, zf + 0.04]);
+    sub('head');
+    k.cyl('y', 0.21, 0.26, blk, 0.12, H + 0.13, 0, { seg: 28 });                                                      /* the sensor head: threaded boss, cap, gauze */
+    [0.06, 0.13, 0.2].forEach(function (dy) { k.ring('y', 0.21, 0.012, k.mat('steel_mid'), 0.12, H + dy, 0, { seg: 28 }); });
+    k.cyl('y', 0.16, 0.04, ste, 0.12, H + 0.28, 0, { seg: 28 });
+    [0.06, 0.11].forEach(function (r) { k.ring('y', r, 0.008, dk, 0.12, H + 0.305, 0, { seg: 20 }); });
+    k.cyl('y', 0.06, 0.12, dk, 0.12, H + 0.36, 0, { seg: 12 });
+    k.anchor('label', [0.12, H + 0.36, 0]);
+    sub('display');
+    rbox(k, 0.62, 0.46, 0.03, 0.05, blk, 0, 1.42, zf + 0.02);
+    rbox(k, 0.54, 0.38, 0.02, 0.03, lcd, 0, 1.42, zf + 0.034);
+    var set = readout(k, 3, 0.0, 1.46, zs, 0.19, ink);
+    text(k, '% LEL', 0, 1.29, zs, 0.065, ink);
+    k.anchor('label', [0, 1.42, zs + 0.03]);
+    sub('bulb');
+    var g = k.push([-2.0, 0.3, 1.4]);
+    k.ball(0.3, rub, 0, 0, 0, { seg: 20, keep: true }).scale.set(1.5, 1, 1);                                          /* the aspirator bulb, ribbed, with a valve nipple each end */
+    [-0.25, 0, 0.25].forEach(function (x) { var r = 0.3 * Math.sqrt(1 - Math.pow(x / 0.45, 2)); k.ring('x', r, 0.014, k.mat('steel_black'), x, 0, 0, { seg: 20, keep: true }); });
+    k.cyl('x', 0.06, 0.2, dk, 0.52, 0, 0, { seg: 10, keep: true }); k.cyl('x', 0.06, 0.2, dk, -0.52, 0, 0, { seg: 10, keep: true });
+    k.pop();
+    k.anchor('label', [-2.0, 0.65, 1.4]);
+    sub('line');
+    var hose = k.mat('rubber');
+    k.tube([[0.12, H + 0.4, 0], [0.12, 2.6, 0], [-0.35, 2.85, 0.2], [-0.95, 2.2, 0.5], [-1.2, 1.1, 0.9], [-1.2, 0.4, 1.3], [-1.45, 0.3, 1.4]], 0.05, hose, { seg: 10 });
+    k.tube([[-2.55, 0.3, 1.4], [-2.85, 0.2, 1.65], [-3.0, 0.07, 2.0], [-3.1, 0.07, 2.4]], 0.05, hose, { seg: 10 });
+    k.seg([-3.1, 0.07, 2.4], [-3.3, 0.07, 2.85], 0.075, blk, { seg: 12 });
+    k.seg([-3.3, 0.07, 2.85], [-3.7, 0.07, 3.6], 0.035, ste, { seg: 10 });
+    k.ball(0.055, dk, -3.74, 0.07, 3.67, { seg: 10 });
+    k.anchor('label', [-3.3, 0.1, 2.85]);
+    k.cur = self;
+    k.state(self.id + '.reading', 0, function (v) { set(String(Math.round(v * 100))); });
+    k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
+    k.state(self.id + '.squeeze', 0, function (v) { g.scale.set(1 + 0.12 * v, 1 - 0.32 * v, 1 - 0.32 * v); });
+  });
+
+  /* a personal four-gas detector that clips to the overalls (drawn 10 times real size): the display with O2, LEL, H2S and
+     CO in four fields, the red alarm lamps, the gas inlet slots on top, the buttons and the clip on the back. States
+     "<id>.reading" (0 = clean air, 1 = a hazardous mix) and "<id>.alarm" (the lamps). Sub-parts: body, display, leds, inlet, clip */
+  define('multigas_detector', function (k, p) {
+    var self = k.cur, W = 0.9, H = 1.25, D = 0.38, zf = D / 2 + 0.012, zs = zf + 0.034, ste = k.mat('steel'), dk = k.mat('steel_dark');
+    var yel = k.mat({ color: '#e8b923', rough: 0.55, metal: 0 }), bump = k.mat({ color: '#2c363f', rough: 0.8, metal: 0.05 }), blk = k.mat('steel_black');
+    var ink = k.mat({ color: '#16221a', rough: 0.7, metal: 0 }), lcd = k.mat({ color: '#a9c18c', rough: 0.25, metal: 0 }), wht = k.mat({ color: '#eef2f5', rough: 0.5, metal: 0 });
+    var led = lampMat(k, '#9c2a22', '#ff3a2a', 0), sets = {}, i;
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('body');
+    rbox(k, W, H, D, 0.14, yel, 0, H / 2, 0);
+    [-1, 1].forEach(function (e) { rbox(k, 0.2, 0.3, D + 0.04, 0.07, bump, e * (W / 2 - 0.05), 0.17, 0); });
+    k.cyl('z', 0.1, 0.04, blk, -0.17, 0.3, zf + 0.012, { seg: 24 }); k.ring('z', 0.075, 0.012, wht, -0.17, 0.3, zf + 0.034, { seg: 20 });
+    k.cyl('z', 0.1, 0.04, blk, 0.17, 0.3, zf + 0.012, { seg: 24 }); k.ring('z', 0.075, 0.012, k.mat('amber'), 0.17, 0.3, zf + 0.034, { seg: 20 });
+    text(k, '4 GAS', 0, 0.12, zf + 0.012, 0.06, blk);
+    k.anchor('label', [0, 0.12, zf + 0.03]);
+    sub('leds');
+    [-1, 1].forEach(function (e) { rbox(k, 0.12, 0.1, 0.06, 0.04, led, e * 0.36, 0.1, zf + 0.01, { cast: false }); });
+    k.anchor('label', [0.36, 0.1, zf + 0.04]);
+    sub('inlet');
+    [-1, 0, 1].forEach(function (e) { for (i = 0; i < 4; i++) { k.box(0.2, 0.02, 0.018, blk, e * 0.27, H + 0.004, -0.07 + i * 0.045, { ry: 0.5 }); } });
+    k.anchor('label', [0, H + 0.03, 0]);
+    sub('display');
+    rbox(k, 0.78, 0.7, 0.03, 0.06, blk, 0, 0.8, zf);
+    rbox(k, 0.7, 0.6, 0.02, 0.03, lcd, 0, 0.8, zf + 0.012);
+    k.box(0.012, 0.52, 0.006, ink, 0, 0.8, zs - 0.01); k.box(0.62, 0.012, 0.006, ink, 0, 0.84, zs - 0.01);
+    [['CO', -0.175, 1.04, 0.92], ['H2S', 0.175, 1.04, 0.92], ['O2', -0.175, 0.76, 0.64], ['LEL', 0.175, 0.76, 0.64]].forEach(function (q) {
+      text(k, q[0], q[1] - 0.15, q[2], zs, 0.065, ink, { align: 'l' });
+      sets[q[0]] = readout(k, 3, q[1], q[3], zs, 0.12, ink);
+    });
+    k.anchor('label', [0, 0.8, zf + 0.06]);
+    sub('clip');
+    rbox(k, 0.5, 1.0, 0.06, 0.04, ste, 0, 0.62, -D / 2 - 0.03);
+    k.cyl('x', 0.04, 0.44, dk, 0, 0.42, -D / 2 - 0.1, { seg: 10 });
+    rbox(k, 0.44, 0.5, 0.03, 0.03, dk, 0, 0.3, -D / 2 - 0.15).rotation.x = 0.22;
+    k.anchor('label', [0, 0.5, -D / 2 - 0.12]);
+    k.cur = self;
+    k.state(self.id + '.reading', 0, function (v) {
+      sets.O2(fix1(20.9 - v * 1.9)); sets.LEL(String(Math.round(v * 15))); sets.H2S(String(Math.round(v * 12))); sets.CO(String(Math.round(v * 45)));
+    });
+    k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
+  });
+
+  /* a portable infrared hydrocarbon meter for the inert atmosphere (the tankscope; drawn 10 times real size): the display
+     with the % vol reading and its bar, the keys, a carry handle, a pump bay with a clear cover and the pump inside,
+     and the long sample line with its filter and weighted probe coiled on the deck. States "<id>.reading" (0..1 =
+     0.0..5.0 % vol) and "<id>.on" (the pump runs). Sub-parts: case, display, pump, line */
+  define('tankscope', function (k, p) {
+    var self = k.cur, W = 1.2, H = 2.2, D = 0.62, UB = 0.85, zf = D / 2 + 0.012, zs = zf + 0.034, ste = k.mat('stainless'), dk = k.mat('steel_dark'), i;
+    var boot = k.mat({ color: '#2e3944', rough: 0.78, metal: 0.05 }), blk = k.mat('steel_black'), wht = k.mat({ color: '#eef2f5', rough: 0.5, metal: 0 });
+    var blu = k.mat({ color: '#2a7fc0', rough: 0.5, metal: 0.05 }), ink = k.mat({ color: '#16221a', rough: 0.7, metal: 0 });
+    var lcd = k.mat({ color: '#a9c18c', rough: 0.25, metal: 0 }, { emissive: '#7fa35a', emissiveIntensity: 0.25 }), off = k.mat({ color: '#8fa874', rough: 0.3, metal: 0 });
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    sub('case');
+    rbox(k, W, H - UB, D, 0.14, boot, 0, UB + (H - UB) / 2, 0);
+    [-1, 1].forEach(function (e) { k.cyl('y', 0.04, 0.3, dk, e * 0.38, H + 0.15, 0, { seg: 10 }); });                    /* the carry handle */
+    k.cyl('x', 0.045, 0.84, dk, 0, H + 0.3, 0, { seg: 12 });
+    rbox(k, 1.0, 0.12, 0.02, 0.03, blu, 0, 1.05, zf); text(k, 'IR HC METER', 0, 1.05, zf + 0.022, 0.07, wht);
+    [-1, 0, 1].forEach(function (e) { k.cyl('z', 0.085, 0.05, dk, e * 0.32, 1.33, zf + 0.012, { seg: 20 }); });          /* the keys */
+    k.ring('z', 0.06, 0.012, k.mat('green'), 0, 1.33, zf + 0.04, { seg: 20 });
+    k.anchor('label', [0, 1.05, zf + 0.04]);
+    sub('display');
+    rbox(k, 0.98, 0.62, 0.03, 0.06, blk, 0, 1.82, zf);
+    rbox(k, 0.88, 0.52, 0.02, 0.03, lcd, 0, 1.82, zf + 0.012);
+    var set = readout(k, 3, -0.08, 1.85, zs, 0.28, ink);
+    text(k, 'HC', 0.34, 2.0, zs, 0.09, ink); text(k, '%', 0.34, 1.86, zs, 0.09, ink); text(k, 'VOL', 0.34, 1.72, zs, 0.08, ink);
+    var bar = [];
+    for (i = 0; i < 10; i++) { k.box(0.05, 0.04, 0.006, off, -0.34 + i * 0.075, 1.62, zs - 0.012, { cast: false }); bar.push(k.box(0.05, 0.04, 0.008, ink, -0.34 + i * 0.075, 1.62, zs - 0.008, { cast: false })); }
+    k.anchor('label', [0, 1.82, zf + 0.06]);
+    sub('pump');
+    k.box(W, 0.06, D, boot, 0, 0.03, 0); k.box(W, 0.82, 0.04, boot, 0, 0.44, -D / 2 + 0.02);
+    [-1, 1].forEach(function (e) { k.box(0.05, 0.82, D, boot, e * (W / 2 - 0.025), 0.44, 0); });
+    k.cyl('x', 0.14, 0.4, k.mat('engine'), -0.25, 0.42, -0.05, { seg: 20 });                                              /* the pump: motor, head, rotor */
+    k.cyl('z', 0.2, 0.12, ste, 0.2, 0.42, -0.05, { seg: 28 });
+    k.ring('z', 0.2, 0.02, k.mat('steel_mid'), 0.2, 0.42, 0.02, { seg: 28 });
+    var rotor = k.push([0.2, 0.42, 0.03]);
+    for (i = 0; i < 3; i++) { k.box(0.3, 0.05, 0.02, dk, 0, 0, 0, { rz: i * 1.047, keep: true }); }
+    k.cyl('z', 0.04, 0.04, blk, 0, 0, 0, { seg: 10, keep: true });
+    k.pop();
+    k.tube([[0.2, 0.6, -0.05], [0.35, 0.7, -0.05], [0.5, 0.7, -0.05], [0.65, 0.7, 0]], 0.03, k.mat('rubber'), { seg: 8 });   /* inlet and exhaust tubes */
+    k.tube([[0.2, 0.24, -0.05], [0.2, 0.14, -0.05], [-0.55, 0.14, -0.05], [-0.68, 0.14, 0]], 0.03, k.mat('rubber'), { seg: 8 });
+    k.box(W - 0.04, 0.8, 0.02, k.mat('glass', { opacity: 0.2 }), 0, 0.43, D / 2 - 0.01, { cast: false });                  /* the clear cover */
+    k.cyl('x', 0.07, 0.2, ste, -W / 2 - 0.05, 0.14, 0, { seg: 12 });
+    k.anchor('label', [0.2, 0.42, D / 2]);
+    sub('line');
+    var gl = k.mat('glass', { opacity: 0.3 });
+    k.cyl('x', 0.07, 0.2, ste, W / 2 + 0.05, 0.7, 0, { seg: 12 });                                                        /* the inlet, the filter, the hose */
+    k.cyl('x', 0.1, 0.3, gl, W / 2 + 0.3, 0.7, 0, { seg: 16, cast: false }); k.cyl('x', 0.06, 0.26, k.mat('insulation'), W / 2 + 0.3, 0.7, 0, { seg: 12 });
+    var C = [1.9, 1.5], pts = [[1.1, 0.7, 0], [1.4, 0.55, 0.15], [1.6, 0.2, 0.45], [1.7, 0.07, 0.8]], a;
+    for (i = 0; i < 14; i++) { a = -1.85 + i * 0.55; pts.push([C[0] + (0.73 - i * 0.028) * Math.cos(a), 0.07, C[1] + (0.73 - i * 0.028) * Math.sin(a)]); }
+    k.tube(pts, 0.05, k.mat('rubber'), { seg: 10 });
+    var e1 = pts[pts.length - 1], e0 = pts[pts.length - 2], dx = e1[0] - e0[0], dz = e1[2] - e0[2], dl = Math.sqrt(dx * dx + dz * dz);
+    k.seg(e1, [e1[0] + dx / dl * 0.3, 0.07, e1[2] + dz / dl * 0.3], 0.085, ste, { seg: 12 });                           /* the weighted probe */
+    k.anchor('label', [1.7, 0.1, 0.8]);
+    k.cur = self;
+    k.state(self.id + '.reading', 0, function (v) {
+      set(fix1(v * 5)); bar.forEach(function (b, n) { b.visible = n < Math.round(v * 10); });
+    });
+    k.state(self.id + '.on', 0, function () { });
+    k.anim(self.id, function (t, on) {
+      if (!on) { return false; }
+      rotor.rotation.z = reduce ? 0 : -t * 9;
+      return !reduce;
+    });
+  });
+
+  /* the fixed gas detection cabinet of the cargo control room (true size): the display with the selected point and its
+     % LEL, the lamp of each sample point, ALARM and FAULT lamps, the point selector, test and acknowledge keys; below,
+     the service bay open: sampling pump, sensor, solenoid valve and flame arrester of each line, and the eight sample
+     lines running out along the deck to their points. States "<id>.point" (0..1 = point 1..8: the selector and the valve
+     that is open) and "<id>.alarm" (gas at point 3: its lamp and the ALARM lamp red, the reading rises).
+     Sub-parts: display, lamps, selector, pump, lines */
+  define('gas_detection_panel', function (k, p) {
+    var self = k.cur, W = 1.2, D = 0.5, UB = 0.85, UT = 1.9, zf = D / 2 + 0.012, zs = zf + 0.034, i;
+    var cab = k.mat({ color: '#dfe4e8', rough: 0.5, metal: 0.1 }), blk = k.mat('steel_black'), dk = k.mat('steel_dark'), ste = k.mat('stainless'), pm = k.mat('pipe');
+    var ink = k.mat({ color: '#16221a', rough: 0.7, metal: 0 }), lcd = k.mat({ color: '#a9c18c', rough: 0.25, metal: 0 }), wht = k.mat({ color: '#eef2f5', rough: 0.5, metal: 0 });
+    var plate = k.mat({ color: '#24425e', rough: 0.5, metal: 0.1 }), lampOn = '#2bd68a', pointLamp = [], coil = [], xs = [];
+    for (i = 0; i < 8; i++) { xs.push(-0.5 + i * 0.1); }
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    k.box(W, UB, 0.03, cab, 0, UB / 2, -D / 2 + 0.015);                                                                  /* the service bay, front open */
+    [-1, 1].forEach(function (e) { k.box(0.03, UB, D, cab, e * (W / 2 - 0.015), UB / 2, 0); });
+    k.box(W, 0.03, D, cab, 0, 0.015, 0);
+    rbox(k, W, UT - UB, D, 0.03, cab, 0, UB + (UT - UB) / 2, 0);
+    rbox(k, 1.0, 0.09, 0.015, 0.02, plate, 0, 1.845, zf); text(k, 'GAS DETECTION', 0, 1.845, zf + 0.012, 0.05, wht);
+    k.anchor('label', [0, 1.9, zf]);
+    sub('display');
+    rbox(k, 0.62, 0.3, 0.03, 0.03, blk, -0.2, 1.6, zf);
+    rbox(k, 0.56, 0.24, 0.02, 0.02, lcd, -0.2, 1.6, zf + 0.012);
+    text(k, 'PT', -0.455, 1.67, zs, 0.05, ink, { align: 'l' });
+    var setPt = readout(k, 1, -0.41, 1.58, zs, 0.1, ink), setVal = readout(k, 3, -0.12, 1.62, zs, 0.13, ink);
+    text(k, '% LEL', -0.12, 1.51, zs, 0.04, ink);
+    k.anchor('label', [-0.2, 1.6, zf + 0.05]);
+    sub('lamps');
+    for (i = 0; i < 8; i++) {
+      var lm = lampMat(k, '#1f8a5a', lampOn, 0.55); pointLamp.push(lm);
+      k.cyl('z', 0.035, 0.02, lm, xs[i], 1.32, zf + 0.01, { seg: 16, cast: false });
+      k.ring('z', 0.037, 0.006, ste, xs[i], 1.32, zf + 0.02, { seg: 16 });
+      text(k, String(i + 1), xs[i], 1.385, zs, 0.04, blk);
+    }
+    var alm = lampMat(k, '#7a2a24', '#ff3a2a', 0), flt = lampMat(k, '#a8741a', '#ffb02e', 0);
+    k.cyl('z', 0.05, 0.02, alm, -0.4, 1.2, zf + 0.01, { seg: 18, cast: false }); text(k, 'ALARM', -0.4, 1.12, zs, 0.04, blk);
+    k.cyl('z', 0.05, 0.02, flt, -0.15, 1.2, zf + 0.01, { seg: 18, cast: false }); text(k, 'FAULT', -0.15, 1.12, zs, 0.04, blk);
+    k.cyl('z', 0.07, 0.02, blk, 0.07, 1.2, zf + 0.01, { seg: 18 });                                                      /* the sounder */
+    [0.03, 0.05].forEach(function (r) { k.ring('z', r, 0.004, dk, 0.07, 1.2, zf + 0.022, { seg: 16 }); });
+    k.anchor('label', [-0.1, 1.36, zf + 0.04]);
+    sub('selector');
+    var kz = zf + 0.01, kx = 0.42, ky = 1.5, pointer;
+    k.cyl('z', 0.1, 0.05, blk, kx, ky, kz + 0.02, { seg: 28 });
+    k.ring('z', 0.1, 0.008, ste, kx, ky, kz + 0.046, { seg: 28 });
+    pointer = k.push([kx, ky, kz + 0.05]);
+    k.box(0.016, 0.085, 0.012, wht, 0, 0.05, 0, { keep: true });
+    k.pop();
+    for (i = 0; i < 8; i++) {
+      var an = (135 - i * 270 / 7) * Math.PI / 180;
+      text(k, String(i + 1), kx - 0.17 * Math.sin(an), ky + 0.17 * Math.cos(an), zs, 0.04, blk);
+      k.box(0.008, 0.03, 0.006, blk, kx - 0.125 * Math.sin(an), ky + 0.125 * Math.cos(an), zs, { rz: an });
+    }
+    text(k, 'POINT', kx, 1.33, zs, 0.04, blk);
+    [0.3, 0.5].forEach(function (x) { k.cyl('z', 0.045, 0.03, dk, x, 1.15, zf + 0.012, { seg: 16 }); });                    /* the keys */
+    text(k, 'TEST', 0.3, 1.07, zs, 0.04, blk); text(k, 'ACK', 0.5, 1.07, zs, 0.04, blk);
+    k.anchor('label', [kx, ky, zf + 0.08]);
+    sub('pump');
+    k.cyl('x', 0.1, 0.3, k.mat('engine'), 0.3, 0.2, -0.12, { seg: 18 });                                                  /* the diaphragm pump and its motor */
+    k.cyl('x', 0.11, 0.1, ste, 0.5, 0.2, -0.12, { seg: 18 });
+    k.box(0.2, 0.15, 0.12, dk, 0.37, 0.62, -0.12);                                                                       /* the sensor */
+    k.cyl('z', 0.03, 0.02, k.mat('green'), 0.37, 0.62, -0.05, { seg: 10 });
+    k.run([[-0.5, 0.78, -0.12], [0.37, 0.78, -0.12]], 0.022, pm);                                                         /* the manifold */
+    k.run([[0.37, 0.78, -0.12], [0.37, 0.7, -0.12]], 0.022, pm);
+    k.run([[0.37, 0.54, -0.12], [0.37, 0.4, -0.12], [0.5, 0.4, -0.12], [0.5, 0.31, -0.12]], 0.022, pm);                   /* sensor to the pump */
+    k.run([[0.5, 0.09, -0.12], [0.5, 0.05, -0.12], [0.5, 0.05, 0.4], [0.95, 0.05, 0.4]], 0.022, pm);                       /* the pump's exhaust leaves the cabinet */
+    k.cone([1.05, 0.05, 0.4], [1, 0, 0], 0.04, 0.1, k.mat('amber'));
+    k.anchor('label', [0.4, 0.2, -0.05]);
+    for (i = 0; i < 8; i++) {
+      var cm = lampMat(k, '#2c363f', lampOn, 0); coil.push(cm);
+      k.box(0.07, 0.14, 0.07, cm, xs[i], 0.6, -0.12);                                                                     /* the solenoid valve of line i */
+      k.cyl('y', 0.025, 0.06, dk, xs[i], 0.68, -0.12, { seg: 10 });
+      k.run([[xs[i], 0.71, -0.12], [xs[i], 0.78, -0.12]], 0.015, pm);
+      k.cyl('y', 0.032, 0.1, ste, xs[i], 0.4, -0.12, { seg: 12 });                                                        /* its flame arrester */
+      k.ring('y', 0.032, 0.006, dk, xs[i], 0.4, -0.12, { seg: 12 });
+      k.run([[xs[i], 0.53, -0.12], [xs[i], 0.45, -0.12]], 0.015, pm);
+    }
+    sub('lines');
+    for (i = 0; i < 8; i++) {
+      var zi = 0.45 + i * 0.07;
+      k.tube([[xs[i], 0.35, -0.12], [xs[i], 0.05, -0.12], [xs[i], 0.05, 0.1], [xs[i], 0.05, zi - 0.05], [xs[i] - 0.05, 0.05, zi], [-0.7, 0.05, zi], [-1.55, 0.05, zi]], 0.015, k.mat(i === 2 ? 'amber' : 'pipe'), { seg: 6 });
+      k.cyl('x', 0.032, 0.1, ste, -1.6, 0.05, zi, { seg: 10 });
+      k.cone([-1.72, 0.05, zi], [-1, 0, 0], 0.03, 0.08, k.mat('steel_dark'));
+      var tg = k.push([-1.78, 0.01, zi]); tg.rotation.x = -Math.PI / 2;
+      text(k, String(i + 1), 0, 0, 0, 0.045, wht, { align: 'r' });
+      k.pop();
+    }
+    k.anchor('label', [-1.3, 0.05, 0.9]);
+    k.cur = self;
+    var st = { pt: 0, al: 0 };
+    function show() {
+      var idx = Math.round(st.pt * 7), a = st.al > 0.5;
+      setPt(String(idx + 1)); setVal(a && idx === 2 ? '32' : '0');
+      pointer.rotation.z = (135 - idx * 270 / 7) * Math.PI / 180;
+      coil.forEach(function (m, n) { glow(m, n === idx ? 0.9 : 0); });
+      glow(pointLamp[2], a ? 1.1 : 0.55, a ? '#c4352a' : '#1f8a5a', a ? '#ff3a2a' : lampOn, k);
+      glow(alm, a ? 1.8 : 0);
+    }
+    k.state(self.id + '.point', 0, function (v) { st.pt = v; show(); });
+    k.state(self.id + '.alarm', 0, function (v) { st.al = v; show(); });
+  });
+
+  /* a box of colorimetric gas detector tubes and the hand bellows pump (drawn 10 times real size): the carton with its lid
+     open on ten glass tubes (white pre-layer, yellow reagent), the box label with the gas and the expiry date, and the
+     bellows pump with one tube fitted - its printed scale and the stain that creeps along it. States "<id>.squeeze"
+     (0..1, the bellows pressed in) and "<id>.stain" (0..1, the length of the stain). Sub-parts: box, label, tubes, pump, tube */
+  define('detector_tube_set', function (k, p) {
+    var self = k.cur, i, BW = 1.5, BD = 1.15, r = 0.05, TL = 1.1, ste = k.mat('stainless'), blk = k.mat('steel_black');
+    var card = k.mat({ color: '#c9a46a', rough: 0.88, metal: 0 }), cardD = k.mat({ color: '#b08a52', rough: 0.88, metal: 0 });
+    var wht = k.mat({ color: '#f4f6f7', rough: 0.6, metal: 0 }), ink = k.mat({ color: '#1d252c', rough: 0.7, metal: 0 }), red = k.mat({ color: '#b4453a', rough: 0.6, metal: 0 });
+    var gl = k.mat('glass', { opacity: 0.38 }), pre = k.mat({ color: '#f0f0ea', rough: 0.8, metal: 0 }), yel = k.mat({ color: '#e8d046', rough: 0.8, metal: 0 });
+    var brown = k.mat({ color: '#7b4a26', rough: 0.8, metal: 0 }), rub = k.mat({ color: '#3b4a58', rough: 0.85, metal: 0.05 });
+    function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
+    function dtube(x0, y, z, keep) {                                                              /* a glass tube along +x: pre-layer, reagent, sealed ends */
+      k.cyl('x', r, TL, gl, x0 + TL / 2, y, z, { seg: 10, cast: false, keep: keep });
+      k.cyl('x', r * 0.72, TL * 0.3, pre, x0 + TL * 0.2, y, z, { seg: 8, cast: false, keep: keep });
+      k.cyl('x', r * 0.72, TL * 0.45, yel, x0 + TL * 0.57, y, z, { seg: 8, cast: false, keep: keep });
+      k.cyl('x', r * 0.72, TL * 0.2, pre, x0 + TL * 0.9, y, z, { seg: 8, cast: false, keep: keep });
+    }
+    sub('box');
+    k.box(BW, 0.04, BD, card, 0, 0.02, 0); k.box(BW, 0.34, 0.04, cardD, 0, 0.19, -BD / 2 + 0.02); k.box(BW, 0.34, 0.04, card, 0, 0.19, BD / 2 - 0.02);
+    [-1, 1].forEach(function (e) { k.box(0.04, 0.34, BD, cardD, e * (BW / 2 - 0.02), 0.19, 0); });
+    var lid = k.push([0, 0.36, -BD / 2]);
+    k.box(BW, 0.03, BD, card, 0, 0, BD / 2, { keep: true }); k.box(BW, 0.2, 0.03, cardD, 0, -0.1, BD - 0.015, { keep: true });
+    k.box(BW - 0.2, 0.005, BD - 0.2, wht, 0, -0.018, BD / 2, { keep: true });
+    k.pop(); lid.rotation.x = -1.95;
+    k.box(BW + 0.01, 0.07, 0.045, red, 0, 0.33, BD / 2 - 0.02);
+    k.anchor('label', [0.5, 0.4, -BD / 2]);
+    sub('label');
+    rbox(k, 1.2, 0.26, 0.012, 0.02, wht, 0, 0.17, BD / 2 + 0.006);
+    text(k, 'H2S TUBES', 0, 0.225, BD / 2 + 0.02, 0.09, ink);
+    text(k, 'EXP 06 2027', 0, 0.105, BD / 2 + 0.02, 0.09, red);
+    k.anchor('label', [0, 0.17, BD / 2 + 0.03]);
+    sub('tubes');
+    for (i = 0; i < 10; i++) { dtube(-TL / 2 - 0.05, 0.09, -0.45 + i * 0.1); }
+    k.anchor('label', [0, 0.15, -0.1]);
+    sub('pump');
+    var px = 1.0, py = 0.33, pz = 1.9, bell = k.push([px, py, pz]);                              /* the head on the left, the bellows run to +x */
+    for (i = 0; i < 7; i++) { k.cyl('x', 0.33, 0.1, rub, 0.06 + i * 0.18, 0, 0, { seg: 20, keep: true }); k.cyl('x', 0.25, 0.09, rub, 0.15 + i * 0.18, 0, 0, { seg: 20, keep: true }); }
+    k.cyl('x', 0.35, 0.07, blk, 1.28, 0, 0, { seg: 24, keep: true });
+    k.pop();
+    k.cyl('x', 0.34, 0.12, blk, px - 0.06, py, pz, { seg: 24 });                                   /* the pump head, the tube holder */
+    k.ring('x', 0.34, 0.02, k.mat({ color: '#2a7fc0', rough: 0.5, metal: 0.05 }), px - 0.12, py, pz, { seg: 24 });
+    k.cyl('x', 0.12, 0.22, ste, px - 0.22, py, pz, { seg: 16 });
+    k.cyl('x', 0.07, 0.1, k.mat('steel_dark'), px - 0.37, py, pz, { seg: 12 });
+    k.anchor('label', [px + 0.6, py + 0.34, pz]);
+    sub('tube');
+    var tx = px - 0.4 - TL;                                                                         /* the fitted tube points away from the head */
+    dtube(tx, py, pz, false);
+    var stn = k.push([tx + TL * 0.8, py, pz]);
+    k.cyl('x', r * 0.74, 1, brown, -0.5, 0, 0, { seg: 8, cast: false, keep: true }); k.pop();
+    for (i = 0; i < 5; i++) {
+      k.box(0.008, 0.02, 0.01, ink, tx + TL - 0.2 - i * 0.2, py + r, pz + 0.01, { cast: false });
+      text(k, String(i), tx + TL - 0.2 - i * 0.2, py + 0.01, pz + r + 0.004, 0.04, ink);
+    }
+    k.anchor('label', [tx + 0.5, py + 0.07, pz]);
+    k.cur = self;
+    k.state(self.id + '.squeeze', 0, function (v) { bell.scale.x = 1 - 0.5 * v; });
+    k.state(self.id + '.stain', 0, function (v) { stn.scale.x = Math.max(0.001, v * TL * 0.45); });
   });
 
   /* the gas combustion unit (kind "gcu", default) or an auxiliary boiler (kind "boiler") that burns the boil-off cut

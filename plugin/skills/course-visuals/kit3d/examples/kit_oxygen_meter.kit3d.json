@@ -1,0 +1,23 @@
+{
+  "_about": "Kit part oxygen_meter (batch 3). Reference: MSA Altair O2 personal oxygen detector (Gas Library kbga_0431) for the body, sensor head and display; Analytical Industries GPR-3500 / Servomex portable oxygen analysers for the sample hose and probe. Drawn 10 times real size.",
+  "label": "A portable oxygen analyser: the sensor head and the display with the oxygen reading in per cent, and the sample hose with its probe.",
+  "units": "m",
+  "view": {"az": 24, "el": 18},
+  "parts": [
+    {"id": "o2", "type": "oxygen_meter", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "o2_display", "text": "Display: % oxygen", "up": 40, "side": 1},
+    {"part": "o2_sensor", "text": "Sensor head", "up": 40, "side": 1},
+    {"part": "o2_hose", "text": "Sample hose and probe", "up": 40, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"o2.reading": 0}, "select": "o2_display"},
+    {"state": {"o2.reading": 1, "o2.alarm": 1}, "select": "o2_display"}
+  ],
+  "controls": [
+    {"text": "Sample the inerted tank", "text_on": "Sample fresh air", "state": {"o2.reading": 1, "o2.alarm": 1}}
+  ],
+  "reset": true
+}

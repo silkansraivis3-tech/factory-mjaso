@@ -1,0 +1,25 @@
+{
+  "_about": "Kit part multigas_detector (batch 3). Reference: Industrial Scientific ITX multi-gas monitor, Wikimedia Commons (Gas Library portable_multigas_detector): case proportions, four-field display (CO, H2S, O2, LEL), slotted top, red corner lamps. Drawn 10 times real size.",
+  "label": "A personal four-gas detector worn on the overalls: the display shows oxygen, flammable gas in per cent LEL, hydrogen sulphide and carbon monoxide, and the red lamps flash in alarm.",
+  "units": "m",
+  "view": {"az": 20, "el": 14},
+  "parts": [
+    {"id": "mg", "type": "multigas_detector", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "mg_display", "text": "Display: O2, LEL, H2S, CO", "up": 40, "side": 1},
+    {"part": "mg_leds", "text": "Alarm lamps", "up": -30, "side": 1},
+    {"part": "mg_inlet", "text": "Gas inlet", "up": 40, "side": -1},
+    {"part": "mg_clip", "text": "Clip", "up": 40, "side": -1}
+  ],
+  "steps": [
+    {"view": {"az": 20, "el": 14}},
+    {"state": {"mg.reading": 0}, "select": "mg_display"},
+    {"state": {"mg.reading": 1, "mg.alarm": 1}, "select": "mg_display"},
+    {"state": {"mg.reading": 1, "mg.alarm": 1}, "view": {"az": 200, "el": 14}, "select": "mg_clip"}
+  ],
+  "controls": [
+    {"text": "Enter a bad atmosphere", "text_on": "Back to clean air", "state": {"mg.reading": 1, "mg.alarm": 1}}
+  ],
+  "reset": true
+}

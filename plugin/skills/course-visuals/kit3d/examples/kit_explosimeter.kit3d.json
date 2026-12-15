@@ -1,0 +1,24 @@
+{
+  "_about": "Kit part explosimeter (batch 3). Reference: Oldham EX2000 portable Explosimeter (Gas Library combustible_gas_indicator_portable) for the body, face plate, sensor boss and lamp; the aspirator bulb and sample line follow the classic marine explosimeter. Drawn 10 times real size.",
+  "label": "A portable catalytic explosimeter: the reading in per cent LEL on the face plate, the sensor head on top, and the sample line with the aspirator bulb you squeeze to draw the gas in.",
+  "units": "m",
+  "view": {"az": 22, "el": 18},
+  "parts": [
+    {"id": "ex", "type": "explosimeter", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "ex_display", "text": "Display: % LEL", "up": 40, "side": 1},
+    {"part": "ex_head", "text": "Sensor head (flame arrester)", "up": 40, "side": 1},
+    {"part": "ex_bulb", "text": "Aspirator bulb", "up": 40, "side": -1},
+    {"part": "ex_line", "text": "Sample line and probe", "up": -30, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"ex.squeeze": 1}, "select": "ex_bulb"},
+    {"state": {"ex.squeeze": 0, "ex.reading": 0.35, "ex.alarm": 1}, "select": "ex_display"}
+  ],
+  "controls": [
+    {"text": "Squeeze the bulb", "text_on": "Release", "state": {"ex.squeeze": 1}}
+  ],
+  "reset": true
+}

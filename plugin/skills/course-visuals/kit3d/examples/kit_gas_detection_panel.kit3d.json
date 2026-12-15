@@ -1,0 +1,25 @@
+{
+  "_about": "Kit part gas_detection_panel (batch 3). Reference: Gas Library kbga_0301 (gas detector console diagram: sensor, pump, solenoid valves, flame arresters, indicator lamps, sample lines, alarm); IGC Code 13.6 fixed gas detection. True size.",
+  "label": "The fixed gas detection cabinet of the cargo control room: the selector picks one sample point at a time, the pump draws its gas through the line to the sensor, and the display and lamps show the reading.",
+  "units": "m",
+  "view": {"az": 20, "el": 16},
+  "parts": [
+    {"id": "gd", "type": "gas_detection_panel", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "gd_display", "text": "Display: point and % LEL", "up": 40, "side": -1},
+    {"part": "gd_lamps", "text": "Lamp for each sample point", "up": 40, "side": 1},
+    {"part": "gd_selector", "text": "Sample-point selector", "up": 40, "side": 1},
+    {"part": "gd_pump", "text": "Sampling pump, sensor and valves", "up": -30, "side": 1},
+    {"part": "gd_lines", "text": "Sample lines to the points", "up": 40, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"gd.point": 0.2857}, "select": "gd_selector"},
+    {"state": {"gd.point": 0.2857, "gd.alarm": 1}, "select": "gd_display"}
+  ],
+  "controls": [
+    {"text": "Gas at point 3", "text_on": "Clear", "state": {"gd.point": 0.2857, "gd.alarm": 1}}
+  ],
+  "reset": true
+}
