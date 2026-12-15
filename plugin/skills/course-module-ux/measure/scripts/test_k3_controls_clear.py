@@ -28,7 +28,9 @@ import drawing_check  # noqa: E402
 
 UI = Path(os.path.join(SKILLS, "course-module-ui", "templates")).as_uri()
 K3 = Path(os.path.join(SKILLS, "course-visuals", "kit3d")).as_uri()
-SPEC = open(os.path.join(SKILLS, "course-visuals", "kit3d", "examples", "catalogue.kit3d.json"), encoding="utf-8").read()
+SPEC = json.load(open(os.path.join(SKILLS, "course-visuals", "kit3d", "examples", "m01_hull.kit3d.json"), encoding="utf-8"))
+SPEC.pop("box", None)            # the scene frames every part
+SPEC = json.dumps(SPEC)
 PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="%(ui)s/tokens.css"><link rel="stylesheet" href="%(ui)s/deck.css"><link rel="stylesheet" href="%(k3)s/kit3d.css"></head>
 <body>
@@ -47,6 +49,8 @@ window.addEventListener('load',function(){
   var k3 = KIT3D.mount(document.getElementById('st'), SPEC);
   setTimeout(function(){
     var cap=document.querySelector('.cap').getBoundingClientRect(), ch=document.getElementById('chrome').getBoundingClientRect(), o={bad:[],n:0};
+    var sr=document.getElementById('st').getBoundingClientRect();
+    k3.info().labels.forEach(function(l){if(l.shown&&l.x+sr.left>cap.left)o.bad.push('the point of "'+l.text+'" is under the card')});
     function hit(r,q){return r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top}
     [].forEach.call(document.querySelectorAll('.k3-btn,.k3-pill'),function(e){
       var cs=getComputedStyle(e), r=e.getBoundingClientRect();

@@ -659,13 +659,24 @@
   /* the room the scene may use in the canvas: the labels above it, the controls below, the box edge */
   P.reserve = function () {
     var S = this, W = S.W || 640, H = S.H || 400, top = num(S.spec.frame && S.spec.frame.top, 56);
-    var bot = 16, ch = S.ctl && S.ctl.offsetHeight ? S.ctl.offsetHeight + 20 : 0, cw = S.ctl && S.ctl.offsetWidth || 0, x1 = W - 16;
+    var bot = 16, ch = S.ctl && S.ctl.offsetHeight ? S.ctl.offsetHeight + 20 : 0, cw = S.ctl && S.ctl.offsetWidth || 0, x0 = 16, x1 = W - 16;
     if (S.spec.controls_at === 'right' && cw) { x1 = W - Math.min(cw + 28, W * 0.3); }   /* a column of buttons takes the right */
     else if (ch && cw > W * 0.55) { bot = ch; }             /* a wide control bar takes the bottom; a small one sits in a corner */
     else if (ch) { bot = Math.max(bot, ch * 0.5); }
     if (S.cap && S.cap.offsetHeight) { top = Math.max(top, S.cap.offsetHeight + 24); }   /* the caption, top left */
+    /* in a deck: the slide's caption card lies over one side of a picture that runs to the screen's edge - the model keeps to the
+       free side (Gas Basic M04 s01: pills and the model's labels under the white card) */
+    var sl = S.stage.closest ? S.stage.closest('.slide') : null, card = sl && sl.querySelector('.cap');
+    S.offsetView = false;
+    if (card && card.offsetWidth && S.stage.offsetWidth) {
+      var sr = S.stage.getBoundingClientRect(), cr = card.getBoundingClientRect(), cl = cr.left - sr.left, cx2 = cr.right - sr.left;
+      if (cr.top < sr.bottom && cr.bottom > sr.top && cl < W && cx2 > 0) {
+        if (cl > W * 0.3 && cx2 > W - 8) { x1 = Math.min(x1, cl - 16); S.offsetView = true; }          /* the card on the right */
+        else if (cx2 < W * 0.7 && cl < 8) { x0 = Math.max(x0, cx2 + 16); S.offsetView = true; }        /* the card on the left */
+      }
+    }
     top = Math.min(top, H * 0.2); bot = Math.min(bot, ch && cw > W * 0.55 ? H * 0.34 : H * 0.25);   /* a bar of buttons: never over the model */
-    return { x0: 16, x1: x1, y0: top, y1: H - bot };
+    return { x0: x0, x1: x1, y0: top, y1: H - bot };
   };
   /* the distance and target that show box b from (az, el) as large as fill allows inside the reserve */
   P.fit = function (b, az, el0, fill) {
@@ -679,12 +690,17 @@
     var W = S.W || 640, H = S.H || 400, rs = S.reserve(), th = Math.tan(S.camera.fov * DEG / 2), asp = W / H;
     var nx0 = rs.x0 / W * 2 - 1, nx1 = rs.x1 / W * 2 - 1, ny0 = 1 - rs.y1 / H * 2, ny1 = 1 - rs.y0 / H * 2;
     var hw = (nx1 - nx0) / 2 * (fill || 0.94), hh = (ny1 - ny0) / 2 * (fill || 0.94), cx = (nx0 + nx1) / 2, cy = (ny0 + ny1) / 2;
-    var sx = 0, sy = 0, D = 0, it, q, x, y, minx, maxx, miny, maxy, z;
+    var sx = 0, sy = 0, D = 0, it, q, x, y, minx, maxx, miny, maxy, z, mid0 = null;
+    if (S.offsetView) {                                  /* the room is off-centre: the size comes from the model's own width, not from how far the target has moved */
+      var lo0 = 1e9, hi0 = -1e9;
+      for (i = 0; i < 8; i++) { lo0 = Math.min(lo0, corners[i][0]); hi0 = Math.max(hi0, corners[i][0]); }
+      mid0 = (lo0 + hi0) / 2;
+    }
     for (it = 0; it < 6; it++) {
       D = 0;                                             /* the closest distance where every corner fits the half-sizes */
       for (i = 0; i < 8; i++) {
         q = corners[i];
-        D = Math.max(D, q[2] + Math.abs(q[0] - sx) / (hw * th * asp), q[2] + Math.abs(q[1] - sy) / (hh * th));
+        D = Math.max(D, q[2] + Math.abs(q[0] - (mid0 == null ? sx : mid0)) / (hw * th * asp), q[2] + Math.abs(q[1] - sy) / (hh * th));
       }
       minx = miny = 1e9; maxx = maxy = -1e9;
       for (i = 0; i < 8; i++) {
@@ -728,7 +744,7 @@
   P.applyCamera = function () {
     var S = this, v = S.view, bx = S.box, sz = new T.Vector3();
     bx.getSize(sz);
-    var m = 0.25 * Math.max(sz.x, sz.y, sz.z);
+    var m = (S.offsetView ? 1.2 : 0.25) * Math.max(sz.x, sz.y, sz.z);     /* a card over one side: the model stands off-centre */
     v.el = clamp(v.el, num(S.spec.min_el, 2) * DEG, num(S.spec.max_el, 82) * DEG);
     v.zoom = clamp(v.zoom, num(S.spec.min_zoom, 0.06), num(S.spec.max_zoom, 1.5));
     v.tx = clamp(v.tx, bx.min.x - m, bx.max.x + m); v.ty = clamp(v.ty, bx.min.y - m, bx.max.y + m); v.tz = clamp(v.tz, bx.min.z - m, bx.max.z + m);
@@ -1750,7 +1766,8 @@
   P.framing = function () {
     var S = this, W = S.W || 0, H = S.H || 0, st = S.steps()[S.step] || {}, fr = st.view && st.view.frame && st.view.frame.length ? st.view.frame : null;
     var b = (fr && S.boxOf(fr)) || S.box, r = S.screenBox(b), problems = [], share, edge = 1, lr = S.labelLayer.getBoundingClientRect();
-    share = Math.max((r[2] - r[0]) / W, (r[3] - r[1]) / H);
+    var rs = S.reserve(), room = S.offsetView ? Math.max(rs.x1 - rs.x0 + 32, 1) : W;     /* a card over one side: the free side is the room */
+    share = Math.max((r[2] - r[0]) / room, (r[3] - r[1]) / H);
     if (r[0] < -edge || r[1] < -edge || r[2] > W + edge || r[3] > H + edge) {
       problems.push((fr ? 'the focus' : 'the model') + ' crosses the panel edge (' + Math.round(r[0]) + ',' + Math.round(r[1]) + ' to ' + Math.round(r[2]) + ',' + Math.round(r[3]) + ' in ' + W + ' x ' + H + ')');
     }
