@@ -167,6 +167,12 @@ body.dark-active #counter b{color:var(--navy)}
    round its focus point (object-position: the build sheet's or the record's "focus"); the column is one of three fixed
    widths (data-share, deck_render.SHARE_VW). No photo is cropped, padded or swapped by hand for a screen size. */
 .pic.keep>img{width:100%;height:100%;object-fit:cover}
+/* the build sheet's "fit": "contain" - a scanned drawing or a photograph shown whole and centred on the ground, never cropped */
+.pic.contain>img{object-fit:contain;object-position:center}
+/* photo-full with a whole picture: the words stand in a strip under it, not on a panel over it */
+.L-photo-full:has(>.pic.contain){grid-template:minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"pic" "cap"}
+.L-photo-full:has(>.pic.contain)>.pic{grid-area:pic}
+.L-photo-full:has(>.pic.contain) .cap{grid-area:cap;align-self:stretch;justify-self:stretch;width:auto;margin:0;padding:clamp(12px,1.6vmin,24px) var(--pad-x)}
 /* a photograph that stands in for one still to take at the school says so, above it */
 .pic .standin{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:.7em 1.2em;font-size:var(--fs-s);line-height:1.3;
   background:var(--deep);color:var(--on-navy)}

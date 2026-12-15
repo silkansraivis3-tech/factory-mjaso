@@ -203,7 +203,10 @@ names it per slide - `"layout"` and its settings `"side"` (left | right), `"shar
 unapproved name or setting is refused (`t_layout_unknown`, `t_layout_setting` on the script). A slide with no layout is
 built in the one its fields, words and picture make it. `tokens.css` holds every brand value; `deck.css` draws the
 layouts. Words past a layout's budget get `.dense` and a compile note; the engine steps the type down to 22 px at most.
-Approved words are never cut or paged: the writer shortens them or puts the screen words in `"points"`.
+Approved words are never cut or paged: the writer shortens them or puts the screen words in `"points"`. A scanned
+drawing or photograph that must show whole (locked words, nothing to crop) takes the build sheet's `"fit": "contain"`: drawn
+whole and centred on the ground by photo-full, figure-stage and steps (photo-full's words stand in a strip under it); the
+fit and compose checks accept it.
 
 **A photograph's shape.** The photo's pixel shape picks among the photo layouts when the writer named none (1.3 or wider:
 photo-full or band; narrower: beside the words). `"zoom"` and `"spots"` are in the photograph's own pixels, so they hold in

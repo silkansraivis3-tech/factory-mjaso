@@ -2687,7 +2687,10 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
          "true_word": w.get("true"), "false_word": w.get("false"),
          "ask": cs.as_text(s.get("ask")), "reveal": s.get("reveal"), "reveal_lines": cs.lines_of(s.get("reveal")),
          "inset": inset_html(mdir, b["inset"], probs, where) if b.get("inset") else "",
+         "fit": "contain" if b.get("fit") == "contain" else None,
          "own_class": re.sub(r"[^\w -]", "", b.get("class") or "")}
+    if b.get("fit") not in (None, "", "contain", "cover"):
+        probs.append("%s: \"fit\" is \"contain\" (the picture shown whole, centred, never cropped) or \"cover\" - not \"%s\"" % (where, b.get("fit")))
     if b.get("aside"):
         aside, err = read_figure(mdir, b["aside"], figdir)
         if err:

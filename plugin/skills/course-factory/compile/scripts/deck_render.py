@@ -396,7 +396,8 @@ def pic(c, cls="", keep=False):
         return ""
     kind = "photo" if c.get("is_photo") else ("panel" if c.get("panel") == "dark" else "sheet")
     keep = keep and kind == "photo"
-    classes = " ".join(x for x in ("pic", kind, "keep" if keep else "", cls) if x)
+    whole = c.get("fit") == "contain" and kind == "photo"       # the build sheet's "fit": "contain" - shown whole, centred, never cropped
+    classes = " ".join(x for x in ("pic", kind, "keep" if keep and not whole else "", "contain" if whole else "", cls) if x)
     return '<div class="%s" data-script-ignore>%s%s</div>' % (classes, c["fig"], standin(c.get("standin")) if kind == "photo" else "")
 
 

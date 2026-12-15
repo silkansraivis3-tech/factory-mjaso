@@ -397,6 +397,7 @@ var AuditCompose = (function (w, d) {
        taller than 16 : 9 left the slide's navy at both sides (IT M01 s01, 1916 x 1193). The zoom view shows it whole */
     each(slide.querySelectorAll(CONFIG.groundSel), function (img) {
       if (!visible(img)) { return; }
+      if (img.closest && img.closest(".pic.contain")) { return; }        /* the build sheet's "fit": "contain" - shown whole on purpose */
       var d = drawnRect(img);
       if (!d || d.box.width < CONFIG.minPaintedPx) { return; }
       var band = Math.max(d.x - d.box.left, d.box.right - (d.x + d.w), d.y - d.box.top, d.box.bottom - (d.y + d.h));
@@ -407,7 +408,7 @@ var AuditCompose = (function (w, d) {
       }
     });
     each(slide.querySelectorAll(".fill img, .fig img, .slide-body > img"), function (img) {
-      if (img.closest && img.closest(CONFIG.skipSel + ",.inset,.aside,.lt-tile,.photo-strip")) { return; }
+      if (img.closest && img.closest(CONFIG.skipSel + ",.inset,.aside,.lt-tile,.photo-strip,.pic.contain")) { return; }
       if (!visible(img)) { return; }
       var d = drawnRect(img);
       if (!d || d.box.width < CONFIG.minPaintedPx) { return; }
