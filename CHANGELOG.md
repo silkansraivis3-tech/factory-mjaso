@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.4.4 deck: on a right-hand task slide (L-task, picture right) the 3D scene's Labels button stood under Back, Next and the counter, and the contrast audit read the navy Next button as its ground (1.22 : 1); the scene's buttons keep the full foot clearance there. Test: test_k3btn_chrome.py.
 - 3.4.3 task screens: "tap where it sits" accepts a 3D-kit scene as its picture - drawn still with no labels, every pickable part a tap area at the kit's own projection of its box on the still (kept beside the PNG), the part the answer names (a label's words, a part's name or id) the right tap. Test: test_where_it_sits_3d.py.
 - 3.4.2 task screens: choose-the-answer-and-the-reason with a picture keeps both halves full width and puts the picture at the end of the question's row (90 to 240 px high) - in the right-hand column the last reason ran under the Check bar at 1024 x 768 and 1280 x 800, with a photograph as with a 3D still; a still takes its alt text from the sheet's "reuse_why" or "why_text". Test: test_task_still3d_fit.py.
 - 3.4.1 task screens: a 3D-kit scene (.kit3d.json) as a task's figure is drawn as a still PNG by the kit's own renderer (its camera, frame and labels, no viewer buttons or caption: studio3d.html &still=1), kept under assets/img/_still3d by the hash of the scene and the kit; the build no longer refuses it. Test: test_task_still3d.py.
