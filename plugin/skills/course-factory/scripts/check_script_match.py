@@ -144,6 +144,17 @@ class Collect(HTMLParser):
             s["loose"].append(norm(data))
 
 
+def without_other_taps(mech, items, built):
+    """tap where it sits on a 3D scene: every other pickable part of the scene is a tap area too (a wrong tap the script
+    does not list), so the built answer may hold more than the approved items; the approved ones must all be there"""
+    if mech != "where_it_sits":
+        return built
+    extra = Counter(built) - Counter(items)
+    if Counter(built) - extra != Counter(items):
+        return built
+    return list((Counter(built) - extra).elements())
+
+
 def marked_right(sid, got, field):
     """which pieces of one field are marked right: data-key = gbKey(id, text, 1), or (the factory's own QA copy) data-correct"""
     out = []
@@ -229,6 +240,7 @@ def main(argv=None):
                         built = list((Counter(built) - extra).elements())
                 # 2.137.4 - an order / label card no longer shows its marker number ("1 Firewall" is built "Firewall":
                 # the number gave the order away, task_pages 2.137.2); compared without it on both sides
+                built = without_other_taps(cs.mech(s), [norm(x) for x in items], built)
                 nonum = lambda t: re.sub(r"^\d{1,2}[.)]?\s+", "", t) if cs.mech(s) in ("order", "label_diagram") else t
                 if sorted(nonum(norm(x)) for x in items) != sorted(nonum(x) for x in built):
                     probs.append("%s in %s: the answer's items are not the approved ones - approved: \"%s\" / built: \"%s\"" % (
