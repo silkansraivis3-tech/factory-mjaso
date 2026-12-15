@@ -2034,6 +2034,9 @@ def slide_quality_part():
                   reveal="Missing - prove dead at the motor, the point of work.")
     check("... nor a full side slide (M01 s06, a worked example beside its photo: 78 % of its column measured)",
           not cs.empty_findings(mod([worked]), {"screens": {"s06": {"figure": "assets/img/m01_s06.jpg"}}}))
+    check("flat_word: an activity whose picture shows a table as furniture is not a flat idea; a slide of a table still is",
+          cs.flat_word({"kind": "activity", "visual": "The unit with a maker's instruction on the table.", "title": "Walk"}) == ""
+          and cs.flat_word({"kind": "slide", "visual": "A table of rates.", "title": "Rates"}) == "table")
 
 
 if __name__ == "__main__":

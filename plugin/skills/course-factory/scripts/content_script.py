@@ -1939,6 +1939,8 @@ def is_3d(s):
 def flat_word(s):
     """the word that makes this slide's visual a flat idea (a chart, a matrix, a checklist ...), else "" - the L67 v_3d_flat
     word list (media-and-tasks.json three_d.flat_words), read from the slide's picture description and title"""
+    if s.get("kind") == "activity":
+        return ""       # an activity's picture is the place or equipment it is done on; "a table" there is furniture
     said = " %s %s " % (s.get("visual", ""), s.get("title", ""))
     return next((x for x in MEDIA["three_d"]["flat_words"] if re.search(r"(?i)\b%s\b" % re.escape(x), said)), "")
 
