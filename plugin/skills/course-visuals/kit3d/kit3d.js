@@ -3863,7 +3863,7 @@
     rbox(k, 0.66, 0.4, 0.02, 0.03, lcd, 0, 0.6, zf + 0.012);
     var set = readout(k, 3, -0.07, 0.62, zs, 0.19, ink);
     text(k, '%', 0.26, 0.72, zs, 0.1, ink); text(k, 'O2', 0.26, 0.52, zs, 0.09, ink);
-    k.anchor('label', [0, 0.6, zf + 0.06]);
+    k.anchor('label', [0.4, 0.6, zf + 0.03]);
     sub('hose');
     var rub = k.mat('rubber');
     k.tube([[-0.28, H + 0.12, 0], [-0.28, 1.75, 0], [-0.5, 1.82, 0.1], [-0.9, 1.3, 0.3], [-1.1, 0.7, 0.6], [-1.3, 0.08, 1.0], [-1.6, 0.06, 1.4]], 0.05, rub, { seg: 10 });
@@ -3907,7 +3907,7 @@
     rbox(k, 0.54, 0.38, 0.02, 0.03, lcd, 0, 1.42, zf + 0.034);
     var set = readout(k, 3, 0.0, 1.46, zs, 0.19, ink);
     text(k, '% LEL', 0, 1.29, zs, 0.065, ink);
-    k.anchor('label', [0, 1.42, zs + 0.03]);
+    k.anchor('label', [0.38, 1.42, zf + 0.03]);
     sub('bulb');
     var g = k.push([-2.0, 0.3, 1.4]);
     k.ball(0.3, rub, 0, 0, 0, { seg: 20, keep: true }).scale.set(1.5, 1, 1);                                          /* the aspirator bulb, ribbed, with a valve nipple each end */
@@ -3954,17 +3954,18 @@
     sub('display');
     rbox(k, 0.78, 0.7, 0.03, 0.06, blk, 0, 0.8, zf);
     rbox(k, 0.7, 0.6, 0.02, 0.03, lcd, 0, 0.8, zf + 0.012);
-    k.box(0.012, 0.52, 0.006, ink, 0, 0.8, zs - 0.01); k.box(0.62, 0.012, 0.006, ink, 0, 0.84, zs - 0.01);
-    [['CO', -0.175, 1.04, 0.92], ['H2S', 0.175, 1.04, 0.92], ['O2', -0.175, 0.76, 0.64], ['LEL', 0.175, 0.76, 0.64]].forEach(function (q) {
+    k.box(0.012, 0.52, 0.006, ink, 0, 0.8, zs - 0.01); k.box(0.62, 0.012, 0.006, ink, 0, 0.82, zs - 0.01);
+    [['CO', -0.175, 1.04, 0.93], ['H2S', 0.175, 1.04, 0.93], ['O2', -0.175, 0.76, 0.64], ['LEL', 0.175, 0.76, 0.64]].forEach(function (q) {
       text(k, q[0], q[1] - 0.15, q[2], zs, 0.065, ink, { align: 'l' });
       sets[q[0]] = readout(k, 3, q[1], q[3], zs, 0.12, ink);
     });
-    k.anchor('label', [0, 0.8, zf + 0.06]);
+    k.anchor('label', [0.43, 1.18, zf + 0.03]);
     sub('clip');
-    rbox(k, 0.5, 1.0, 0.06, 0.04, ste, 0, 0.62, -D / 2 - 0.03);
-    k.cyl('x', 0.04, 0.44, dk, 0, 0.42, -D / 2 - 0.1, { seg: 10 });
+    rbox(k, 0.5, 1.5, 0.06, 0.04, ste, 0, 0.75, -D / 2 - 0.03);                                                      /* the back plate stands above the case */
+    rbox(k, 0.3, 0.14, 0.1, 0.04, dk, 0, 1.43, -D / 2 - 0.06);                                                      /* the thumb tab that opens the clip */
+    k.cyl('x', 0.04, 0.44, dk, 0, 0.42, -D / 2 - 0.1, { seg: 10 });                                                  /* the spring and the jaw */
     rbox(k, 0.44, 0.5, 0.03, 0.03, dk, 0, 0.3, -D / 2 - 0.15).rotation.x = 0.22;
-    k.anchor('label', [0, 0.5, -D / 2 - 0.12]);
+    k.anchor('label', [0, 1.43, -D / 2 - 0.1]);
     k.cur = self;
     k.state(self.id + '.reading', 0, function (v) {
       sets.O2(fix1(20.9 - v * 1.9)); sets.LEL(String(Math.round(v * 15))); sets.H2S(String(Math.round(v * 12))); sets.CO(String(Math.round(v * 45)));
@@ -3987,17 +3988,17 @@
     [-1, 1].forEach(function (e) { k.cyl('y', 0.04, 0.3, dk, e * 0.38, H + 0.15, 0, { seg: 10 }); });                    /* the carry handle */
     k.cyl('x', 0.045, 0.84, dk, 0, H + 0.3, 0, { seg: 12 });
     rbox(k, 1.0, 0.12, 0.02, 0.03, blu, 0, 1.05, zf); text(k, 'IR HC METER', 0, 1.05, zf + 0.022, 0.07, wht);
-    [-1, 0, 1].forEach(function (e) { k.cyl('z', 0.085, 0.05, dk, e * 0.32, 1.33, zf + 0.012, { seg: 20 }); });          /* the keys */
-    k.ring('z', 0.06, 0.012, k.mat('green'), 0, 1.33, zf + 0.04, { seg: 20 });
-    k.anchor('label', [0, 1.05, zf + 0.04]);
+    [-1, 0, 1].forEach(function (e) { k.cyl('z', 0.1, 0.05, dk, e * 0.32, 1.3, zf + 0.012, { seg: 20 }); k.ring('z', 0.1, 0.012, ste, e * 0.32, 1.3, zf + 0.04, { seg: 20 }); });          /* the keys */
+    k.ring('z', 0.06, 0.012, k.mat('green'), 0, 1.3, zf + 0.04, { seg: 20 });
+    k.anchor('label', [0.32, 1.3, zf + 0.05]);
     sub('display');
     rbox(k, 0.98, 0.62, 0.03, 0.06, blk, 0, 1.82, zf);
     rbox(k, 0.88, 0.52, 0.02, 0.03, lcd, 0, 1.82, zf + 0.012);
-    var set = readout(k, 3, -0.08, 1.85, zs, 0.28, ink);
-    text(k, 'HC', 0.34, 2.0, zs, 0.09, ink); text(k, '%', 0.34, 1.86, zs, 0.09, ink); text(k, 'VOL', 0.34, 1.72, zs, 0.08, ink);
+    var set = readout(k, 3, -0.16, 1.85, zs, 0.22, ink);
+    text(k, 'HC', 0.31, 2.0, zs, 0.08, ink); text(k, '%', 0.31, 1.87, zs, 0.08, ink); text(k, 'VOL', 0.31, 1.74, zs, 0.07, ink);
     var bar = [];
     for (i = 0; i < 10; i++) { k.box(0.05, 0.04, 0.006, off, -0.34 + i * 0.075, 1.62, zs - 0.012, { cast: false }); bar.push(k.box(0.05, 0.04, 0.008, ink, -0.34 + i * 0.075, 1.62, zs - 0.008, { cast: false })); }
-    k.anchor('label', [0, 1.82, zf + 0.06]);
+    k.anchor('label', [0.49, 1.82, zf + 0.03]);
     sub('pump');
     k.box(W, 0.06, D, boot, 0, 0.03, 0); k.box(W, 0.82, 0.04, boot, 0, 0.44, -D / 2 + 0.02);
     [-1, 1].forEach(function (e) { k.box(0.05, 0.82, D, boot, e * (W / 2 - 0.025), 0.44, 0); });
@@ -4060,7 +4061,7 @@
     text(k, 'PT', -0.455, 1.67, zs, 0.05, ink, { align: 'l' });
     var setPt = readout(k, 1, -0.41, 1.58, zs, 0.1, ink), setVal = readout(k, 3, -0.12, 1.62, zs, 0.13, ink);
     text(k, '% LEL', -0.12, 1.51, zs, 0.04, ink);
-    k.anchor('label', [-0.2, 1.6, zf + 0.05]);
+    k.anchor('label', [-0.52, 1.6, zf + 0.03]);
     sub('lamps');
     for (i = 0; i < 8; i++) {
       var lm = lampMat(k, '#1f8a5a', lampOn, 0.55); pointLamp.push(lm);
@@ -4073,7 +4074,7 @@
     k.cyl('z', 0.05, 0.02, flt, -0.15, 1.2, zf + 0.01, { seg: 18, cast: false }); text(k, 'FAULT', -0.15, 1.12, zs, 0.04, blk);
     k.cyl('z', 0.07, 0.02, blk, 0.07, 1.2, zf + 0.01, { seg: 18 });                                                      /* the sounder */
     [0.03, 0.05].forEach(function (r) { k.ring('z', r, 0.004, dk, 0.07, 1.2, zf + 0.022, { seg: 16 }); });
-    k.anchor('label', [-0.1, 1.36, zf + 0.04]);
+    k.anchor('label', [-0.56, 1.32, zf + 0.03]);
     sub('selector');
     var kz = zf + 0.01, kx = 0.42, ky = 1.5, pointer;
     k.cyl('z', 0.1, 0.05, blk, kx, ky, kz + 0.02, { seg: 28 });
@@ -4089,7 +4090,7 @@
     text(k, 'POINT', kx, 1.33, zs, 0.04, blk);
     [0.3, 0.5].forEach(function (x) { k.cyl('z', 0.045, 0.03, dk, x, 1.15, zf + 0.012, { seg: 16 }); });                    /* the keys */
     text(k, 'TEST', 0.3, 1.07, zs, 0.04, blk); text(k, 'ACK', 0.5, 1.07, zs, 0.04, blk);
-    k.anchor('label', [kx, ky, zf + 0.08]);
+    k.anchor('label', [0.58, ky, zf + 0.03]);
     sub('pump');
     k.cyl('x', 0.1, 0.3, k.mat('engine'), 0.3, 0.2, -0.12, { seg: 18 });                                                  /* the diaphragm pump and its motor */
     k.cyl('x', 0.11, 0.1, ste, 0.5, 0.2, -0.12, { seg: 18 });
@@ -4162,10 +4163,10 @@
     k.box(BW + 0.01, 0.07, 0.045, red, 0, 0.33, BD / 2 - 0.02);
     k.anchor('label', [0.5, 0.4, -BD / 2]);
     sub('label');
-    rbox(k, 1.2, 0.26, 0.012, 0.02, wht, 0, 0.17, BD / 2 + 0.006);
-    text(k, 'H2S TUBES', 0, 0.225, BD / 2 + 0.02, 0.09, ink);
-    text(k, 'EXP 06 2027', 0, 0.105, BD / 2 + 0.02, 0.09, red);
-    k.anchor('label', [0, 0.17, BD / 2 + 0.03]);
+    rbox(k, 1.2, 0.3, 0.012, 0.02, wht, 0, 0.18, BD / 2 + 0.006);
+    text(k, 'H2S TUBES', 0, 0.245, BD / 2 + 0.02, 0.075, ink);
+    text(k, 'EXP 06 2027', 0, 0.105, BD / 2 + 0.02, 0.075, red);
+    k.anchor('label', [-0.62, 0.18, BD / 2 + 0.03]);
     sub('tubes');
     for (i = 0; i < 10; i++) { dtube(-TL / 2 - 0.05, 0.09, -0.45 + i * 0.1); }
     k.anchor('label', [0, 0.15, -0.1]);

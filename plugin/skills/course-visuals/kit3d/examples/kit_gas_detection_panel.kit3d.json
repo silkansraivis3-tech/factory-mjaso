@@ -8,7 +8,7 @@
   ],
   "labels": [
     {"part": "gd_display", "text": "Display: point and % LEL", "up": 40, "side": -1},
-    {"part": "gd_lamps", "text": "Lamp for each sample point", "up": 40, "side": 1},
+    {"part": "gd_lamps", "text": "Lamp for each sample point", "up": -30, "side": -1},
     {"part": "gd_selector", "text": "Sample-point selector", "up": 40, "side": 1},
     {"part": "gd_pump", "text": "Sampling pump, sensor and valves", "up": -30, "side": 1},
     {"part": "gd_lines", "text": "Sample lines to the points", "up": 40, "side": -1}

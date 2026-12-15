@@ -10,7 +10,7 @@
     {"part": "ts_display", "text": "Display: % vol hydrocarbon", "up": 40, "side": -1},
     {"part": "ts_pump", "text": "Sampling pump", "up": -30, "side": -1},
     {"part": "ts_line", "text": "Long sample line with probe", "up": 40, "side": 1},
-    {"part": "ts_case", "text": "Case and keys", "up": 40, "side": -1}
+    {"part": "ts_case", "text": "Keys", "up": 20, "side": 1}
   ],
   "steps": [
     {},
