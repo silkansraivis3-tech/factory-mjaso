@@ -1,0 +1,95 @@
+# -*- coding: utf-8 -*-
+"""kit3d_still - a still PNG of a 3D-kit scene (.kit3d.json), for a task screen that may show only a picture.
+
+    still_png(spec_text, mdir, parts_path=None) -> (relative path from the module folder, "")  or  ("", reason)
+
+The picture is the scene itself - its own camera, frame and labels - drawn by the kit's still renderer
+(course-visuals/kit3d/scripts/shot3d.mjs) from studio3d.html with &still=1, which leaves out the viewer's buttons and
+caption. It is kept in assets/img/_still3d/ under the hash of the scene, the kit's files and the size, so a rebuild with
+nothing changed draws nothing.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import http.server
+import io
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILLS = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+KIT = os.path.join(SKILLS, "course-visuals", "kit3d")
+SHOT = os.path.join(KIT, "scripts", "shot3d.mjs")
+OUT_DIR = "assets/img/_still3d"
+W, H = 1280, 720
+
+
+def _kit_hash(parts_text):
+    h = hashlib.sha256()
+    for f in (os.path.join(KIT, "kit3d.js"), os.path.join(KIT, "kit3d.css"), os.path.join(KIT, "studio3d.html"), SHOT):
+        with open(f, "rb") as fh:
+            h.update(fh.read())
+    h.update(parts_text.encode("utf-8"))
+    return h
+
+
+def still_name(spec_text, parts_text=""):
+    h = _kit_hash(parts_text)
+    h.update(spec_text.encode("utf-8"))
+    h.update(("%dx%d" % (W, H)).encode())
+    return "k3_%s.png" % h.hexdigest()[:16]
+
+
+class _Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def still_png(spec_text, mdir, parts_path=None):
+    parts_text = ""
+    if parts_path and os.path.isfile(parts_path):
+        with io.open(parts_path, encoding="utf-8") as fh:
+            parts_text = fh.read()
+    name = still_name(spec_text, parts_text)
+    rel = "%s/%s" % (OUT_DIR, name)
+    out = os.path.join(mdir, rel.replace("/", os.sep))
+    if os.path.isfile(out) and os.path.getsize(out) > 0:
+        return rel, ""
+    try:
+        json.loads(spec_text)
+    except ValueError as e:
+        return "", "the 3D scene is not valid JSON - %s" % e
+    if not shutil.which("node"):
+        return "", "node is not installed, so the 3D scene cannot be drawn as a still picture"
+    handler = lambda *a, **k: _Quiet(*a, directory=SKILLS, **k)          # noqa: E731
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    tmp = tempfile.mkdtemp(prefix="k3still-")
+    try:
+        base = "http://127.0.0.1:%d/course-visuals/kit3d/studio3d.html" % srv.server_address[1]
+        data = "data:application/json;base64," + base64.b64encode(spec_text.encode("utf-8")).decode("ascii")
+        q = {"spec": data, "w": W, "h": H, "still": 1}
+        if parts_text:
+            q["parts"] = "data:text/javascript;base64," + base64.b64encode(parts_text.encode("utf-8")).decode("ascii")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        part = os.path.join(tmp, name)
+        plan = os.path.join(tmp, "plan.json")
+        with io.open(plan, "w", encoding="utf-8") as fh:
+            json.dump([{"url": base + "?" + urllib.parse.urlencode(q), "wait": "window.k3ready", "settle": 1500,
+                        "clip": "#box", "out": part.replace("\\", "/")}], fh)
+        r = subprocess.run(["node", SHOT, plan, "--w=%d" % W, "--h=%d" % H], capture_output=True, text=True, timeout=300)
+        if r.returncode != 0 or not os.path.isfile(part):
+            return "", "the still picture of the 3D scene could not be drawn: %s" % ((r.stdout + r.stderr).strip()[-300:] or "no output")
+        shutil.move(part, out)
+        return rel, ""
+    except (OSError, subprocess.SubprocessError) as e:
+        return "", "the still picture of the 3D scene could not be drawn: %s" % e
+    finally:
+        srv.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)

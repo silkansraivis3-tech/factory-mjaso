@@ -72,6 +72,7 @@ import struct
 import sys
 
 import compile_module as cm
+import kit3d_still
 import content_script as cs
 import interact_pages as ip       # the GB_MECH mechanics of gb_task.js
 
@@ -479,13 +480,13 @@ def photo_alt(meta):
     return alt
 
 
-def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0):
+def photo_fig(q, b, rel, mdir, probs, where, bands=False, wrap=False, side=0.0, still=False):
     """a REAL photograph of real equipment as the picture of a task: the file is in the module (read_figure reported it
     when it is not), its record is assets\\img\\_photo_meta.json - a missing record is reported, never invented. Its
     credit goes into the full-screen viewer (gb_deck.js viewer); what it shows (the record's "description") does not - on a task
     it could give the answer away. (2.73.2) A generated picture is used like a photograph - the owner fixes it after."""
     meta = cm.photo_meta(mdir, rel)
-    if not meta:
+    if not meta and not still:                         # a still of a 3D scene is drawn by the build: no record to keep
         probs.append("%s: the photograph %s has no record in %s - add its source, licence and what it shows; a photograph is "
                      "never shown on a task without its record" % (where, rel, os.path.join(os.path.dirname(rel), "_photo_meta.json").replace("/", "\\")))
     # 2.73.2 (owner, 2026-10-28: "about equipment, first generate, then we will fix them") - a photorealistic generated
@@ -818,6 +819,12 @@ def figure_for(q, b, mdir, figdir, probs, where, bands=False, wrap=False, side=0
     if err:
         probs.append("%s: its %s %s %s" % (where, "photograph" if rel.lower().endswith(cm.IMAGES) else "drawing", rel, err))
         return None
+    if rel.lower().endswith(cm.KIT3D_SPEC):            # a task screen shows a picture: the scene drawn still, by the kit's own renderer
+        png, why = kit3d_still.still_png(body, mdir, os.path.join(mdir, cm.KIT3D_PARTS.replace("/", os.sep)))
+        if why:
+            probs.append("%s: its 3D scene %s - %s" % (where, rel, why))
+            return None
+        return photo_fig(q, b, png, mdir, probs, where, bands, wrap, side, still=True)
     if rel.lower().endswith(cm.KIT_SPEC):
         # 2.52.0 - a fit figure_fit.py made for this question (INSIDE), drawn while the spec is the one it was made from;
         # TRY: a candidate figure_fit.py is measuring on the real page
