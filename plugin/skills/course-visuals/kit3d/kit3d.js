@@ -1153,6 +1153,12 @@
     }
     if (S.ctl.offsetWidth) { res.push(rectOf(S.ctl, 8)); }
     if (S.cap && S.cap.offsetWidth) { res.push(rectOf(S.cap, 6)); }
+    /* in a deck: the slide's own caption card and Back / Next lie over a picture that runs to the screen's edge (a pill or a
+       button under them is white on white, or Navy on Navy: Gas Basic M04 s01, s37) */
+    var sl = S.stage.closest ? S.stage.closest('.slide') : null;
+    [sl && sl.querySelector('.cap'), sl && document.getElementById('chrome')].forEach(function (e3) {
+      if (e3 && e3.offsetWidth) { res.push(rectOf(e3, 6)); }
+    });
     var box = S.stage.closest ? S.stage.closest('.gb-fs3d') || S.stage.parentNode : S.stage.parentNode;
     var fb = box && box.querySelector ? box.querySelector('.gb-fs3d-btn') : null;
     if (fb && fb.offsetWidth) { res.push(rectOf(fb, 6)); } else { res.push({ x1: W - 60, y1: 0, x2: W, y2: 60 }); }

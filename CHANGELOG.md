@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.4.5 3D kit in a deck: on a full-picture slide with the caption card over its right half (L-section, share most) the Labels / Reset view buttons keep to the free left, and a label pill is placed off the slide's caption card and Back / Next (white on white 1 : 1 and Navy on Navy 1.22 : 1 in the contrast audit, GB M04 s01, s37). Test: test_k3_controls_clear.py (the minified kit3d copy is made by whoever has esbuild; modules ship the source meanwhile).
 - 3.4.4 deck: on a right-hand task slide (L-task, picture right) the 3D scene's Labels button stood under Back, Next and the counter, and the contrast audit read the navy Next button as its ground (1.22 : 1); the scene's buttons keep the full foot clearance there. Test: test_k3btn_chrome.py.
 - 3.4.3 task screens: "tap where it sits" accepts a 3D-kit scene as its picture - drawn still with no labels, every pickable part a tap area at the kit's own projection of its box on the still (kept beside the PNG), the part the answer names (a label's words, a part's name or id) the right tap. Test: test_where_it_sits_3d.py.
 - 3.4.2 task screens: choose-the-answer-and-the-reason with a picture keeps both halves full width and puts the picture at the end of the question's row (90 to 240 px high) - in the right-hand column the last reason ran under the Check bar at 1024 x 768 and 1280 x 800, with a photograph as with a 3D still; a still takes its alt text from the sheet's "reuse_why" or "why_text". Test: test_task_still3d_fit.py.
