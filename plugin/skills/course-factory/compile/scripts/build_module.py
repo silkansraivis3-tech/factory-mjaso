@@ -1146,7 +1146,7 @@ def build(argv=None):
     cmd += ["--draft"] if o.draft else []
     cmd += ["--force"] if o.force else []
     cmd += ["--full"] if o.full else []          # 2.57.0: the drawing check judges every slide and page, not only the changed
-    ccode, cout = run(cmd)
+    ccode, cout = run(cmd, timeout=int(os.environ.get("CF_COMPILE_TIMEOUT") or 900))   # a module of 120 screens needs longer
     logged("compile_module.py", cout)
     t = timed("compile (compile_module.py, its drawing check)", t)
     cold.close()                                 # the next module's first build may start
