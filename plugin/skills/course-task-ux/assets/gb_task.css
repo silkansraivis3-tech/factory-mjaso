@@ -165,6 +165,9 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-pic="beside"] .instrument .ga{--gaw:min(100%,calc((100vh - 310px) * var(--ar,1.6)))}
   .scr[data-pic="beside"]:has(>.opts-say:not(.do)) .instrument .ga{--gaw:min(100%,calc((100vh - 340px) * var(--ar,1.6)))}
   .scr[data-pic="beside"] .opts{grid-column:2;margin:0;max-width:none}
+  /* single choice with long options: the choices take the wider column, so four long options do not run past the Check
+     bar at 1024 x 768 (GB M05 q05, q25, m19: the last option ended 40 to 125 px under it) */
+  .scr[data-pic="beside"][data-mech="single_choice"]{grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr)}
   /* sort / put in order / match with a picture (2.49.1, IGF M06 q09): the drop zones went under the Check bar when the
      photo sat above them. The layout of the same question without a picture, and the picture under the first column:
      sort - the cards, the picture under them, the groups stacked beside both; order and match - the places, the picture
