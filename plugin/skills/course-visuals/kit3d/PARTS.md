@@ -159,3 +159,18 @@ Same rules as batch 1. Cutaways take `cut` (false leaves them whole); `<id>.on` 
 
 `moss_tank` stands as in the photographs: the dome as wide as 0.84 of the beam, the equator at the deck, a skirt ring where it meets the
 deck, a band and the dome housing on top. `compressor_house` is the deck compressor room; it is a room, not a labelled box.
+
+## Gas measuring instruments (batch 3)
+
+The hand instruments are drawn ten times real size (`scale` 0.1 is true size) so the display reads; the cabinet is true size. Readings are
+seven-segment digits and letters are strokes, so no texture is needed; states set the reading and the lamps. Each has
+`examples/kit_<part>.kit3d.json`; the still and the reference are in the Gas Basic `kit_refs` folder.
+
+| type | at | settings | sub-parts / states | reference |
+|---|---|---|---|---|
+| `oxygen_meter` | floor under the body | rubber-booted body, sensor head, display with % O2, low-oxygen lamps, sample hose and probe | `body`, `display`, `sensor`, `hose`; `reading` (20.9 to 5.0 %), `alarm` | Gas Library kbga_0431 (MSA Altair O2: body, sensor, display); hose and probe after Analytical Industries GPR-3500 / Servomex portable analysers (maker's pages) |
+| `explosimeter` | floor under the body | yellow face plate with % LEL, sensor head with flame-arrester cap, aspirator bulb in the sample line, probe | `body`, `head`, `display`, `bulb`, `line`; `reading` (0 to 100 % LEL), `alarm`, `squeeze` | Gas Library combustible_gas_indicator_portable (Oldham EX2000 Explosimeter) |
+| `multigas_detector` | floor under the body | personal four-gas detector: O2, LEL, H2S, CO fields, red lamps, slotted top, buttons, clip | `body`, `display`, `leds`, `inlet`, `clip`; `reading` (clean air to hazardous), `alarm` | Gas Library portable_multigas_detector (Industrial Scientific ITX, Wikimedia Commons) |
+| `tankscope` | floor under the case | infrared HC-in-inert meter: display with % vol and bar, keys, handle, pump bay with a clear cover, long sample line with filter and weighted probe | `case`, `display`, `pump`, `line`; `reading` (0 to 5 % vol), `on` (pump turns) | Crowcon Gas-Pro TK / Tank-Pro maker's page https://keison.co.uk/crowcon-gas-pro-tk.shtml (dual IR, % vol, internal pump, line up to 30 m); no photo of the original Tankscope found |
+| `gas_detection_panel` | floor under the cabinet | fixed cabinet: display, lamp per sample point, ALARM / FAULT lamps, point selector, keys, service bay with pump, sensor, solenoid valves, flame arresters, eight sample lines | `display`, `lamps`, `selector`, `pump`, `lines`; `point` (1..8), `alarm` (gas at point 3) | Gas Library kbga_0301 (gas detector console diagram: sensor, pump, solenoid valves, flame arresters, lamps, lines) |
+| `detector_tube_set` | floor under the carton | carton with lid open on ten glass tubes, box label with gas and expiry date, bellows pump with a tube fitted, printed scale and stain | `box`, `label`, `tubes`, `pump`, `tube`; `squeeze`, `stain` | Gas Library detector_tubes_stains, draeger_accuro_pump_with_tube, detector_tube_reading_closeup |

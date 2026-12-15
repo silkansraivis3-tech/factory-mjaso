@@ -43,6 +43,12 @@
     {"id": "spectacle_blind", "type": "spectacle_blind", "at": [-10, 1, 124]},
     {"id": "vent_snuffer", "type": "vent_snuffer", "at": [-2, 0, 124]},
     {"id": "dcp_installation", "type": "dcp_installation", "at": [10, 0, 124]},
+    {"id": "oxygen_meter", "type": "oxygen_meter", "at": [-30, 0, 136]},
+    {"id": "explosimeter", "type": "explosimeter", "at": [-22, 0, 136]},
+    {"id": "multigas_detector", "type": "multigas_detector", "at": [-14, 0, 136]},
+    {"id": "tankscope", "type": "tankscope", "at": [-8, 0, 136]},
+    {"id": "detector_tube_set", "type": "detector_tube_set", "at": [-2, 0, 138]},
+    {"id": "gas_detection_panel", "type": "gas_detection_panel", "at": [8, 0, 138]},
 
     {"id": "tank_c", "type": "tank_c", "at": [-28, 3, 12], "r": 2, "len": 6, "cut": true, "fill": 0.6, "insulation": 0.25, "base": -3, "dome": true},
     {"id": "tank_sphere", "type": "tank_sphere", "at": [-16, 3.5, 12], "r": 2.5, "cut": true, "fill": 0.5, "insulation": 0.2, "base": -3.5},

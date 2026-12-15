@@ -1,0 +1,24 @@
+{
+  "_about": "Kit part detector_tube_set (batch 3). Reference: Gas Library detector_tubes_stains (used Draeger detector tubes), draeger_accuro_pump_with_tube (hand bellows pump with a tube fitted), detector_tube_reading_closeup (printed scale and stain). Drawn 10 times real size.",
+  "label": "A box of gas detector tubes with its label and expiry date, and the hand bellows pump with a tube fitted: each squeeze draws a measured volume through the tube, and the stain along the printed scale gives the reading.",
+  "units": "m",
+  "view": {"az": 18, "el": 28},
+  "parts": [
+    {"id": "dt", "type": "detector_tube_set", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "dt_label", "text": "Box label: gas and expiry date", "up": 40, "side": -1},
+    {"part": "dt_tubes", "text": "Unused glass tubes", "up": 40, "side": 1},
+    {"part": "dt_pump", "text": "Bellows pump", "up": 40, "side": -1},
+    {"part": "dt_tube", "text": "Tube with printed scale", "up": 40, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"select": "dt_label"},
+    {"state": {"dt.squeeze": 1, "dt.stain": 0.6}, "select": "dt_tube"}
+  ],
+  "controls": [
+    {"text": "Pump and read", "text_on": "Reset", "state": {"dt.squeeze": 1, "dt.stain": 0.6}}
+  ],
+  "reset": true
+}

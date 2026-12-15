@@ -1,0 +1,24 @@
+{
+  "_about": "Kit part tankscope (batch 3). Reference: Crowcon Gas-Pro TK / Tank-Pro portable infrared hydrocarbon monitors for inerted tanks (maker's page keison.co.uk/crowcon-gas-pro-tk.shtml: dual infrared sensor, % vol and % LEL, internal pump, sample line up to 30 m); Riken Keiki RX-8000 style HC meters. Drawn 10 times real size.",
+  "label": "A portable infrared hydrocarbon meter for an inerted tank: an internal pump draws the gas up a long sample line, and the display shows hydrocarbon in per cent by volume.",
+  "units": "m",
+  "view": {"az": 24, "el": 20},
+  "parts": [
+    {"id": "ts", "type": "tankscope", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "ts_display", "text": "Display: % vol hydrocarbon", "up": 40, "side": -1},
+    {"part": "ts_pump", "text": "Sampling pump", "up": -30, "side": -1},
+    {"part": "ts_line", "text": "Long sample line with probe", "up": 40, "side": 1},
+    {"part": "ts_case", "text": "Keys", "up": 20, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"state": {"ts.on": 1}, "select": "ts_pump"},
+    {"state": {"ts.on": 1, "ts.reading": 0.5}, "select": "ts_display"}
+  ],
+  "controls": [
+    {"text": "Start the pump", "text_on": "Stop the pump", "state": {"ts.on": 1, "ts.reading": 0.5}}
+  ],
+  "reset": true
+}
