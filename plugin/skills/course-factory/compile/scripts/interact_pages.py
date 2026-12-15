@@ -15,6 +15,7 @@ import sys
 
 import compile_module as cm
 import content_script as cs
+import kit3d_still
 
 sys.path.insert(0, os.path.join(os.path.dirname(cs.__file__)))
 import interact_formats as fm  # noqa: E402
@@ -79,6 +80,48 @@ def map_lab(sid, part, spec, where, probs):
             "    </div>"]
 
 
+def scene_tap(q, b, sid, part, mdir, figdir, where, probs):
+    """'tap where it sits' on a 3D-kit scene: the scene drawn still with no labels, every pickable part a tap area at the
+    place it has on the still (the kit's own projection of the part's box); the part the question names is the right one"""
+    import task_pages as tp
+    rel = b["figure"].strip().replace("\\", "/")
+    body, err = cm.read_figure(mdir, rel, figdir)
+    if err:
+        probs.append("%s: its 3D scene %s %s" % (where, rel, err))
+        return []
+    png, why = kit3d_still.still_png(body, mdir, os.path.join(mdir, cm.KIT3D_PARTS.replace("/", os.sep)), tap=True)
+    if why:
+        probs.append("%s: its 3D scene %s - %s" % (where, rel, why))
+        return []
+    spec = json.loads(body)
+    boxes = kit3d_still.still_boxes(mdir, png)
+    names = {}                                          # part id -> the words it is known by: its labels, its name, its id
+    for p in spec.get("parts") or []:
+        if p.get("id"):
+            names[p["id"]] = [p.get("name") or ""]
+    for lb in spec.get("labels") or []:
+        if lb.get("part") in names and lb.get("text"):
+            names[lb["part"]].insert(0, lb["text"])
+
+    def norm(s):
+        return re.sub(r"\s+", " ", str(s)).strip().lower()
+    spots = [(pid, next((x for x in names.get(pid, []) + [pid] if x), pid)) for pid in boxes]
+    hit = [pid for pid in boxes if norm(part) in [norm(x) for x in names.get(pid, []) + [pid]]]
+    if len(hit) != 1:
+        probs.append("%s: \"%s\" is %s of the 3D scene %s - the answer is the words of one part's label or name, or its id (parts that can be tapped: %s)"
+                     % (where, part, "none" if not hit else "more than one", rel, ", ".join(sorted(x for _, x in spots))))
+        return []
+    fig = tp.photo_fig(q, b, png, mdir, probs, where, still=True)
+    if not fig:
+        return []
+    lines = []
+    for pid, label in sorted(spots, key=lambda s: -boxes[s[0]][2] * boxes[s[0]][3]):      # a small part is on top of a large one
+        x = boxes[pid]
+        lines.append('      <button type="button" class="hot" style="left:%s%%;top:%s%%;width:%s%%;height:%s%%" data-script-field="answer" '
+                     'data-key="%s"><span class="vh">%s</span></button>' % (x[0], x[1], x[2], x[3], k(sid, label, 1 if pid == hit[0] else 0), e(label)))
+    return ['    <div class="stage"><div class="ga" data-fig="%s" data-zoom="button"%s>' % (a(fig.name), fig.ar()), "      " + fig.html(True)] + lines + ["    </div></div>"]
+
+
 def question_html(n, q, b, mdir, figdir, probs, w, shuffle, opt_buttons):
     """the markup of one question of a GB_MECH mechanic: (lines, extra attributes of the section)"""
     sid, m = q["id"], cs.mech(q)
@@ -122,6 +165,9 @@ def question_html(n, q, b, mdir, figdir, probs, w, shuffle, opt_buttons):
                 for r, t in ((r, "th" if i == 0 else "td") for i, r in enumerate(d["rows"]))))
         out.append("    </div>")
     elif m == "where_it_sits":
+        if (b.get("figure") or "").strip().lower().endswith(cm.KIT3D_SPEC):
+            out += scene_tap(q, b, sid, d["part"], mdir, figdir, where, probs)
+            return out, ""
         spec = map_spec(b, mdir, figdir, probs, where)
         out += map_lab(sid, d["part"], spec, where, probs) if spec else []
     return out, extra

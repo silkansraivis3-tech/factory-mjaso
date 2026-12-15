@@ -39,10 +39,10 @@ def _kit_hash(parts_text):
     return h
 
 
-def still_name(spec_text, parts_text=""):
+def still_name(spec_text, parts_text="", tap=False):
     h = _kit_hash(parts_text)
     h.update(spec_text.encode("utf-8"))
-    h.update(("%dx%d" % (W, H)).encode())
+    h.update(("%dx%d%s" % (W, H, "tap" if tap else "")).encode())
     return "k3_%s.png" % h.hexdigest()[:16]
 
 
@@ -51,15 +51,37 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def still_png(spec_text, mdir, parts_path=None):
+BOXES_JS = ("JSON.stringify({size: [k3.scene.W, k3.scene.H], boxes: k3.info().parts.map(function (id) {"
+            " var b = k3.scene.boxOf([id]); return [id, b ? k3.scene.screenBox(b) : null]; })})")
+
+
+def still_boxes(mdir, rel):
+    """{part id: [left, top, width, height] in % of the still} of a tap still (still_png tap=True), {} when none"""
+    try:
+        with io.open(os.path.join(mdir, rel.replace("/", os.sep)[:-4] + ".json"), encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    w, h = d["size"]
+    out = {}
+    for pid, b in d["boxes"]:
+        if b and all(abs(v) < 1e6 for v in b):
+            x0, y0, x1, y1 = max(b[0], 0), max(b[1], 0), min(b[2], w), min(b[3], h)
+            if x1 - x0 >= 4 and y1 - y0 >= 4:
+                out[pid] = [round(100.0 * x0 / w, 2), round(100.0 * y0 / h, 2), round(100.0 * (x1 - x0) / w, 2), round(100.0 * (y1 - y0) / h, 2)]
+    return out
+
+
+def still_png(spec_text, mdir, parts_path=None, tap=False):
+    """tap: a still with no labels, and the screen box of every tappable part kept beside it (still_boxes)"""
     parts_text = ""
     if parts_path and os.path.isfile(parts_path):
         with io.open(parts_path, encoding="utf-8") as fh:
             parts_text = fh.read()
-    name = still_name(spec_text, parts_text)
+    name = still_name(spec_text, parts_text, tap)
     rel = "%s/%s" % (OUT_DIR, name)
     out = os.path.join(mdir, rel.replace("/", os.sep))
-    if os.path.isfile(out) and os.path.getsize(out) > 0:
+    if os.path.isfile(out) and os.path.getsize(out) > 0 and (not tap or os.path.isfile(out[:-4] + ".json")):
         return rel, ""
     try:
         json.loads(spec_text)
@@ -75,6 +97,8 @@ def still_png(spec_text, mdir, parts_path=None):
         base = "http://127.0.0.1:%d/course-visuals/kit3d/studio3d.html" % srv.server_address[1]
         data = "data:application/json;base64," + base64.b64encode(spec_text.encode("utf-8")).decode("ascii")
         q = {"spec": data, "w": W, "h": H, "still": 1}
+        if tap:
+            q["nolabels"] = 1
         if parts_text:
             q["parts"] = "data:text/javascript;base64," + base64.b64encode(parts_text.encode("utf-8")).decode("ascii")
         os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -82,10 +106,16 @@ def still_png(spec_text, mdir, parts_path=None):
         plan = os.path.join(tmp, "plan.json")
         with io.open(plan, "w", encoding="utf-8") as fh:
             json.dump([{"url": base + "?" + urllib.parse.urlencode(q), "wait": "window.k3ready", "settle": 1500,
-                        "clip": "#box", "out": part.replace("\\", "/")}], fh)
+                        "clip": "#box", "out": part.replace("\\", "/"), **({"probe": BOXES_JS} if tap else {})}], fh)
         r = subprocess.run(["node", SHOT, plan, "--w=%d" % W, "--h=%d" % H], capture_output=True, text=True, timeout=300)
         if r.returncode != 0 or not os.path.isfile(part):
             return "", "the still picture of the 3D scene could not be drawn: %s" % ((r.stdout + r.stderr).strip()[-300:] or "no output")
+        if tap:
+            probe = json.loads(r.stdout.strip().splitlines()[-1]).get("probe")
+            if not probe:
+                return "", "the 3D scene's tappable parts could not be measured on the still"
+            with io.open(out[:-4] + ".json", "w", encoding="utf-8") as fh:
+                fh.write(probe)
         shutil.move(part, out)
         return rel, ""
     except (OSError, subprocess.SubprocessError) as e:

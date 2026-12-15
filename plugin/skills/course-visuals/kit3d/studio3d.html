@@ -33,7 +33,9 @@
   // &still=1: a picture of the scene alone - no buttons, no full screen control, no caption (a task screen's still)
   if (q.still) {
     var st = document.createElement('style');
-    st.textContent = '.k3-ctl,.k3-btn,.k3-fs,.gb-fs3d-btn,.k3-cap{display:none !important}';
+    // &nolabels=1 too: a tap-where task must not name the parts it asks for
+    st.textContent = '.k3-ctl,.k3-btn,.k3-fs,.gb-fs3d-btn,.k3-cap{display:none !important}' +
+      (q.nolabels ? '.k3-labels{display:none !important}' : '');
     document.head.appendChild(st);
   }
   window.k3ready = false;
