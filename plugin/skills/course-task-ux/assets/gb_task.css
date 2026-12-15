@@ -230,6 +230,19 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument .ga{
     --gaw:min(32vw,calc(clamp(90px,calc(100vh - 700px),240px) * var(--ar,1.6)))}
   .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{grid-column:1/-1}
+  /* ... the same for a timeline and a plan to build (GB M04 q14, q23, M08 q03, M12 m06, M13 q02): the picture at the end of the
+     question's row; a plan's places and its cards stand side by side under it, as the full-width halves of a timeline do */
+  .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>*{grid-column:1/-1}
+  .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.q{grid-column:1;grid-row:1}
+  .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument{grid-column:2;grid-row:1;justify-self:end;align-self:center}
+  .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument .ga{
+    --gaw:min(32vw,calc(clamp(90px,calc(100vh - 700px),240px) * var(--ar,1.6)))}
+  .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{grid-column:1/-1}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.rows{grid-column:1;grid-row:3 / span 2}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.phead{grid-column:2;grid-row:3}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.tray{grid-column:2;grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.tray .chip{width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
   /* ... a long list to put in order, build or match with a picture: the picture under the numbered places, the cards
      beside both - the cards are the taller column, so the picture takes room the screen had left empty */
   .scr[data-many="1"]:has(>.instrument).on>.instrument{grid-column:1;grid-row:5;margin:10px 0 0;max-width:none}
