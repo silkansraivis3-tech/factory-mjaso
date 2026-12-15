@@ -241,8 +241,11 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{grid-column:1/-1}
   .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.rows{grid-column:1;grid-row:3 / span 2}
   .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.phead{grid-column:2;grid-row:3}
-  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.tray{grid-column:2;grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
-  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.tray .chip{width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.tray{grid-column:2;grid-row:4;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.tray .chip{width:100%;min-width:0;min-height:0;box-sizing:border-box;overflow-wrap:anywhere;padding-top:5px;padding-bottom:5px;line-height:1.25}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument .ga{--gaw:min(24vw,calc(clamp(60px,calc(100vh - 700px),240px) * var(--ar,1.6)))}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.phead{margin:0 0 4px;min-height:0}
+  .scr[data-mech="build_the_plan"]:not([data-pic]):not([data-many]):has(>.instrument).on>.opts-say{margin:0 0 4px}
   /* ... a long list to put in order, build or match with a picture: the picture under the numbered places, the cards
      beside both - the cards are the taller column, so the picture takes room the screen had left empty */
   .scr[data-many="1"]:has(>.instrument).on>.instrument{grid-column:1;grid-row:5;margin:10px 0 0;max-width:none}

@@ -28,12 +28,16 @@ BASE = {"kind": "self-check", "set": "SC1", "feedback": "That is the order.", "v
 PLAN = dict(BASE, id="q01", mechanic="build_the_plan", question="Build the plan for entering the tank. Not every card belongs.",
             answer="Ventilate the tank until the oxygen reads 20.9 % *\nMeasure the atmosphere at three levels *\nIssue the entry permit signed by the master *\n"
                    "Start loading cargo through the open manifold")
+PLAN_HEAVY = dict(BASE, id="q04", mechanic="build_the_plan", question="Build the plan for entering the tank. Not every card belongs.",
+                  answer="Ventilate the tank until the oxygen reads 20.9 % at every level *\nMeasure the atmosphere at three levels and record each reading *\n"
+                         "Issue the entry permit signed by the master and the responsible officer *\nStart loading cargo through the open manifold before the entry ends\n"
+                         "Follow the procedure's steps in the order the shore terminal gives them")
 TIMELINE = dict(BASE, id="q02", mechanic="timeline", question="Rebuild the night, then tap where it should have stopped.",
                 answer="The compressor tripped at 02:10 and the standby did not start\nTank pressure rose past the alarm set point *\n"
                        "The alarm was silenced and was not reported to the officer\nThe relief valve lifted at 04:30 and vented to the mast\nThe cargo was moved to the other tank after the alarm")
 ORDER = dict(BASE, id="q03", mechanic="order", question="Put the bunkering steps in order.",
              answer="Check the hose and the coupling for damage\nConnect the bunker hose to the manifold flange\nStart pumping at the slow initial rate\nIncrease to the full agreed rate\nStop pumping and disconnect the hose")
-BUILD = {"module": 1, "screens": {"t01": {"try_tablet": False}, **{q: {"figure": "s01.kit3d.json", "alt": "the scene"} for q in ("q01", "q02", "q03")}}}
+BUILD = {"module": 1, "screens": {"t01": {"try_tablet": False}, **{q: {"figure": "s01.kit3d.json", "alt": "the scene"} for q in ("q01", "q02", "q03", "q04")}}}
 REACH = r"""
 var s = document.querySelector('.scr[data-script="%s"]'), dock = document.getElementById('dock');
 window.scrollTo(0, 0);
@@ -56,12 +60,12 @@ def main():
         return 0
     tmp = tempfile.mkdtemp(prefix="picfit_")
     try:
-        c, md = tcm.figures_course(tmp, build=BUILD, screens=[tcm.FIGURE_TASKS[0], PLAN, TIMELINE, ORDER])
+        c, md = tcm.figures_course(tmp, build=BUILD, screens=[tcm.FIGURE_TASKS[0], PLAN, TIMELINE, ORDER, PLAN_HEAVY])
         shutil.copy(os.path.join(kit3d_still.KIT, "examples", "catalogue.kit3d.json"), os.path.join(md, "s01.kit3d.json"))
         code, out = tcm.run(tcm.COMPILE, c, "--module", "1", "--only", "tasks")
         pages = [os.path.join(md, "tasks", f) for f in os.listdir(os.path.join(md, "tasks")) if f.endswith(".html")]
         check("the page is built", code == 0 and pages, out[-600:])
-        for q, name in (("q01", "build the plan"), ("q02", "timeline"), ("q03", "order")):
+        for q, name in (("q01", "build the plan"), ("q02", "timeline"), ("q03", "order"), ("q04", "build the plan, five long cards")):
             for size in ((1024, 768), (1280, 720), (1280, 800), (1920, 1080)):
                 only = ("new MutationObserver(function () { document.querySelectorAll('.scr').forEach(function (x) { if (x.getAttribute('data-script') !== '%s') { x.remove(); } }); })"
                         ".observe(document, {childList: true, subtree: true});" % q)
