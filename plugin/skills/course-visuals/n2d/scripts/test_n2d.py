@@ -850,7 +850,42 @@ def test_browser():
                   not got, got[:6])
         finally:
             tmp.unlink()
+        tmp = KIT / "scripts" / "_pump_test.html"
+        tmp.write_text(PUMP_PAGE % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === SIZES.length")
+            got = pg.evaluate(PUMP_AUDIT)
+            check("pump_line: the state words (Stopped, Running, Shut, Open) never overlap each other and stay inside the figure, "
+                  "pump and valve, narrow boxes (Gas Basic M04 s26 at 1024 x 768)", not got, got[:6])
+        finally:
+            tmp.unlink()
         b.close()
+
+
+PUMP_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}*{transition:none!important;animation:none!important}</style></head><body><div id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+window.SIZES = [[1000, 620], [640, 520], [420, 380], [360, 420]]; window.FIGS = [];
+SIZES.forEach(function (z) {
+  var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
+  document.getElementById('h').appendChild(h);
+  var f = N2D.mount(h, {form: 'scene', scene: 'pump_line', say: 'A pump.', from: {name: 'Tank A', level: 0.7}, to: {name: 'Tank B', level: 0.2},
+    parts: ['pump', 'valve'], steps: [{line: 1, pump: 'off', valve: 'shut'}, {line: 2, pump: 'on'}, {line: 3, valve: 'open'}]});
+  FIGS.push({host: h, fig: f, size: z, count: f.count}); });
+</script></body></html>"""
+PUMP_AUDIT = """() => { var out = [], STATE = ['Stopped', 'Running', 'Shut', 'Open']; FIGS.forEach(function (f) {
+  for (var k = 0; k < f.count; k++) {
+    f.fig.go(k, true);
+    var svg = f.host.querySelector('svg'), sr = svg.getBoundingClientRect();
+    var ts = [].slice.call(svg.querySelectorAll('text')).filter(function (t) { return STATE.indexOf(t.textContent.trim()) >= 0 && t.getBoundingClientRect().width > 0; });
+    ts.forEach(function (t) { var r = t.getBoundingClientRect(); if (r.bottom > sr.bottom + 1) out.push(f.size.join('x') + ' step ' + (k + 1) + ': "' + t.textContent + '" below the figure'); });
+    for (var i = 0; i < ts.length; i++) for (var j = i + 1; j < ts.length; j++) {
+      var a = ts[i].getBoundingClientRect(), b = ts[j].getBoundingClientRect();
+      if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+        out.push(f.size.join('x') + ' step ' + (k + 1) + ': "' + ts[i].textContent + '" over "' + ts[j].textContent + '"');
+    }
+  } }); return out; }"""
 
 
 LAYERS_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">

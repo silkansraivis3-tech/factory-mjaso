@@ -1092,6 +1092,10 @@
       [[Lx + tankW, yLow], [Rx, yHigh]].forEach(function (q) { E('rect', { x: q[0] - 4, y: q[1] - pr * 0.95, width: 8, height: pr * 1.9, fill: C.navy, stroke: C.ghost, 'stroke-width': 1.5, rx: 2 }, svg); });   /* a flange: seen on the oil too */
       var parts = s.parts || ['pump', 'valve'], run0 = Lx + tankW + pr * 2, run1 = riseX - pr * 2.2, V = {};
       var labY = yLow + pr * 2.25 + base * 0.95, slot = (run1 - run0) / Math.max(1, parts.length), stateY = labY + base * 2.3;
+      var stSize = Math.max(base * 0.7, 18), stW = tw('Stopped', stSize, 800) + stSize * 1.2, stN = 0;
+      var stIdx = parts.map(function (p, i) { return p === 'pump' || p === 'valve' ? i : -1; }).filter(function (i) { return i >= 0; });
+      var stGap = stIdx.length > 1 ? Math.max(0, stW + 8 - slot * (stIdx[1] - stIdx[0])) : 0;
+      function stateX(x) { var d = stGap / 2 * (stN++ % 2 ? 1 : -1); return clamp(x + d, pad + stW / 2, W - pad - stW / 2); }     /* state words too wide for their slots are pushed apart */
       parts.forEach(function (p, i) {
         var x = run0 + (run1 - run0) * (parts.length > 1 ? (i + 0.5) / parts.length : 0.5), g = E('g', null, svg), nm;
         if (p === 'pump') {
@@ -1108,7 +1112,7 @@
           V.spin = imp.animate ? imp.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 650, iterations: Infinity }) : null;
           if (V.spin) V.spin.pause();
           nm = s.names && s.names.pump || 'Pump';
-          V.pumpState = pill(svg, x, stateY, 'Stopped', base * 0.7, C.ghost, C.navy);
+          V.pumpState = pill(svg, stateX(x), stateY, 'Stopped', base * 0.7, C.ghost, C.navy);
           V.pumpAt = [x, yLow - rp - pr * 2.6 - base * 1.1];
         } else if (p === 'filter') {
           E('rect', { x: x - pr * 1.1, y: yLow - pr * 2.2, width: pr * 2.2, height: pr * 3.4, rx: pr * 0.5, fill: tone('slate'), stroke: C.navy, 'stroke-width': 3 }, g);
@@ -1136,7 +1140,7 @@
           E('rect', { x: x - pr * 0.32, y: yLow - pr * 0.62, width: pr * 0.64, height: pr * 1.24, rx: 3, fill: C.ghost, stroke: C.navy, 'stroke-width': 2.5 }, gate);   /* seen in the oil and above it */
           V.gate = gate; V.gateUp = pr * 1.5;
           nm = s.names && s.names.valve || 'Valve';
-          V.valveState = pill(svg, x, stateY, 'Shut', base * 0.7, C.ghost, C.navy);
+          V.valveState = pill(svg, stateX(x), stateY, 'Shut', base * 0.7, C.ghost, C.navy);
           V.valveAt = [x, yLow - pr * 3.1 - base * 1.1];
         }
         if (nm) { var lf = fit(nm, base * 0.9, base * 0.72, slot * 0.94, 2, 800); text(svg, x, labY - (lf.lines.length - 1) * lf.size * 0.5, lf.lines, lf.size, { wt: 800 }); }
