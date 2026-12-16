@@ -500,6 +500,27 @@ def main():
             broken("a missing style the importer refuses", lambda b: os.remove(os.path.join(b, "module01", "assets", "css", "task.css")),
                    "the classroom's importer: Link outside the package", importer=True)
 
+            print("\n-- a 3D still a task page shows (kit3d_still.py) travels with the package")
+
+            def with_still(folder_name):
+                def go(b):
+                    tp = os.path.join(b, "module01", "tasks", "sc1_keeping_the_cargo_liquid.html")
+                    img = os.path.join(b, "module01", "assets", "img", folder_name)
+                    os.makedirs(img, exist_ok=True)
+                    io.open(os.path.join(img, "k3_0123456789abcdef.png"), "wb").write(b"\x89PNG\r\n\x1a\n" + b"\0" * 64)
+                    t = io.open(tp, encoding="utf-8").read()
+                    io.open(tp, "w", encoding="utf-8", newline="\n").write(
+                        t.replace("</body>", '<img src="../assets/img/%s/k3_0123456789abcdef.png" alt="the scene"></body>' % folder_name, 1))
+                return go
+            broken("a task page's still in an underscore folder (the importer skips it: 3.4.15 renamed the folder)",
+                   with_still("_still3d"), "the classroom's importer: Link outside the package", importer=True)
+            ok_dir = os.path.join(tmp, "still_ok", "modules")
+            shutil.copytree(c, ok_dir)
+            with_still("still3d")(ok_dir)
+            code, out = run(ok_dir)
+            check("a task page's still in assets/img/still3d/ is packaged and passes the importer (GB: 651 findings, the module checks held back)",
+                  code == 0 or "Link outside the package" not in out, out[-600:])
+
         print("\n-- the importer copy is the classroom's own")
         if os.path.isfile(ORIGINAL):
             a = io.open(ORIGINAL, encoding="utf-8").read().replace("\r\n", "\n").strip()

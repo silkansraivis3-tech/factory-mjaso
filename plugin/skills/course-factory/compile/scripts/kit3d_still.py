@@ -5,7 +5,7 @@
 
 The picture is the scene itself - its own camera, frame and labels - drawn by the kit's still renderer
 (course-visuals/kit3d/scripts/shot3d.mjs) from studio3d.html with &still=1, which leaves out the viewer's buttons and
-caption. It is kept in assets/img/_still3d/ under the hash of the scene, the kit's files and the size, so a rebuild with
+caption. It is kept in assets/img/still3d/ under the hash of the scene, the kit's files and the size, so a rebuild with
 nothing changed draws nothing.
 """
 from __future__ import annotations
@@ -26,7 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 KIT = os.path.join(SKILLS, "course-visuals", "kit3d")
 SHOT = os.path.join(KIT, "scripts", "shot3d.mjs")
-OUT_DIR = "assets/img/_still3d"
+OUT_DIR = "assets/img/still3d"                  # the stills a page shows: no underscore - the classroom's importer skips a folder that starts with one
+CACHE_DIR = "assets/img/_still3d"               # what only the build reads: the tap boxes beside a still, and stills made before 3.4.15
 W, H = 1280, 720
 
 
@@ -55,10 +56,15 @@ BOXES_JS = ("JSON.stringify({size: [k3.scene.W, k3.scene.H], boxes: k3.info().pa
             " var b = k3.scene.boxOf([id]); return [id, b ? k3.scene.screenBox(b) : null]; })})")
 
 
+def _sidecar(mdir, rel):
+    """where the tap boxes of the still `rel` are kept (the internal folder, never shipped)"""
+    return os.path.join(mdir, CACHE_DIR.replace("/", os.sep), os.path.basename(rel)[:-4] + ".json")
+
+
 def still_boxes(mdir, rel):
     """{part id: [left, top, width, height] in % of the still} of a tap still (still_png tap=True), {} when none"""
     try:
-        with io.open(os.path.join(mdir, rel.replace("/", os.sep)[:-4] + ".json"), encoding="utf-8") as fh:
+        with io.open(_sidecar(mdir, rel), encoding="utf-8") as fh:
             d = json.load(fh)
     except (OSError, ValueError):
         return {}
@@ -81,7 +87,11 @@ def still_png(spec_text, mdir, parts_path=None, tap=False):
     name = still_name(spec_text, parts_text, tap)
     rel = "%s/%s" % (OUT_DIR, name)
     out = os.path.join(mdir, rel.replace("/", os.sep))
-    if os.path.isfile(out) and os.path.getsize(out) > 0 and (not tap or os.path.isfile(out[:-4] + ".json")):
+    old = os.path.join(mdir, CACHE_DIR.replace("/", os.sep), name)             # a still made before 3.4.15 is moved, not drawn again
+    if not os.path.isfile(out) and os.path.isfile(old):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        shutil.copy2(old, out)
+    if os.path.isfile(out) and os.path.getsize(out) > 0 and (not tap or os.path.isfile(_sidecar(mdir, rel))):
         return rel, ""
     try:
         json.loads(spec_text)
@@ -114,7 +124,8 @@ def still_png(spec_text, mdir, parts_path=None, tap=False):
             probe = json.loads(r.stdout.strip().splitlines()[-1]).get("probe")
             if not probe:
                 return "", "the 3D scene's tappable parts could not be measured on the still"
-            with io.open(out[:-4] + ".json", "w", encoding="utf-8") as fh:
+            os.makedirs(os.path.dirname(_sidecar(mdir, rel)), exist_ok=True)
+            with io.open(_sidecar(mdir, rel), "w", encoding="utf-8") as fh:
                 fh.write(probe)
         shutil.move(part, out)
         return rel, ""

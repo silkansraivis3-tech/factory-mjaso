@@ -42,8 +42,8 @@ try:
     fig = tp.figure_for(q, {"figure": "s01.kit3d.json", "alt": "the scene"}, tmp, None, probs, "q01", show_only=True)
     check("a task screen with a kit3d figure compiles", fig is not None and not probs, probs)
     html = fig.html(False) if fig else ""
-    check("it shows an <img> of a PNG", '<img' in html and ".png" in html and "kit3d" not in html.replace("_still3d", ""), html)
-    png = os.path.join(tmp, "assets", "img", "_still3d")
+    check("it shows an <img> of a PNG", '<img' in html and ".png" in html and "kit3d" not in html.replace("still3d", ""), html)
+    png = os.path.join(tmp, "assets", "img", "still3d")
     files = os.listdir(png) if os.path.isdir(png) else []
     p = os.path.join(png, files[0]) if files else ""
     head = open(p, "rb").read(8) if p else b""

@@ -54,7 +54,7 @@ def main():
         check("the picture is a PNG still and every part is a tap area", ".png" in sec and "kit3d" not in sec and len(hots) >= 5, (len(hots), sec[:300]))
         check("the still names no part (no label on it)", "k3-pill" not in sec and "k3-labels" not in sec)
         sidecar = [f for f in os.listdir(os.path.join(md, "assets", "img", "_still3d")) if f.endswith(".json")]
-        boxes = kit3d_still.still_boxes(md, "assets/img/_still3d/" + sidecar[0].replace(".json", ".png")) if sidecar else {}
+        boxes = kit3d_still.still_boxes(md, "assets/img/still3d/" + sidecar[0].replace(".json", ".png")) if sidecar else {}
         check("tap areas lie inside the still", boxes and all(0 <= b[0] and 0 <= b[1] and b[0] + b[2] <= 100.01 and b[1] + b[3] <= 100.01 for b in boxes.values()), boxes)
         r = tte.drive(exe, pages[0], [["q01", [["eval", "var h = s.querySelectorAll('.hot'); var r = [].filter.call(h, function (x) { return x.getAttribute('data-key') && /tank_sphere/.test(x.textContent); })[0]; r.click();"]], True]], tmp, size=(1280, 800))
         check("the page runs and a tap on the named part is taken", not r.get("errors") and "q01" in str(r.get("steps")), r)
