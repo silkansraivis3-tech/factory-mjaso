@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fixture - an unnumbered line under numbered steps is a note, not a selected step (audit_deck.js "mark")</title>
+<link rel="stylesheet" href="../../../course-module-ui/templates/tokens.css">
+<link rel="stylesheet" href="../../../course-module-ui/templates/deck.css">
+<style>
+  html,body{margin:0;height:100%}
+  .slide{display:none;position:absolute;inset:0}
+  .slide.active{display:block}
+  .slide-body{position:absolute;inset:0;overflow:auto}
+</style></head>
+<body>
+<main id="stage">
+  <section class="slide" id="s1"><div class="slide-body"><div class="copy">
+    <ol class="steps">
+      <li data-i="1"><span class="n">1</span> Read the cargo data sheet.</li>
+      <li data-i="2"><span class="n">2</span> Read the compatibility chart.</li>
+      <li data-i="3">First: the cargo data sheets, then the chart.</li>
+    </ol>
+    <div class="mediabar"><button data-act="next" style="width:60px;height:60px">Next</button></div>
+  </div></div></section>
+</main>
+<pre id="out"></pre>
+<script src="../scripts/audit_deck.js"></script>
+<script>
+  AuditDeck.all().then(function (res) {
+    var f = (res.failingSlides || [])[0] || {};
+    document.getElementById("out").textContent = JSON.stringify({mark: (res.totals || {}).mark || 0, verdict: res.verdict || "",
+      marks: f.mark || []});
+  });
+</script>
+</body></html>

@@ -422,6 +422,10 @@
       g.els.push(k.el);
     });
     groups.forEach(function (g) {
+      /* a line with no number badge among numbered lines is a note under the steps, not a step to compare */
+      if (g.els.some(function (el) { return el.querySelector(".n"); })) {
+        g.els = g.els.filter(function (el) { return el.querySelector(".n"); });
+      }
       if (g.els.length < 3) { return; }
       var looks = g.els.map(function (el) {
         var n = el.querySelector(".n");

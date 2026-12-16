@@ -34,6 +34,7 @@ from test_audit_drawing import browser, browser_slots  # noqa: E402
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 FIX = Path(__file__).resolve().parent.parent / "fixtures" / "deck_rise_in.html"
 MARK = FIX.parent / "deck_mark.html"
+NOTE = FIX.parent / "deck_note_line.html"
 LOGO = FIX.parent / "deck_logo_overhang.html"
 FLOOR = FIX.parent / "deck_svg_floor.html"
 TAP = FIX.parent / "deck_tap_hitbox.html"
@@ -73,6 +74,9 @@ def main():
         old = run(exe, prof, "?old", MARK)
         check("the old look: the amber box marked .cur looks like itself at rest - mark fails",
               bool(old) and old.get("mark", 0) >= 1 and any(m.get("looksLike") == "itself" for m in old.get("marks", [])), old)
+        note = run(exe, prof, "", NOTE)
+        check("two numbered steps plus an unnumbered note line audit clean: the note is not a selected-at-rest step",
+              bool(note) and note.get("mark") == 0 and note.get("marks") == [], note)
         # 2.62.0 - the official logo's clear space hangs below the template's top line: a pseudo-element, no words
         logo = run(exe, prof, "", LOGO)
         check("the logo box hanging 35 px below the top line of a photograph slide is no scroll (IGF M04 s01, s08)",
