@@ -514,6 +514,8 @@ body.dark-active #counter b{color:var(--navy)}
 .dark.L-recap .steps>li{border-top-color:var(--blue)}
 .dark.L-recap .asks{color:var(--white)}
 .L-recap .words{justify-content:flex-start;padding-top:3vh}
+/* the rows share the height under the title (the free space between and around them), so a tall screen is filled, not a huddle at the top */
+.L-recap .steps{flex:1 1 auto;min-height:0;align-content:space-evenly}
 
 /* ------------------------------------------------------------------ dense: more words than the layout holds */
 .slide.dense{--fs:clamp(22px,2.45vmin,30px);--fs-lead:clamp(22px,2.8vmin,34px);--fs-h:clamp(28px,4.2vmin,52px)}
