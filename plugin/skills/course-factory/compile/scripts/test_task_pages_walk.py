@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -118,6 +119,9 @@ check("CSS: the line spans the picture's layouts (tap the picture, label the dra
 # the engine
 check("CSS: the lines are shorter once checked", ".checked .doc .opt{min-height:42px" in CSS)
 check("CSS: a drawing that is not wide has its cards beside it", '.scr[data-pic="lab"]' in CSS and tp.LAB_SIDE_AR > 1)
+_lab = re.search(r'data-pic="lab"\] \.ga\.lab\{--gaw:min\(100%,calc\(\(100vh - (\d+)px\)', CSS)
+check("CSS: the drawing to label leaves room for the Check bar under its lowest label box (Gas Basic M10 q18, 1024 x 768)",
+      bool(_lab) and int(_lab.group(1)) >= 300, _lab and _lab.group(0))
 check("CSS: the label box stays visible on the Navy screens", ".th-n .ga .lbox.zone{" in CSS)
 check("CSS: a long match has its cards in one column beside the names",
       '.scr[data-many="1"][data-mech="match"].on>.tray{grid-template-columns:1fr}' in CSS)

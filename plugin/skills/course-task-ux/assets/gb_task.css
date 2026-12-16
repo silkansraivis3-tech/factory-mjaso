@@ -201,7 +201,7 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-pic="lab"]>.q,.scr[data-pic="lab"]>.opts-say{grid-column:1/-1}
   .scr[data-pic="lab"]>.opts-say{grid-row:2}
   .scr[data-pic="lab"]>.stage{grid-column:1;grid-row:3}
-  .scr[data-pic="lab"] .ga.lab{--gaw:min(100%,calc((100vh - 280px) * var(--ar,1.6)))}
+  .scr[data-pic="lab"] .ga.lab{--gaw:min(100%,calc((100vh - 310px) * var(--ar,1.6)))}   /* the drawing's foot, where the lowest label box lies, stays above the Check bar (1024 x 768) */
   .scr[data-pic="lab"]>.tray{grid-column:2;grid-row:3;margin:0;max-width:none;min-width:0;box-sizing:border-box;align-content:flex-start}
   .scr[data-pic="lab"]>.tray .chip{width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}   /* a card wraps its words inside the tray, never past its edge (1024 x 768) */
   .scr[data-pic="lab"]>.why{grid-column:2;grid-row:3;margin:0;flex-direction:column;align-self:center}
