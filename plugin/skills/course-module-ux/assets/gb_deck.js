@@ -633,6 +633,17 @@ var GBZoom = (function (w, d) {
     return { x: ox + px * sc, y: oy + py * sc, ox: ox, oy: oy, dw: iw * sc, dh: ih * sc, W: W, H: Hh };
   }
 
+  /* the stops that are not lines: the question, and its answer when there is one (an element with a data-k and no data-i).
+     A slide with a question and no answer has one, not two - the last line then gets its own stop (Gas Basic M11 s05b) */
+  function extraStops(s) {
+    var seen = {}, n = 0;
+    each(qa('[data-k]:not([data-i])', s), function (x) {
+      var k = x.getAttribute('data-k');
+      if (!seen[k]) { seen[k] = 1; n++; }
+    });
+    return Math.max(1, n);
+  }
+
   /* what a slide's parts do at each stop */
   var PARTS = [
     /* pins: placed on the photograph's own pixels */
@@ -663,7 +674,7 @@ var GBZoom = (function (w, d) {
       };
       var want = function (k, n) {
         var f = fig(), d3 = !!(f && f.goStep && f.steps), st = f ? (d3 ? f.steps() : f.spec && f.spec.steps) || [] : [];
-        var seen = ask ? n - 2 : n, last = k >= n - 1, c = 0, i, top, named = false;
+        var seen = ask ? n - extraStops(s) : n, last = k >= n - 1, c = 0, i, top, named = false;
         if (!f) { return -1; }
         for (i = 0; i < st.length; i++) { if (st[i].line != null) { named = true; } }
         if (!named) { return -1; }
@@ -692,7 +703,7 @@ var GBZoom = (function (w, d) {
       try { st = JSON.parse(js ? js.textContent : '[]') || []; } catch (e) { st = []; }
       for (i = 0; i < st.length; i++) { if (st[i] && st[i].line != null) { named = true; } }
       var want = function (k, n) {
-        var seen = ask ? n - 2 : n, c = 0, j, top;
+        var seen = ask ? n - extraStops(s) : n, c = 0, j, top;
         if (k >= n - 1) { return Infinity; }
         if (!named) { return k; }
         for (j = 0; j < st.length; j++) {

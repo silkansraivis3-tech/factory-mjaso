@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.4.12 deck: a steps slide with a stepping 3D scene and a question but no answer showed its last scene step only together with the question (the stop before it repeated the stop before that - the walk's "Next changes nothing", GB M11 s05b); each scene step now has its own stop. Test: test_kit3d.py walks four lines, four steps and a question (0, 1, 2, 3, 3).
 - 3.4.11 slides: a build-sheet knob `"fit": "contain"` shows a scanned drawing or photograph whole and centred, never cropped - in photo-full (the words in a strip under it), figure-stage and steps; the compose audit takes no empty band from it (GB M04 s36, cropped to 71 %). Test: test_picture_contain.py (a wide and a tall scan at three sizes).
 - 3.4.10 task screens: the cards of a plan to build beside a picture are never under 44 px (they were 42 px, GB M04 q14, q23, q42; L42). Test: test_task_picture_fit.py asserts every card is 44 px or more, with a short-card plan added.
 - 3.4.9 task screens: a long plan to build (five long cards) with a picture clears the Check bar at 1024 x 768 and 1280 x 720 - the cards in one column with tighter spacing, the picture down to 60 px in the question row (GB M04 q44 ran 59 px under). Test: test_task_picture_fit.py gains the five-card plan.

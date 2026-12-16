@@ -178,6 +178,19 @@ plan("deck", [
      "probe": J % ("(function(){return {active:document.querySelector('.slide.active').id,step:%s.info().step}})()" % API)},
 ], "--w=1280", "--h=800")
 
+# ---------------------------------------------------------------- in a deck: four lines, four scene steps and a question (Gas Basic M11 s05b)
+ASK = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_ask.html"
+_AT = J % ("(function(){var i=%s.info();return {step:i.step,at:document.querySelector('.slide.active').getAttribute('data-at'),"
+           "cur:[].map.call(document.querySelectorAll('#s2 .cur'),function(x){return x.getAttribute('data-k')}).join(',')}})()" % API)
+plan("ask", [
+    {"url": ASK, "wait": "document.getElementById('startBtn')", "do": ["document.getElementById('startBtn').click()", "document.getElementById('btnNext').click()"],
+     "settle": 1500, "probe": _AT},
+    {"do": "document.getElementById('btnNext').click()", "settle": 1200, "probe": _AT},
+    {"do": "document.getElementById('btnNext').click()", "settle": 1200, "probe": _AT},
+    {"do": "document.getElementById('btnNext').click()", "settle": 1200, "probe": _AT},
+    {"do": "document.getElementById('btnNext').click()", "settle": 1200, "probe": _AT},
+], "--w=1280", "--h=800")
+
 # ---------------------------------------------------------------- in a deck: a picture side running to the corner where Back and Next sit
 SIDE = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_side.html"
 CLEAR = J % ("(function(){var c=document.getElementById('chrome').getBoundingClientRect(),out=[];"
@@ -358,6 +371,13 @@ check("in a deck: a label is the deck's button for its part", c.get("sel") == "t
 check("in a deck: Next after the last step turns the slide", d == "s3", d)
 check("in a deck: Back returns to the scene", e.get("active") == "s2", e)
 check("in a deck: no page error", not any(x.get("errors") for x in r), [x.get("errors") for x in r])
+
+r = R["ask"]
+seq = [(x.get("probe") or {}).get("step") for x in r]
+check("in a deck: four lines, four scene steps and a question - each Next shows its own step (0, 1, 2, 3), the question on the last view "
+      "(Gas Basic M11 s05b: the fourth step was never shown alone)", seq == [0, 1, 2, 3, 3], seq)
+check("in a deck: the fourth line is lit with its step, the question after it",
+      (r[3].get("probe") or {}).get("cur") == "3" and "4" in ((r[4].get("probe") or {}).get("cur") or ""), [(x.get("probe") or {}).get("cur") for x in r])
 
 for (_w, _h), (_k, _what) in ((s, k) for s in SIZES for k in (("side", "a picture side on the right"), ("stage", "a figure-stage slide"))):
     a = R["%s%dx%d" % (_k, _w, _h)][0]
