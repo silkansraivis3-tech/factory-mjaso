@@ -230,6 +230,12 @@ html{scroll-padding-top:var(--state-h);scroll-padding-bottom:var(--dock-h)}
   .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument .ga{
     --gaw:min(32vw,calc(clamp(90px,calc(100vh - 700px),240px) * var(--ar,1.6)))}
   .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on>.instrument~*{grid-column:1/-1}
+  /* long actions and reasons beside a picture: tighter rows (never under 44 px), so the last reason clears the Check bar at
+     1024 x 768 (GB M19 sc1 q02: the foot stood 8 to 110 px under it) */
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on .cj .opt{padding-top:6px;padding-bottom:6px;min-height:44px;font-size:18px;line-height:1.25}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on .cj .opts{gap:6px}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on .cj .phead{margin:0 0 4px}
+  .scr[data-mech="choose_and_justify"]:not([data-pic]):not([data-many]):has(>.instrument).on .cj{gap:12px;margin-top:0}
   /* ... the same for a timeline and a plan to build (GB M04 q14, q23, M08 q03, M12 m06, M13 q02): the picture at the end of the
      question's row; a plan's places and its cards stand side by side under it, as the full-width halves of a timeline do */
   .scr:is([data-mech="build_the_plan"],[data-mech="timeline"]):not([data-pic]):not([data-many]):has(>.instrument).on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

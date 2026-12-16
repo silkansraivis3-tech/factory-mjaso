@@ -2,6 +2,7 @@
 
 One line per change. Older history: git log before `factory-rework`.
 
+- 3.4.13 task screens: choose the answer and the reason with a picture and long actions and reasons - tighter rows (18 px words, 44 px tap rows, smaller gaps) so the last reason clears the Check bar at 1024 x 768 and 1280 x 720 (GB M19 sc1 q02 ran 8 to 110 px under). Test: test_choice_picture_fit.py (single choice and choose-and-reason, four sizes).
 - 3.4.12 deck: a steps slide with a stepping 3D scene and a question but no answer showed its last scene step only together with the question (the stop before it repeated the stop before that - the walk's "Next changes nothing", GB M11 s05b); each scene step now has its own stop. Test: test_kit3d.py walks four lines, four steps and a question (0, 1, 2, 3, 3).
 - 3.4.11 slides: a build-sheet knob `"fit": "contain"` shows a scanned drawing or photograph whole and centred, never cropped - in photo-full (the words in a strip under it), figure-stage and steps; the compose audit takes no empty band from it (GB M04 s36, cropped to 71 %). Test: test_picture_contain.py (a wide and a tall scan at three sizes).
 - 3.4.10 task screens: the cards of a plan to build beside a picture are never under 44 px (they were 42 px, GB M04 q14, q23, q42; L42). Test: test_task_picture_fit.py asserts every card is 44 px or more, with a short-card plan added.
