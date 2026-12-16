@@ -252,9 +252,12 @@ def main():
                                 reveal="Because.", reveal_lines=["Because."]))
     check("a drawing that lights its lines beside a question: a stop a line, the question, its answer",
           sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1", "2", "3", "4"], out)
-    out, _, notes = dr.render(slide(layout="steps", fig=LINED, fig_walks=True, lines=lines("1", "2", "3", "4", "5", "6"), ask="Why?",
+    out, _, _ = dr.render(slide(layout="steps", fig=LINED, fig_walks=True, lines=lines("1", "2", "3", "4", "5"), ask="Name each part."))
+    check("five lines a drawing lights beside a question, no answer: a stop a line and the question (GB M17 s07)",
+          sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1", "2", "3", "4", "5"], out)
+    out, _, notes = dr.render(slide(layout="steps", fig=LINED, fig_walks=True, lines=lines("1", "2", "3", "4", "5", "6", "7"), ask="Why?",
                                     reveal="Because.", reveal_lines=["Because."]))
-    check("... but past four lines the lines show whole and only the answer is a Next",
+    check("... but past six lines the lines show whole and only the answer is a Next",
           sorted(set(re.findall(r'data-k="(\d+)"', out))) == ["0", "1"], out)
     out, _, notes = dr.render(slide(layout="steps", fig=IMG, is_photo=True, aspect=1.3, build=True, lines=lines("1", "2", "3", "4", "5", "6", "7")))
     check("the writer's \"build\" steps a list one line a stop - and a note says it is too many Nexts",

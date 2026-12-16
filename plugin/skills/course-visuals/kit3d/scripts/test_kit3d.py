@@ -191,6 +191,12 @@ plan("ask", [
     {"do": "document.getElementById('btnNext').click()", "settle": 1200, "probe": _AT},
 ], "--w=1280", "--h=800")
 
+ASK5 = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_ask5.html"
+plan("ask5", [
+    {"url": ASK5, "wait": "document.getElementById('startBtn')", "do": ["document.getElementById('startBtn').click()", "document.getElementById('btnNext').click()"],
+     "settle": 1500, "probe": _AT},
+] + [{"do": "document.getElementById('btnNext').click()", "settle": 1200, "probe": _AT}] * 5, "--w=1280", "--h=800")
+
 # ---------------------------------------------------------------- in a deck: a picture side running to the corner where Back and Next sit
 SIDE = BASE + "course-visuals/kit3d/scripts/fixtures/deck_kit3d_side.html"
 CLEAR = J % ("(function(){var c=document.getElementById('chrome').getBoundingClientRect(),out=[];"
@@ -371,6 +377,11 @@ check("in a deck: a label is the deck's button for its part", c.get("sel") == "t
 check("in a deck: Next after the last step turns the slide", d == "s3", d)
 check("in a deck: Back returns to the scene", e.get("active") == "s2", e)
 check("in a deck: no page error", not any(x.get("errors") for x in r), [x.get("errors") for x in r])
+
+r = R["ask5"]
+seq5 = [(x.get("probe") or {}).get("step") for x in r]
+check("in a deck: five lines, six scene steps (the first with no line) and a question - every scene step 1 to 5 gets its own Next, the "
+      "question on the last view (Gas Basic M17 s07)", all(n in seq5 for n in (1, 2, 3, 4, 5)) and seq5[-1] == 5 and seq5 == sorted(seq5), seq5)
 
 r = R["ask"]
 seq = [(x.get("probe") or {}).get("step") for x in r]
