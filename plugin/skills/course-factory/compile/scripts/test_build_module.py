@@ -545,8 +545,11 @@ def streak_part():
     after = json.load(io.open(path, encoding="utf-8"))
     check("a finding a build does not print starts again; a clean build starts every count again",
           not any("s02" in k for k in after) and b.streak(path, []) == {} and b.stop_lines({}, "M02") == [], after)
+    note = "  (3 of the findings above concern the course's own pages or another module - the check after assembly's)"
+    check("the answer's own note on findings that are another check's is no key", b.finding_keys(say + [note]) == keys,
+          b.finding_keys(say + [note]))
     # 2.150.3 - a --draft build always says the script is not approved: that finding is expected, never counted
-    dsay = ["COMPILE - 1 problem(s) to fix:", "  - the script is not approved - what was built is a preview only, never handed over",
+    dsay =["COMPILE - 1 problem(s) to fix:", "  - the script is not approved - what was built is a preview only, never handed over",
             "WORDS (instructor) - 1 problem(s):", "  - the content script of module 1 is not approved (or changed after approval) - "
             "the slides must be built from an approved script (L29)", "  - slide s03 (Slide 3): small text 11 px"]
     dkeys = b.finding_keys(dsay, True)

@@ -55,7 +55,7 @@ the course-factory skill folder.
   twelve times. `walk_review.py order <master>` fails a course built past a module with no clean look.
 - **Two looks, never a third.** Stage 5: first review, one fix round by the builder, one review of the new sheet. What
   still fails goes on the operator's list (`walk_review.py accept` / `reopen` are the operator's own).
-- **Fixes after the build** are `fix/GUIDE.md`, not this workflow.
+- **After the build:** `fix/GUIDE.md`. **Every session's job rules:** `RUN_RULES.md`.
 
 ## The expert's decisions, and the AI standing in
 
@@ -80,5 +80,5 @@ Notes: brand, and variety short of a run of three alike. Gate 7 is a person's ch
 
 ## Limits of one computer
 
-Builds queue on the browser slots (`scripts/browser_slots.py`); at most `args.wave` module pipelines at once (default 4);
+Builds queue on the browser slots; at most `args.wave` module pipelines at once (default 4);
 the Workflow tool caps subagents at 20.

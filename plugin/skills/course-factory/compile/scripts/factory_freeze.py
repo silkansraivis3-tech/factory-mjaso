@@ -138,6 +138,18 @@ def queue_rows(course):
     return [l for l in lines if l.startswith("| 2")]
 
 
+def course_folder(arg):
+    """(the course's work folder, "") for a course argument, or (None, why not). A folder that does not exist (a commit
+    typed in its place) is refused; the course's working_claude folder means the course folder above it."""
+    import workspace
+    path = os.path.abspath(arg)
+    if not os.path.isdir(path):
+        return None, "%s is not an existing folder - give the course folder (the one that holds working_claude)" % arg
+    if os.path.basename(path.rstrip("\\/")).lower() == workspace.CLAUDE:
+        path = os.path.dirname(path)
+    return workspace.work_folder(path, create=False), ""
+
+
 def main(argv=None):
     import argparse
     import workspace
@@ -154,7 +166,10 @@ def main(argv=None):
     q.add_argument("--module", default="")
     q.add_argument("--slide", default="")
     o = ap.parse_args(argv)
-    course = workspace.work_folder(o.course, create=False)
+    course, why = course_folder(o.course)
+    if not course:
+        print("Not done - " + why)
+        return 2
     commit, dirty = factory_state()
     if o.cmd == "pin":
         if dirty or not commit:

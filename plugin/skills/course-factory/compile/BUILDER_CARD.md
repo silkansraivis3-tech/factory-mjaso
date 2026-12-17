@@ -62,9 +62,14 @@ python compile/scripts/build_module.py <course> --module N --slides s05,s10     
 - **Pins:** before building a pins slide, look at `python compile/scripts/pin_proof.py <course> --module N --slides sNN`
   (a PNG of the photo with each pin where the deck puts it and each screen's crop); fix `"spots"` until every pin sits on
   its part.
-- Run build_module.py in the foreground with the shell's longest timeout (600000 ms). `STILL BUILDING` (exit 3): run the
-  same command with `--wait` until it answers. Never a second build meanwhile, never an edit while it runs, never end your
-  turn while it runs.
+- Run build_module.py as a harness-tracked background command (`run_in_background`), or in a subagent, so its exit wakes
+  you; in a one-shot shell call, in the foreground with the longest timeout (600000 ms). `STILL BUILDING` (exit 3): run the
+  same command with `--wait` the same way until it answers. Never a second build meanwhile, never an edit while it runs.
+  Never end your turn "waiting" on a job nothing tracks (a command you started with `&`, a console left running).
+- Builds only through the course's gate (`build_gate.py`, one at a time), and never while factory tests run in the same
+  factory tree: a scratch file there makes the tree dirty and stops every build.
+- After the pin moves ("Stopped - the factory ... pinned"): read `working_claude/FACTORY_PIN.json`, then run the same command
+  again; do not stop, and do not use `--factory-change`.
 
 ## What a builder must also know
 - 2D figures are words and data in the n2d starters code chose (`course-visuals/n2d/SPEC.md`), never positions - a

@@ -88,6 +88,32 @@ with tempfile.TemporaryDirectory() as tmp:
     rows = f.queue_rows(course)
     check("the queue keeps finding, file, module and slide", len(rows) == 2 and "deck_render.py" in rows[0] and "M05 s12" in rows[0], rows)
 
+    # pin writes only <course>\working_claude\FACTORY_PIN.json, whatever it is given
+    pcourse = os.path.join(tmp, "pcourse")
+    os.makedirs(os.path.join(pcourse, "working_claude"))
+    real_state, here = f.factory_state, os.getcwd()
+    f.factory_state = lambda cwd=None: ("c0ffee" * 6 + "abcd", False)
+    try:
+        os.chdir(tmp)
+        before = sorted(os.listdir(tmp)) + sorted(os.listdir(HERE))
+        for bad in ("cda6a1e", os.path.join(tmp, "no", "such", "folder")):
+            code = f.main(["pin", bad])
+            check("pin %s: refused, exit code is an error" % os.path.basename(bad), code not in (0, None), code)
+        check("... and nothing was created beside the tmp folder or in the factory tree",
+              before == sorted(os.listdir(tmp)) + sorted(os.listdir(HERE)), before)
+        check("... the bad commit argument made no folder of its own", not os.path.exists(os.path.join(HERE, "cda6a1e")))
+        code = f.main(["pin", os.path.join(pcourse, "working_claude")])
+        check("pin <course>\\working_claude pins the course above it", code == 0 and os.path.isfile(
+            os.path.join(pcourse, "working_claude", f.PIN_FILE)) and not os.path.exists(os.path.join(pcourse, "working_claude",
+                                                                                                   "working_claude")))
+        code = f.main(["pin", pcourse])
+        check("pin <course> writes the same file", code == 0 and f.read_pin(pcourse)["commit"].startswith("c0ffee"))
+        code = f.main(["queue", "add", "cda6a1e", "x"])
+        check("queue add on a bad course argument is refused too", code not in (0, None) and not os.path.exists("cda6a1e"), code)
+    finally:
+        f.factory_state = real_state
+        os.chdir(here)
+
 src = io.open(os.path.join(HERE, "build_module.py"), encoding="utf-8").read()
 check("build_module.py gates on the factory", "factory_freeze.gate(" in src and "--factory-change" in src)
 check("build_module.py writes the factory into _last.json", '"factory": fz_record' in src)

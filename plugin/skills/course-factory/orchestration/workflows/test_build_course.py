@@ -80,6 +80,15 @@ def main():
           "script/GUIDE.md" in w and "NOTHING else" in w and "BUILDER_CARD" not in w, w[:200])
     check("the builder reads the builder card and nothing else, and never signs a review",
           "BUILDER_CARD.md" in b and "nothing else" in b and "Never run walk_review.py" in b, b[:200])
+    rules_page = io.open(os.path.join(os.path.dirname(HERE), "RUN_RULES.md"), encoding="utf-8").read()
+    check("RUN_RULES.md: tracked background jobs, never a turn ended waiting, pin read and retried, the watcher on "
+          "_build + figures + COURSE_STATE.md, builds through the gate and never beside factory tests; the guide points to it",
+          all(x in rules_page for x in ("run_in_background", "never ends a turn \"waiting\"", "FACTORY_PIN.json", "`working_claude/figures`",
+                                        "`working_claude/_build`", "COURSE_STATE.md", "build_gate.py", "never alongside factory tests"))
+          and "RUN_RULES.md" in GUIDE, rules_page[-600:])
+    check("the builder card says the same to every queue session",
+          all(x in builder_card for x in ("run_in_background", "end your turn \"waiting\"", "FACTORY_PIN.json", "build_gate.py",
+                                          "never while factory tests run")), builder_card[3000:4200])
     look = prompt_of("look")
     check("the visual review reads the contact sheet for the whole and judges every slide at full size, by someone who did "
           "not build it, signed with the builders named", "did NOT build" in look and "contact sheet" in look
