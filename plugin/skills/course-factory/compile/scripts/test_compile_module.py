@@ -1358,7 +1358,7 @@ def layouts_part(tmp):
     h = cm.slide_html({"module": 1, "title": "T", "screens": [cmp_]}, cmp_, 5, 9, {"items": items}, md, None, "f", [])
     check("compare: the build sheet's \"items\" - each a photo in its own shape, its name and one line",
           'data-layout="compare"' in h and h.count('class="col"') == 3 and "<h3 data-script-ignore>Radar</h3>" in h
-          and h.count('class="pic photo keep"') == 3, h[:1200])
+          and h.count('class="pic photo keep') == 3 and h.count('class="pic photo keep fit"') == 1, h[:1200])      # the tall one (600 x 800) is fitted whole
 
 
 def credit_part(tmp):
