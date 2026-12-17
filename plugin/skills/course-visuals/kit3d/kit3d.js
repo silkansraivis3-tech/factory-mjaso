@@ -1902,6 +1902,8 @@
         out.unsupported.push({ part: b.id, type: b.type, fault: 'floats', bottom: r2(b.box.min.y), drop: r2(drop), onto: onto || 'the floor', near: near, gap: r2(ng) });
         return;
       }
+      /* a hose that is one piece of a hand-built assembly (more entries share its id) ends on its own instrument */
+      if ((S.spec.parts || []).filter(function (q) { return q && q.id === b.id; }).length > 1) { return; }
       ['end0', 'end1'].forEach(function (e) {
         var at = b.anchors && b.anchors[e];
         if (!at || at[1] <= floor + tol) { return; }
@@ -3034,7 +3036,7 @@
       k.cyl('x', 0.07, 0.6, c[2], (x0 + x1) / 2 + c[1] * 0.0, c[0], -0.3, { seg: 14 });
       k.cyl('x', 0.12, 0.04, fl, x1, c[0], -0.3, { seg: 16 });
     });
-    k.anchor('label', [0, 1.3, 0]);
+    k.anchor('label', [0.4, 1.07, 0.45]);                                                       /* on the cover, clear of the pump motor */
     sub('column');
     var yp = ybot - 0.35;
     k.cyl('y', 0.2, 1.1 - yp, k.mat('yellow'), 0, (1.1 + yp) / 2, 0, { seg: 20 });
@@ -3043,10 +3045,10 @@
     k.cone([0, yp - 0.02, 0], [0, -1, 0], 0.28, 0.16, dark);                                    /* the suction bell */
     k.anchor('label', [0, 1.8, 0]);
     sub('sample');
-    k.cyl('y', 0.02, 1.0 - ybot * 0.55 + 0.4, ste, 0.32, (1.4 + ybot * 0.55) / 2 + 0.0, -0.25, { seg: 8 });
-    k.cyl('y', 0.05, 0.1, dark, 0.32, 1.15, -0.25, { seg: 10 });
-    k.box(0.1, 0.07, 0.07, dm, 0.32, 1.2, -0.25);
-    k.anchor('label', [0.32, 1.3, -0.25]);
+    k.cyl('y', 0.02, 1.0 - ybot * 0.55 + 0.4, ste, 0.32, (1.4 + ybot * 0.55) / 2 + 0.0, 0.25, { seg: 8 });   /* in front of the pump column */
+    k.cyl('y', 0.05, 0.1, dark, 0.32, 1.15, 0.25, { seg: 10 });
+    k.box(0.1, 0.07, 0.07, dm, 0.32, 1.2, 0.25);
+    k.anchor('label', [0.32, 1.225, 0.25]);
     sub('temp');
     var ty = ybot * 0.78;
     k.cyl('y', 0.025, 1.3 - ty, ste, 0.42, (1.3 + ty) / 2, -0.12, { seg: 8 });
@@ -4066,7 +4068,7 @@
     k.seg([-1.9, 0.07, 1.7], [-2.5, 0.07, 2.3], 0.035, ste, { seg: 10 });                                               /* the probe tube */
     k.ball(0.055, k.mat('steel_dark'), -2.54, 0.07, 2.34, { seg: 10 });
     k.anchor('label', [-1.2, 0.7, 0.6]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);
     k.state(self.id + '.reading', 0, function (v) { set(fix1(20.9 - v * 15.9)); });
     k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
   });
@@ -4118,7 +4120,7 @@
     k.seg([-3.3, 0.07, 2.85], [-3.7, 0.07, 3.6], 0.035, ste, { seg: 10 });
     k.ball(0.055, dk, -3.74, 0.07, 3.67, { seg: 10 });
     k.anchor('label', [-3.3, 0.1, 2.85]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);       /* the instrument's own name: in its body */
     k.state(self.id + '.reading', 0, function (v) { set(String(Math.round(v * 100))); });
     k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
     k.state(self.id + '.squeeze', 0, function (v) { g.scale.set(1 + 0.12 * v, 1 - 0.32 * v, 1 - 0.32 * v); });
@@ -4161,7 +4163,7 @@
     k.cyl('x', 0.04, 0.44, dk, 0, 0.42, -D / 2 - 0.1, { seg: 10 });                                                  /* the spring and the jaw */
     rbox(k, 0.44, 0.5, 0.03, 0.03, dk, 0, 0.3, -D / 2 - 0.15).rotation.x = 0.22;
     k.anchor('label', [0, 1.43, -D / 2 - 0.1]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);
     k.state(self.id + '.reading', 0, function (v) {
       sets.O2(fix1(20.9 - v * 1.9)); sets.LEL(String(Math.round(v * 15))); sets.H2S(String(Math.round(v * 12))); sets.CO(String(Math.round(v * 45)));
     });
@@ -4219,7 +4221,7 @@
     var e1 = pts[pts.length - 1], e0 = pts[pts.length - 2], dx = e1[0] - e0[0], dz = e1[2] - e0[2], dl = Math.sqrt(dx * dx + dz * dz);
     k.seg(e1, [e1[0] + dx / dl * 0.3, 0.07, e1[2] + dz / dl * 0.3], 0.085, ste, { seg: 12 });                           /* the weighted probe */
     k.anchor('label', [1.7, 0.1, 0.8]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);
     k.state(self.id + '.reading', 0, function (v) {
       set(fix1(v * 5)); bar.forEach(function (b, n) { b.visible = n < Math.round(v * 10); });
     });
@@ -4820,10 +4822,23 @@
 
   /* -------------------------------------------------------------------- piping */
   /* a pipe run through points (in the part's coordinates): straight legs, a ball at each bend. r (0.15); mat "pipe" |
-     "gas" | "cold" | "steel"; flanges: "ends" or [point index]; bands: spacing of yellow ID bands (m) */
+     "gas" | "cold" | "steel"; flanges: "ends" or [point index]; bands: spacing of yellow ID bands (m); supports: the
+     deck's height in the part's coordinates - a post and shoe under each level leg about every 3 m (a run on deck stands) */
   define('pipe', function (k, p) {
     var pts = p.path || [[0, 0, 0], [2, 0, 0]], r = num(p.r, 0.15), m = M(k, p, 'pipe'), fm = k.mat('flange'), i;
     k.run(pts, r, m, { seg: 20 });
+    if (typeof p.supports === 'number') {
+      var sy = p.supports, sm = k.mat('steel_mid');
+      for (i = 0; i < pts.length - 1; i++) {
+        var a0 = pts[i], b0 = pts[i + 1], hh = a0[1] - r - sy, hl = Math.sqrt((b0[0] - a0[0]) * (b0[0] - a0[0]) + (b0[2] - a0[2]) * (b0[2] - a0[2]));
+        if (Math.abs(a0[1] - b0[1]) > 1e-3 || hh < 0.05 || hl < 0.3) { continue; }
+        for (var j = 0, ns = Math.max(1, Math.round(hl / 3)); j < ns; j++) {
+          var f0 = (j + 0.5) / ns, sx = a0[0] + (b0[0] - a0[0]) * f0, sz = a0[2] + (b0[2] - a0[2]) * f0;
+          k.box(Math.max(0.08, r * 0.7), hh, Math.max(0.08, r * 0.7), sm, sx, sy + hh / 2, sz);
+          k.box(Math.max(0.2, r * 2.2), 0.03, Math.max(0.2, r * 2.2), sm, sx, sy + 0.015, sz);
+        }
+      }
+    }
     var fl = p.flanges === 'ends' ? [0, pts.length - 1] : (p.flanges || []);
     fl.forEach(function (ix) {
       var a = pts[ix], b = pts[ix === 0 ? 1 : ix - 1], dv = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L0 = Math.sqrt(dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]) || 1;
@@ -5153,7 +5168,7 @@
     k.ball(0.115, skin, 0, 1.6, 0, { seg: 16 });
     if (p.wear !== 'none') { k.add(new T.SphereGeometry(0.13, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), k.mat('helmet'), 0, 1.63, 0); }
     k.pop();
-    k.anchor('label', [0, 1.8 * f, 0]);
+    k.anchor('label', [0, 1.25 * f, 0]);                    /* in the chest: on the person from any side, never above the helmet */
   });
 
   /* an air intake with louvres (IGF M15): size [w, h, d], at = centre, louvres facing +z */
@@ -5400,6 +5415,9 @@
     var im = new T.InstancedMesh(k.track(g), m, n), dm = new T.Object3D(), up = new T.Vector3(0, 1, 0);
     im.userData.noPick = true; im.visible = false; im.renderOrder = 9;
     k.g.add(im); k.S.disposeLater.push(im);
+    var vb = new T.Box3();                                         /* where the arrows run: placement() reads it */
+    pts.forEach(function (q0) { vb.expandByPoint(new T.Vector3(q0[0], q0[1], q0[2])); });
+    k.g.updateMatrixWorld(true); self.vol = vb.expandByScalar(r * 1.5).applyMatrix4(k.g.matrixWorld);
     function place(t) {
       var j, s, q, sg;
       for (j = 0; j < n; j++) {

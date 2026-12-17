@@ -44,7 +44,7 @@ Tints (hull spaces, panels): amber, green, blue, grey, red, violet - or any `#he
 
 | type | at | settings | made from |
 |---|---|---|---|
-| `pipe` | the path's origin | `path` [[x, y, z] ...], `r` (0.15), `mat` pipe / gas / cold / steel, `flanges` "ends" or [point index], `bands` (ID band spacing), `end_cone` (a cone at the last point: it goes on) | all |
+| `pipe` | the path's origin | `path` [[x, y, z] ...], `r` (0.15), `mat` pipe / gas / cold / steel, `flanges` "ends" or [point index], `bands` (ID band spacing), `end_cone` (a cone at the last point: it goes on), `supports` (the deck's height in the part's coordinates: a post and shoe under each level leg about every 3 m) | all |
 | `pipe_dw` | the pipe's middle, along x | `len`, `r_in`, `r_out`, `collars` [x], `spacers` [x], `supports` [x] with `base` (y), `glands` [x]; sub-parts **inner**, **annulus**, **outer**; state **cut** slices the outer pipe open (closed, a tap on a sub-part is the whole pipe) | M01, M05, M09 |
 | `valve` | on the pipe axis | `axis` x / z, `wheel` red / grey, `actuator` (a remote-operated valve), `scale`; state **shut** turns a grey wheel (or the actuator) red; `kind` "relief" - inlet below, outlet to the side, its bonnet lifts by `lift` (0.16) with state **open** | M01-M03, M06, M15 |
 | `flange` | on the pipe axis | `r` (the pipe's), `axis`, `bolts` (8) | M03, M04 |
