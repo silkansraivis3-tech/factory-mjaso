@@ -1,0 +1,17 @@
+{
+  "_about": "Kit part hydrant_station (batch 4). A deck fire hydrant on the fire main (ISO 14726 red) with its handwheel and instantaneous outlet, and the hose box with the door open on the flaked hose and the nozzle. Reference: kit_refs/ref_hydrant_station (see refs_batch4.md).",
+  "label": "A fire hydrant station on deck: the hydrant valve on the fire main, and the hose box with the hose and the nozzle.",
+  "units": "m",
+  "view": {"az": 24, "el": 14},
+  "parts": [
+    {"id": "dk", "type": "deck_plate", "at": [0.4, 0, 0.7], "size": [3.6, 2.0], "side": 0},
+    {"id": "hy", "type": "hydrant_station", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "hy_hydrant", "text": "Hydrant valve", "up": 40, "side": -1},
+    {"part": "hy_box", "text": "Hose box", "up": 40, "side": 1},
+    {"part": "hy_nozzle", "text": "Nozzle", "up": 30, "side": 1},
+    {"part": "hy_main", "text": "Fire main", "up": 20, "side": -1}
+  ],
+  "steps": [{}]
+}

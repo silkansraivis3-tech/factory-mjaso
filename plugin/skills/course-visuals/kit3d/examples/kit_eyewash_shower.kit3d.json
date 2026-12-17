@@ -1,0 +1,16 @@
+{
+  "_about": "Kit part eyewash_shower (batch 4). An emergency shower with an eyewash on the cargo deck: platform, stanchion, rose with pull rod, eyewash bowl with two sprays and push flag, the green sign; running. Reference: kit_refs/ref_eyewash_shower (see refs_batch4.md).",
+  "label": "An emergency shower and eyewash on deck: the shower rose and its pull handle, the eyewash bowl, the green sign.",
+  "units": "m",
+  "view": {"az": 30, "el": 10},
+  "parts": [
+    {"id": "dk", "type": "deck_plate", "at": [0, 0, 0.9], "size": [2.2, 1.8], "side": 0},
+    {"id": "ew", "type": "eyewash_shower", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "ew_shower", "text": "Shower", "up": 30, "side": 1},
+    {"part": "ew_eyewash", "text": "Eyewash", "up": 30, "side": 1},
+    {"part": "ew_sign", "text": "Sign", "up": 20, "side": -1}
+  ],
+  "steps": [{"state": {"ew.on": 1}}]
+}

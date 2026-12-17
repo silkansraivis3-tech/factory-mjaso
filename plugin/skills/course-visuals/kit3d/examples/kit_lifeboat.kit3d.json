@@ -1,0 +1,17 @@
+{
+  "_about": "Kit part lifeboat (batch 4). A totally enclosed lifeboat (7.5 x 2.6 m) in its davit: orange canopy, white hull with fendering, windows, entrance hatch, release hooks, davit arms with falls, winch. Reference: kit_refs/ref_lifeboat (see refs_batch4.md).",
+  "label": "A totally enclosed lifeboat in its davit: the boat, the davit arms, the falls to the release hooks.",
+  "units": "m",
+  "view": {"az": 30, "el": 14},
+  "parts": [
+    {"id": "dk", "type": "deck_plate", "at": [0, 0, 2.2], "size": [10, 6], "side": 0},
+    {"id": "lb", "type": "lifeboat", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "lb_boat", "text": "Enclosed lifeboat", "up": 40, "side": 1},
+    {"part": "lb_davit", "text": "Davit", "up": 30, "side": -1},
+    {"part": "lb_falls", "text": "Falls", "up": 30, "side": 1},
+    {"part": "lb_hooks", "text": "Release hook", "up": 30, "side": 1}
+  ],
+  "steps": [{}]
+}

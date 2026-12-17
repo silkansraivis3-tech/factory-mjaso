@@ -1,0 +1,22 @@
+{
+  "_about": "Kit part tank_c_section (batch 4). An independent type C tank with a window cut in its side: shell plate thickness, insulation and cladding cut back, liquid at its level, pump column to the sump, dome, saddles with hardwood chocks. Opaque, so it reads as a steel tank, not glass (the tank_c cut read as a glassy whole tank, Gas Basic M06 m07 and m10). Reference: kit_refs/ref_tank_c_section (see refs_batch4.md).",
+  "label": "A type C cargo tank cut open: the steel shell, the insulation, the liquid cargo inside, the pump column and the dome, on its two saddles.",
+  "units": "m",
+  "view": {"az": 22, "el": 18},
+  "parts": [
+    {"id": "tc", "type": "tank_c_section", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "tc_shell", "text": "Steel shell", "up": 40, "side": -1},
+    {"part": "tc_insulation", "text": "Insulation", "up": 40, "side": 1},
+    {"part": "tc_liquid", "text": "Liquid cargo", "up": 30, "side": -1},
+    {"part": "tc_pump", "text": "Pump column", "up": 30, "side": 1},
+    {"part": "tc_dome", "text": "Dome", "up": 30, "side": 1},
+    {"part": "tc_saddles", "text": "Saddle", "up": 20, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"tc.level": 0.2}, "select": "tc_liquid"}
+  ],
+  "reset": true
+}

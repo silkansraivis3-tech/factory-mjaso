@@ -1,0 +1,21 @@
+{
+  "_about": "Kit part oxygen_resuscitator (batch 4). A ship's oxygen resuscitator open in its case: medical oxygen cylinder (white), regulator with contents gauge and flow selector, oxygen tube to the bag-valve-mask, reservoir bag, a row of airways. True size. Reference: kit_refs/ref_oxygen_resuscitator (see refs_batch4.md).",
+  "label": "An oxygen resuscitator open in its case: the oxygen cylinder and its regulator, the bag with its mask, and the airways.",
+  "units": "m",
+  "view": {"az": 18, "el": 40},
+  "parts": [
+    {"id": "ox", "type": "oxygen_resuscitator", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "ox_cylinder", "text": "Oxygen cylinder", "up": 40, "side": -1},
+    {"part": "ox_regulator", "text": "Regulator and gauge", "up": 40, "side": 1},
+    {"part": "ox_bag", "text": "Bag and valve", "up": 30, "side": -1},
+    {"part": "ox_mask", "text": "Face mask", "up": 30, "side": 1},
+    {"part": "ox_airways", "text": "Airways", "up": 20, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"ox.open": 0}, "select": "ox_case"}
+  ],
+  "reset": true
+}

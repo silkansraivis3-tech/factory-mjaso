@@ -1,0 +1,18 @@
+{
+  "_about": "Kit part worker (batch 4). A crew member at true size in three poses: boots, boiler suit with reflective tape, gloves, hard hat. Proportions of a 1.8 m adult (EN ISO 7250 body dimensions). Replaces the boxes-and-a-sphere person.",
+  "label": "Three crew members on deck: standing, reaching to a valve and kneeling at work.",
+  "units": "m",
+  "view": {"az": 28, "el": 12},
+  "parts": [
+    {"id": "deck", "type": "deck_plate", "at": [0, 0, 1.2], "size": [4.6, 2.4], "side": 0},
+    {"id": "stand", "type": "worker", "at": [-1.3, 0, 0]},
+    {"id": "reach", "type": "worker", "at": [0, 0, 0], "pose": "reach", "color": "#1f3b63", "tool": "radio"},
+    {"id": "kneel", "type": "worker", "at": [1.3, 0, 0], "pose": "kneel", "helmet": "#e0b02a"}
+  ],
+  "labels": [
+    {"part": "stand", "text": "Standing", "up": 30, "side": -1},
+    {"part": "reach", "text": "At work", "up": 30, "side": 1},
+    {"part": "kneel", "text": "Kneeling", "up": 30, "side": 1}
+  ],
+  "steps": [{}]
+}

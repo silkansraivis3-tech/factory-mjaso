@@ -1,0 +1,19 @@
+{
+  "_about": "Kit part fire_monitor (batch 4). A deck fire monitor on its pedestal with the isolating valve, and a jetty monitor on a lattice tower with platform and ladder, throwing water. Reference: kit_refs/ref_fire_monitor (see refs_batch4.md).",
+  "label": "Two fire monitors: one on a deck pedestal, one on a jetty tower throwing a jet of water.",
+  "units": "m",
+  "view": {"az": 30, "el": 12},
+  "parts": [
+    {"id": "dk", "type": "deck_plate", "at": [4, 0, 4], "size": [20, 8], "side": 0},
+    {"id": "fm", "type": "fire_monitor", "at": [-3, 0, 0], "aim": [0, 25]},
+    {"id": "ft", "type": "fire_monitor", "at": [1.5, 0, -1], "kind": "tower", "h": 8, "aim": [-10, 15]}
+  ],
+  "labels": [
+    {"part": "fm_monitor", "text": "Deck monitor", "up": 40, "side": -1},
+    {"part": "ft_base", "text": "Monitor tower", "up": 30, "side": -1},
+    {"part": "ft_jet", "text": "Water jet", "up": 40, "side": 1}
+  ],
+  "steps": [
+    {"state": {"ft.on": 1}}
+  ]
+}

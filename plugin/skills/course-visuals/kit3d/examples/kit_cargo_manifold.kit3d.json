@@ -1,0 +1,22 @@
+{
+  "_about": "Kit part cargo_manifold (batch 4). An LPG carrier's manifold at the ship's side: liquid - vapour - liquid lines from their headers, manifold valves with hydraulic actuators, pressure gauges, drain cocks, ISO 14726 ochre band (liquefied gas), reducer spools, presentation flanges with blanks, stainless drip tray, side rail. Layout after the OCIMF / SIGTTO manifold recommendations for gas carriers; reference: kit_refs/ref_cargo_manifold (see refs_batch4.md).",
+  "label": "A gas carrier's cargo manifold: two liquid lines and a vapour line, each with its manifold valve, pressure gauge and presentation flange over the drip tray.",
+  "units": "m",
+  "view": {"az": 38, "el": 24},
+  "parts": [
+    {"id": "man", "type": "cargo_manifold", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "man_liquid", "text": "Liquid line", "up": 40, "side": -1},
+    {"part": "man_vapour", "text": "Vapour line", "up": 50, "side": 1},
+    {"part": "man_valves", "text": "Manifold valve", "up": 40, "side": -1},
+    {"part": "man_flanges", "text": "Presentation flange", "up": 30, "side": -1},
+    {"part": "man_tray", "text": "Drip tray", "up": 20, "side": 1}
+  ],
+  "steps": [
+    {},
+    {"state": {"man.shut": 1}, "select": "man_valves"},
+    {"state": {"man.blank": 0}, "select": "man_flanges"}
+  ],
+  "reset": true
+}

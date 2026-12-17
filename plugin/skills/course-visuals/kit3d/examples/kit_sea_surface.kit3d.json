@@ -1,0 +1,14 @@
+{
+  "_about": "Kit part sea_surface (batch 4). Open water with a low swell, here with an oil slick (dark centre, sheen round it). Replaces the flat blue box used as the sea.",
+  "label": "The sea surface with a slick spreading on it.",
+  "units": "m",
+  "view": {"az": 20, "el": 26},
+  "parts": [
+    {"id": "sea", "type": "sea_surface", "at": [0, 0, 0], "size": [40, 26], "slick": [2, 1, 5]}
+  ],
+  "labels": [
+    {"part": "sea", "text": "Sea", "up": 30, "side": -1},
+    {"part": "sea_slick", "text": "Slick", "up": 40, "side": 1}
+  ],
+  "steps": [{}]
+}

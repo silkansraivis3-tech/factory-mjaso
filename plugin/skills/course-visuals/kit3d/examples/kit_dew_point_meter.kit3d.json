@@ -1,0 +1,20 @@
+{
+  "_about": "Kit part dew_point_meter (batch 4). A portable dew-point meter as used to check dry air or inert gas in a cargo tank: hand-held body, display in degrees C, keys, stainless sample cell, flow meter, sample hose with its quick coupling. Drawn 10 times real size. Reference: kit_refs/ref_dew_point_meter (see refs_batch4.md).",
+  "label": "A portable dew-point meter: the sample cell on top, the flow meter at the side, the display with the dew point, and the sample hose.",
+  "units": "m",
+  "view": {"az": 22, "el": 16},
+  "parts": [
+    {"id": "dp", "type": "dew_point_meter", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "dp_display", "text": "Display: dew point", "up": 40, "side": 1},
+    {"part": "dp_cell", "text": "Sample cell", "up": 40, "side": -1},
+    {"part": "dp_flowmeter", "text": "Flow meter", "up": 30, "side": 1},
+    {"part": "dp_hose", "text": "Sample hose", "up": 30, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"dp.reading": 0.72}, "select": "dp_display"}
+  ],
+  "reset": true
+}

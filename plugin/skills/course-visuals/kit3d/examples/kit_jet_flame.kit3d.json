@@ -1,0 +1,19 @@
+{
+  "_about": "Kit part jet_flame (batch 4). A jet fire from the open flange of a pressurised gas line on its supports: a long teardrop with a white-yellow core at the flange, an orange body and a red-orange tip, lifting a little at the tip. Reference: kit_refs/ref_jet_flame (weak, see refs_batch4.md).",
+  "label": "A jet fire: burning gas leaves the open flange of a pressurised line as a long, narrow flame.",
+  "units": "m",
+  "view": {"az": 8, "el": 10},
+  "parts": [
+    {"id": "deck", "type": "deck_plate", "at": [0.6, 0, 1.0], "size": [6.4, 2.0], "side": 0},
+    {"id": "jet", "type": "jet_flame", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "jet_flame", "text": "Jet flame", "up": 40, "side": 1},
+    {"part": "jet_line", "text": "Gas line, open flange", "up": 40, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"jet.on": 0}, "select": "jet_line"}
+  ],
+  "reset": true
+}

@@ -1,0 +1,17 @@
+{
+  "_about": "Kit part jetty (batch 4). A gas jetty head: concrete deck on steel piles, cone fenders with frontal panels, quick-release mooring hooks and bollards, the pipe rack with the cargo lines, a hand rail; on the sea_surface. Reference: kit_refs/ref_jetty (see refs_batch4.md).",
+  "label": "A gas jetty: the deck on its piles, the fenders on the face, the mooring hooks, and the cargo lines on the pipe rack.",
+  "units": "m",
+  "view": {"az": 30, "el": 16},
+  "parts": [
+    {"id": "sea", "type": "sea_surface", "at": [0, -3.2, 4], "size": [50, 34]},
+    {"id": "j", "type": "jetty", "at": [0, 0, 0], "size": [30, 12], "piles": 7}
+  ],
+  "labels": [
+    {"part": "j_fenders", "text": "Fender", "up": 30, "side": -1},
+    {"part": "j_hooks", "text": "Mooring hooks", "up": 40, "side": 1},
+    {"part": "j_pipes", "text": "Cargo lines", "up": 40, "side": 1},
+    {"part": "j_deck", "text": "Jetty deck", "up": 30, "side": -1}
+  ],
+  "steps": [{}]
+}
