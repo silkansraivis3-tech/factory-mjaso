@@ -15,7 +15,7 @@
   ],
   "steps": [
     {},
-    {"state": {"ox.open": 0}, "select": "ox_case"}
+    {"state": {"ox.flow": 0.2}, "select": "ox_regulator"}
   ],
   "reset": true
 }
