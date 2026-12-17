@@ -61,7 +61,8 @@ third of a module.
 - `.pic` - the picture's box: `.photo` (a photograph, Navy behind it, bleeding to the slide's edges), `.panel` (a
   figure-kit drawing on Navy), `.sheet` (a drawing on its white sheet). A drawing sits in a `.fill` box.
   `.cap-line` is a credit line where one must show. `.keep`: a photograph beside the words, its box in the photo's own
-  shape within a set share, so one source photo fits every screen with no crop by hand.
+  shape within a set share, so one source photo fits every screen with no crop by hand. `.contain`: a picture shown
+  whole inside its box, never cropped.
 - `.nb` holds a number and its unit on one line; mm² and m³ are drawn with `sup`.
 - An answer as short lines: each approved line a `.rvs`, each sentence a `.rv` - its label `.rl` apart where it has
   one (`.sep` keeps the ": " unseen), its words `.rt`. In a `.why` answer each line is a choice's reason, lettered
@@ -76,7 +77,8 @@ third of a module.
   with its lines (`data-i`) keeps them unmarked and lights them itself. `.picked` is what the room tapped.
 - A 3D scene: `.gb-fs3d` is its box, `.gb-fs3d-btn` the button that fills the screen with it (`.gb-fs3d-on` while it
   does; `html.gb-fs3d-faked` where the browser has no full screen of its own). `.gb3d-lbl` is a tappable label on the
-  scene, `.gb3d-on` the one picked.
+  scene, `.gb3d-on` the one picked. `.kit3d-fig` is the scene's figure box, `.k3-ctl` the row of the scene's own
+  buttons (Labels) in it.
 - `.kit-tap` is a control drawn inside a figure; on a slide it keeps the 44 px touch target.
 
 ## The frame
