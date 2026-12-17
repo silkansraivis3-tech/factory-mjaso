@@ -4495,6 +4495,7 @@
     }
     k.cur = self;
     sub('flanges'); k.anchor('label', [-ext / 2, h + R(kinds[0]) * 1.4, zf]);
+    k.cur = self; k.anchor('label', [-ext / 2, h + R(kinds[0]), short ? zg - 0.2 : (zv + zg) / 2]);      /* the manifold as a whole: on its first line's pipe */
     k.cur = self;
     var bg = new T.CylinderGeometry(0.016, 0.016, 0.2, 6); bg.rotateX(Math.PI / 2);
     k.many(bg, k.mat('steel_dark'), bolts, { cast: false });
@@ -4569,12 +4570,14 @@
 
   /* a jet fire from a pressurised gas line, true size: the line on its pipe supports ends in an open flange (the failed
      joint), and the flame leaves it along dir as a long teardrop: a white-yellow core at the flange, an orange body,
-     a red-orange tip. len 2.6 (flame length), h 1.2 (line height), dir [1, 0, 0], bend [x, y, z] (a push on
+     a red-orange tip. len 2.6 (flame length), h 1.2 (line height), dir [1, 0, 0] (level; an upward part leans the flame
+     up), bend [x, y, z] (a push on
      the flame, a spray or the wind: the tip leans that way), smoke (true: soot off the tip). at = the deck under the flange. The
      state "<id>.on" (default 1) burns it; it flickers when the scene moves. Sub-parts: line, flame */
   define('jet_flame', function (k, p) {
     var self = k.cur, L = num(p.len, 2.6), h = num(p.h, 1.2), r = num(p.r, 0.15), dk = k.mat('steel_dark'), fl = k.mat('flange');
     var dir = new T.Vector3().fromArray(v3(p.dir, [1, 0, 0])).normalize(), bend = new T.Vector3().fromArray(v3(p.bend, [0, 0, 0]));
+    if (Math.abs(dir.y) > 0.01) { bend.y += dir.y * 1.2; dir.y = 0; if (dir.lengthSq() < 1e-6) { dir.set(1, 0, 0); } dir.normalize(); }   /* the line lies level: an upward "dir" leans the flame up from the flange */
     var lite = k.S.lite, N = lite ? 40 : 80, NS = p.smoke === true ? (lite ? 14 : 26) : 0, i;
     function sub(n) { k.cur = self; return k.sub(subId(k, p, n), { pick: true }); }
     sub('line');
