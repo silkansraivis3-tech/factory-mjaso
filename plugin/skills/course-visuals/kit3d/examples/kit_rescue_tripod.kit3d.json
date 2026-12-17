@@ -1,0 +1,16 @@
+{
+  "_about": "Kit part rescue_tripod (batch 4). A rescue tripod over a 600 mm tank manhole: telescopic legs with feet and chain, head pulley, winch with crank, wire into the hole. Reference: kit_refs/ref_rescue_tripod (see refs_batch4.md).",
+  "label": "A rescue tripod over a tank manhole: the winch on one leg, the wire over the head pulley down into the tank.",
+  "units": "m",
+  "view": {"az": 28, "el": 14},
+  "parts": [
+    {"id": "rt", "type": "rescue_tripod", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "rt_tripod", "text": "Tripod", "up": 30, "side": -1},
+    {"part": "rt_winch", "text": "Winch", "up": 30, "side": 1},
+    {"part": "rt_line", "text": "Rescue line", "up": 30, "side": 1},
+    {"part": "rt_hatch", "text": "Manhole", "up": 20, "side": -1}
+  ],
+  "steps": [{}]
+}

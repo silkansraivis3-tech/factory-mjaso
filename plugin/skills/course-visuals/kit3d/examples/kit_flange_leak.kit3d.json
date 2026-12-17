@@ -1,0 +1,17 @@
+{
+  "_about": "Kit part flange_leak (batch 4). A leaking flange joint: the line on its supports, the gasket weeping, drips into the drip tray and a pool in it; and a cold gas leak with frost and vapour (kind gas).",
+  "label": "Two leaking flanges: a liquid leak dripping into its tray, and a cold gas leak with frost and vapour.",
+  "units": "m",
+  "view": {"az": 28, "el": 16},
+  "parts": [
+    {"id": "dk", "type": "deck_plate", "at": [1.8, 0, 1.4], "size": [7.6, 2.8], "side": 0},
+    {"id": "lq", "type": "flange_leak", "at": [0, 0, 0]},
+    {"id": "gs", "type": "flange_leak", "at": [3.6, 0, 0], "kind": "gas"}
+  ],
+  "labels": [
+    {"part": "lq_flange", "text": "Leaking flange", "up": 40, "side": -1},
+    {"part": "lq_tray", "text": "Drip tray", "up": 20, "side": -1},
+    {"part": "gs_flange", "text": "Frost on a cold leak", "up": 40, "side": 1}
+  ],
+  "steps": [{}]
+}
