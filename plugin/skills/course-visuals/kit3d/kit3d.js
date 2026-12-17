@@ -5124,11 +5124,11 @@
     k.cyl('z', 0.03, 0.5, yel, 0, 2.35, 0.0, { seg: 12 });
     k.cyl('y', 0.03, 0.1, yel, 0, 2.3, 0.25, { seg: 12 });
     k.cyl('y', 0.13, 0.06, k.mat('steel_mid'), 0, 2.22, 0.25, { seg: 22, r2: 0.04 });                     /* the rose */
-    k.box(0.09, 0.08, 0.06, k.mat('steel_dark'), 0, 2.35, -0.1);                                           /* the stay-open valve */
-    sub('handle');                                                                                         /* the pull rod and its triangle */
-    k.cyl('y', 0.014, 0.58, ste, 0.06, 2.02, -0.1, { seg: 8 });
-    k.add(new T.TorusGeometry(0.11, 0.018, 6, 3), yel, 0.06, 1.62, -0.1, { rz: Math.PI / 2 });
-    k.anchor('label', [0.06, 1.565, -0.1]);
+    k.box(0.09, 0.08, 0.08, k.mat('steel_dark'), 0, 2.35, 0.05);                                           /* the stay-open valve */
+    sub('handle');                                                                                         /* the pull rod and its triangle, under the arm clear of the post */
+    k.cyl('y', 0.014, 0.58, ste, 0, 2.02, 0.05, { seg: 8 });
+    k.add(new T.TorusGeometry(0.12, 0.02, 6, 3), k.mat('stainless'), 0, 1.61, 0.05, { rz: Math.PI / 2, ry: Math.PI / 2 });
+    k.anchor('label', [0, 1.55, 0.05]);
     sub('shower');
     k.anchor('label', [0, 2.25, 0.3]);
     sub('eyewash');
