@@ -1,0 +1,17 @@
+{
+  "_about": "Kit part scba_wearer (batch 4). A crew member in self-contained breathing apparatus: full-face mask with demand valve, back plate with the cylinder valve down, shoulder straps and belt, the pressure gauge on the chest hose. Seen from the front and from the back. Reference: kit_refs/ref_scba_wearer (see refs_batch4.md).",
+  "label": "Two crew members wearing breathing apparatus: the face mask with its demand valve and the chest gauge in front, the cylinder on the back plate behind.",
+  "units": "m",
+  "view": {"az": 20, "el": 8},
+  "parts": [
+    {"id": "deck", "type": "deck_plate", "at": [0, 0, 0.9], "size": [2.6, 1.8], "side": 0},
+    {"id": "ba", "type": "scba_wearer", "at": [-0.55, 0, 0], "rot": 15},
+    {"id": "bb", "type": "scba_wearer", "at": [0.6, 0, 0], "rot": 150, "color": "#1f3b63"}
+  ],
+  "labels": [
+    {"part": "ba_mask", "text": "Face mask and demand valve", "up": 60, "side": -1},
+    {"part": "ba_gauge", "text": "Pressure gauge", "up": 30, "side": -1},
+    {"part": "bb_set", "text": "Cylinder on the back plate", "up": 60, "side": 1}
+  ],
+  "steps": [{}]
+}

@@ -1,0 +1,17 @@
+{
+  "_about": "Kit part loading_arm (batch 4). A marine loading arm: riser with base swivel, inboard arm with main counterweight and pantograph, outboard arm, triple swivel, emergency release coupling (ERC) and quick connect coupler (QCDC). Proportions after the 16-inch arms on LPG jetties (riser 6.5 m, arms 8 m); reference: kit_refs/loading_arm.jpg (Marine-loading-arm.jpg, Herve Cozanet, CC BY-SA 3.0).",
+  "label": "A marine loading arm on the jetty: the riser, the inboard and outboard arms with the counterweight, and the coupler with its emergency release coupling.",
+  "units": "m",
+  "view": {"az": 18, "el": 10},
+  "parts": [
+    {"id": "jd", "type": "deck_plate", "at": [3, 0, 3], "size": [16, 6], "side": 0},
+    {"id": "la", "type": "loading_arm", "at": [0, 0, 0]}
+  ],
+  "labels": [
+    {"part": "la_riser", "text": "Riser", "up": 30, "side": -1},
+    {"part": "la_counterweight", "text": "Counterweight", "up": 40, "side": -1},
+    {"part": "la_outboard", "text": "Outboard arm", "up": 40, "side": 1},
+    {"part": "la_coupler", "text": "ERC and coupler", "up": 30, "side": 1}
+  ],
+  "steps": [{}]
+}

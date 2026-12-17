@@ -1,0 +1,19 @@
+{
+  "_about": "Kit part pressure_gauge (batch 4). A Bourdon-tube pressure gauge on its line: dial 0 to 10 bar with the high (red) and low (amber) set points, pointer, glass, isolating needle valve with its handle, siphon, stub on a supported line. Drawn 4 times real size (scale 4). Reference: kit_refs/ref_pressure_gauge (see refs_batch4.md).",
+  "label": "A pressure gauge on a cargo line: the dial with its high and low set points, and the isolating valve under it.",
+  "units": "m",
+  "view": {"az": 18, "el": 10},
+  "parts": [
+    {"id": "pg", "type": "pressure_gauge", "at": [0, 0, 0], "scale": 4, "hi": 0.8, "lo": 0.15}
+  ],
+  "labels": [
+    {"part": "pg_dial", "text": "Dial and pointer", "up": 40, "side": 1},
+    {"part": "pg_valve", "text": "Isolating valve", "up": 30, "side": -1},
+    {"part": "pg_line", "text": "Cargo line", "up": 20, "side": -1}
+  ],
+  "steps": [
+    {},
+    {"state": {"pg.reading": 0.85}, "select": "pg_dial"}
+  ],
+  "reset": true
+}
