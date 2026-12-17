@@ -692,7 +692,7 @@ def short_figures(lines, figrel):
 # retry agents (21 / 27 min) ended without PASS on findings the judges and the fix round got anyway. The build itself now
 # counts how many builds running printed each finding, and says when the builder's edits have not moved one
 STREAK = 3              # the same finding this many builds running: never built for again, listed in the report
-STREAK_SKIP = re.compile(r"fixed by itself|waived by \"meaning_ok\"|^  \(a drawing problem|^  \d+x\d+\s+\w+\s+(FAIL|REVIEW)\b")
+STREAK_SKIP = re.compile(r"fixed by itself|waived by \"meaning_ok\"|^  \(a drawing problem|^\s*\(\d+ of the findings above|^  \d+x\d+\s+\w+\s+(FAIL|REVIEW)\b")
 
 
 # what a --draft build always says: the script is not approved, and the packaging that leaves a draft out (the course pages
