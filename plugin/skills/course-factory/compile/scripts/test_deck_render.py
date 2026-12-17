@@ -428,10 +428,11 @@ def main():
           w.index('class="facts"') < w.index('class="ask"') < w.index('class="opts"') < w.index('class="answer')
           and "</div>" not in w[w.index('class="ask"'):w.index('class="opts"')], w[:900])
     check("case: the choices are buttons, the right one marked", len(re.findall(r'class="opt[ "]', out)) == 3 and 'class="opt ok"' in out)
-    check("case: the answer is at the foot of the words column, under the question and the choices - never over the "
-          "picture (SCMA M01 s07, s15: \"answers should be on the bottom\")",
+    check("case: the answer takes the room under the question and the choices, its lines in the middle of it - never over the "
+          "picture (SCMA M01 s07, s15: \"answers should be on the bottom\"; GB M07 s05: large, in the free space)",
           'answer over' not in out and w.index('class="opts"') < w.index('class="answer reveal why"') < w.rindex("</div>")
-          and re.search(r"\.L-case:not\(\.solo\) \.words>\.answer\{margin-top:auto\}", css), out[-900:])
+          and re.search(r"\.L-case:not\(\.solo\) \.words>\.answer\{flex:1 1 auto;align-content:center", css)
+          and "margin-top:auto" not in re.search(r"\.L-case:not\(\.solo\) \.words>\.answer\{[^}]*\}", css).group(0), out[-900:])
     o2, _, _ = dr.render(slide(layout="case", fig=IMG, is_photo=True, aspect=0.61, lines=lines("The pump is running.", "It reads zero."),
                                ask="What does he do first?", reveal="First - fit the shorting link.",
                                reveal_lines=["First - fit the shorting link."]))

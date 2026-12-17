@@ -302,16 +302,20 @@ body.dark-active #counter b{color:var(--navy)}
    reveal lay over the middle photograph and was cut (SCMA M05 s25). Their room is kept before the reveal shows */
 .L-compare:has(>.words){grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"kick" "head" "body" "under"}
 .L-compare>.words{grid-area:under;padding-top:.7em}
-.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));grid-template-rows:minmax(0,1fr);
-  gap:var(--gap);min-height:0}
-.col{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+/* the columns share two rows: the photographs' row (as tall as the tiles' shape, or what the slide leaves above the
+   words) and the names' row, so every rule and heading starts at one height right under its photograph, whatever the
+   words under it */
+.cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));grid-template-rows:minmax(0,max-content) auto;
+  align-content:start;gap:0 var(--gap);min-height:0}
+.col{display:grid;grid-row:span 2;grid-template-rows:minmax(0,max-content) auto;align-content:start;min-height:0;min-width:0}
+@supports (grid-template-rows:subgrid){.col{grid-template-rows:subgrid}}
 .col>*{grid-area:auto}                 /* the column's own two rows, not the slide's named areas */
 /* every tile's photo fills the same box (one shape for the slide, --tile, the tiles' median), cropped by cover round its
    focus point, so the tiles' tops and feet line up */
 .col .pic{min-height:0;background:transparent;aspect-ratio:var(--tile,4/3);width:100%;height:auto;max-height:100%;align-self:start}
 .col .pic:not(.keep)>img{object-fit:cover}
 .col .pic.fit>img{object-fit:contain}   /* a tile far from the shared shape (a tall drawing) is shown whole, never cropped to a strip */
-.col .lab{padding-top:.5em;border-top:var(--rule)}
+.col .lab{align-self:start;padding-top:.5em;border-top:var(--rule)}
 .dark .col .lab{border-top-color:var(--blue)}
 .col .line{font-weight:400}            /* a tile's one line is set in the same ink as the words under it */
 .col h3{margin:0;font-size:var(--fs-lead);line-height:1.1;font-weight:800;color:var(--navy)}
@@ -320,9 +324,8 @@ body.dark-active #counter b{color:var(--navy)}
 
 /* ---------- 7 number: one value, very large, its meaning under it; the picture of the thing beside them (data-side,
    data-share as every side layout) */
-.L-number .words{gap:.4em}
+.L-number .words{gap:.4em}              /* the value and its lines stack from the top, right under the title, one small gap apart */
 .L-number .words>*{margin-top:0}
-.L-number .words::before{content:"";margin-top:auto}         /* centred as a group, and from the top when full */
 .big{margin:0;font-size:clamp(96px,16vmin,210px);line-height:1.2;font-weight:800;letter-spacing:-.045em;color:var(--navy)}
 .big small{font-size:.34em;letter-spacing:0;margin-left:.12em}
 .big[data-script-field] small{margin-left:0}     /* the value's own words: the space before the unit is in them */
@@ -368,7 +371,10 @@ body.dark-active #counter b{color:var(--navy)}
    With no picture the words take the slide (the compile reports it). */
 .L-case .words{gap:.55em;line-height:1.26}
 .L-case .words>.opts,.L-case .words>.vote{margin-top:.2em}    /* the room's answers stay right under the question */
-.L-case:not(.solo) .words>.answer{margin-top:auto}           /* the answer at the foot, under the question and the choices */
+/* the answer takes the room under the question and the choices, its lines large and in the middle of it */
+.L-case:not(.solo) .words>.answer{flex:1 1 auto;align-content:center;padding-bottom:.3em}
+.L-case .answer:not(.why) .rt{font-size:1.2em}
+.L-case .answer:not(.why):not(:has(.rv + .rv)):not(:has(.rvs + .rvs)) .rt{font-size:1.5em;line-height:1.2}      /* one line: the answer itself, as large as the question */
 .L-case .words:has(>.answer.why){gap:.4em}
 .L-case .answer.why .rv{padding:.12em 0}/* no picture: the answer takes the second column, so the words never run past the foot */
 .L-case.solo .words:has(>.answer){position:relative;padding-right:calc(50% + var(--gap) / 2)}
@@ -400,7 +406,7 @@ body.dark-active #counter b{color:var(--navy)}
 /* a choice's reasons are lettered as the choices */
 .answer.why{counter-reset:why}
 .answer.why .rvs[data-script-field="why"] .rv::before{counter-increment:why;content:counter(why,upper-alpha)}
-.answer:not(:has(.rl)) .rv{grid-template-columns:1.3em minmax(0,1fr)}
+.answer:not(:has(.rl)){--lc:1.3em}      /* no label in the answer: its first column is the check mark's (or the reason's letter's) */
 .L-case .opt::before{counter-increment:opt;content:counter(opt,upper-alpha);font-weight:800;font-size:1.3em;color:var(--blue)}
 .L-case.dark .vote button.picked,.L-case.dark .opt.picked{background:var(--white);color:var(--navy)}
 .L-case .opt.picked::before{color:inherit}
@@ -419,12 +425,21 @@ body.dark-active #counter b{color:var(--navy)}
 .answer p{margin:0 0 .3em}
 /* an answer as short lines: one a sentence, a label apart where the line has one (the separator's words stay in the
    page, unseen, so the approved words are unchanged) */
+.answer{--lc:fit-content(7.5em)}         /* the widest label's width, a longer one wraps */
 .answer .rvs{margin:0}
-.answer .rv{display:grid;grid-template-columns:minmax(5.6em,max-content) minmax(0,1fr);column-gap:.8em;padding:.28em 0;border-top:var(--hair)}
+.answer .rv{display:grid;grid-template-columns:var(--lc) minmax(0,1fr);column-gap:.8em;padding:.28em 0;border-top:var(--hair)}
+/* one label column for the whole answer, so every line's text starts at the same x whatever its label (a line with none
+   has the check mark in the column; where subgrid is missing each line sizes its own column, as before) */
+@supports (grid-template-columns:subgrid){
+  .answer{display:grid;grid-template-columns:var(--lc) minmax(0,1fr);column-gap:.8em;align-content:start}
+  .answer>*{grid-column:1/-1}
+  .answer .rvs{display:contents}
+  .answer .rv{grid-column:1/-1;grid-template-columns:subgrid}
+}
 .dark .answer .rv{border-top-color:var(--line-d)}
 .answer .rvs:first-child .rv:first-child{border-top:0}
 .answer .rv>.rt{grid-column:2}
-.answer .rv:not(:has(.rl))::before{content:"\2713";grid-column:1;justify-self:end;font-weight:800}
+.answer .rv:not(:has(.rl))::before{content:"\2713";grid-column:1;justify-self:end;align-self:baseline;font-weight:800}
 .answer .rl{grid-column:1;align-self:baseline;font-size:.72em;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
 .answer .sep{display:none}
 .slide[data-last] .vote button.ok,.slide[data-last] .opt.ok{background:var(--good);border-color:var(--good);color:var(--white)}
@@ -446,6 +461,7 @@ body.dark-active #counter b{color:var(--navy)}
 .L-task .code{grid-area:code;margin:0 0 .16em;font-size:clamp(64px,13vmin,170px);line-height:1.2;font-weight:800;color:var(--steel);letter-spacing:-.03em}
 .dark.L-task .code{color:var(--blue)}
 /* the code is a decoration: on a short screen it gives its room to the steps, which are what the slide is for */
+@media (min-height:781px) and (max-height:860px){.L-task .code{font-size:clamp(48px,8vmin,170px)}}      /* the tablet's 1280 x 800: room for the larger band */
 @media (max-height:780px){.L-task .code{font-size:clamp(32px,4.6vmin,170px)}}      /* line height and gap stay: less and its text box runs into the title */
 .L-task h2{margin-bottom:.35em}      /* (its size is set with the case's, above) */
 /* the meta row: time, group, place, what to hand in - small labels beside their values, between two rules */
@@ -464,6 +480,7 @@ body.dark-active #counter b{color:var(--navy)}
 .dark.L-task .roles{color:var(--on-navy)}
 /* the steps spread over the full height between the meta row and the band */
 .L-task .words{gap:.5em}
+.L-task .words>.steps{font-size:.94em}      /* a little under the body size: the band and the safety line under the steps are set near it */
 /* the picture on the right carries the slide controls (about 480 px wide): where its column is at least that wide, the
    words may run down to the foot; a narrower column keeps the foot clear */
 .L-task.side[data-side="right"]{--pad-b:clamp(24px,calc((480px - var(--pw) - var(--pad-x)) * 100),clamp(84px,10.5vh,112px))}
@@ -483,19 +500,21 @@ body.dark-active #counter b{color:var(--navy)}
 .L-task .words>.steps>li{max-width:none;line-height:1.28;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
   line-clamp:3;overflow:hidden}
 .L-task .words>.steps.before{flex:0 1 auto;font-size:var(--fs)}     /* what the set covers, at reading size */
-/* the bottom band: one line - what fails it (each critical item by its short name, hazard colour) or when it is done */
-.L-task .tband{border-top:var(--rule);padding-top:.45em;font-size:var(--fs-s);line-height:1.3}
+/* the bottom band: what fails it (each critical item by its short name, hazard colour) or when it is done, and the safety
+   line - set near the steps' size, the labels never under 16 px: they are what a trainee must not miss */
+.L-task{--fs-band:max(18px,calc(var(--fs) * .9))}
+.L-task .tband{border-top:var(--rule);padding-top:.7em;font-size:var(--fs-band);line-height:1.3}
 .L-task .tband p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.L-task .tband b{margin-right:.4em;font-size:max(12.5px,.72em);letter-spacing:.13em;text-transform:uppercase;color:var(--steel)}
+.L-task .tband b{margin-right:.5em;font-size:max(16px,.8em);letter-spacing:.12em;text-transform:uppercase;color:var(--steel)}
 .L-task .tband .fails b{color:var(--warn)}
 .L-task .tband .fails span+span::before{content:"\00b7";margin:0 .5em;color:var(--warn);font-weight:800}
 .dark.L-task .tband{border-top-color:var(--blue)}
 .dark.L-task .tband b{color:var(--on-navy)}
 .dark.L-task .tband .fails b,.dark.L-task .tband .fails span+span::before{color:var(--warn-d)}
 /* the safety line in the amber wash */
-.L-task .safety{margin:0;padding:.4em .8em;font-size:var(--fs-s);line-height:1.28;background:var(--amber-wash-l);color:var(--amber-ink);
+.L-task .safety{margin:.2em 0 0;padding:.55em .9em;font-size:var(--fs-band);line-height:1.28;background:var(--amber-wash-l);color:var(--amber-ink);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.L-task .safety>b{font-size:max(12.5px,.74em);letter-spacing:.13em;text-transform:uppercase;margin-right:.6em}
+.L-task .safety>b{font-size:max(16px,.8em);letter-spacing:.12em;text-transform:uppercase;margin-right:.6em}
 .dark.L-task .safety{background:var(--amber-wash-d);color:var(--amber)}
 .L-task .pic.tablet{background:none;display:grid;place-items:center}     /* the tablet stands on the slide's own ground */
 .L-task .pic.tablet img{width:74%;height:auto;object-fit:contain}
@@ -529,6 +548,7 @@ body.dark-active #counter b{color:var(--navy)}
     grid-template-areas:"kick" "head" "pic" "code" "body"}
   #stage .slide:not(.L-photo-full):not([data-share="most"]) .pic{margin:0 calc(-1 * var(--pad-x));height:42vh}
   .cols{grid-template-columns:1fr}
+  .col+.col{margin-top:var(--gap)}
 }
 
 /* ------------------------------------------------------------------ a 3D scene's Full screen (gb_deck.js)
