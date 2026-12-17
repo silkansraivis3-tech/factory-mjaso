@@ -1,0 +1,16 @@
+{
+  "_about": "Kit part cargo_manifold, short form for a small deck (run 2.4, headers false): two liquid lines and a vapour line come up through the deck, each with its valve, gauge and presentation flange over the drip tray.",
+  "label": "A compact gas carrier manifold: the lines come up through the deck to their valves and presentation flanges over the drip tray.",
+  "units": "m",
+  "view": {"az": 34, "el": 24},
+  "parts": [
+    {"id": "man", "type": "cargo_manifold", "at": [0, 0, 0], "run": 2.4, "headers": false, "spacing": 1.6}
+  ],
+  "labels": [
+    {"part": "man_liquid", "text": "Liquid line", "up": 40, "side": -1},
+    {"part": "man_valves", "text": "Manifold valve", "up": 40, "side": 1},
+    {"part": "man_flanges", "text": "Presentation flange", "up": 30, "side": -1},
+    {"part": "man_tray", "text": "Drip tray", "up": 20, "side": 1}
+  ],
+  "steps": [{}]
+}

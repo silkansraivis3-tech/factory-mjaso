@@ -25,7 +25,8 @@ SKILLS = os.path.dirname(os.path.dirname(KIT))
 SHOT = os.path.join(HERE, "shot3d.mjs")
 PARTS = ["worker", "scba_wearer", "cargo_manifold", "dew_point_meter", "jet_flame", "oxygen_resuscitator", "tank_c_section",
          "pressure_gauge", "loading_arm", "sea_surface", "jetty", "fire_monitor", "hydrant_station", "eyewash_shower",
-         "rescue_tripod", "flange_leak", "lifeboat"]
+         "rescue_tripod", "flange_leak", "lifeboat", "cargo_manifold_short"]
+TYPE = {"cargo_manifold_short": "cargo_manifold"}     # an example of a part's other form: the type it shows
 FLOATING_OK = {"sea_surface"}          # the sea lies at its own level, on nothing
 TRI_MAX, CALLS_MAX = 30000, 60          # one part alone on a tablet (Lenovo Yoga Tab 11 holds 56-60 fps at about 3x this)
 FAILS = []
@@ -79,8 +80,8 @@ def main():
     for part in PARTS:
         spec = "examples/kit_%s.kit3d.json" % part
         plan.append({"url": base + "studio3d.html?spec=%s&w=960&h=640&still=1" % spec, "wait": "window.k3ready", "settle": 1200,
-                     "out": os.path.join(out or tmp, part + ".png"), "probe": PROBE % ("k3", json.dumps(part))})
-        plan.append({"do": LITE % (base + spec), "settle": 600, "probe": PROBE % ("k3l", json.dumps(part))})
+                     "out": os.path.join(out or tmp, part + ".png"), "probe": PROBE % ("k3", json.dumps(TYPE.get(part, part)))})
+        plan.append({"do": LITE % (base + spec), "settle": 600, "probe": PROBE % ("k3l", json.dumps(TYPE.get(part, part)))})
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(plan, f)
     try:
