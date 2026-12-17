@@ -4,13 +4,14 @@ description: >
   Investigate whether a usable image, drawing, schematic or figure exists for a stated teaching
   need, and report back. Use when a course screen needs a specific asset and it is not already to
   hand — "find a technically credible image of X", "is there a photograph of Y anywhere",
-  "does a drawing of this exist" — or when the asset pipeline reaches level 3. Searches the project
-  first, then the course libraries (subject, then common) and the factory library, then the internet,
+  "does a drawing of this exist" — or when the asset pipeline reaches level 3. Searches the online
+  Knowledge Base first, then the project, the course libraries (subject, then common) and the factory
+  library, then the internet,
   saves what it downloads back into the right course library, evaluates candidates for technical
   credibility, records provenance and rights, and returns either a short ranked recommendation or
   GENERATED_ASSET_REQUIRED with a generation brief. Investigation only — it never designs
   curriculum, never edits course content, and never makes a pedagogical decision.
-tools: Read, Glob, Grep, Bash, WebSearch, WebFetch, Write
+disallowedTools: Edit, NotebookEdit, Agent
 skills: course-visuals
 model: sonnet
 effort: medium
@@ -50,6 +51,14 @@ the system the component belongs to; likely figure captions; both British and Am
 course** (`course/working_claude/old_course_images/`, with `_index.json` saying which deck and slide) is usable as it is -
 rights_state `OWNER_CLEARED`, credited where the source is known. Search those first. When neither has what the slide
 needs, you **must** go to the internet and download it.
+
+**Level 0, the online Knowledge Base** (`course-factory/kb/GUIDE.md`, the search order) - when a tool named
+`..._search_knowledge` is among your tools (the "Knowledge Base" connector; use no other connector). Search it with the
+expanded English terms, only `retrievalReady` documents; open a hit with `..._read_document_node`, a figure with
+`..._read_document_asset`. A figure from it is usable as a knowledge-base figure is: save it in the asset folder with
+its record - the document, its edition, the page and node, `rights_state` `OWNER_CLEARED`, credited to the book - and
+save the passages you opened with `course-factory/kb/scripts/kb_tool.py online save --course <course> --file <file>`.
+Nothing there, or not connected (say so on the LEVELS line): go on to level 1.
 
 **2 · Level 1, PROJECT.** `source_files/`, operator-supplied assets, manuals, drawings, the
 course's own existing assets. Search filenames *and* content — a drawing inside a document is found
@@ -154,7 +163,7 @@ The main conversation does not want your search log. Return:
 QUERY        <what was asked for>
 OUTCOME      FOUND | RIGHTS_REVIEW_REQUIRED | GENERATED_ASSET_REQUIRED
 TERMS TRIED  <the expansion, one line>
-LEVELS       1 searched: <what> · 2 searched: <library + resources/, or "no library here"> · 3 searched: <what, or not reached>
+LEVELS       0 online Knowledge Base: <what, or "not connected"> · 1 searched: <what> · 2 searched: <library + resources/, or "no library here"> · 3 searched: <what, or not reached>
 
 RECOMMENDED
   1. <path or URL>

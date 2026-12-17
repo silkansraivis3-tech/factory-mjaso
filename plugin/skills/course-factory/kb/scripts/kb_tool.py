@@ -7,7 +7,11 @@
     kb_tool.py sources <kb folder> --course <course folder> [--json]
     kb_tool.py decide  <course folder> --keep "<source path>" [--keep ...] [--different "<group id>" ...]
     kb_tool.py decision <course folder> --yes <kb> | --built <kb> | --declined "<reason>"
-    kb_tool.py search  <kb folder> "<what you are looking for>" --course <course folder> [--top 12] [--all] [--stdout]
+    kb_tool.py search  <kb folder> "<what you are looking for>" --course <course folder> [--top 12] [--all] [--stdout] [--local]
+                       step 1 first: a saved passage of the online Knowledge Base that answers it ends the search there
+    kb_tool.py online  save|documents --course <course folder> --file <what the connector returned, as JSON>
+    kb_tool.py online  check "<words>" --course <course folder>   step 1 for one query: found (exit 0) or go on (exit 1)
+    kb_tool.py online  status --course <course folder>
     kb_tool.py build   <source folder> [--course <course folder>] [--engine auto|factory|exe] [--builder <folder>]
     kb_tool.py cites   <kb folder> --script <working_claude/script/MNN.json>
                        every slide's "src" names a real passage (file + page / section / slide / sheet); exit 1 if not
@@ -51,6 +55,8 @@ WHAT IT DOES
             operator marked as not current, and exact duplicates, are left out (--all keeps them).
             It writes nothing else - never kb_sources.json or intake.json - and nothing at all with --stdout,
             so an agent that only reads can search without touching the course.
+  online    step 1, the online Knowledge Base (the "Knowledge Base" connector, kb_online.py): the agent searches it and
+            saves the passages it opened; `search`, `cites`, fact_check.py and kb_coverage.py read them as a source.
 
 WHAT IT NEVER DOES
 Write inside the knowledge base (L14). Every write goes to the course folder, and a course folder
@@ -79,6 +85,8 @@ from collections import Counter, defaultdict
 from datetime import date
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kb_online  # noqa: E402
 
 TOKEN = re.compile(r"[^\W\d_]{2,}", re.U)
 STOP = set("""a an and are as at be by for from has have in is it its of on or that the this to was
@@ -384,10 +392,13 @@ def cmd_sources(kb, course, as_json):
 # ------------------------------------------------------------------ decisions
 def cmd_decide(course, keep, different):
     rep_p = _claude(course, "kb_sources.json")
-    if not os.path.isfile(rep_p):
+    online = kb_online.load(kb_online.store_path(course)).get("edition_groups") or []
+    if not os.path.isfile(rep_p) and not online:
         print("Stopped - run `kb_tool.py sources <kb> --course %s` first; there is nothing to decide yet." % course)
         return 2
-    rep = load_json(rep_p)
+    rep = load_json(rep_p) if os.path.isfile(rep_p) else {"edition_groups": []}
+    rep["edition_groups"] = list(rep.get("edition_groups") or []) + [g for g in online if g["id"] not in
+                                                                    {x["id"] for x in rep.get("edition_groups") or []}]
     ip = _claude(course, "intake.json")
     intake = load_json(ip) if os.path.isfile(ip) else {}
     ed = intake.setdefault("editions", {})
@@ -543,37 +554,52 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")[:60] or "search"
 
 
-def cmd_search(kb, q, course, top, keep_all, to_stdout=False):
-    """Reads the knowledge base and the course's decisions; the only thing it writes is its own retrieval pack
-    (retrieval/<date>_<query>.md) - never kb_sources.json, never intake.json. With to_stdout it writes nothing."""
+STEPS_AFTER = ("step 3, the course libraries on G:\\ (course-visuals/scripts/subject_library.py find), then step 4, the "
+               "web under the rules for found sources")
+
+
+def cmd_search(kb, q, course, top, keep_all, to_stdout=False, local_only=False):
+    """Step 1 first: the online Knowledge Base's passages the course saved (kb_online.py). One that answers the query
+    ends the search there; else step 2, the knowledge base. Reads the knowledge base and the course's decisions; the
+    only thing it writes is its own retrieval pack (retrieval/<date>_<query>.md) - never kb_sources.json, never
+    intake.json. With to_stdout it writes nothing."""
     fmt = detect(kb)
     if not fmt:
         return no_kb(kb)
     if inside(course, kb):
         return refuse_inside(course, kb)
-    rows = inventory(kb, fmt)
-    exact, _, fmt_copies = group_sources(rows)
-    skip = set() if keep_all else (superseded(course) | {r["path"] for g in exact + fmt_copies for r in g[1:]})
-    hits = (search_csp if fmt == "course_source_processor" else search_docling)(kb, q, top, skip)
+    old = set() if keep_all else superseded(course)
+    state, online, why = ("next", [], "left out (--local)") if local_only else kb_online.answer(course, q, old)
+    hits, skip = [], set()
+    if state == "found":
+        hits = online[:top]
+        step = "Step 1 - the online Knowledge Base answers this: no further search (--local searches the course's own)."
+    else:
+        rows = inventory(kb, fmt)
+        exact, _, fmt_copies = group_sources(rows)
+        skip = old | {r["path"] for g in exact + fmt_copies for r in g[1:]}
+        hits = (search_csp if fmt == "course_source_processor" else search_docling)(kb, q, top, skip)
+        step = "Step 1 - %s. Step 2 - the course's own knowledge base:" % why
     outdir = _claude(course, "retrieval")
     out = os.path.join(outdir, "%s_%s.md" % (date.today().isoformat(), slug(q)))
     L = ["# Retrieval pack — %s" % q, "",
          "*Written %s by course-factory/kb/scripts/kb_tool.py from `%s` (%s). Extracts are the source's own "
          "text, never summarised. Cite the file and page shown, not this pack.*" % (date.today().isoformat(),
-                                                                                   os.path.abspath(kb), fmt), ""]
+                                                                                   os.path.abspath(kb), fmt), "",
+         step, ""]
     if skip:
-        n_old = len(superseded(course) & skip)
+        n_old = len(old & skip)
         L += ["Left out: %d exact copy / other-format copy of a file that is searched, and %d edition(s) the "
               "operator marked as not current." % (len(skip) - n_old, n_old), ""]
     if not hits:
         L += ["**Nothing in the knowledge base matched.** Try the equipment's other names, the abbreviation, "
-              "or the older term. A stated gap is a good answer (L4)."]
+              "or the older term; then %s. A stated gap is a good answer (L4)." % STEPS_AFTER]
     for i, h in enumerate(hits, 1):
         where = "%s %s" % (h["unit"], h["p1"]) if h["p1"] == h["p2"] or h["p2"] is None else "%ss %s–%s" % (h["unit"], h["p1"], h["p2"])
         L += ["---", "", "## %d · %s — %s" % (i, h["file"], where)]
         if h["heading"]:
             L.append("*%s*" % h["heading"])
-        L += ["", "`%s`" % h["path"], ""]
+        L += ["", "Cite: `%s`" % h["src"] if h.get("online") else "`%s`" % h["path"], ""]
         if h["asset"]:
             L += ["Picture: `%s`" % h["asset"], ""]
         L += [h["text"].strip(), ""]
@@ -586,7 +612,7 @@ def cmd_search(kb, q, course, top, keep_all, to_stdout=False):
     if not same:
         with io.open(out, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    print("%d extract(s) for \"%s\" %s\n  %s" % (len(hits), q, "already in" if same else "written to", out))
+    print("%s\n%d extract(s) for \"%s\" %s\n  %s" % (step, len(hits), q, "already in" if same else "written to", out))
     return 0
 
 
@@ -594,10 +620,11 @@ def cmd_search(kb, q, course, top, keep_all, to_stdout=False):
 CITE = re.compile(r"^\s*(?P<file>.+?)\s*(?:[-—–,]\s*)?(?:p\.|pp\.|page|pages|section|slide|sheet)\s*(?P<n>\d+)", re.I)
 
 
-def cite_problems(kb, script):
+def cite_problems(kb, script, online=()):
     """[(screen id, src, why)] for every "src" of the script that names no passage of the knowledge base: the file is not a
     source of it, or it has no such page / section / slide / sheet. A src is written as the search printed it
-    ("IGF_Code_2016.pdf p.112", "notes.md - section 3")."""
+    ("IGF_Code_2016.pdf p.112", "notes.md - section 3"); an online one as kb_online.cite writes it
+    ("KB: SOLAS (2020) p.212 node 4711"), and it names a passage the course saved (`online`)."""
     m = load_json(os.path.join(kb, "SOURCE_MANIFEST.json")) or {}
     units = {}
     for s in m.get("sources") or []:
@@ -605,6 +632,11 @@ def cite_problems(kb, script):
     out = []
     for sc in script.get("screens") or []:
         for src in sc.get("src") or []:
+            if kb_online.is_cite(src):
+                why = kb_online.cite_problem(src, online)
+                if why:
+                    out.append((sc.get("id"), src, why))
+                continue
             got = CITE.match(str(src))
             if not got:
                 out.append((sc.get("id"), src, "not written as \"<file> p.<page>\" (or section / slide / sheet)"))
@@ -622,7 +654,7 @@ def cmd_cites(kb, script_path):
         print("Stopped - cites reads a knowledge base the factory built (SOURCE_MANIFEST.json and sources/): %s" % kb)
         return 2
     script = load_json(script_path)
-    bad = cite_problems(kb, script or {})
+    bad = cite_problems(kb, script or {}, kb_online.passages(path=kb_online.store_beside_script(script_path)))
     slides = [s for s in (script or {}).get("screens") or [] if s.get("kind") == "slide" and not s.get("recap")]
     bare = [s.get("id") for s in slides if not s.get("src")]
     for sid, src, why in bad:
@@ -630,6 +662,80 @@ def cmd_cites(kb, script_path):
     print("%d cited passage(s) not in the knowledge base; %d of %d slides cite nothing%s." % (
         len(bad), len(bare), len(slides), (" (%s)" % ", ".join(bare[:12])) if bare else ""))
     return 1 if bad else 0
+
+
+# ------------------------------------------------------------------ online: step 1, the Knowledge Base connector
+def local_rows(course):
+    """every source of the course's knowledge bases (kb_sources.json names them), for the online edition questions"""
+    rows = []
+    try:
+        rep = load_json(_claude(course, "kb_sources.json"))
+    except (OSError, ValueError):
+        return rows
+    for e in rep.get("knowledge_bases") or [rep]:
+        kb = (e or {}).get("knowledge_base")
+        fmt = detect(kb) if kb else None
+        if fmt:
+            try:
+                rows += inventory(kb, fmt)
+            except (OSError, ValueError, KeyError):
+                pass
+    return rows
+
+
+def online_editions(course):
+    """the edition questions that hold an online document, kept in the online store for `decide`; -> the open ones"""
+    path = kb_online.store_path(course)
+    st = kb_online.load(path)
+    groups = kb_online.edition_groups(course, local_rows(course), path)
+    if groups != (st.get("edition_groups") or []):
+        st["edition_groups"] = groups
+        kb_online.save_store(path, st)
+    ip = _claude(course, "intake.json")
+    decided = (load_json(ip).get("editions") or {}) if os.path.isfile(ip) else {}
+    return [g for g in groups if g["id"] not in decided]
+
+
+def cmd_online(action, course, file=None, query=None):
+    if action in ("save", "documents"):
+        try:
+            data = json.load(io.open(file or "", encoding="utf-8-sig"))
+        except (OSError, ValueError, TypeError) as err:
+            print("Stopped - --file is the JSON of what the Knowledge Base returned (see kb/GUIDE.md): %s" % err)
+            return 2
+        if action == "documents":
+            docs, left = kb_online.record_documents(course, data if isinstance(data, list) else data.get("documents"))
+            print("%d retrievalReady document(s) recorded, %d left out (not retrievalReady)." % (len(docs), left))
+        else:
+            lines, probs = kb_online.save(course, data)
+            print("\n".join(lines + ["  refused: " + p for p in probs]))
+            if probs:
+                return 1
+        for g in online_editions(course):
+            print("  edition question (put it in the pop-up, record with decide): %s" % g["question"])
+        return 0
+    if action == "check":
+        if not (query or "").strip():
+            print("Stopped - check needs the words to look for")
+            return 2
+        state, hits, why = kb_online.answer(course, query, superseded(course))
+        if state == "found":
+            print("Step 1 - found in the online Knowledge Base, no further search:")
+            for h in hits:
+                print("  %s  (%d %% of the words)" % (h["src"], round(h["share"] * 100)))
+            return 0
+        print("Step 1 - %s: go on to step 2, kb_tool.py search <kb> \"%s\" --course <course>." % (why, query))
+        return 1
+    s = kb_online.status(course)
+    print("Online Knowledge Base (%s): %d passage(s) saved from %d document(s); %d search(es) - %s%s." % (
+        kb_online.URL, s["passages"], len(s["documents"]), s["searches"],
+        ", ".join("%d %s" % (n, o) for o, n in s["by_outcome"].items() if n) or "none yet",
+        ", %.1f s a search" % s["seconds_per_search"] if s["seconds_per_search"] is not None else ""))
+    for d in s["documents"]:
+        print("  - " + d)
+    for g in online_editions(course):
+        print("  open edition question: %s" % g["question"])
+    return 0
 
 
 # ------------------------------------------------------------------ find
@@ -1255,6 +1361,9 @@ def main(argv=None):
     q = sub.add_parser("search"); q.add_argument("kb"); q.add_argument("query"); q.add_argument("--course", required=True)
     q.add_argument("--top", type=int, default=12); q.add_argument("--all", action="store_true")
     q.add_argument("--stdout", action="store_true", help="print the pack, write nothing at all")
+    q.add_argument("--local", action="store_true", help="leave out step 1, the online Knowledge Base's saved passages")
+    o = sub.add_parser("online"); o.add_argument("action", choices=("save", "documents", "check", "status"))
+    o.add_argument("query", nargs="?"); o.add_argument("--course", required=True); o.add_argument("--file")
     ct = sub.add_parser("cites"); ct.add_argument("kb"); ct.add_argument("--script", required=True)
     b = sub.add_parser("build"); b.add_argument("folder"); b.add_argument("--course")
     b.add_argument("--builder", metavar="FOLDER", help="where the Course KB Builder is, when it is not found by itself")
@@ -1284,7 +1393,9 @@ def main(argv=None):
         return cmd_build(a.folder, a.course, a.builder, a.timeout_min, a.engine)
     if a.cmd == "cites":
         return cmd_cites(a.kb, a.script)
-    return cmd_search(a.kb, a.query, a.course, a.top, a.all, a.stdout)
+    if a.cmd == "online":
+        return cmd_online(a.action, a.course, a.file, a.query)
+    return cmd_search(a.kb, a.query, a.course, a.top, a.all, a.stdout, a.local)
 
 
 if __name__ == "__main__":

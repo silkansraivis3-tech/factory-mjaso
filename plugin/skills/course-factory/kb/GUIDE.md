@@ -3,6 +3,83 @@
 Read this lane at **intake** (Stage 1) and whenever the course needs source material. Everything
 here is done by one script, `kb/scripts/kb_tool.py`; run it, do not re-implement it.
 
+## The search order: the online Knowledge Base first, then everywhere else
+
+Every search for course material - a fact for the script, a claim to prove, a sub-topic's source, a figure - goes in
+this order, and stops at the first step that answers it:
+
+1. **The online Knowledge Base** - the NOVIKONTAS Knowledge Base, a Claude connector named "Knowledge Base"
+   (`https://knowledge-base.waveskillpro.com/mcp`), read only, meant to hold the company's maritime books.
+2. **The course's own knowledge base** - `kb_tool.py search` (below), built from `source_files`.
+3. **The course libraries on `G:\`** - `course-visuals/scripts/subject_library.py find "<subject>" --course "<course>"`.
+4. **The web**, under the rules for found sources.
+
+Go on to the next step when the step cannot be reached, nothing matches, the Knowledge Base marks its answer
+`coverage: "limited"`, or the passage does not say what is needed. A wrong hit is not an answer, and `coverage:
+"adequate"` does not prove the best source was found - it only means the step answered.
+
+**Step 1, by hand in the session (scripts cannot reach it).** The connector works only through Claude, with each
+person's own sign-in; `kb_tool.py`, `fact_check.py` and `kb_coverage.py` are plain Python. So the agent searches and
+saves, and the scripts read what was saved:
+
+- `search_knowledge` with **English** words (the books are English; a Latvian or Russian query is refused when saved).
+  Search by more than one phrasing, as below.
+- Use only documents with `retrievalReady: true` (the rest are test uploads or failed ones). Skip a hit that holds
+  only a heading (`Hierarchy: ... Node title: 1616`).
+- **Open each hit before quoting it** - `read_document_node` - and save the node's own words, never the search's
+  snippet. A figure: `read_document_asset`.
+- Save what you read, one JSON file per batch, then
+  `python kb/scripts/kb_tool.py online save --course <course> --file <file>`:
+
+  ```json
+  [{"query": "reliquefaction plant boil-off", "coverage": "adequate", "seconds": 2.1,
+    "hits": [{"document": "<title as list_documents gives it>", "document_id": "<id>", "version": "<edition, e.g. 2018>",
+              "node_id": "<node id>", "page": 212, "heading": "<chapter path>", "text": "<the node's words>",
+              "retrievalReady": true}]},
+   {"query": "airlock gastight doors", "outcome": "none"},
+   {"query": "membrane tank secondary barrier", "outcome": "offline"}]
+  ```
+
+  Each passage is kept in `working_claude/kb_online/passages.json` with its document, edition, node id, page, text, the
+  query and the date; each search with its outcome - **found** (a passage kept, coverage not limited), **none**,
+  **limited** or **offline**. A hit not retrievalReady, a heading with no text, or one with no page or node is left
+  out and said why. `"outcome": "none"` is how to say the hits did not say what was needed.
+- Give the **edition** (`version`) from the document itself: an online book is checked against the course's own
+  sources like any other ("which edition is current?"). The Knowledge Base's "Tanker Safety Guide" is the 1995 edition,
+  which ICS TSG (Liquefied Gas) 2018 replaces. `online save` (and `online documents` with the `list_documents` answer)
+  writes each such question; put it in the pop-up and record it with `decide` as below. A superseded online edition
+  no longer answers a search.
+
+**Steps 2 and on read the saved passages first.** `kb_tool.py search` looks in them before the knowledge base: a saved
+passage holding at least half the query's words (and not limited) ends the search - "Step 1 - the online Knowledge
+Base answers this: no further search"; otherwise the pack starts with why step 1 did not answer, then step 2's
+extracts. `--local` leaves step 1 out. `kb_tool.py online check "<words>" --course <course>` says the same for one
+query (exit 0 found, 1 go on); `online status` counts what was saved, the outcomes and the seconds a search.
+`fact_check.py` shows a saved passage that answers a claim first and proves claims in it word for word;
+`kb_coverage.py` counts it towards a sub-topic.
+
+**Citing it:** `KB: <document> (<edition>) p.<page> node <node id>` - as the pack prints it. `kb_tool.py cites` and the
+fact-check record accept it when the course saved that node on that page, and refuse it otherwise.
+
+**No connector, or offline:** say it in one line - "The online Knowledge Base is not connected here: searching the
+course's own sources (steps 2-4)" - and go on; record `"outcome": "offline"` when it could not be reached. Nothing
+waits for it. A search with nothing saved says "the online Knowledge Base was not searched for this course" itself.
+
+### Why it is built this way
+
+- **The agent searches, the scripts read.** No service key and no call from Python: the connector is the person's own
+  sign-in. If the Knowledge Base gets an API with a service key, `kb_online.py` is the one place to add the call.
+- **Saved per course**, in `working_claude/kb_online/passages.json`, so a check run later, offline or by another agent
+  proves against the same words, and the review sees where each fact came from.
+- **Found = a kept passage, not limited, holding half the query's words.** The same share as a sub-topic's coverage
+  (`kb_coverage.py`). The agent still judges that the passage says it; "none" records that it did not.
+- **Steps 3 and 4 stay where they are** (the course libraries' `subject_library.py`, the web rules); the order only
+  puts step 1 in front of them.
+- **The agents reach the connector by inheriting the session's tools.** A connector's tool names carry an id that
+  differs for every account (`mcp__<id>__search_knowledge`) and an agent's `tools:` list takes only exact names or a
+  whole server, so `fact-checker` and `visual-sourcer` list no `tools:` and name what they must not use in
+  `disallowedTools:` instead. This works for every colleague who has connected the Knowledge Base.
+
 ## Two kinds, told apart by their files
 
 | Kind | How it is recognised | What is in it |
@@ -121,7 +198,8 @@ From then on **only the current edition is cited**, and a search leaves the othe
 python kb/scripts/kb_tool.py search <knowledge base> "<what you are looking for>" --course <course folder>
 ```
 
-It ranks the pieces with the knowledge base's own index and writes a **retrieval pack** — the
+It first reads the online Knowledge Base's saved passages (step 1, above), then ranks the pieces with the knowledge
+base's own index and writes a **retrieval pack** — the
 matching extracts in the source's own words, each with its file and page — into
 `<course>/working_claude/retrieval/`. Cite the file and page shown, never the pack. Search by more than one
 phrasing: the equipment's other names, the abbreviation, the older term. A search that finds nothing

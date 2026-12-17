@@ -33,6 +33,11 @@ python scripts/module_skeleton.py make <course> --module N   writes working_clau
 python kb/scripts/kb_tool.py search <kb> "<words>" --course <course>   the knowledge base, several phrasings
 ```
 
+Search in the order `kb/GUIDE.md` sets: **the online Knowledge Base first** (the "Knowledge Base" connector:
+`search_knowledge` in English, open each hit with `read_document_node`, save what you read with `kb_tool.py online
+save`), then the course's own knowledge base (`kb_tool.py search`, which reads the saved passages first and stops when
+one answers), the course libraries, the web. Not connected or offline: say so in one line and go on with steps 2-4.
+
 Also read the module's rows in `working_claude/pedagogy_review.json` (the level each Sub-ILO is taught and checked at, the
 task decided for it, the experts' notes) and, in a rebuild, `architecture.json` → `from_old_course` and the old slides it
 names: keep the old order and what each old slide explained, lift the delivery around it. Where a course library exists,
@@ -83,7 +88,8 @@ the task slide that opens it.
   slide's line or point, a reveal, a question's answer or feedback). A quote the knowledge base holds word for word,
   with the line's numbers and at least half its words, proves the line - the fact-checker never has to judge it. A quote
   no passage holds proves nothing: the line goes to the fact-checker.
-- `"src"` on a slide: the passages its facts come from, as the search printed them (file and page). The module's
+- `"src"` on a slide: the passages its facts come from, as the search printed them (file and page; an online one as
+  `KB: <document> (<edition>) p.<page> node <node id>`). The module's
   `"sources"` lists every document with its edition and sections. An operator-stated fact goes in `operator_facts`.
   A value made up for a teaching case (a reading on a sample record, a planted error) goes in `"case_data"`:
   `[{"value": "131 %", "where": "s16", "what": "the course's sample protection test record"}]` - never a rule or a limit.

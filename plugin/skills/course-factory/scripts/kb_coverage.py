@@ -23,6 +23,9 @@ passage by how many of the sub-topic's subject words it holds (verbs like "expla
 do not count). Below COVERED (half the subject words in one passage) the sub-topic is a gap. A course whose
 knowledge base was declined is not checked here (the expert checks every fact in the script review instead).
 
+Step 1 comes first here too: the passages of the online Knowledge Base the course saved (kb_tool.py online save) are
+searched before the course's own knowledge base, and one that holds the words covers the sub-topic.
+
 This is a screen, not a proof: a passage that holds the words may still not teach the point, and the fact-checker
 (L4) still proves every claim of the written script. What it stops is a script written with nothing to stand on.
 
@@ -156,6 +159,19 @@ class _Searcher:
         return kb_tool.search_docling(self.kb, q, TOP, skip)
 
 
+class _OnlineSearcher:
+    """the online Knowledge Base's passages the course saved (step 1), searched like a knowledge base"""
+
+    def __init__(self, saved):
+        self.saved, self.tok = saved, kb_tool.toks_for({})
+
+    def close(self):
+        pass
+
+    def search(self, q, skip):
+        return kb_tool.kb_online.search(None, q, TOP, skip, saved=self.saved)
+
+
 def subject_words(tok, text):
     return [t for t in dict.fromkeys(tok(text)) if t not in GENERIC and not t.isdigit()]
 
@@ -195,21 +211,25 @@ def check(course, module):
     kbs = applies(course)
     if not kbs or ilo_map.mkey(module) in (None, "final"):
         return None
+    online = kb_tool.kb_online.passages(course)      # they add to what covers a sub-topic; they never turn the check on
     rows = ilo_map.module_rows(ilo_map.read(course), module)
     if not rows:
         return None
     subs = subtopic_text(course)
     acc = accepted(course, module)
     best, searched = {}, False
-    for kb in kbs:
-        fmt = {"course_source_processor": "csp", "docling": "docling"}.get(kb_tool.detect(kb))
-        if not fmt:
-            continue
-        skip = programme_sources(course, kb, fmt)
-        try:
-            s = _Searcher(kb, fmt)
-        except (OSError, ValueError, KeyError):       # no search index (a test's bare folder, a build in progress): not checked
-            continue
+    for kb in ([None] if online else []) + kbs:      # step 1, the online Knowledge Base, then the course's own
+        if kb is None:
+            s, skip = _OnlineSearcher(online), kb_tool.superseded(course)
+        else:
+            fmt = {"course_source_processor": "csp", "docling": "docling"}.get(kb_tool.detect(kb))
+            if not fmt:
+                continue
+            skip = programme_sources(course, kb, fmt)
+            try:
+                s = _Searcher(kb, fmt)
+            except (OSError, ValueError, KeyError):   # no search index (a test's bare folder, a build in progress): not checked
+                continue
         searched = True
         try:
             for r in rows:
