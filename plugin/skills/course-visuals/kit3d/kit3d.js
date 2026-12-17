@@ -518,6 +518,7 @@
     var S = this, bx = new T.Box3(), tmp = new T.Box3(), im = new T.Matrix4();
     each(S.parts, function (p) {
       p.box = new T.Box3();
+      p.ibx = [];                                 /* each piece's own box, before the merge: what placement() tests touch with */
       p.items.forEach(function (m) {
         if (m.isLine || m.isLineSegments || m.userData.noFrame) { return; }
         if (m.isInstancedMesh) {                  /* r128 boxes an instanced mesh by its one shape: each copy instead */
@@ -526,11 +527,12 @@
             m.getMatrixAt(i, im);
             tmp.copy(m.geometry.boundingBox).applyMatrix4(im).applyMatrix4(m.matrixWorld);
             p.box.union(tmp);
+            p.ibx.push(tmp.clone());
           }
           return;
         }
         tmp.setFromObject(m);
-        if (!tmp.isEmpty()) { p.box.union(tmp); }
+        if (!tmp.isEmpty()) { p.box.union(tmp); p.ibx.push(tmp.clone()); }
       });
       if (!p.box.isEmpty() && !p.noFrame) { bx.union(p.box); }
     });
@@ -839,11 +841,12 @@
       m = p.mats[i];
       if (m.userData.glow) { m.userData.glow(a); continue; }
       if (m.emissive && m.userData.c0) {
+        /* a lit part keeps its own look under a blue sheen: a full glow washed it to a pale copy of itself (Gas Basic review) */
         m.emissive.copy(m.userData.e0 || GLOW).lerp(GLOW, a);
-        m.emissiveIntensity = (m.userData.ei0 || 0) * (1 - a) + a * 1.25;
-        m.color.copy(m.userData.c0).lerp(GLOW, a * 0.4);
+        m.emissiveIntensity = (m.userData.ei0 || 0) * (1 - a) + a * 0.2;
+        m.color.copy(m.userData.c0).lerp(GLOW, a * 0.06);
       } else if (m.userData.c0) {
-        m.color.copy(m.userData.c0).lerp(GLOW_L, a * 0.8);
+        m.color.copy(m.userData.c0).lerp(GLOW_L, a * 0.25);
         if (m.userData.o0 < 1) { m.opacity = Math.min(1, m.userData.o0 + a * 0.3); }
       }
     }
@@ -1048,9 +1051,9 @@
 
   /* ======================================================================== labels on the parts */
   P.labelsMake = function () {
-    var S = this, defs = (S.spec.labels || []).concat(S.autoLabels);
+    var S = this, defs = (S.spec.labels || []).concat(S.autoLabels), nSpec = (S.spec.labels || []).length;
     S.labels = [];
-    defs.forEach(function (ld) {
+    defs.forEach(function (ld, li) {
       var key = ld.part || '', p = S.parts[key], at = ld.at;
       if (!at && p) {
         at = p.anchors[ld.anchor || 'label'];
@@ -1064,7 +1067,7 @@
         v: new T.Vector3(at[0], at[1], at[2]), base: Math.abs(up), isUp: up > 0, gap: Math.abs(up), dx: 0, ox: num(ld.ox, 0),
         side: ld.side === 1 || ld.side === -1 ? ld.side : 0, dx0: num(ld.dx, 0), ups: ld.up_steps || null,
         isUp0: up > 0, base0: Math.abs(up),
-        oy: num(ld.oy, 0), pw: 0, ph: 0, tapOnly: !!ld.tap_only };
+        oy: num(ld.oy, 0), pw: 0, ph: 0, tapOnly: !!ld.tap_only, auto: li >= nSpec };
       L.el = el('div', 'k3-lab k3-off', S.labelLayer);        /* not drawn until the first frame places it */
       if (!L.tag) { L.stem = el('div', 'k3-stem', L.el); L.dot = el('div', 'k3-dot', L.el); }
       L.pill = el('div', 'k3-pill' + (L.tag ? ' k3-tag' : '') + (L.tag && String(ld.text).length > 24 ? ' k3-wrap' : '') +
@@ -1779,6 +1782,170 @@
     });
     return { size: [W, H], step: S.step, focus: !!fr, box: r, share: share, min: FRAMING_MIN_SHARE, problems: problems };
   };
+  /* is everything where it says it is, in the picture of the step on screen? Read once the step's camera has arrived (api.hold(1)).
+     labels: each shown label's dot must land on its own part as drawn - the ray through the dot's centre or its rim meets the
+       part, solid (not a see-through copy of it) and with no other solid part in front. A fault says what the dot is on
+       instead: "air", "ghost" (only a see-through copy), "over" (another part, named in "on").
+     unsupported: a body (a part with its sub-parts) that stands on nothing - its pieces touch no other body's pieces, and its
+       foot is above the scene's lowest point. A hose's two ends must each meet a body or the floor ("loose_end").
+     effects: gas (any "effects" part) must sit inside a solid body or on a surface, never hang in the open. */
+  P.placement = function () {
+    var S = this, W = S.W || 0, H = S.H || 0, out = { step: S.step, checked: [], labels: [], unsupported: [], effects: [] };
+    if (!S.ok || !W || !H) { return out; }
+    var ray = S.ray || (S.ray = new T.Raycaster()), ndc = new T.Vector2(), sz = new T.Vector3(), R = 5, bodies = {}, floor = Infinity, hitPt = null;
+    S.camera.updateMatrixWorld();
+    function root(k0) { var p = S.parts[k0]; while (p && p.parent && S.parts[p.parent]) { p = S.parts[p.parent]; } return p; }
+    function fam(p) { var c = p && CATALOG[p.type]; return c ? c.family : ''; }
+    function mine(k0, own) { for (var p = S.parts[k0]; p; p = p.parent && S.parts[p.parent]) { if (own.indexOf(p.id) >= 0) { return true; } } return false; }
+    function shown(o, pt) {
+      var p = o, m = o.material, i, pl;
+      for (; p; p = p.parent) { if (p.visible === false) { return false; } }
+      if (m.visible === false || (m.transparent && m.opacity < 0.05)) { return false; }
+      pl = m.clippingPlanes;
+      if (pl && pl.length) { for (i = 0; i < pl.length; i++) { if (pl[i].distanceToPoint(pt) < 0) { return false; } } }
+      return true;
+    }
+    /* what the ray through the pixel meets first: 'on', 'ghost', 'over:<part>' or 'air'; see-through things of other parts are looked through */
+    function meet(x, y, own, soft, room) {
+      ndc.set(x / W * 2 - 1, 1 - y / H * 2);
+      ray.setFromCamera(ndc, S.camera);
+      var hs = ray.intersectObjects(S.root.children, true), i, h, m, k0, see, ghost = false;
+      for (i = 0; i < hs.length; i++) {
+        h = hs[i]; m = h.object.material;
+        if (!h.object.isMesh || Array.isArray(m) || !shown(h.object, h.point)) { continue; }
+        k0 = h.object.userData.part || '';
+        see = m.transparent && m.opacity < 0.6;
+        if (k0 && mine(k0, own)) {
+          /* a part turned see-through by a state is a ghost copy; a glass wall drawn see-through is the part itself */
+          if (see && !soft && !room && !(m.userData.o0 != null && m.userData.o0 < 0.6)) { ghost = true; continue; }
+          hitPt = h.point;
+          return 'on';
+        }
+        if (see || /^(measures|effects)$/.test(fam(root(k0)))) { continue; }        /* zones, dimensions, gas: looked through */
+        if (room && room.containsPoint(h.point)) { return 'on'; }        /* a space's dot on what stands in the space */
+        return ghost ? 'ghost' : 'over:' + k0;
+      }
+      return ghost ? 'ghost' : 'air';
+    }
+    S.labels.forEach(function (l) {
+      if (!l.shown || !l.key || l.auto || (!S.parts[l.key] && !(S.spec.groups && S.spec.groups[l.key]))) { return; }
+      var f = fam(root(l.key)), own = S.keysOf(l.key), res = [], a, why, on = '', room = f === 'structures' ? S.boxOf([l.key]) : null;
+      if (room && S.parts[l.key] && root(l.key) !== S.parts[l.key]) { room.max.y = Math.max(room.max.y, root(l.key).box.max.y); }   /* a hull's space: its floor up to the deck */
+      if (room) { room.expandByVector(room.getSize(new T.Vector3()).multiplyScalar(0.03)); }
+      if (f === 'measures') { return; }
+      out.checked.push({ part: l.key, text: l.text });
+      /* a cloud is not picked by a ray: its dot must lie in the space the cloud fills */
+      var ep = f === 'effects' && S.parts[l.key], eb = ep && (ep.vol || (!ep.box.isEmpty() && ep.box));
+      if (eb) {
+        if (eb.clone().expandByScalar(0.05).containsPoint(l.v)) { return; }
+        out.labels.push({ part: l.key, text: l.text, x: Math.round(l.sx), y: Math.round(l.sy), fault: 'air', on: '',
+                          fix: eb.getCenter(new T.Vector3()).toArray().map(function (v) { return Math.round(v * 1000) / 1000; }) });
+        return;
+      }
+      for (a = -1; a < 8; a++) { res.push(meet(l.sx + (a < 0 ? 0 : R * Math.cos(a * Math.PI / 4)), l.sy + (a < 0 ? 0 : R * Math.sin(a * Math.PI / 4)), own, f === 'effects', room)); }
+      if (res.indexOf('on') >= 0) { return; }
+      why = res.indexOf('ghost') >= 0 ? 'ghost' : 'air';
+      res.some(function (r0) { if (r0.indexOf('over:') === 0) { why = 'over'; on = r0.slice(5); return true; } return false; });
+      /* the fix: the point of the part's own drawn surface nearest the dot (a 16 x 16 search over the part's box on screen) */
+      var bb = S.boxOf(own), fix = null, best = 1e9, sb, gx, gy, px, py, d2;
+      if (bb) {
+        sb = S.screenBox(bb);
+        for (gx = 0; gx <= 16; gx++) {
+          for (gy = 0; gy <= 16; gy++) {
+            px = Math.max(1, Math.min(W - 1, sb[0] + (sb[2] - sb[0]) * gx / 16)); py = Math.max(1, Math.min(H - 1, sb[1] + (sb[3] - sb[1]) * gy / 16));
+            d2 = (px - l.sx) * (px - l.sx) + (py - l.sy) * (py - l.sy);
+            if (d2 < best && meet(px, py, own, f === 'effects', null) === 'on' && hitPt) { best = d2; fix = hitPt.toArray().map(function (v) { return Math.round(v * 1000) / 1000; }); }
+          }
+        }
+      }
+      out.labels.push({ part: l.key, text: l.text, x: Math.round(l.sx), y: Math.round(l.sy), fault: why, on: on, fix: fix });
+    });
+    if (S.spec.showcase) { return out; }          /* a contact sheet of separate parts: nothing has to stand on anything */
+    /* bodies: a part with its sub-parts, the pieces' own boxes */
+    each(S.parts, function (p) {
+      var r = root(p.id), bx = (p.ibx || []).concat(p.vol ? [p.vol] : []);
+      if (!r || r.noFrame || !bx.length) { return; }
+      var b = bodies[r.id] || (bodies[r.id] = { id: r.id, type: r.type, fam: fam(r), boxes: [], box: new T.Box3(), anchors: r.anchors });
+      bx.forEach(function (x) { b.boxes.push(x); b.box.union(x); });
+    });
+    var solid = Object.keys(bodies).map(function (k0) { return bodies[k0]; }).filter(function (b) { return b.fam !== 'measures' && b.fam !== 'effects'; });
+    solid.forEach(function (b) { floor = Math.min(floor, b.box.min.y); });
+    if (!solid.length) { return out; }
+    var all = new T.Box3();
+    solid.forEach(function (b) { all.union(b.box); });
+    var tol = Math.max(0.01, all.getSize(sz).length() * 0.004);
+    function touches(box, self) {
+      var g = box.clone().expandByScalar(tol), i, j, b;
+      for (i = 0; i < solid.length; i++) {
+        b = solid[i];
+        if (b === self || !g.intersectsBox(b.box)) { continue; }
+        for (j = 0; j < b.boxes.length; j++) { if (g.intersectsBox(b.boxes[j])) { return b.id; } }
+      }
+      return '';
+    }
+    function r2(v) { return Math.round(v * 100) / 100; }
+    function gap(a, c) { return Math.sqrt(['x', 'y', 'z'].reduce(function (s, k1) { var d0 = Math.max(0, a.min[k1] - c.max[k1], c.min[k1] - a.max[k1]); return s + d0 * d0; }, 0)); }
+    solid.forEach(function (b) {
+      var ok = b.box.min.y <= floor + tol, i;
+      for (i = 0; !ok && i < b.boxes.length; i++) { if (touches(b.boxes[i], b)) { ok = true; } }
+      if (!ok) {
+        /* the fix: how far down it drops onto what lies under its foot (or the floor), and what is nearest to it */
+        var drop = b.box.min.y - floor, onto = '', near = '', ng = 1e9;
+        solid.forEach(function (s) {
+          if (s === b) { return; }
+          s.boxes.forEach(function (x) {
+            var gg = gap(b.box, x);
+            if (gg < ng) { ng = gg; near = s.id; }
+            if (x.max.x > b.box.min.x && x.min.x < b.box.max.x && x.max.z > b.box.min.z && x.min.z < b.box.max.z && x.max.y <= b.box.min.y + tol &&
+                b.box.min.y - x.max.y < drop) { drop = b.box.min.y - x.max.y; onto = s.id; }
+          });
+        });
+        out.unsupported.push({ part: b.id, type: b.type, fault: 'floats', bottom: r2(b.box.min.y), drop: r2(drop), onto: onto || 'the floor', near: near, gap: r2(ng) });
+        return;
+      }
+      /* a hose that is one piece of a hand-built assembly (more entries share its id) ends on its own instrument */
+      if ((S.spec.parts || []).filter(function (q) { return q && q.id === b.id; }).length > 1) { return; }
+      ['end0', 'end1'].forEach(function (e) {
+        var at = b.anchors && b.anchors[e];
+        if (!at || at[1] <= floor + tol) { return; }
+        var pt = new T.Vector3(at[0], at[1], at[2]), best = 1e9, to = null, onto = '';
+        if (touches(new T.Box3(pt, pt.clone()).expandByScalar(tol), b)) { return; }
+        solid.forEach(function (s) {
+          if (s === b) { return; }
+          s.boxes.forEach(function (x) { var q = x.clampPoint(pt, new T.Vector3()), dd = q.distanceTo(pt); if (dd < best) { best = dd; to = q; onto = s.id; } });
+        });
+        out.unsupported.push({ part: b.id, type: b.type, fault: 'loose_end', end: e, at: at.map(r2), to: to ? to.toArray().map(r2) : null, onto: onto });
+      });
+    });
+    /* gas: on a surface (straight down from its middle a solid thing within its own height), inside a container (down and
+       at least two of the four sides meet something within reach), or coming out of a part (its foot touches one) */
+    function cast(from, dir, far) {
+      ray.set(from, dir); ray.near = 0; ray.far = far;
+      var hs = ray.intersectObjects(S.root.children, true), i, h;
+      ray.far = Infinity;
+      for (i = 0; i < hs.length; i++) {
+        h = hs[i];
+        if (!h.object.isMesh || Array.isArray(h.object.material) || h.object.material.isShaderMaterial || !h.object.userData.part) { continue; }
+        if (bodies[(root(h.object.userData.part) || {}).id] && bodies[root(h.object.userData.part).id].fam === 'effects') { continue; }
+        if (shown(h.object, h.point)) { return h.distance; }
+      }
+      return -1;
+    }
+    Object.keys(bodies).forEach(function (k0) {
+      var b = bodies[k0], c = new T.Vector3(), s3 = new T.Vector3(), reach, down, sides = 0, foot;
+      if (b.fam !== 'effects') { return; }
+      b.box.getCenter(c); b.box.getSize(s3);
+      reach = 3 * Math.max(s3.x, s3.z, s3.y, tol);
+      down = cast(c, new T.Vector3(0, -1, 0), reach + s3.y);
+      [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].forEach(function (d0) { if (cast(c, new T.Vector3(d0[0], d0[1], d0[2]), reach) >= 0) { sides++; } });
+      foot = b.box.clone(); foot.max.y = foot.min.y + tol;
+      if (down >= 0 && down <= s3.y / 2 + 2 * tol) { return; }
+      if (down >= 0 && sides >= 2) { return; }
+      if (touches(foot, b)) { return; }
+      out.effects.push({ part: b.id, type: b.type, fault: 'in_the_open', near: touches(b.box, b) });
+    });
+    return out;
+  };
   P.dispose = function () {
     var S = this;
     S.hide();
@@ -1811,6 +1978,7 @@
       tap: function (x, y) { S.tap(x, y); },
       info: function () { return S.info(); },
       framing: function () { return S.framing(); },
+      placement: function () { return S.placement(); },
       render: function () { S.endTween(); S.frame(); },
       /* the step's tween held at u (0 to 1) and drawn once: what a trainee sees part-way through a step (a label audit) */
       hold: function (u) {
@@ -1990,7 +2158,7 @@
                            "about": "a fixed water spray: a header with nozzles over a manifold (line) or a tank dome (ring), the deluge valve and the spray"},
     "cargo_control_room": {"family": "equipment", "at": "the floor's centre", "subs": ["mimic", "console", "esd"], "states": ["alarm"],
                            "about": "the cargo control room: mimic panel, cargo and valve consoles with screens and chairs, the ESD panel, the fire and gas cabinet, door"},
-    "inert_gas_generator": {"family": "equipment", "at": "the unit's base centre", "subs": ["scrubber", "burner", "seal", "blower", "cooler", "analyser", "compressor", "towers", "dewpoint"], "states": ["on"],
+    "inert_gas_generator": {"family": "equipment", "at": "the unit's base centre", "subs": ["scrubber", "burner", "seal", "blower", "cooler", "analyser", "compressor", "towers", "receiver", "dewpoint"], "states": ["on"],
                             "about": "the flue-gas inert gas generator, scrubber cut open: burner, combustion chamber, sprayers, demister, water seal, blower, cooler / dryer, check valves, oxygen analyser (kind dry_air: the dry-air plant)"},
     "esd_shore_link": {"family": "equipment", "at": "the ship box's foot", "subs": ["ship_box", "shore_box", "cable", "hose", "pendant"], "states": ["trip"],
                        "about": "the ship-shore ESD link: junction boxes on both sides, the electric umbilical, the pneumatic hose and the hand pendant"},
@@ -2903,7 +3071,7 @@
       k.cyl('x', 0.07, 0.6, c[2], (x0 + x1) / 2 + c[1] * 0.0, c[0], -0.3, { seg: 14 });
       k.cyl('x', 0.12, 0.04, fl, x1, c[0], -0.3, { seg: 16 });
     });
-    k.anchor('label', [0, 1.3, 0]);
+    k.anchor('label', [-0.5, 0.62, -0.23]);                                                     /* inside the dome's back wall (the front is cut), clear of the column */
     sub('column');
     var yp = ybot - 0.35;
     k.cyl('y', 0.2, 1.1 - yp, k.mat('yellow'), 0, (1.1 + yp) / 2, 0, { seg: 20 });
@@ -2912,10 +3080,10 @@
     k.cone([0, yp - 0.02, 0], [0, -1, 0], 0.28, 0.16, dark);                                    /* the suction bell */
     k.anchor('label', [0, 1.8, 0]);
     sub('sample');
-    k.cyl('y', 0.02, 1.0 - ybot * 0.55 + 0.4, ste, 0.32, (1.4 + ybot * 0.55) / 2 + 0.0, -0.25, { seg: 8 });
-    k.cyl('y', 0.05, 0.1, dark, 0.32, 1.15, -0.25, { seg: 10 });
-    k.box(0.1, 0.07, 0.07, dm, 0.32, 1.2, -0.25);
-    k.anchor('label', [0.32, 1.3, -0.25]);
+    k.cyl('y', 0.02, 1.0 - ybot * 0.55 + 0.4, ste, 0.32, (1.4 + ybot * 0.55) / 2 + 0.0, 0.25, { seg: 8 });   /* in front of the pump column */
+    k.cyl('y', 0.05, 0.1, dark, 0.32, 1.15, 0.25, { seg: 10 });
+    k.box(0.1, 0.07, 0.07, dm, 0.32, 1.2, 0.25);
+    k.anchor('label', [0.32, 1.225, 0.25]);
     sub('temp');
     var ty = ybot * 0.78;
     k.cyl('y', 0.025, 1.3 - ty, ste, 0.42, (1.3 + ty) / 2, -0.12, { seg: 8 });
@@ -3104,7 +3272,7 @@
       sub('compressor');
       k.box(1.8, 0.2, 1.1, found, -2.2, 0.1, 0); k.cyl('x', 0.38, 1.0, k.mat('engine'), -2.4, 0.65, 0, { seg: 24 });
       k.cyl('x', 0.3, 0.8, mid, -1.7, 0.6, 0, { seg: 20 }); k.box(0.6, 0.6, 0.6, k.mat('engine_dark'), -2.9, 0.5, 0);
-      k.anchor('label', [-2.2, 1.2, 0]);
+      k.anchor('label', [-2.4, 0.98, 0]);
       sub('towers');
       tw.forEach(function (c) {
         k.cyl('y', 0.38, 2.2, cab, c[0], 1.3, c[1], { seg: 24 });
@@ -3112,7 +3280,13 @@
         k.box(0.1, 0.4, 0.04, k.mat('window'), c[0], 1.5, c[1] + 0.38);
         for (i = 0; i < 3; i++) { k.cyl('y', 0.04, 0.5, ste, c[0] + (i - 1) * 0.1, 0.16, c[1] - 0.3, { seg: 6 }); }
       });
+      k.anchor('label', [0, 1.9, 0.38]);                                                         /* on the first tower's face */
+      sub('receiver');
       k.cyl('x', 0.3, 1.8, mid, -0.4, 0.5, 1.0, { seg: 22 });                                   /* the air receiver */
+      k.cyl('y', 0.05, 0.2, mid, -1.0, 0.1, 1.0, { seg: 8 }); k.cyl('y', 0.05, 0.2, mid, 0.2, 0.1, 1.0, { seg: 8 });
+      k.run([[0.5, 0.5, 1.0], [0.55, 0.5, 1.0], [0.55, 0.5, 0], [0.55, 0.2, 0]], 0.04, pm);
+      k.anchor('label', [-0.4, 0.8, 1.0]);
+      sub('towers');
       k.run([[-1.2, 0.6, 0], [-1.2, 2.7, 0], [1.1, 2.7, 0], [1.1, 2.43, 0]], 0.05, pm);
       k.run([[-1.2, 0.2, 0], [0, 0.2, 0], [1.1, 0.2, 0]], 0.05, pm);
       k.run([[0, 2.43, 0], [0, 2.7, 0]], 0.05, pm);
@@ -3120,8 +3294,9 @@
       check(2.3, 0.2, 0); valve(2.8, 0.2, 0); k.cyl('x', 0.15, 0.04, k.mat('flange'), 3.2, 0.2, 0, { seg: 14 });
       sub('dewpoint');
       k.box(0.45, 0.6, 0.3, cab, 3.0, 1.1, 0.7); k.box(0.3, 0.14, 0.02, k.mat('screen'), 3.0, 1.25, 0.86);
-      k.run([[2.9, 0.2, 0], [2.9, 0.7, 0.5]], 0.012, pm);
-      k.anchor('label', [3.0, 1.5, 0.7]);
+      k.run([[2.9, 0.2, 0], [2.9, 0.8, 0.62]], 0.012, pm);
+      k.cyl('y', 0.03, 0.8, mid, 3.1, 0.4, 0.7, { seg: 8 });                                    /* its post */
+      k.anchor('label', [3.0, 1.36, 0.7]);
       k.cur = self; k.anchor('label', [0, 2.9, 0]);
       return;
     }
@@ -3928,7 +4103,7 @@
     k.seg([-1.9, 0.07, 1.7], [-2.5, 0.07, 2.3], 0.035, ste, { seg: 10 });                                               /* the probe tube */
     k.ball(0.055, k.mat('steel_dark'), -2.54, 0.07, 2.34, { seg: 10 });
     k.anchor('label', [-1.2, 0.7, 0.6]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);
     k.state(self.id + '.reading', 0, function (v) { set(fix1(20.9 - v * 15.9)); });
     k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
   });
@@ -3980,7 +4155,7 @@
     k.seg([-3.3, 0.07, 2.85], [-3.7, 0.07, 3.6], 0.035, ste, { seg: 10 });
     k.ball(0.055, dk, -3.74, 0.07, 3.67, { seg: 10 });
     k.anchor('label', [-3.3, 0.1, 2.85]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);       /* the instrument's own name: in its body */
     k.state(self.id + '.reading', 0, function (v) { set(String(Math.round(v * 100))); });
     k.state(self.id + '.alarm', 0, function (v) { glow(led, v * 1.8); });
     k.state(self.id + '.squeeze', 0, function (v) { g.scale.set(1 + 0.12 * v, 1 - 0.32 * v, 1 - 0.32 * v); });
@@ -4023,7 +4198,7 @@
     k.cyl('x', 0.04, 0.44, dk, 0, 0.42, -D / 2 - 0.1, { seg: 10 });                                                  /* the spring and the jaw */
     rbox(k, 0.44, 0.5, 0.03, 0.03, dk, 0, 0.3, -D / 2 - 0.15).rotation.x = 0.22;
     k.anchor('label', [0, 1.43, -D / 2 - 0.1]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);
     k.state(self.id + '.reading', 0, function (v) {
       sets.O2(fix1(20.9 - v * 1.9)); sets.LEL(String(Math.round(v * 15))); sets.H2S(String(Math.round(v * 12))); sets.CO(String(Math.round(v * 45)));
     });
@@ -4081,7 +4256,7 @@
     var e1 = pts[pts.length - 1], e0 = pts[pts.length - 2], dx = e1[0] - e0[0], dz = e1[2] - e0[2], dl = Math.sqrt(dx * dx + dz * dz);
     k.seg(e1, [e1[0] + dx / dl * 0.3, 0.07, e1[2] + dz / dl * 0.3], 0.085, ste, { seg: 12 });                           /* the weighted probe */
     k.anchor('label', [1.7, 0.1, 0.8]);
-    k.cur = self;
+    k.cur = self; k.anchor('label', [0, H * 0.5, 0]);
     k.state(self.id + '.reading', 0, function (v) {
       set(fix1(v * 5)); bar.forEach(function (b, n) { b.visible = n < Math.round(v * 10); });
     });
@@ -5584,7 +5759,8 @@
   /* -------------------------------------------------------------------- tanks */
   /* IMO type C (IGF M01, M02, M07): a cylinder with 2:1 dished ends, stiffening rings, two saddles. at = the axis's
      centre; the axis runs along x (turn it with "rot"). r, len (the cylindrical part), head (end depth, r/2), rings
-     [x] or a count, saddles [x], base (the floor's y under it, -r - 0.6); cut: true takes the front half (z > 0) away;
+     [x] or a count, saddles [x], base (the saddles' foot below the axis, in the tank's own coordinates: -r - 0.6; standing
+     on a deck at world y = d it is d - at[1]); cut: true takes the front half (z > 0) away;
      fill (0..1 of the diameter) draws the liquid, sub-part "liquid"; insulation (thickness) its own layer, seen at
      the cut; dome: true a manway dome on top */
   define('tank_c', function (k, p) {
@@ -5803,10 +5979,23 @@
 
   /* -------------------------------------------------------------------- piping */
   /* a pipe run through points (in the part's coordinates): straight legs, a ball at each bend. r (0.15); mat "pipe" |
-     "gas" | "cold" | "steel"; flanges: "ends" or [point index]; bands: spacing of yellow ID bands (m) */
+     "gas" | "cold" | "steel"; flanges: "ends" or [point index]; bands: spacing of yellow ID bands (m); supports: the
+     deck's height in the part's coordinates - a post and shoe under each level leg about every 3 m (a run on deck stands) */
   define('pipe', function (k, p) {
     var pts = p.path || [[0, 0, 0], [2, 0, 0]], r = num(p.r, 0.15), m = M(k, p, 'pipe'), fm = k.mat('flange'), i;
     k.run(pts, r, m, { seg: 20 });
+    if (typeof p.supports === 'number') {
+      var sy = p.supports, sm = k.mat('steel_mid');
+      for (i = 0; i < pts.length - 1; i++) {
+        var a0 = pts[i], b0 = pts[i + 1], hh = a0[1] - r - sy, hl = Math.sqrt((b0[0] - a0[0]) * (b0[0] - a0[0]) + (b0[2] - a0[2]) * (b0[2] - a0[2]));
+        if (Math.abs(a0[1] - b0[1]) > 1e-3 || hh < 0.05 || hl < 0.3) { continue; }
+        for (var j = 0, ns = Math.max(1, Math.round(hl / 3)); j < ns; j++) {
+          var f0 = (j + 0.5) / ns, sx = a0[0] + (b0[0] - a0[0]) * f0, sz = a0[2] + (b0[2] - a0[2]) * f0;
+          k.box(Math.max(0.08, r * 0.7), hh, Math.max(0.08, r * 0.7), sm, sx, sy + hh / 2, sz);
+          k.box(Math.max(0.2, r * 2.2), 0.03, Math.max(0.2, r * 2.2), sm, sx, sy + 0.015, sz);
+        }
+      }
+    }
     var fl = p.flanges === 'ends' ? [0, pts.length - 1] : (p.flanges || []);
     fl.forEach(function (ix) {
       var a = pts[ix], b = pts[ix === 0 ? 1 : ix - 1], dv = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L0 = Math.sqrt(dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]) || 1;
@@ -6000,6 +6189,7 @@
     k.seg([a[0] - dv[0] * e, a[1] - dv[1] * e, a[2] - dv[2] * e], [a[0] + dv[0] * e, a[1] + dv[1] * e, a[2] + dv[2] * e], r * 1.55, k.mat('flange'), { seg: 28 });
     var m = pts[Math.floor(pts.length / 2)];
     k.anchor('label', [m[0], m[1] + r, m[2]]);
+    k.anchor('end0', pts[0]); k.anchor('end1', a);          /* each end must meet a valve, a coupling or the deck (placement) */
   });
 
   /* a vent mast (IGF M07, M15): the mast, a hood at the outlet, flanges, yellow bands, stays. at = its foot; h (height
@@ -6135,7 +6325,7 @@
     k.ball(0.115, skin, 0, 1.6, 0, { seg: 16 });
     if (p.wear !== 'none') { k.add(new T.SphereGeometry(0.13, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), k.mat('helmet'), 0, 1.63, 0); }
     k.pop();
-    k.anchor('label', [0, 1.8 * f, 0]);
+    k.anchor('label', [0, 1.25 * f, 0]);                    /* in the chest: on the person from any side, never above the helmet */
   });
 
   /* an air intake with louvres (IGF M15): size [w, h, d], at = centre, louvres facing +z */
@@ -6276,6 +6466,10 @@
       else { kp[i * 9 + 3] = (rnd() - 0.5) * 0.6; kp[i * 9 + 4] = (kind === 'rise' ? to * 0.62 : to * 0.85); kp[i * 9 + 5] = (rnd() - 0.5) * 0.6; }
       kp[i * 9 + 6] = x2; kp[i * 9 + 7] = y2; kp[i * 9 + 8] = z2;
     }
+    var vb = new T.Box3(), vp = new T.Vector3();                  /* where the cloud goes: placement() asks what holds it */
+    for (i = 0; i < N * 3; i++) { vb.expandByPoint(vp.set(kp[i * 3], kp[i * 3 + 1], kp[i * 3 + 2])); }
+    vb.min.x -= s1 * 0.4; vb.min.z -= s1 * 0.4; vb.max.x += s1 * 0.4; vb.max.z += s1 * 0.4; vb.max.y += s1 * 0.4;
+    grp.updateMatrixWorld(true); self.vol = vb.applyMatrix4(grp.matrixWorld);
     var tEnd = dur * 1.3, ph = new Float32Array(N);
     for (i = 0; i < N; i++) { ph[i] = rnd() * 6.283; }
     /* delay: it starts that many seconds after "on"; until: it fades away then (1 s) - two clouds in turn tell what one
@@ -6345,6 +6539,10 @@
       return !reduce;
     });
     k.anchor('label', [0, rise * 0.6, 0]);
+    var dw = [wv[0] * 8.4, wv[1] * 8.4, wv[2] * 8.4];
+    k.g.updateMatrixWorld(true);
+    k.cur.vol = new T.Box3(new T.Vector3(Math.min(0, dw[0]) - 1.5, 0, Math.min(0, dw[2]) - 1.5),
+      new T.Vector3(Math.max(0, dw[0]) + 1.5, rise + Math.max(0, dw[1]) + 1, Math.max(0, dw[2]) + 1.5)).applyMatrix4(k.g.matrixWorld);
   }
 
   /* one arrow a -> b, a shaft and a head (the wind's way, IGF M15); color; r (the shaft's, 0.08); "<id>.on" shows it */
@@ -6374,6 +6572,9 @@
     var im = new T.InstancedMesh(k.track(g), m, n), dm = new T.Object3D(), up = new T.Vector3(0, 1, 0);
     im.userData.noPick = true; im.visible = false; im.renderOrder = 9;
     k.g.add(im); k.S.disposeLater.push(im);
+    var vb = new T.Box3();                                         /* where the arrows run: placement() reads it */
+    pts.forEach(function (q0) { vb.expandByPoint(new T.Vector3(q0[0], q0[1], q0[2])); });
+    k.g.updateMatrixWorld(true); self.vol = vb.expandByScalar(r * 1.5).applyMatrix4(k.g.matrixWorld);
     function place(t) {
       var j, s, q, sg;
       for (j = 0; j < n; j++) {

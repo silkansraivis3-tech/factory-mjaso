@@ -2,6 +2,7 @@
   "_about": "Every part of the 3D kit once, on a 10 m grid - the gallery (studio3d.html?spec=examples/catalogue.kit3d.json) and what test_kit3d.py builds. Not a teaching scene.",
   "label": "The 3D kit's parts, one of each.",
   "units": "m",
+  "showcase": true,
   "view": {"az": 28, "el": 30},
   "shadows": true,
   "parts": [

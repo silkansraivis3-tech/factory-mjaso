@@ -103,6 +103,10 @@ problem("a part 'at' with two numbers", lambda s: s["parts"][0].update(at=[1, 2]
 problem("a part 'at' with a string in it", lambda s: s["parts"][0].update(at=[1, "2", 3]), "3 numbers")
 problem("a label 'at' that is not 3 numbers", lambda s: s["labels"][0].update(at=[1, 2, 3, 4]), "3 numbers")
 problem("a label with no text", lambda s: s["labels"][2].pop("text"), "no \"text\"")
+problem("a type C tank whose base 0 was meant as the deck (Gas Basic: tanks hanging over the deck)",
+        lambda s: s["parts"][0].update(base=0), "measured down from the tank's axis")
+p, _ = run(variant(lambda s: s["parts"][0].update(base=-3.4)))
+check("a type C tank with its base at the deck (-at y) is fine", not any("tank's axis" in x for x in p), p)
 problem("a label of a part that is not there", lambda s: s["labels"][2].update(part="ghost"), "'ghost'")
 problem("a label with neither part nor at", lambda s: s["labels"].append({"text": "Lost"}), "neither")
 problem("a group member that does not exist", lambda s: s["groups"].update(leak=["pipe", "nope"]), "'nope'")

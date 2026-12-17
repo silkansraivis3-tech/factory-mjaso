@@ -62,6 +62,7 @@ and ships `three.min.js`, `kit3d.js`, `kit3d.css` with the module. Alone (a test
 | key | what |
 |---|---|
 | `label` | what the scene shows, for a screen reader (required) |
+| `showcase` | `true` - a contact sheet of separate parts (the catalogue), not a scene: `placement()` does not ask what each part stands on |
 | `units` | `"m"` - one unit is a metre; draw things their true size (a valve may be drawn larger: `scale`) |
 | `view` | the home view: `{"az": 24, "el": 23}` - degrees round the vertical (0 = from +z, 90 = from +x) and above the horizon; `fill` 0.94 |
 | `box` | `[x0,y0,z0,x1,y1,z1]` - what the home view frames (default: every part) |
@@ -165,6 +166,11 @@ choice; use steps for what the lesson walks through in order. 56 px buttons, bot
   shutdown, amber only on the label dots, the limits and zone 1, blue only for the selection.
 - The inside is the lesson: `cut` it open, ghost the near wall, never hide what the words name.
 - Every part a label names can be tapped; every label names a part (or a group) - no chips row under the scene.
+- Each label's dot sits on its own part as drawn - not in the air above it, not on a see-through copy, not on another
+  part in front; nothing floats - every part rests on the floor or on another part, a hose's ends meet a valve, a
+  coupling or the deck, gas sits inside a tank or space, on a surface or at the part it leaks from. `api.placement()`
+  checks all of it at every step (`scene3d_check.py`; `--specs` for spec files alone); fix a fault with the label's
+  `at` on the part, or by moving the part onto what holds it.
 - 3 to 9 labels on a step; more is a second step. A crowded box gets smaller pills by itself - weaker at the back
   of the room: walk the content in steps instead (IGF M02: the parts, then the limits, then the opened space).
 - The hand-made scenes are a reference, not the gold standard: they hide labels under labels and show rules no
