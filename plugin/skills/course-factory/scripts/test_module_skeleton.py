@@ -421,6 +421,32 @@ def main():
         sk = ms.build(c, 3)
         check("a module whose minutes hold it takes no dense step", "dense" not in sk["skeleton"])
 
+        print("\n-- the module's title: English in an English course, the programme's own only in a Latvian one")
+        lv_t, en_t, plan_t = "Sašķidrinātās gāzes fizikālās īpašības", "Physical properties of liquefied gases", "Liquefied gas properties"
+        ct = course(tmp, "titles", [("2.1", "State the purpose of the muster list")], 1, 0, hour=45, module=2)
+        wt = os.path.join(ct, "working_claude")
+        arch_t = cs.load(os.path.join(wt, "architecture.json"))
+        prog_t = cs.load(os.path.join(wt, "programme.json"))
+        prog_t["topics"]["2"].update(title=lv_t, title_en=en_t)
+        cs.save(os.path.join(wt, "programme.json"), prog_t)
+        cs.save(os.path.join(wt, "architecture.json"), arch_t)
+        check("English course, Latvian title and title_en: the skeleton's title is title_en", ms.build(ct, 2)["title"] == en_t,
+              ms.build(ct, 2)["title"])
+        arch_t["modules"][0]["title"] = plan_t
+        cs.save(os.path.join(wt, "architecture.json"), arch_t)
+        check("... the architecture's module title comes before title_en", ms.build(ct, 2)["title"] == plan_t)
+        prog_t["topics"]["2"].pop("title_en")
+        cs.save(os.path.join(wt, "programme.json"), prog_t)
+        arch_t["modules"][0].pop("title")
+        cs.save(os.path.join(wt, "architecture.json"), arch_t)
+        check("... with neither, the programme's title", ms.build(ct, 2)["title"] == lv_t)
+        prog_t["topics"]["2"]["title_en"] = en_t
+        cs.save(os.path.join(wt, "programme.json"), prog_t)
+        arch_t["course"]["course_language"] = "Latvian"
+        arch_t["modules"][0]["title"] = plan_t
+        cs.save(os.path.join(wt, "architecture.json"), arch_t)
+        check("a Latvian course keeps the programme's own title", ms.build(ct, 2)["title"] == lv_t)
+
         print("\n-- the command")
         code, out = quiet(ms.main, ["make", c, "--module", "3"])
         check("make refuses a script that is there", code == 2 and "--force" in out, out)

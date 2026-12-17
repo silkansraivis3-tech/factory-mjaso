@@ -40,6 +40,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import ilo_map  # noqa: E402
 import workspace  # noqa: E402
 
 OUT_REL = "_course_shell/overview.json"
@@ -115,8 +116,9 @@ def programme_documents(course, arch, prog):
 
 
 # ------------------------------------------------------------------ the overview
-def outline_of(prog):
-    """[row] one per programme topic, in order - topic n is module n (M%02d); None when the programme has no topics"""
+def outline_of(prog, arch=None):
+    """[row] one per programme topic, in order - topic n is module n (M%02d); None when the programme has no topics.
+    The titles are English unless the course is taught in Latvian"""
     topics = prog.get("topics") or {}
     if not isinstance(topics, dict) or not topics:
         return None
@@ -128,19 +130,21 @@ def outline_of(prog):
         t = topics[n] if isinstance(topics[n], dict) else {}
         theory, practical = num(t.get("theory")), num(t.get("practical"))
         k = int(n) if str(n).isdigit() else len(rows) + 1
-        rows.append({"n": k, "module": "M%02d" % k, "title": str(t.get("title") or "").strip(),
+        sub_en = not ilo_map.latvian(arch)
+        rows.append({"n": k, "module": "M%02d" % k, "title": ilo_map.module_title(prog, arch, k),
                      "theory": theory, "practical": practical, "total": num(theory + practical),
                      "assessment": bool(t.get("assessment")),
                      "ilos": sorted(by_topic.get(str(n), []), key=lambda x: (int(x) if x.isdigit() else 10 ** 6, x)),
-                     "topics": [{"ref": str(s.get("ref") or ""), "title": str(s.get("title") or "").strip()}
+                     "topics": [{"ref": str(s.get("ref") or ""), "title": str((sub_en and s.get("title_en")) or s.get("title") or "").strip()}
                                 for s in t.get("subtopics") or [] if isinstance(s, dict)]})
     return rows
 
 
-def ilos_of(prog, outline):
+def ilos_of(prog, outline, arch=None):
     rows = []
+    en = {} if ilo_map.latvian(arch) else ilo_map.english(prog, arch)["main"]   # an English course shows the English wording (L19), the programme's own where there is none
     for i, text in sorted((prog.get("main_ilos") or {}).items(), key=lambda kv: (int(kv[0]) if str(kv[0]).isdigit() else 10 ** 6, str(kv[0]))):
-        rows.append({"id": str(i), "text": str(text or "").strip(), "modules": [r["module"] for r in outline if str(i) in r["ilos"]]})
+        rows.append({"id": str(i), "text": str(en.get(str(i)) or text or "").strip(), "modules": [r["module"] for r in outline if str(i) in r["ilos"]]})
     return rows
 
 
@@ -204,7 +208,7 @@ def build(course, title, record=None, quiet=False):
         return [], ["there is no modules folder yet - nothing to write the overview into"]
     arch = load(workspace.claude_path(course, "architecture.json"), {}) or {}
     prog = load(workspace.claude_path(course, "programme.json"), {}) or {}
-    outline = outline_of(prog)
+    outline = outline_of(prog, arch)
     if outline is None:
         return [], ["No course overview was written: %s. Add the programme's topics (Stage 1 intake) and compile again - "
                     "the package check stops the course until it has one" % reason_none(course, prog)]
@@ -260,7 +264,7 @@ def build(course, title, record=None, quiet=False):
     doc = {"kind": KIND, "version": VERSION, "built": datetime.date.today().isoformat(),
            "course": {"title": title, "language": str((arch.get("course") or {}).get("course_language") or prog.get("language") or "English")},
            "programme": {"source": str(prog.get("source") or ""), "academic_hour_min": num(prog.get("academic_hour_min")) or 45},
-           "hours": hours, "outline": outline, "ilos": ilos_of(prog, outline), "materials": mats}
+           "hours": hours, "outline": outline, "ilos": ilos_of(prog, outline, arch), "materials": mats}
     out = os.path.join(shell, "overview.json")
     before = load(out, None)
     if isinstance(before, dict) and {k: v for k, v in before.items() if k != "built"} == {k: v for k, v in doc.items() if k != "built"}:

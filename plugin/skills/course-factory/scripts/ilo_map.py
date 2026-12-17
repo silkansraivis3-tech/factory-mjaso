@@ -144,13 +144,33 @@ def english(prog, arch):
     topic, sub = {}, {}
     for am in arch.get("modules", []) or []:
         n = mkey(am.get("module"))
-        topic[n] = am.get("topic_en") or ((topics.get(str(n)) or {}).get("title", "") if same else "")
+        tp = topics.get(str(n)) or {}
+        topic[n] = am.get("topic_en") or tp.get("title_en") or (tp.get("title", "") if same else "")
         for s in am.get("sub_ilos", []) or []:
             sid, st = str(s.get("id", "")), s.get("status", "original")
             own = st in ("re-expressed", "added") and s.get("text")
             wording = s.get("programme_text") or outcomes.get(sid) or s.get("text", "")
             sub[(n, sid)] = s.get("text_en") or (s["text"] if own else wording if same else "")
     return {"main": main, "topic": topic, "sub": sub}
+
+
+def latvian(arch):
+    """True when the course is taught in Latvian - the only course that shows the programme's own wording"""
+    lang = str(((arch or {}).get("course") or {}).get("course_language") or "English").strip().lower()
+    return lang in ("lv", "latvian")
+
+
+def module_title(prog, arch, module):
+    """The title a module shows: the architecture's module title, else the programme topic's "title_en", else the topic's
+    own "title". The programme's wording leads only in a Latvian course."""
+    key = mkey(module)
+    topic = ((prog or {}).get("topics") or {}).get(str(key)) or {}
+    planned = next((m for m in (arch or {}).get("modules") or [] if mkey(m.get("module")) == key), {})
+    if latvian(arch):
+        wanted = [topic.get("title"), planned.get("title"), topic.get("title_en")]
+    else:
+        wanted = [planned.get("title"), topic.get("title_en"), topic.get("title")]
+    return next((str(t).strip() for t in wanted if t and str(t).strip()), "")
 
 
 def with_english(course, rows):

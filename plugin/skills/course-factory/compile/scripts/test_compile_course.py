@@ -34,6 +34,9 @@ os.environ.update(CF_BROWSER_SLOT_DIR=tempfile.mkdtemp(prefix="compile_course_sl
 sys.path.insert(0, HERE)
 import test_compile_module as t  # noqa: E402  - the same fixture course, the same runner
 from test_compile_module import cs, run  # noqa: E402
+import compile_course as cc  # noqa: E402
+import compile_module as cm  # noqa: E402
+import day_sheets  # noqa: E402
 
 COURSE = os.path.join(HERE, "compile_course.py")
 PACKAGE = os.path.join(t.SKILL, "scripts", "check_course_package.py")
@@ -303,6 +306,30 @@ def main():
         code, out = run(COURSE, cv, "--no-pdf")
         check("... a rendering missing stops it being handed over: said, never silent (exit 1)",
               code == 1 and "the programme is in Latvian and Main ILO 1 has no English rendering" in out, out[-800:])
+
+        # a script that kept the programme's Latvian topic title: the English course shows the English title everywhere
+        lv_t, en_t = "Kuģi, kas izmanto gāzi kā degvielu", "Ships using gas as fuel"
+        arch_lv["main_ilos"][0]["text_en"] = "Contribute to safe bunkering operations"
+        arch_lv["modules"][0]["title"] = en_t
+        cs.save(os.path.join(wv, "architecture.json"), arch_lv)
+        cs.save(os.path.join(wv, "programme.json"), {"language": "Latvian", "academic_hour_min": 45, "total_row": {"total": 26},
+                                                     "main_ilos": {"1": main_lv}, "outcomes": {"1.1": out_lv},
+                                                     "topics": {"1": {"title": lv_t, "title_en": en_t, "theory": 26, "practical": 0}}})
+        sp_lv = os.path.join(wv, "script", "M01.json")
+        s_lv = cs.load(sp_lv)
+        s_lv["title"] = lv_t
+        cs.save(sp_lv, s_lv)
+        info = cc.module_info(cv, arch_lv, "module01", [])
+        check("an English course whose script kept the Latvian topic title: module_info shows the English one",
+              info["title"] == en_t and info["script"]["title"] == en_t, info["title"])
+        code, out = run(COURSE, cv, "--no-pdf")
+        shown = "".join(read(mdv, f) for f in ("START_HERE.html", "START_HERE_EXTENDED.html")) + read(os.path.dirname(mdv), "COURSE.html")
+        check("... COURSE.html and the start pages carry no Latvian letter and say the English title",
+              en_t in shown and not re.search("[āčēģīķļņšūž]", shown), re.findall(".{20}[āčēģīķļņšūž].{20}", shown)[:3])
+        row = [({"script": info["script"], "title": info["title"]}, 1, 1, 1, 0)]
+        check("... a day sheet's name made from it has no Latvian letter",
+              not re.search("[āčēģīķļņšūž]", day_sheets.day_title(1, row, {}, False)) and cm.slug(info["title"]) == "ships_using_gas_as_fuel",
+              day_sheets.day_title(1, row, {}, False))
 
         # L19 - the start pages in the course language: lv and ru (PROVISIONAL, compile/TRANSLATIONS_REVIEW.md)
         want = {"Latvian": ("lv", "Viss šim modulim", "Kursantu uzdevumi", "26 akad. st. (45 min)", "Moduļa pārbaude"),

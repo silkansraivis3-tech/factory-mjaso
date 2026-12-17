@@ -200,6 +200,7 @@ def build(course, n, mdir, course_title, lang):
     script = cs.load(sp)
     if script.get("status") != "approved":
         return None
+    script["title"] = cs.english_title(course, n, script.get("title"))
     try:
         sheet = cs.load(cm.build_path(course, n)).get("screens") or {}
     except (OSError, ValueError):
