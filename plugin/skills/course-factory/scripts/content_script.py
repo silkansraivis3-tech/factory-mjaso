@@ -244,6 +244,27 @@ def load(p):
         return json.load(f)
 
 
+def _norm_title(t):
+    return re.sub(r"\s+", " ", str(t or "")).strip().lower()
+
+
+def english_title(course, module, title):
+    """the title to show for a module whose script says `title`. A script that kept the programme's own wording (the topic's
+    "title") is shown by ilo_map.module_title - in an English course the English one; a title the writer made is left as
+    it is. The programme's wording stays in the files as a reference only"""
+    try:
+        prog, arch = ilo_map.course_files(course)
+        topic = ((prog or {}).get("topics") or {}).get(str(ilo_map.mkey(module))) or {}
+        native = topic.get("title")
+        if not native or _norm_title(topic.get("title_en")) in ("", _norm_title(native)):
+            return title                                         # the programme has no second wording: nothing to swap
+        if _norm_title(title) not in ("", _norm_title(native)):
+            return title
+        return ilo_map.module_title(prog, arch, module) or title
+    except (OSError, ValueError, AttributeError, TypeError):
+        return title
+
+
 def file_indent(raw, default=2):
     """The indent a JSON file already uses (a number of spaces, or a tab; None when it is one line), so a
     rewrite does not change how the file looks to an editor."""

@@ -846,8 +846,7 @@ def build(course, module, minutes=None, write_register=False, with_groups=True, 
     emit("MC", "module-check", mc, lambda m: "module check", "m")
     got_min = sum(cs.minutes(s) for s in screens if s.get("kind") in cs.INSTRUCTOR)
     assert got_min == alloc, (got_min, alloc)
-    topic = ((prog or {}).get("topics") or {}).get(str(ilo_map.mkey(module))) or {}
-    skel = {"module": ilo_map.mkey(module), "title": topic.get("title") or "", "course_language": lang_name,
+    skel = {"module": ilo_map.mkey(module), "title": ilo_map.module_title(prog, arch, module), "course_language": lang_name,
             "operator_language": cinfo.get("operator_language") or "en", "status": "draft", "minutes_allocated": alloc,
             "operator_facts": [], "sources": [], **({"groups": grp} if grp else {}),
             "skeleton": {"made": date.today().isoformat(), "theory_minutes": theory, "practical_minutes": practical,

@@ -4499,6 +4499,7 @@ def main(argv=None):
         print("Stopped - there is no content script for module %s:\n    %s" % (o.module, p["script"]))
         return 2
     script = cs.load(p["script"])
+    script["title"] = cs.english_title(o.course, o.module, script.get("title"))        # the programme's own wording is never shown
     bp = build_path(o.course, o.module)
     if o.fill_slots and not o.init_build:          # 2.73.0 - a sheet from before Phase A: its blanks become placeholders
         if not os.path.isfile(bp):

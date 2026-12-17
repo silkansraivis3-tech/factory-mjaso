@@ -158,6 +158,8 @@ def module_info(course, arch, mod, probs):
     if not os.path.isfile(sp) and n == len(planned) + 1:
         sp = cs.paths(course, "final")["script"]                       # the final assessment is the last module (L34)
     script = load_or(sp, {})
+    if script:
+        script["title"] = cs.english_title(course, n, script.get("title"))
     title = (script.get("title") or (planned.get(n) or {}).get("title") or "").strip()
     if not title and n == len(planned) + 1 and arch.get("final_assessment"):
         title = WORDS.get(lang_of(arch), WORDS["en"])["final"]
