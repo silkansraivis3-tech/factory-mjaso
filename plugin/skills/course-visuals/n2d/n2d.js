@@ -317,6 +317,28 @@
       });
       ew = Math.max(5, g * 0.06); r = g * 0.6; ah = ew * 3; stop = r + ah * 0.95;      /* an arrowhead's point touches its target's circle */
       }
+      // what a line must not cross: each thing's circle and name (as laid out, before the things are drawn)
+      function blocks(skip) {
+        var out = [];
+        ids.forEach(function (id) {
+          if (skip.indexOf(id) >= 0 || vert) return;
+          var p = pos[id], f = fit(byId[id].name || '', base, base * 0.82, Math.min(use.cw * 0.86, g * 2.2), 2, 800);
+          var w = Math.max.apply(null, f.lines.map(function (q) { return tw(q, f.size, 800); }));
+          out.push({ x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r }, { x0: p.x - w / 2, y0: p.y + r, x1: p.x + w / 2, y1: p.y + r + f.lines.length * f.size * 1.13 + base * 0.3 + ew * 1.5 });
+        });
+        return out;
+      }
+      // the y for a horizontal run from xa to xb: the source's own row if nothing lies across it, else the nearest clear band
+      function channel(l, y, xa, xb) {
+        var bl = blocks([l.a, l.b]).filter(function (q) { return q.x0 < xb && q.x1 > xa; });
+        function clear(yy) { return bl.every(function (q) { return yy + ew * 1.5 <= q.y0 || yy - ew * 1.5 >= q.y1; }) && yy > pad && yy < H - pad; }
+        if (clear(y)) return y;
+        var cand = [];
+        bl.forEach(function (q) { cand.push(q.y0 - ew * 2, q.y1 + ew * 2); });
+        cand.sort(function (m, n) { return Math.abs(m - y) - Math.abs(n - y); });
+        for (var i = 0; i < cand.length; i++) if (clear(cand[i])) return cand[i];
+        return y;
+      }
       var srcIdx = {};
       cols.forEach(function (cc) { cc.forEach(function (id, j) { srcIdx[id] = { k: j, n: cc.length }; }); });
       // an elbow ends in a straight run at least this long, so its arrowhead points into the thing and never along the turn
@@ -335,6 +357,9 @@
             return x1 - xm >= ah;      /* no room for a run the head can point along: a straight line instead */
           })()) {
             pts = [[x0, a.y], [xm, a.y], [xm, b.y], [x1, b.y]];
+            // the first leg runs along the source's row; a thing or name in a column between is passed by a channel clear of it
+            var yc = channel(l, a.y, x0, xm);
+            if (yc !== a.y) { var xa = a.x + use.cw * 0.5; pts = [[x0, a.y], [xa, a.y], [xa, yc], [xm, yc], [xm, b.y], [x1, b.y]]; }
           } else {
             var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
             pts = [[a.x + ux * r, a.y + uy * r], [b.x - ux * stop, b.y - uy * stop]];
@@ -368,7 +393,7 @@
         var jx = Math.min(z[0], Math.max(lb, Math.min(b.x - use.cw * 0.5, z[0] - ew * 2.5)));
         grp.forEach(function (l) {
           var p0 = route[l.key];
-          route[l.key] = p0.length === 4 ? [p0[0], [jx, p0[1][1]], [jx, b.y], z] : [p0[0], [jx, b.y], z];
+          route[l.key] = p0.length >= 4 ? p0.slice(0, -3).concat([[jx, p0[p0.length - 3][1]], [jx, b.y], z]) : [p0[0], [jx, b.y], z];
           l.join = trunks.length;
         });
         trunks.push({ links: grp, pts: [[jx, b.y], z] });

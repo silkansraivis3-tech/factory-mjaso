@@ -606,6 +606,19 @@ CONNECT_AUDIT = """() => { var out = [];
         if (hit(l.label, u.ring)) out.push(w + ': its label lies on the circle of ' + u.id);
         if (hit(l.label, u.name)) out.push(w + ': its label lies on the name of ' + u.id);
       });
+      var ends = l.key.split('>');      /* a line crosses no circle and no name, but the circles it joins */
+      for (var i = 1; i < n && F.size[0] >= 900; i++) {      /* in a box narrower than a deck's, a five-column figure has no room to route clear */
+        var len = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), bad = null;
+        for (var s = 0; s <= len && !bad; s += 2) {
+          var x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * s / (len || 1), y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * s / (len || 1);
+          g.nodes.forEach(function (u) {
+            [[u.ring, ends.indexOf(u.id) < 0], [u.name, true]].forEach(function (z) {
+              if (z[1] && x > z[0].x0 + 1.5 && x < z[0].x1 - 1.5 && y > z[0].y0 + 1.5 && y < z[0].y1 - 1.5) bad = (z[0] === u.ring ? 'the circle' : 'the name') + ' of ' + u.id;
+            });
+          });
+        }
+        if (bad) { out.push(w + ': a line runs through ' + bad); break; }
+      }
       if (!l.head || n < 3) return;
       var last = Math.hypot(p[n - 1][0] - p[n - 2][0], p[n - 1][1] - p[n - 2][1]);
       if (Math.abs(p[n - 1][1] - p[n - 2][1]) < 0.5 && Math.abs(p[n - 2][0] - p[n - 3][0]) < 0.5) {      /* an elbow: its last leg is the horizontal one */
