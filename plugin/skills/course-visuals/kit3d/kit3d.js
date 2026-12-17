@@ -2050,7 +2050,7 @@
                      "about": "a fire monitor on a deck pedestal (kind post) or a jetty lattice tower (kind tower); throws a water jet when on"},
     "hydrant_station": {"family": "safety", "at": "the deck under the hydrant", "subs": ["main", "hydrant", "box", "hose", "nozzle"], "states": ["open"],
                         "about": "a deck fire hydrant on the fire main with handwheel and coupling, and the hose box with the flaked hose and the nozzle"},
-    "eyewash_shower": {"family": "safety", "at": "the platform's centre", "subs": ["shower", "eyewash", "sign"], "states": ["on"],
+    "eyewash_shower": {"family": "safety", "at": "the platform's centre", "subs": ["shower", "handle", "eyewash", "sign"], "states": ["on"],
                        "about": "an emergency shower and eyewash: platform, stanchion, rose with pull rod, eyewash bowl with sprays and push flag, green sign; water when on"},
     "rescue_tripod": {"family": "safety", "at": "the manhole's centre on the deck", "subs": ["hatch", "tripod", "winch", "line"],
                       "about": "a rescue tripod over an enclosed-space manhole: legs with feet and chain, head pulley, winch with crank, wire into the hole"},
@@ -5111,7 +5111,7 @@
 
   /* an emergency shower with an eyewash, true size: the foot platform, the stanchion and its supply from the deck,
      the shower rose on its arm with the pull rod and triangle, the eyewash bowl with two sprays and the push flag, the
-     green sign on top. State "<id>.on" runs the water. at = the platform's centre. Sub-parts: shower, eyewash, sign */
+     green sign on top. State "<id>.on" runs the water. at = the platform's centre. Sub-parts: shower, handle (the pull rod), eyewash, sign */
   define('eyewash_shower', function (k, p) {
     var self = k.cur, yel = M(k, p, 'yellow'), grn = k.mat({ color: '#1f8a4c', rough: 0.5, metal: 0 }), ste = k.mat('stainless'), wht = k.mat({ color: '#f4f6f7', rough: 0.5, metal: 0 });
     var lite = k.S.lite, i;
@@ -5125,8 +5125,11 @@
     k.cyl('y', 0.03, 0.1, yel, 0, 2.3, 0.25, { seg: 12 });
     k.cyl('y', 0.13, 0.06, k.mat('steel_mid'), 0, 2.22, 0.25, { seg: 22, r2: 0.04 });                     /* the rose */
     k.box(0.09, 0.08, 0.06, k.mat('steel_dark'), 0, 2.35, -0.1);                                           /* the stay-open valve */
-    k.cyl('y', 0.008, 0.62, ste, 0.06, 2.0, -0.1, { seg: 6 });
-    k.add(new T.TorusGeometry(0.07, 0.01, 6, 3), yel, 0.06, 1.62, -0.1, { rz: Math.PI / 2 });             /* the triangle */
+    sub('handle');                                                                                         /* the pull rod and its triangle */
+    k.cyl('y', 0.014, 0.58, ste, 0.06, 2.02, -0.1, { seg: 8 });
+    k.add(new T.TorusGeometry(0.11, 0.018, 6, 3), yel, 0.06, 1.62, -0.1, { rz: Math.PI / 2 });
+    k.anchor('label', [0.06, 1.565, -0.1]);
+    sub('shower');
     k.anchor('label', [0, 2.25, 0.3]);
     sub('eyewash');
     var ey = 1.0;
