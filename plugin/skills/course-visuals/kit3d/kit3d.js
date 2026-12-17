@@ -4960,7 +4960,7 @@
       k.add(hi, inM, e * len / 2, yc, 0, { cast: false });                                                  /* the heads seen from inside */
     });
     edges(r - tw, r, cutM, x0, x1, a0, aL);
-    k.anchor('label', [-len * 0.38, yc + r + ti, 0]);
+    k.anchor('label', ti > 0 ? [x0 * 0.4, yc + Math.sin(a0) * (r - tw / 2), Math.cos(a0) * (r - tw / 2)] : [-len * 0.38, yc + r, 0]);   /* on the cut plate under the window */
     if (ti > 0) {
       sub('insulation');                                                                                    /* cladding and insulation cut back further than the shell */
       var cx0 = x0 - 0.6, cx1 = x1 + 0.6;
@@ -4996,7 +4996,7 @@
     k.cyl('y', 0.3, 0.55, k.mat('steel_dark'), px, yc - r + 0.5, 0, { seg: 18 });
     k.cyl('y', 0.36, 0.14, k.mat('steel_dark'), px, yc - r + 0.17, 0, { seg: 18, r2: 0.3 });
     [-0.6, 0.6].forEach(function (dz) { k.seg([px, yc - r + 0.1, dz], [px, yc - r + 0.6, 0], 0.03, k.mat('steel_dark'), { seg: 6 }); });
-    k.anchor('label', [px, yc - r + 0.75, 0.3]);
+    k.anchor('label', [px, yc + r * 0.55, 0.17]);                                                             /* on the column above the liquid */
     sub('dome');
     var dx = px, dy = yc + r + ti;
     k.cyl('y', 0.6, 0.8, ti > 0 ? cladM : shM, dx, dy + 0.2, 0, { seg: 28 });
@@ -5056,7 +5056,7 @@
     k.anchor('label', [back.x, back.y + 0.6, 0]);
     sub('outboard');
     k.seg(V(A), V(T1), r, arm, { seg: 18 });
-    k.anchor('label', V(lerp3(V(A), V(T1), 0.5)).map(function (q, i) { return i === 0 ? q + r * 1.5 : q; }));
+    k.anchor('label', lerp3(V(A), V(T1), 0.5));
     sub('coupler');                                                                                      /* triple swivel, ERC, QCDC */
     var tx = T1.x, ty = T1.y;
     var cy = ty - 1.0;
