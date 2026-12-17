@@ -306,7 +306,7 @@ body.dark-active #counter b{color:var(--navy)}
    words) and the names' row, so every rule and heading starts at one height right under its photograph, whatever the
    words under it */
 .cols{grid-area:body;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));grid-template-rows:minmax(0,max-content) auto;
-  align-content:start;gap:0 var(--gap);min-height:0}
+  align-content:center;gap:0 var(--gap);min-height:0}
 .col{display:grid;grid-row:span 2;grid-template-rows:minmax(0,max-content) auto;align-content:start;min-height:0;min-width:0}
 @supports (grid-template-rows:subgrid){.col{grid-template-rows:subgrid}}
 .col>*{grid-area:auto}                 /* the column's own two rows, not the slide's named areas */
