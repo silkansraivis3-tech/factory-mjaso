@@ -841,11 +841,12 @@
       m = p.mats[i];
       if (m.userData.glow) { m.userData.glow(a); continue; }
       if (m.emissive && m.userData.c0) {
+        /* a lit part keeps its own look under a blue sheen: a full glow washed it to a pale copy of itself (Gas Basic review) */
         m.emissive.copy(m.userData.e0 || GLOW).lerp(GLOW, a);
-        m.emissiveIntensity = (m.userData.ei0 || 0) * (1 - a) + a * 1.25;
-        m.color.copy(m.userData.c0).lerp(GLOW, a * 0.4);
+        m.emissiveIntensity = (m.userData.ei0 || 0) * (1 - a) + a * 0.2;
+        m.color.copy(m.userData.c0).lerp(GLOW, a * 0.06);
       } else if (m.userData.c0) {
-        m.color.copy(m.userData.c0).lerp(GLOW_L, a * 0.8);
+        m.color.copy(m.userData.c0).lerp(GLOW_L, a * 0.25);
         if (m.userData.o0 < 1) { m.opacity = Math.min(1, m.userData.o0 + a * 0.3); }
       }
     }
@@ -3036,7 +3037,7 @@
       k.cyl('x', 0.07, 0.6, c[2], (x0 + x1) / 2 + c[1] * 0.0, c[0], -0.3, { seg: 14 });
       k.cyl('x', 0.12, 0.04, fl, x1, c[0], -0.3, { seg: 16 });
     });
-    k.anchor('label', [0.4, 1.07, 0.45]);                                                       /* on the cover, clear of the pump motor */
+    k.anchor('label', [-0.5, 0.62, -0.23]);                                                     /* inside the dome's back wall (the front is cut), clear of the column */
     sub('column');
     var yp = ybot - 0.35;
     k.cyl('y', 0.2, 1.1 - yp, k.mat('yellow'), 0, (1.1 + yp) / 2, 0, { seg: 20 });
