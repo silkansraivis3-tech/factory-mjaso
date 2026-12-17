@@ -516,6 +516,9 @@ body.dark-active #counter b{color:var(--navy)}
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .L-task .safety>b{font-size:max(16px,.8em);letter-spacing:.12em;text-transform:uppercase;margin-right:.6em}
 .dark.L-task .safety{background:var(--amber-wash-d);color:var(--amber)}
+/* 3.5.0 raised the band and the safety line to ~20 px at 1024 x 768: a full activity sheet (Gas Basic M16 a01, M17 a01/a02) then
+   scrolled the words by 10-24 px. On a 4:3 screen they stay at 17 px (labels 16 px), still above the old 16 px floor */
+@media (max-aspect-ratio:7/5){.L-task{--fs-band:max(17px,calc(var(--fs) * .77))}.L-task .tband{padding-top:.5em}.L-task .safety{padding:.4em .8em}}
 .L-task .pic.tablet{background:none;display:grid;place-items:center}     /* the tablet stands on the slide's own ground */
 .L-task .pic.tablet img{width:74%;height:auto;object-fit:contain}
 .act-now{margin:0}
