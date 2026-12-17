@@ -575,6 +575,49 @@ NARROW_AUDIT = """() => { var out = []; FIGS.forEach(function (f) {
 }); return out; }"""
 
 
+CONNECT = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
+<style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}</style></head><body><div id="h"></div>
+<script src="%s"></script><script src="%s"></script><script>
+function P(things, links) { return {form: "path", say: "A path.", things: things.map(function (t) { return {id: t[0], is: t[1], name: t[2]}; }), links: links, steps: [{line: 1}]}; }
+window.SPECS = {
+  "decision with a labelled link": P([["s", "document", "Data sheets, chart"], ["d", "decision", "Compatible?"], ["t", "tank", "Next cargo in"]], ["s>d", "d>t:Yes"]),
+  "labelled link between two columns": P([["a", "tank", "Shore tank"], ["b", "pump", "Shore pump"]], ["a>b:Open"]),
+  "elbow into a notice board": P([["d", "document", "Cargo information"], ["c", "person", "Cargo crew"], ["o", "manager", "Responsible officer"], ["b", "plan", "Notice board"]], ["d>c", "d>o>b"]),
+  "refinery": P([["r", "cooler", "Refinery"], ["n", "pipe", "Natural gas stream"], ["l", "tank", "LPG"], ["c", "engine", "Cracker"], ["e", "tank", "Ethylene (LEG)"]], ["r>l", "n>l", "l>c>e"]),
+  "two chains": P([["s1", "sensor", "Alarm sensor"], ["al", "screen", "High-level alarm"], ["s2", "sensor", "Second sensor"], ["v", "valve", "Filling valve"], ["tk", "tank", "Tank filling"]], ["s1>al", "s2>v>tk"]),
+  "additive": P([["d", "document", "Shipper's permission"], ["p", "pump", "Additive added"], ["t", "tank", "Cargo tank"], ["c", "calendar", "Date additive added"]], ["d>p>t", "c>t"]),
+  "emergency": P([["e", "detector", "Emergency: alarm raised"], ["d", "person", "Duty Officer informs"], ["m", "manager", "Cargo Officer, Master"]], ["e>d", "d>m"]),
+  "manifold": P([["h", "pipe", "Shore hose"], ["v", "valve", "Manifold valve"], ["e", "valve", "ESD valve"], ["t", "tank", "Cargo tank"], ["g", "dial_gauge", "Level gauge"], ["b", "valve", "Unused connection"]], ["h>v>e>t", "t>g", "v>b"])
+};
+window.SIZES = [[360, 640], [420, 700], [560, 420], [900, 540], [1173, 500], [1600, 900]]; window.FIGS = [];
+Object.keys(SPECS).forEach(function (k) { SIZES.forEach(function (z) {
+  var h = document.createElement('div'); h.className = 'host'; h.style.width = z[0] + 'px'; h.style.height = z[1] + 'px';
+  document.getElementById('h').appendChild(h); var f = N2D.mount(h, JSON.parse(JSON.stringify(SPECS[k]))); f.go(f.count - 1, true);
+  FIGS.push({fig: f, name: k, size: z}); }); });
+</script></body></html>"""
+CONNECT_AUDIT = """() => { var out = [];
+  function hit(a, b) { return Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1; }
+  FIGS.forEach(function (F) {
+    var at = F.name + ' ' + F.size.join('x') + ': ', g = F.fig.geo();
+    if (!g) { out.push(at + 'not drawn'); return; }
+    g.links.forEach(function (l) {
+      var p = l.pts, n = p.length, w = at + 'link ' + l.key;
+      if (l.label) g.nodes.forEach(function (u) {
+        if (hit(l.label, u.ring)) out.push(w + ': its label lies on the circle of ' + u.id);
+        if (hit(l.label, u.name)) out.push(w + ': its label lies on the name of ' + u.id);
+      });
+      if (!l.head || n < 3) return;
+      var last = Math.hypot(p[n - 1][0] - p[n - 2][0], p[n - 1][1] - p[n - 2][1]);
+      if (Math.abs(p[n - 1][1] - p[n - 2][1]) < 0.5 && Math.abs(p[n - 2][0] - p[n - 3][0]) < 0.5) {      /* an elbow: its last leg is the horizontal one */
+        if (p[n - 1][0] <= p[n - 2][0] || last < g.ah - 0.5) out.push(w + ': the final horizontal leg is ' + (p[n - 1][0] - p[n - 2][0]).toFixed(1) + ' px, an arrowhead is ' + g.ah.toFixed(1) + ' px');
+      }
+      var q = p[n - 1], a = Math.atan2(q[1] - p[n - 2][1], q[0] - p[n - 2][0]), hb = {x0: Math.min(q[0], q[0] + Math.cos(a) * g.ah) - g.ah * 0.75, x1: Math.max(q[0], q[0] + Math.cos(a) * g.ah) + g.ah * 0.75,
+        y0: Math.min(q[1], q[1] + Math.sin(a) * g.ah) - g.ah * 0.75, y1: Math.max(q[1], q[1] + Math.sin(a) * g.ah) + g.ah * 0.75};
+      g.nodes.forEach(function (u) { if (hit(hb, u.name)) out.push(w + ': its arrowhead touches the name of ' + u.id); });
+    });
+  }); return out; }"""
+
+
 OPTSTEPS = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="%s">
 <style>.host{position:relative;background:#F6F8FB;display:inline-block;margin:4px}*{transition:none!important;animation:none!important}</style></head><body><div id="h"></div>
 <script src="%s"></script><script src="%s"></script><script>
@@ -784,6 +827,16 @@ def test_browser():
                   "(Gas Basic: 'Shore tank' sat under the pump, 'Cargo compressor' ran off the box)", not got, got[:6])
             flag = pg.evaluate("N2D.check(Object.assign({}, FIGS[0].spec, {links: ['st>sp']}))")
             check("a step that sends along a link the path does not have is named", any("no such link" in x for x in flag), flag)
+        finally:
+            tmp.unlink()
+        tmp = KIT / "scripts" / "_connect_test.html"
+        tmp.write_text(CONNECT % ((KIT / "n2d.css").as_uri(), (KIT / "n2d-things.js").as_uri(), (KIT / "n2d.js").as_uri()), encoding="utf-8")
+        try:
+            pg.goto(tmp.as_uri())
+            pg.wait_for_function("window.FIGS && FIGS.length === Object.keys(SPECS).length * SIZES.length")
+            got = pg.evaluate(CONNECT_AUDIT)
+            check("links: a label lies on no circle and no name (also in the narrowest column), an elbow ends in a horizontal leg at "
+                  "least one arrowhead long, no arrowhead on a name (Gas Basic M06 s15 'Yes' read 'es', M07 s03 head pointed up)", not got, got[:8])
         finally:
             tmp.unlink()
         tmp = KIT / "scripts" / "_optsteps_test.html"

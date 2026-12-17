@@ -301,7 +301,10 @@
         use = { cw: W - 2 * pad, ch: vch, g: Math.min(vch * 0.74, (W - 2 * pad) * 0.3, H * 0.36, 190) };
         snake = false;
       }
-      var g = vert ? use.g : Math.max(use.g, base * 2), pos = {};
+      var g, pos, ew, r, ah, stop, route, labSize = Math.max(base * 0.72, 18);
+      // the things' size g: placed, then every link routed; a link that cannot be drawn clean at this size asks for a smaller one
+      function place(gg) {
+      g = gg; pos = {};
       if (vert) order.forEach(function (id, i) { pos[id] = { x: pad + g * 0.62 + base * 0.3, y: pad + tagRoom + vch * (i + 0.5), row: 0 }; });
       else cols.forEach(function (cc, ci) {
         cc.forEach(function (id, j) {
@@ -312,30 +315,43 @@
           pos[id] = { x: pad + use.cw * (col + 0.5), y: top + (ch - (g + lab)) / 2 + g / 2, row: row };
         });
       });
-      var ew = Math.max(5, g * 0.06), r = g * 0.6, carry = tone(s.tone || 'blue');
-      var gl = E('g', null, svg), gt = E('g', null, svg), gtok = E('g', null, svg), gtag = E('g', null, svg);
+      ew = Math.max(5, g * 0.06); r = g * 0.6; ah = ew * 3; stop = r + ah * 0.95;      /* an arrowhead's point touches its target's circle */
+      }
+      var srcIdx = {};
+      cols.forEach(function (cc) { cc.forEach(function (id, j) { srcIdx[id] = { k: j, n: cc.length }; }); });
+      // an elbow ends in a straight run at least this long, so its arrowhead points into the thing and never along the turn
+      function routeAll() {
+        var tight = 0; route = {};
+        L.forEach(function (l) {
+          var a = pos[l.a], b = pos[l.b], pts, xm, x0 = a.x + r, x1 = b.x - stop;
+          if (snake && a.row === 0 && b.row === 1) {
+            var yA = a.y + g / 2 + lab * 0.8, yM = (yA + b.y - r) / 2;
+            pts = [[a.x, yA], [a.x, yM], [b.x, yM], [b.x, b.y - stop]];
+          } else if (Math.abs(b.y - a.y) > g * 0.3 && b.x - a.x > g && (function () {
+            // the turn runs down the gap between two columns, clear of every name: names stay within their column
+            var si = srcIdx[l.a];
+            xm = b.x - use.cw * 0.5 + (si.k - (si.n - 1) / 2) * Math.min(use.cw * 0.05, base * 0.5);
+            if (xm > x1 - ah * 1.6) { tight = 1; xm = Math.max(x0 + ew * 2, x1 - ah * 1.6); }
+            return x1 - xm >= ah;      /* no room for a run the head can point along: a straight line instead */
+          })()) {
+            pts = [[x0, a.y], [xm, a.y], [xm, b.y], [x1, b.y]];
+          } else {
+            var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+            pts = [[a.x + ux * r, a.y + uy * r], [b.x - ux * stop, b.y - uy * stop]];
+            if (l.label && plen(pts) < tw(l.label, labSize, 800) + labSize * 1.2 + ew * 2) tight = 1;      /* the label must fit between the two things */
+          }
+          route[l.key] = pts;
+        });
+        return tight;
+      }
+      g = vert ? use.g : Math.max(use.g, base * 2);
+      for (var tries = 0; ; tries++) { place(g); if (!routeAll() || vert || tries >= 14 || g <= base * 2) break; g = Math.max(base * 2, g * 0.94); }
+      var carry = tone(s.tone || 'blue');
+      var gl = E('g', null, svg), gt = E('g', null, svg), gpill = E('g', null, svg), gtok = E('g', null, svg), gtag = E('g', null, svg);
       if (snake) [0, 1].forEach(function (row) { fills(gl, pad, pad + tagRoom + row * use.ch, W - 2 * pad, use.ch); });
       else if (vert) fills(gl, pad, pad, W - 2 * pad, H - 2 * pad);
       else cols.forEach(function (cc, ci) { fills(gl, pad + use.cw * ci, pad, use.cw, H - 2 * pad); });
-      var LV = {}, srcIdx = {}, ah = ew * 3, stop = r + ah * 0.95;      /* an arrowhead's point touches its target's circle */
-      cols.forEach(function (cc) { cc.forEach(function (id, j) { srcIdx[id] = { k: j, n: cc.length }; }); });
-      var route = {};
-      L.forEach(function (l) {
-        var a = pos[l.a], b = pos[l.b], pts;
-        if (snake && a.row === 0 && b.row === 1) {
-          var yA = a.y + g / 2 + lab * 0.8, yM = (yA + b.y - r) / 2;
-          pts = [[a.x, yA], [a.x, yM], [b.x, yM], [b.x, b.y - stop]];
-        } else if (Math.abs(b.y - a.y) > g * 0.3 && b.x - a.x > g) {
-          // the turn runs down the gap between two columns, clear of every name: names stay within their column
-          var si = srcIdx[l.a], x0 = a.x + r, x1 = b.x - stop;
-          var xm = b.x - use.cw * 0.5 + (si.k - (si.n - 1) / 2) * Math.min(use.cw * 0.05, base * 0.5);
-          pts = [[x0, a.y], [xm, a.y], [xm, b.y], [x1, b.y]];
-        } else {
-          var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
-          pts = [[a.x + ux * r, a.y + uy * r], [b.x - ux * stop, b.y - uy * stop]];
-        }
-        route[l.key] = pts;
-      });
+      var LV = {};
       // links that arrive at one point of a thing join before it: one line on from the join, one arrowhead
       var joins = {};
       L.forEach(function (l) { var z = route[l.key][route[l.key].length - 1], k = l.b + '@' + Math.round(z[0]) + ',' + Math.round(z[1]); (joins[k] = joins[k] || []).push(l); });
@@ -370,7 +386,6 @@
         }
         v.cut = badge(gtag, 0, 0, Math.max(base * 0.62, ew * 2.4), 'fail');
         v.cut.setAttribute('class', 'tz n2-cut');
-        if (l.label) { var mid = along(own, plen(own) / 2); v.lab = pill(v.g, mid[0], mid[1] - base * 0.1, l.label, base * 0.72, C.white, C.navy); v.lab.querySelector('rect').setAttribute('stroke', C.line); v.labBox = box(mid[0], mid[1] - base * 0.1, v.lab.w, v.lab.h); }
         LV[l.key] = v;
       });
       trunks.forEach(function (t) {
@@ -408,6 +423,23 @@
         v.labBox = vert ? { x0: p.x + lx, y0: p.y - lh / 2 - f.size * 0.2, x1: p.x + lx + v.labW, y1: p.y + lh / 2 }
           : { x0: p.x - v.labW / 2, y0: p.y + r, x1: p.x + v.labW / 2, y1: p.y + r + v.labH };
         TV[t.id] = v;
+      });
+      // a link's label sits on its line where it covers no thing and no name; else above the line, then above the row. It is drawn
+      // in a layer over the things, so nothing paints across it
+      L.forEach(function (l) {
+        if (!l.label) return;
+        var v = LV[l.key], len = plen(v.own), taken = [];
+        v.pg = E('g', { 'class': 'tc' }, gpill);
+        v.lab = pill(v.pg, 0, 0, l.label, labSize, C.white, C.navy);
+        v.lab.querySelector('rect').setAttribute('stroke', C.line);
+        ids.forEach(function (q) { var u = TV[q]; taken.push(box(u.p.x, u.p.y, 2 * r, 2 * r), u.labBox); });
+        var cands = [], mids = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map(function (k) { return along(v.own, len * k); });
+        mids.forEach(function (m) { cands.push([m[0], m[1] - base * 0.1]); });
+        mids.forEach(function (m) { cands.push([m[0], m[1] - v.lab.h / 2 - ew * 2]); });
+        mids.forEach(function (m) { cands.push([m[0], m[1] - r - v.lab.h / 2 - ew]); });
+        var at = placeBox(cands, v.lab.w, v.lab.h, taken, W, H);
+        v.lab.parentNode.setAttribute('transform', 'translate(' + at[0].toFixed(1) + ' ' + at[1].toFixed(1) + ')');
+        v.labBox = at[2];
       });
       // a tag goes where it covers no thing, no name and no other tag: above, beside, then under the name
       function hits(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
@@ -515,6 +547,7 @@
           L.forEach(function (l) {
             var v = LV[l.key], on = st.shown[l.a] && st.shown[l.b], lit = !!st.lit[l.key], wr = !!st.wrong[l.key], cut = !!st.cut[l.key] || wr;
             v.g.style.opacity = on ? 1 : 0;
+            if (v.pg) v.pg.style.opacity = on ? 1 : 0;
             v.base.setAttribute('stroke', wr ? C.warn : C.line);
             v.base.setAttribute('stroke-dasharray', cut && !wr ? ew * 1.5 + ' ' + ew * 2 : 'none');
             if (v.head) v.head.setAttribute('fill', lit && !cut ? carry : C.line);
@@ -543,6 +576,11 @@
             scaleShow(pg, false); tags.push(pg);
             setTimeout(function () { scaleShow(pg, true); }, fwd ? 350 : 0);
           });
+        },
+        // where everything sits, for the tests: each thing's circle and name, each link's points, arrowhead length and label
+        geo: function () {
+          return { r: r, ah: ah, nodes: ids.map(function (id) { var u = TV[id]; return { id: id, ring: box(u.p.x, u.p.y, 2 * r, 2 * r), name: u.labBox }; }),
+            links: L.map(function (l) { var v = LV[l.key]; return { key: l.key, pts: v.pts, head: !!v.head, label: v.labBox || null }; }) };
         },
         stop: stopRuns
       };
@@ -2808,6 +2846,7 @@
     fig.next = function () { if (fig.n < fig.count - 1) { fig.go(fig.n + 1); return true; } return false; };
     fig.prev = function () { if (fig.n > 0) { fig.go(fig.n - 1); return true; } return false; };
     fig.relayout = function () { lastW = 0; lastKey = ''; build(); };
+    fig.geo = function () { return view && view.geo ? view.geo() : null; };
     fig.idle = function () { return running === 0 && performance.now() >= settleAt; };
     if (window.ResizeObserver) new ResizeObserver(function () { build(); }).observe(host);
     build();
