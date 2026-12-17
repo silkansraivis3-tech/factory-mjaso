@@ -145,6 +145,12 @@ def course_kbs(course):
             and os.path.isfile(os.path.join(x["knowledge_base"], "search_index", "index.json"))]
 
 
+def has_sources(course):
+    """a knowledge base with a search index, or passages of the online Knowledge Base the course saved"""
+    import kb_online
+    return bool(course_kbs(course) or kb_online.passages(course))
+
+
 def stems(text):
     return [w[:5] for w in WORD.findall((text or "").lower()) if w not in cs.STOP]
 
@@ -392,16 +398,27 @@ def figure_claims(course, module):
 
 
 class Index:
-    """the knowledge bases' BM25 indexes, loaded once"""
+    """the knowledge bases' BM25 indexes, loaded once, and the online Knowledge Base's passages the course saved (step 1:
+    a saved passage that holds half the words comes first)"""
+    online = ()
 
-    def __init__(self, kbs):
+    def __init__(self, kbs, course=None):
         import kb_tool
         self.kb_tool, self.kbs = kb_tool, []
         for kb in kbs:
             idx = json.load(io.open(os.path.join(kb, "search_index", "index.json"), encoding="utf-8"))
             self.kbs.append((kb, idx))
+        self.online = kb_tool.kb_online.passages(course) if course else []
+
+    def online_hits(self, q, top=3):
+        """(the saved online passages that answer the query - step 1 of the search order, the others that hold its words)"""
+        ko = self.kb_tool.kb_online
+        hits = [{"score": h["share"], "src": h["src"], "text": h["text"]}
+                for h in ko.search(None, q, top, saved=self.online)] if self.online else []
+        return [h for h in hits if h["score"] >= ko.FOUND_SHARE], [h for h in hits if h["score"] < ko.FOUND_SHARE]
 
     def search(self, q, top=3):
+        first, rest = self.online_hits(q, top)
         hits = []
         for kb, idx in self.kbs:
             k1, b = idx["bm25"]["k1"], idx["bm25"]["b"]
@@ -424,11 +441,13 @@ class Index:
                     hits.append({"score": sc, "src": "%s p.%s" % (rec.get("source_filename"), pages[0] if pages[0] == pages[1] or not pages[1]
                                                                  else "%s-%s" % pages), "text": rec.get("text") or ""})
         hits.sort(key=lambda h: -h["score"])
-        return self._top(hits, top)
+        return self._top(first + hits + rest, top)
 
     def holds(self, quote):
         """is the quote word for word in any passage of the indexes - for a quote of mostly numbers (a table row) that the
         ranking never brings into the top hits"""
+        if any(quote_in(quote, [p["text"]]) for p in self.online):
+            return True
         for kb, _ in self.kbs:
             with io.open(os.path.join(kb, "search_index", "chunks.jsonl"), encoding="utf-8") as f:
                 for line in f:
@@ -443,7 +462,9 @@ class Index:
         if len(q) < 10:
             return None
         if getattr(self, "_texts", None) is None:
-            self._texts = []
+            ko = self.kb_tool.kb_online
+            self._texts = [(re.split(r"\s+p{1,2}\.\s*\d", ko.cite(p))[0], ko.cite(p), norm(p["text"]).replace(" ", ""))
+                           for p in self.online]
             for kb, _ in self.kbs:
                 with io.open(os.path.join(kb, "search_index", "chunks.jsonl"), encoding="utf-8") as f:
                     for line in f:
@@ -524,9 +545,9 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
     script = cs.load(cs.paths(course, module)["script"])
     st = load_store(course, module)
     kbs = course_kbs(course)
-    if not kbs:
+    if not has_sources(course):
         return st, 0, 0
-    index = index or Index(kbs)
+    index = index or Index(kbs, course)
     old, hist = st.get("claims") or {}, st.get("history") or {}
     pool = {}
     for r in list(old.values()) + list(hist.values()) + [r for p in reuse for r in old_rows(p, module)] + shared_rows(course):
@@ -576,6 +597,10 @@ def prepare(course, module, index=None, reuse=(), counts=None, save=True):
         if not row.get("verdict"):
             hits = None if prev and prev.get("passages") else index.search(text, 3)
             row["passages"] = prev["passages"] if hits is None else [{"src": h["src"], "text": passage(text, h["text"])} for h in hits]
+            if hits is None:            # an online passage saved since the line was searched goes first (step 1)
+                had = {p.get("src") for p in row["passages"]}
+                hits = [h for h in index.online_hits(text)[0] if h["src"] not in had]
+                row["passages"] = [{"src": h["src"], "text": passage(text, h["text"])} for h in hits] + row["passages"]
             if isinstance(row.get("writer_quote"), dict) and not any(p.get("text") == row["writer_quote"]["quote"] for p in row["passages"]):
                 row["passages"] = [{"src": row["writer_quote"]["source"], "text": row["writer_quote"]["quote"],
                                     "from": "the writer's quote"}] + row["passages"]
@@ -642,7 +667,7 @@ def judge(course, module, verdicts, index=None, notes=None, by=None):
         if needs_quote:
             texts = [p["text"] for p in row.get("passages") or []]
             if not quote_in(quote, texts):
-                index = index or Index(course_kbs(course))
+                index = index or Index(course_kbs(course), course)
                 texts = [h["text"] for h in index.search(quote, 5)] if quote else []
                 if not quote_in(quote, texts) and not (quote and index.holds(quote)):
                     probs.append("%s: the quote is not in the sources word for word - copy it from a passage (or search again)" % cid)
@@ -744,8 +769,9 @@ def main(argv=None):
     if not os.path.isfile(cs.paths(course, a.module)["script"]):
         print("Stopped - module %s has no content script yet" % a.module)
         return 2
-    if a.cmd in ("prepare", "next", "search", "judge") and not course_kbs(course):
-        print("Nothing to check against - the course has no knowledge base with a search index (kb_tool.py find / sources).")
+    if a.cmd in ("prepare", "next", "search", "judge") and not has_sources(course):
+        print("Nothing to check against - the course has no knowledge base with a search index (kb_tool.py find / sources) "
+              "and no saved passage of the online Knowledge Base (kb_tool.py online save).")
         return 2
     if a.cmd == "prepare":
         n = {}
@@ -771,7 +797,7 @@ def main(argv=None):
         if not (a.words or "").strip():
             print("Stopped - search needs the words to look for")
             return 2
-        hits = Index(course_kbs(course)).search(a.words, a.top)
+        hits = Index(course_kbs(course), course).search(a.words, a.top)
         print(json.dumps([{"src": h["src"], "text": passage(a.words, h["text"])} for h in hits], ensure_ascii=True, indent=1))
         return 0
     if a.cmd == "judge":
