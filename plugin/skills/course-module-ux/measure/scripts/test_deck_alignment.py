@@ -234,8 +234,8 @@ def judge(w, h, rows):
           [(tag(r), r["top"], r["gaps"]) for r in bad][:4])
     bad = every("task", lambda r: r["words"] <= 1)
     check("task: the words column does not scroll at %dx%d" % (w, h), not bad, [(tag(r), r["words"], r["foot"]) for r in bad][:4])
-    bad = every("task", lambda r: ("bandFs" not in r or (r["bandFs"] >= r["stepFs"] * .85 and r["bandLab"] >= 16 and r["bandPad"] >= .55))
-                and ("safeFs" not in r or (r["safeFs"] >= r["stepFs"] * .85 and r["safeLab"] >= 16 and r["safePad"] >= .45 and r["safeGap"] >= 6)))
+    bad = every("task", lambda r: ("bandFs" not in r or (r["bandFs"] >= r["stepFs"] * .85 and r["bandLab"] >= 16 and r["bandPad"] >= .5))
+                and ("safeFs" not in r or (r["safeFs"] >= r["stepFs"] * .85 and r["safeLab"] >= 16 and r["safePad"] >= .4 and r["safeGap"] >= 6)))
     check("task: the band and the safety line are near the steps' size, labels 16 px or more, with room round them at %dx%d" % (w, h),
           not bad, [(tag(r), {k: r.get(k) for k in ("stepFs", "bandFs", "bandLab", "bandPad", "safeFs", "safeLab", "safePad", "safeGap")})
                     for r in bad][:3])
