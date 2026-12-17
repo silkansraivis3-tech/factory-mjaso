@@ -4546,7 +4546,7 @@
       });
       var belt = k.ring('y', 0.18, 0.024, rub, 0, bot + 0.08, 0.005, { seg: 20 }); belt.scale.z = 0.66;
       k.box(0.1, 0.06, 0.03, blk, 0, bot + 0.08, 0.13);                                                 /* buckle */
-      k.anchor('label', [0, cy + 0.32, -0.26]);
+      k.anchor('label', [0.11, sh + 0.05, -0.06]);                                                      /* on the shoulder strap: seen from the front and the back */
       k.cur = self; k.sub(subId(k, p, 'gauge'), { pick: true });
       var gy0 = sh - 0.17;
       k.tube([[-0.11, sh + 0.0, -0.05], [-0.15, sh - 0.06, 0.13], [-0.15, gy0 + 0.05, 0.18]], 0.013, rub, { seg: 6 });
