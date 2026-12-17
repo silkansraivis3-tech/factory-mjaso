@@ -13,6 +13,12 @@ builder's own judgement. One command, in this order, each part judged as the bui
   3 PERF     perf3d.mjs at 4x CPU, the warm first frame against the 1,000 ms budget (--no-perf skips it)
   4 SHOTS    shot3d.mjs: the scene at each of its steps (it opens on the first), in a box of the slide's size, PNG files in
              --out (default working_claude\\review\\MNN_3d\\) - what the reviewer looks at
+  5 PLACE    with each picture, kit3d.js placement(): every shown label's dot lands on its own part (not on empty space, a
+             see-through copy or another part in front), every part rests on the floor or another part, each hose end
+             meets something, gas sits inside a tank or space or on a surface
+
+  scene3d_check.py --specs <figures>\\*.kit3d.json [--parts kit3d_parts.js] [--json]   steps 1, 4 and 5 for spec files
+             alone (no build sheet, no deck) - a whole course's scenes audited at once
 
 Prints one block per scene and the PNG paths; with --json the same as data. Exit 0 every scene passed 1-3 (the pictures
 are for the review), 1 a check failed, 2 nothing to check (no 3D-kit scene in the build sheet) or bad input.
@@ -93,10 +99,53 @@ class _Server(http.server.ThreadingHTTPServer):
         pass
 
 
-def shots(specs, parts, out, size):
-    """[(slide id, [png ...], error)] - each scene at rest and after each step, from studio3d.html in a box of `size`"""
+# read with each picture: the step's camera arrived, then kit3d.js placement() - labels on their parts, nothing floating
+PLACE_JS = "(function(){k3.hold(1);var p=k3.placement();p.warnings=k3.info().warnings||[];return JSON.stringify(p);})()"
+FAULT = {"air": "its dot is on empty space, not on the part", "ghost": "its dot is only on a see-through copy of the part",
+         "over": "its dot is on %s, not on the part"}
+
+
+def placement_problems(steps):
+    """[sentence] from the placement() of each step: a label off its part (once per label), a body standing on nothing,
+    a hose end that meets nothing, gas in the open"""
+    out, seen = [], set()
+    for k, p in enumerate(steps):
+        if not isinstance(p, dict):
+            continue
+        for lb in p.get("labels") or []:
+            key = ("label", lb.get("part"), lb.get("text"), lb.get("fault"), lb.get("on"))
+            if key in seen:
+                continue
+            seen.add(key)
+            why = FAULT.get(lb.get("fault"), lb.get("fault"))
+            out.append("step %d: label %r (part %s): %s%s" % (k + 1, lb.get("text"), lb.get("part"),
+                                                               why % lb.get("on") if "%s" in why else why,
+                                                               " - \"at\": %s is on it" % json.dumps(lb["fix"]) if lb.get("fix") else
+                                                               " - the part is not seen at this step"))
+        for u in (p.get("unsupported") or []) + (p.get("effects") or []):
+            key = ("body", u.get("part"), u.get("fault"), str(u.get("at")))
+            if key in seen:
+                continue
+            seen.add(key)
+            f, pid = u.get("fault"), u.get("part")
+            if f == "floats":
+                out.append("part %s (%s) stands on nothing - rest it on the floor or on another part (%s m down onto %s; nearest: %s, %s m away)"
+                           % (pid, u.get("type"), u.get("drop"), u.get("onto"), u.get("near"), u.get("gap")))
+            elif f == "loose_end":
+                out.append("hose %s has an end that meets nothing at %s - lead it to a valve, a coupling or the deck (nearest: %s at %s)"
+                           % (pid, u.get("at"), u.get("onto"), u.get("to")))
+            elif f == "in_the_open":
+                out.append("gas %s hangs in the open - put it inside a tank or a space, or on a surface" % pid)
+            else:
+                out.append("part %s: %s" % (pid, f))
+    return out
+
+
+def shots(specs, parts, out, size, settle=1400):
+    """[(slide id, [png ...], error, [placement() of each step])] - each scene at rest and after each step, from
+    studio3d.html in a box of `size`"""
     if not shutil.which("node"):
-        return [(sid, [], "Node.js is not on this computer") for sid, _ in specs]
+        return [(sid, [], "Node.js is not on this computer", []) for sid, _ in specs]
     handler = type("H", (_Quiet,), {"mounts": {}})
     for i, (sid, sp) in enumerate(specs):
         handler.mounts["/_spec%d/" % i] = os.path.dirname(sp)
@@ -120,7 +169,7 @@ def shots(specs, parts, out, size):
             pngs = []
             for k in range(max(1, n)):                  # the scene opens on its first step (kit3d goStep, 0-based)
                 png = os.path.join(out, "%s_%s.png" % (sid, "step%d" % (k + 1) if n else "rest"))
-                shot = {"out": png, "clip": "#box", "settle": 1400, "probe": "JSON.stringify(k3.info().warnings||[])"}
+                shot = {"out": png, "clip": "#box", "settle": settle, "probe": PLACE_JS}
                 if k == 0:
                     shot.update(url=url, wait="window.k3ready")
                 else:
@@ -137,7 +186,7 @@ def shots(specs, parts, out, size):
             shutil.rmtree(tmp, ignore_errors=True)
     finally:
         srv.shutdown()
-    bad = {}
+    bad, probes = {}, {}
     for line in text.splitlines():
         try:
             r = json.loads(line)
@@ -145,6 +194,10 @@ def shots(specs, parts, out, size):
             continue
         if r.get("error") or r.get("errors"):
             bad[r.get("out")] = r.get("error") or "; ".join(r["errors"])[:200]
+        try:
+            probes[r.get("out")] = json.loads(r.get("probe") or "null")
+        except (TypeError, ValueError):
+            pass
     out_ = []
     for sid, pngs in want:
         err = "; ".join("%s: %s" % (os.path.basename(p), bad[p]) for p in pngs if p in bad)
@@ -152,7 +205,7 @@ def shots(specs, parts, out, size):
             err = "the spec could not be read"
         elif code not in (0, 1) and not err:
             err = text.strip().splitlines()[-1] if text.strip() else "shot3d did not run"
-        out_.append((sid, [p for p in pngs if os.path.isfile(p)], err))
+        out_.append((sid, [p for p in pngs if os.path.isfile(p)], err, [probes.get(p) for p in pngs]))
     return out_
 
 
@@ -200,13 +253,42 @@ def check(course, module, out=None, size=(720, 450), perf=True):
     else:
         for sid in res:
             res[sid]["problems"].append("the deck is not built yet (%s) - build_module.py first" % deck)
-    # 4 the pictures
-    for sid, pngs, err in shots(specs, parts, out, size):
+    # 4 the pictures, 5 each step's placement: labels on their parts, nothing floating
+    for sid, pngs, err, steps in shots(specs, parts, out, size):
         res[sid]["shots"] = pngs
         if err:
             res[sid]["problems"].append("shots: " + err)
+        res[sid]["problems"] += ["placement: " + x for x in placement_problems(steps)]
     rows = [res[sid] for sid, _ in specs]
     return {"module": mid, "out": out, "scenes": rows, "ok": not any(r["problems"] for r in rows)}
+
+
+def audit(files, parts=None, out=None, size=(720, 450)):
+    """spec files with no build sheet or deck (a course's whole figures folder): 1 SPEC and 4-5 the pictures and placement.
+    {"scenes": [{"spec", "labels_checked", "labels_off", "problems", "notes", "shots"}], "ok"}"""
+    out = out or tempfile.mkdtemp(prefix="scene3d_audit_")
+    os.makedirs(out, exist_ok=True)
+    specs = [(os.path.splitext(os.path.splitext(os.path.basename(f))[0])[0], os.path.abspath(f)) for f in files]
+    res = {sid: {"slide": sid, "spec": sp, "problems": [], "notes": [], "labels_checked": 0, "labels_off": 0} for sid, sp in specs}
+    cmd = [PY, os.path.join(HERE, "check_kit3d.py"), "spec", "--json"] + [sp for _, sp in specs] + (["--parts", parts] if parts else [])
+    code, text = run(cmd, 300)
+    try:
+        rep = json.loads(text[text.index("{"):])
+    except ValueError:
+        rep = {}
+    for sid, sp in specs:
+        base = os.path.basename(sp)
+        res[sid]["problems"] += ["spec: " + x["text"] for x in rep.get("problems") or [] if x.get("file") == base]
+        res[sid]["notes"] += [x["text"] for x in rep.get("notes") or [] if x.get("file") == base and "nobody names" in x["text"]]
+    for sid, pngs, err, steps in shots(specs, parts, out, size, settle=900):
+        res[sid]["shots"] = pngs
+        if err:
+            res[sid]["problems"].append("shots: " + err)
+        res[sid]["labels_checked"] = len({(l["part"], l["text"]) for p in steps if isinstance(p, dict) for l in p.get("checked") or []})
+        res[sid]["labels_off"] = len({(l["part"], l["text"]) for p in steps if isinstance(p, dict) for l in p.get("labels") or []})
+        res[sid]["problems"] += ["placement: " + x for x in placement_problems(steps)]
+    rows = [res[sid] for sid, _ in specs]
+    return {"module": "specs", "out": out, "scenes": rows, "ok": not any(r["problems"] for r in rows)}
 
 
 def report(r):
@@ -225,16 +307,24 @@ def report(r):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("course")
-    ap.add_argument("--module", required=True)
+    ap.add_argument("course", nargs="?")
+    ap.add_argument("--module")
+    ap.add_argument("--specs", nargs="+", help="spec files alone, no build sheet or deck: the spec check, the pictures and placement")
+    ap.add_argument("--parts", help="with --specs: the module's kit3d_parts.js")
     ap.add_argument("--out")
     ap.add_argument("--size", default="720x450", help="the scene's box, WxH (a two-column slide's at 1280 x 800)")
     ap.add_argument("--no-perf", action="store_true")
     ap.add_argument("--json", action="store_true")
     o = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    course = workspace.work_folder(o.course, create=False)
     size = tuple(int(v) for v in o.size.lower().split("x"))
+    if o.specs:
+        r = audit(o.specs, o.parts, o.out, size)
+        print(json.dumps(r, ensure_ascii=False, indent=1) if o.json else report(r))
+        return 0 if r["ok"] else 1
+    if not (o.course and o.module):
+        ap.error("give a course and --module, or --specs")
+    course = workspace.work_folder(o.course, create=False)
     r = check(course, o.module, o.out, size, not o.no_perf)
     if r is None:
         print("No 3D-kit scene in M%02d's build sheet (no *.kit3d.json figure) - nothing to check" % int(o.module))

@@ -19,7 +19,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import shutil
 import threading
+import urllib.parse
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +37,16 @@ def check(what, ok, detail=""):
         FAILS.append(what)
 
 
+TMP = tempfile.mkdtemp(prefix="test_kit3d_")         # the specs this test writes: never in the factory's own folders
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        p = urllib.parse.unquote(urllib.parse.urlsplit(path).path)
+        if p.startswith("/_tmp/"):
+            return os.path.join(TMP, p[len("/_tmp/"):])
+        return super().translate_path(path)
+
     def log_message(self, *a):
         pass
 
@@ -49,6 +60,7 @@ srv = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=SKILLS))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = "http://127.0.0.1:%d/" % srv.server_address[1]
 STUDIO = BASE + "course-visuals/kit3d/studio3d.html?spec=examples/%s.kit3d.json&w=%d&h=%d"
+TSTUDIO = BASE + "course-visuals/kit3d/studio3d.html?spec=/_tmp/%s.kit3d.json&w=%d&h=%d"
 
 # helpers in the page: labels whose dot is off their part; pills that overlap each other, the controls or the box edge
 HELP = r"""window.T3 = {
@@ -230,10 +242,10 @@ plan("nogl", [{"url": STUDIO % ("m01_hull", 800, 500), "settle": 3000,
      "--gl=none")
 
 # ---------------------------------------------------------------- 2.68.0 the ground shadow: under a model with no floor, never doubling a floor
-GROUND = os.path.join(KIT, "examples", "_t_ground.kit3d.json")
+GROUND = os.path.join(TMP, "_t_ground.kit3d.json")
 GP = J % "(function(){var g=k3.scene.groundMesh;return {ok:k3.info().ok,g:!!g,vis:!!(g&&g.visible),dpr:k3.scene.r.getPixelRatio()}})()"
 plan("ground", [
-    {"url": STUDIO % ("_t_ground", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
+    {"url": TSTUDIO % ("_t_ground", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
     {"url": STUDIO % ("m03_station", 800, 500), "wait": "window.k3ready", "settle": 400, "probe": GP},
     {"url": (STUDIO % ("m02_tank", 800, 500)), "wait": "window.k3ready", "settle": 300,
      "do": "(function(){var S=k3.scene,t=0;S.r.setPixelRatio(2);for(var i=0;i<22;i++){t+=60;S.steady(true,t);}})()",
@@ -263,7 +275,7 @@ plan("edge", [{"url": STUDIO % ("m01_hull", 1280, 720), "wait": "window.k3ready"
 # ---------------------------------------------------------------- the camera fits the panel it is in, at every step, whatever the builder set
 # a scene whose steps carry hand-set distances (zoom), a hand-set target and an over-full "fill": each step's box must still
 # sit inside the panel and fill a fair share of it, at each deck size
-FRAMED = os.path.join(KIT, "examples", "_t_framed.kit3d.json")
+FRAMED = os.path.join(TMP, "_t_framed.kit3d.json")
 FRAME_MIN = 0.45          # the share of the panel the model fills (kit3d.js FRAMING_MIN_SHARE)
 FRAMED_PROBE = (
     "(function(){var S=k3.scene,n=k3.steps(),o=[],p=new THREE.Vector3(),i;"
@@ -274,10 +286,31 @@ FRAMED_PROBE = (
     "for(i=0;i<n;i++){k3.step(i);k3.hold(1);var st=S.steps()[i],f=st.view&&st.view.frame,b=(f&&S.boxOf(f))||S.box;"
     "o.push({i:i,W:S.W,H:S.H,framed:!!f,box:px(S.box),focus:px(b)});}return o;})()")
 for _w, _h in SIZES:
-    plan("framed%dx%d" % (_w, _h), [{"url": STUDIO % ("_t_framed", _w, _h), "wait": "window.k3ready", "settle": 600,
+    plan("framed%dx%d" % (_w, _h), [{"url": TSTUDIO % ("_t_framed", _w, _h), "wait": "window.k3ready", "settle": 600,
                                      "probe": J % FRAMED_PROBE}], "--w=%d" % (_w + 40), "--h=%d" % (_h + 40))
 
+# ---------------------------------------------------------------- placement: a label on its part, nothing floating (Gas Basic review:
+# a dot in the air above the meter, a dot on a see-through copy, a loose hose end, a cylinder hanging beside the towers, a vapour cloud
+# with no tank round it)
+PLACED = os.path.join(TMP, "_t_placed.kit3d.json")
+PLACE = J % "(function(){k3.hold(1);return k3.placement();})()"
+plan("placed", [{"url": TSTUDIO % ("_t_placed", 1000, 620), "wait": "window.k3ready", "settle": 600, "probe": PLACE},
+                {"do": "k3.step(1)", "settle": 1200, "probe": PLACE}], "--w=1040", "--h=660")
+
 # every run at once, each its own browser; the computer's pool (browser_slots.mjs) holds them to its slots
+with open(PLACED, "w", encoding="utf-8") as f:
+    json.dump({"label": "test: what stands where", "units": "m", "view": {"az": 20, "el": 25},
+               "parts": [{"id": "floor", "type": "box", "size": [14, 0.2, 9], "at": [0, -0.1, 0]},
+                         {"id": "crate", "type": "box", "size": [1, 1, 1], "at": [0, 0.5, 0]},
+                         {"id": "floater", "type": "box", "size": [1, 1, 1], "at": [3, 3, 0]},
+                         {"id": "ghosty", "type": "box", "size": [1, 1, 1], "at": [-3, 0.5, 0]},
+                         {"id": "h", "type": "hose", "r": 0.08, "path": [[0.5, 0.5, 0], [2, 0.4, 1], [2.5, 1.6, 1.5]]},
+                         {"id": "tank", "type": "tank_c", "at": [3, 2.5, -3], "r": 1.2, "len": 4, "cut": True, "base": -2.5},
+                         {"id": "held", "type": "gas", "kind": "spread", "at": [3, 2.0, -3], "area": [-1, -0.6, 1, 0.6]},
+                         {"id": "loose", "type": "gas", "kind": "rise", "at": [-4, 4, -3], "to": 1, "area": [-0.6, -0.6, 0.6, 0.6]}],
+               "labels": [{"part": "crate", "text": "On the crate"}, {"part": "crate", "text": "In the air", "at": [0, 3.2, 0]},
+                          {"part": "ghosty", "text": "Ghost"}],
+               "steps": [{"state": {"held.on": 1, "loose.on": 1}}, {"state": {"ghosty.ghost": 1}, "labels": ["ghosty"]}]}, f)
 with open(FRAMED, "w", encoding="utf-8") as f:
     json.dump({"label": "test: a tank and a valve, steps with hand-set distances", "units": "m",
                "view": {"az": 30, "el": 22, "fill": 1.5},
@@ -294,8 +327,21 @@ try:
         futures = {name: ex.submit(run, shots, *args) for name, (shots, args) in PLANS.items()}
         R = {name: fu.result() for name, fu in futures.items()}
 finally:
-    os.remove(GROUND)
-    os.remove(FRAMED)
+    shutil.rmtree(TMP, ignore_errors=True)
+
+r = R["placed"]
+a, b = (x.get("probe") or {} for x in r)
+off = {l["text"]: l["fault"] for l in a.get("labels") or []}
+check("placement: a label on its part passes; one whose dot is in the air above it fails as 'air'",
+      "On the crate" not in off and off.get("In the air") == "air" and "On the crate" in [l["text"] for l in a.get("checked") or []], a)
+check("placement: a box hanging in the air stands on nothing; the floor, the crate and the hose that touches it do not",
+      [u["part"] for u in a.get("unsupported") or [] if u["fault"] == "floats"] == ["floater"], a.get("unsupported"))
+check("placement: the hose's free end meets nothing (a loose end), its other end on the crate is fine",
+      len([u for u in a.get("unsupported") or [] if u["fault"] == "loose_end" and u["part"] == "h"]) == 1, a.get("unsupported"))
+check("placement: gas hanging in the open fails, gas inside the cut tank does not",
+      [e["part"] for e in a.get("effects") or []] == ["loose"], a.get("effects"))
+check("placement: a label on a part turned see-through lands only on a ghost copy",
+      [(l["text"], l["fault"]) for l in b.get("labels") or []] == [("Ghost", "ghost")], (b, r[1].get("errors")))
 
 for _w, _h in SIZES:
     for s in (R["framed%dx%d" % (_w, _h)][0].get("probe") or [{"i": "no answer"}]):

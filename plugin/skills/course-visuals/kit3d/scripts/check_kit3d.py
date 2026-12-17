@@ -147,6 +147,12 @@ def check_spec(spec, types):
             entry = types[t]
         if "at" in p and not is_at(p["at"]):
             P.append("%s: \"at\" must be 3 numbers [x, y, z], not %r" % (tag, p["at"]))
+        # a type C tank's "base" is its saddles' foot below its own axis; 0 (meant as "the deck") leaves it hanging in the air
+        r = p.get("r") if num(p.get("r")) else 3
+        if t == "tank_c" and num(p.get("base")) and p["base"] > -r:
+            y = p["at"][1] if is_at(p.get("at")) else 0
+            P.append("%s: \"base\" %s puts the saddles' foot above the tank's bottom - base is measured down from the tank's axis "
+                     "(for a deck at world y d: d - %s, e.g. %s for the deck at 0)" % (tag, p["base"], y, round(-y, 3)))
         if pid is None:
             continue
         mine = ([pid] if isinstance(pid, str) else []) + sub_ids(p, entry)

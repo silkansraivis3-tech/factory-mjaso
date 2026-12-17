@@ -7,7 +7,7 @@
     {"id": "dh", "type": "deckhouse_front", "at": [0, 0, 0]},
     {"type": "dimension", "a": [8, 0.4, 12.8], "b": [3, 0.4, 12.8], "text": "Set back from the forward end"},
     {"type": "deck_plate", "id": "deck", "pick": false, "at": [14, 0, 12], "size": [28, 24], "side": 0.3, "rot": 0},
-    {"id": "cargo", "type": "tank_c", "at": [22, 3.9, 0], "r": 3.6, "len": 14, "base": 0, "saddles": [-5, 5], "rings": 5, "dome": true, "pick": true, "name": "Cargo area"}
+    {"id": "cargo", "type": "tank_c", "at": [22, 3.9, 0], "r": 3.6, "len": 14, "base": -3.9, "saddles": [-5, 5], "rings": 5, "dome": true, "pick": true, "name": "Cargo area"}
   ],
   "labels": [
     {"part": "dh_front", "text": "Forward bulkhead: fixed windows, no doors", "up": 50, "side": 1},
