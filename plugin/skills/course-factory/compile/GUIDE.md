@@ -208,6 +208,15 @@ drawing or photograph that must show whole (locked words, nothing to crop) takes
 whole and centred on the ground by photo-full, figure-stage and steps (photo-full's words stand in a strip under it); the
 fit and compose checks accept it.
 
+**A drawing that says every line is shown alone.** A figure-stage or steps slide whose 2D figure (`.n2d.json`) already
+says each of its lines - the term on one part, every word, number and sign of the line in that part and the things
+directly inside it (`scripts/figure_said.py`) - is built as the drawing alone: no lines, no words column, the section
+marked `data-lines="figure"`, the lines added to the instructor's notes word for word. The script is not changed and
+`check_script_match.py` finds the lines in the notes. A question and its answer stay. A figure that says only some lines
+keeps all of them (half or more said: a compile note). A case, a table the writer chose, a recap, a photograph and a 3D
+scene are never changed. The build sheet's `"keep_lines": true` keeps the lines on screen. `python
+scripts/figure_said.py <course>` lists, read-only, the slides it touches.
+
 **A photograph's shape.** The photo's pixel shape picks among the photo layouts when the writer named none (1.3 or wider:
 photo-full or band; narrower: beside the words). `"zoom"` and `"spots"` are in the photograph's own pixels, so they hold in
 any layout. A slide whose words point at a picture has one (`t_refers_to_picture`).

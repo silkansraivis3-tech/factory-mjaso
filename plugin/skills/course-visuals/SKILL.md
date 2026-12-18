@@ -69,6 +69,12 @@ real-thing-recognition (L57). Every drawing whole and clean (L54): nothing reach
 4 px clear — proven by `course-module-ux/measure/scripts/audit_drawing.js`, numbers in
 `review/knowledge/visual-floor.json`.
 
+**The figure carries the full point, no second copy in words.** A 2D figure whose parts are the slide's terms carries
+each term's point too, in the short words under its part, so nothing is lost when the words go: the compiler then shows
+the figure alone, large, and the slide's lines go to the instructor's notes (course-factory `compile/GUIDE.md`, "A drawing
+that says every line"). Every word on the figure is fact-checked like a line: it says only what the line and its source
+say.
+
 ### When this model cannot make the picture
 
 Build the module as far as it goes, then **leave the request with it**.

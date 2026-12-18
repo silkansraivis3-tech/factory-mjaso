@@ -123,6 +123,7 @@ if HERE not in sys.path:                                       # 2.49.1 - `pytho
     sys.path.insert(0, HERE)                                   # sys.path: task_pages, module_plan, answer_key, label_layout
 import content_script as cs  # noqa: E402
 import deck_render  # noqa: E402
+import figure_said  # noqa: E402
 import layout_fit  # noqa: E402
 import workspace  # noqa: E402
 
@@ -755,6 +756,9 @@ def n2d_built(section, s, probs, where):
     p = _BuiltLines()
     p.feed(section)
     built = {k: " ".join("".join(v).split()) for k, v in p.lines.items()}
+    if re.search(r'<section\b[^>]*\bdata-lines="figure"', section):
+        # the drawing is shown alone, its lines are in the notes: its steps still name the approved lines
+        built = {k: " ".join(x.split()) for k, x in enumerate(cs.lines_of(s.get("text")), 1)}
     # the stops the slide walks by itself before its figure: data-stops, or the marked stops a template draws (data-k)
     stops = re.search(r'<section\b[^>]*\bdata-stops="(\d+)"', section)
     own = int(stops.group(1)) if stops else max([int(k) + 1 for k in re.findall(r'\bdata-k="(\d+)"', section)] or [0])
@@ -2433,11 +2437,12 @@ def enlarge_photos(mdir, keep_dir, rels, notes):
     return done
 
 
-def cue_with_text(s):
-    """the instructor's notes; a slide that shows short "points" gives its full "text" to the instructor - added to the notes
-    when they do not already hold it (the words check finds it there)"""
+def cue_with_text(s, said=False):
+    """the instructor's notes; a slide that shows short "points", or its drawing alone because the drawing says every line
+    (said), gives its full "text" to the instructor - added to the notes when they do not already hold it (the words check
+    finds it there)"""
     notes = (s.get("notes") or "").strip()
-    text = (s.get("text") or "").strip() if s.get("points") and isinstance(s.get("text"), str) else ""
+    text = (s.get("text") or "").strip() if (s.get("points") or said) and isinstance(s.get("text"), str) else ""
     if text and " ".join(text.split()) not in " ".join(notes.split()):
         notes = ("Say: %s\n%s" % (text, notes)).strip()
     why, right = cs.lines_of(s.get("why")) if s.get("choices") else [], scenario_right(s)
@@ -2705,6 +2710,17 @@ def slide_html(script, s, n, total, b, mdir, figdir, foot, probs, notes=None, po
         note_once("Note: %s - the build sheet's \"layout\": %s is not drawn; the writer's %s is" % (where, chosen["layout"], mine))
         chosen["layout"] = mine
     c.update(chosen)
+    # a drawing that already says every line is shown alone; the lines go to the notes, the script's words unchanged
+    spec = figure_said.spec_in(fig, sid) if kind == "slide" and field == "text" and lines and not b.get("keep_lines") else None
+    if spec:
+        got = figure_said.carried(lines, spec)
+        c["fig_says"] = all(got)
+        if deck_render.figure_alone(c):
+            d["data-cue"] = cue_with_text(s, said=True)
+        elif any(got) and 2 * sum(1 for x in got if x) >= len(got) and deck_render.figure_alone(dict(c, fig_says=True)):
+            note_once("Note: %s - its drawing already says line%s %s word for word; let the drawing carry every line's "
+                      "point and the slide shows the drawing alone (figure_said.py)"
+                      % (where, "" if sum(1 for x in got if x) == 1 else "s", ", ".join(str(i) for i, x in enumerate(got, 1) if x)))
     probs += ["%s: %s" % (where, x) for x in deck_render.check(c)]
     out, layout, notes = deck_render.render(c)
     DECK_LAYOUTS[sid] = layout
