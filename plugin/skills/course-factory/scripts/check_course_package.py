@@ -69,6 +69,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import workspace  # noqa: E402
+import ilo_map  # noqa: E402
 import design_choices  # noqa: E402  - the operator's design choices are theirs, not problems (L26, 2.30.0)
 import classroom_files  # noqa: E402  - the instructor-only classroom\ folder (prepare.json, forms\) the tablet app reads on publish
 import course_overview  # noqa: E402  - _course_shell\overview.json and materials\, the course's whole picture for LND (2.138.0)
@@ -317,6 +318,16 @@ def web_credited_notes(folder, mods):
     return out
 
 
+def course_taught_in_latvian(folder):
+    """True when architecture.json (working_claude beside the modules folder) says the course is taught in Latvian - the one
+    course whose titles and footers may carry Latvian letters"""
+    p = os.path.join(os.path.dirname(os.path.abspath(folder)), "working_claude", "architecture.json")
+    try:
+        return ilo_map.latvian(json.loads(read(p)))
+    except (OSError, ValueError):
+        return False
+
+
 def check(folder):
     probs, notes = [], []
     rel = lambda p: os.path.relpath(p, folder).replace("\\", "/")
@@ -429,6 +440,7 @@ def check(folder):
         probs.append("%.0f MB of distinct files - the classroom takes at most 300 MB" % (distinct / 1048576.0))
 
     recap_probs, viewer_probs = [], []
+    taught_in_latvian = course_taught_in_latvian(folder)
     # ---- every module
     for mod in mods:
         md = os.path.join(folder, mod)
@@ -444,6 +456,13 @@ def check(folder):
             pg = parse(deck)
             if not pg.slides:
                 probs.append("%s/presentation/index.html has no element with class \"slide\"" % mod)
+            if not taught_in_latvian:
+                shown = [("title", pg.title.strip())] + [("footer", f) for f in sorted({s.get("data-foot", "") for s in pg.slides})]
+                for what, text in shown:
+                    if ilo_map.latvian_letters(text):
+                        probs.append("%s/presentation/index.html: the module's %s \"%s\" has Latvian letters, but the course is not taught in "
+                                     "Latvian - the programme's wording leaked in (the build sheet's \"foot\", or a script title that "
+                                     "kept it): english_titles.py <course> --apply, then build the module again" % (mod, what, text))
             for n, s in enumerate(pg.slides, 1):
                 where = "%s slide %d%s" % (mod, n, (" (%s)" % s["id"]) if s.get("id") else "")
                 if not s.get("data-title"):
