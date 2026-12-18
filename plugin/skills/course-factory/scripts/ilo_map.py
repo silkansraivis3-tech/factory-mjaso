@@ -160,6 +160,15 @@ def latvian(arch):
     return lang in ("lv", "latvian")
 
 
+LATVIAN_LETTERS = re.compile("[\u0101\u010d\u0113\u0123\u012b\u0137\u013c\u0146\u0161\u016b\u017e\u0100\u010c\u0112\u0122\u012a\u0136\u013b\u0145\u0160\u016a\u017d]")
+
+
+def latvian_letters(text):
+    """True when `text` holds a letter only Latvian has - in a module title or a deck's footer of a course not taught in
+    Latvian that is the programme's wording, not the course's"""
+    return bool(LATVIAN_LETTERS.search(str(text or "")))
+
+
 def module_title(prog, arch, module):
     """The title a module shows: the architecture's module title, else the programme topic's "title_en", else the topic's
     own "title". The programme's wording leads only in a Latvian course."""

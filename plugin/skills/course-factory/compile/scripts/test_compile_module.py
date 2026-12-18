@@ -750,6 +750,30 @@ def language_part(tmp):
           and task_pages.cm.lang_code("ru") == "ru" and task_pages.cm.lang_code("Klingon") is None)
 
 
+def foot_part(tmp):
+    """a build sheet's "foot" overrides the deck footer: Latvian letters in it, or in the title, stop a course not taught in Latvian"""
+    print("\n-- the deck footer and title in a course not taught in Latvian")
+    lv_title, lv_foot = "Sašķidrinātās gāzes", "SAŠĶIDRINĀTĀS GĀZES"
+    cases = (("English course, Latvian foot", "English", "IGF ships", lv_foot, True),
+             ("English course, Latvian title", "English", lv_title, "", True),
+             ("English course, English foot", "English", "IGF ships", "IGF SHIPS", False),
+             ("Latvian course, Latvian title and foot", "Latvian", lv_title, lv_foot, False))
+    for n, (tag, lang, title, foot, stop) in enumerate(cases):
+        d = os.path.join(tmp, "foot%d" % n)
+        os.makedirs(d)
+        sc = script()
+        sc.update(title=title, course_language=lang)
+        sc["approved_hash"] = cs.content_hash(sc)
+        c, md = new_course(d, sc)
+        if foot:
+            build_of(c, lambda sheet: sheet.update(foot=foot))
+        code, out = run(COMPILE, c, "--module", "1", "--only", "deck")
+        check("%s: %s" % (tag, "the build stops and names the fix" if stop else "no Latvian-letters problem"),
+              ("has Latvian letters" in out and "english_titles.py" in out and code == 1) if stop else "has Latvian letters" not in out, out)
+        if foot and not stop:
+            check("... the footer is the sheet's own", foot in deck(md), deck(md)[:300])
+
+
 LAYOUTS = cs.load(os.path.join(SKILLS, "course-module-ui", "knowledge", "layout-templates.json"))
 LONG_LINES = ["The tank connection space surrounds every pipe, valve and instrument that joins the fuel tank, and it is gas-tight "
               "to the ship around it, so a leak at a flange or a valve gland stays inside the space.",
@@ -1466,6 +1490,7 @@ def main():
         team_part(tmp)
         groups_part(tmp)
         language_part(tmp)
+        foot_part(tmp)
         v2520_part(tmp)
         idea_starter_part(tmp)
         case_n2d_part(tmp)

@@ -89,6 +89,27 @@ try:
     put(os.path.join(wc, "architecture.json"), arch)
     check("the programme topic a plan page quotes is the English one",
           ilo_map.english(prog, arch)["topic"][2] == EN, ilo_map.english(prog, arch)["topic"])
+
+    # the build sheet's "foot" overrides the deck footer, so it kept the programme's Latvian words too
+    sheets = {2: "SAŠĶIDRINĀTĀS GĀZES FIZIKĀLĀS ĪPAŠĪBAS", 3: "PHYSICAL PROPERTIES", 4: LV, 5: ""}
+    for n, foot in sheets.items():
+        put(os.path.join(wc, "script", "M%02d.build.json" % n), dict({"module": n, "screens": {"s01": {"figure": "a.svg"}}}, **({"foot": foot} if foot else {})))
+    got = et.foot_changes(course)
+    check("the migration lists a build sheet's Latvian foot and one equal to the programme's topic, not an English foot or none",
+          [(g[1], g[2]) for g in got] == [(2, sheets[2]), (4, LV)], got)
+    et.main([course])
+    check("a dry run writes nothing", cs.load(os.path.join(wc, "script", "M02.build.json")).get("foot") == sheets[2])
+    et.main([course, "--apply"])
+    after = {n: cs.load(os.path.join(wc, "script", "M%02d.build.json" % n)) for n in sheets}
+    check("--apply drops the Latvian foot, so the deck builds its footer from the English title, and keeps the rest of the sheet",
+          "foot" not in after[2] and "foot" not in after[4] and after[2]["screens"] == {"s01": {"figure": "a.svg"}}, after)
+    check("... an English foot the office wrote stays, and a sheet with no foot is untouched",
+          after[3]["foot"] == "PHYSICAL PROPERTIES" and "foot" not in after[5])
+    check("... a second run finds nothing", et.foot_changes(course) == [])
+    put(os.path.join(wc, "script", "M02.build.json"), {"module": 2, "foot": sheets[2]})
+    put(os.path.join(wc, "architecture.json"), lv_arch)
+    check("a Latvian course keeps its Latvian foot", et.foot_changes(course) == [])
+    put(os.path.join(wc, "architecture.json"), arch)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 print("\n%d failed" % len(FAILS) if FAILS else "\nall passed")

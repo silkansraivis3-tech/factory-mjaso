@@ -479,6 +479,29 @@ def main():
         code, out = run(own, "--no-importer")
         check("... and a choice covers only its own rule: the missing picture viewer is still a problem", code == 1 and "does not load the picture viewer" in out, out)
 
+        print("\n-- a deck's title and footer in a course not taught in Latvian carry no Latvian letters")
+        lv_foot = "M01 \u00b7 SA\u0160\u0136IDRIN\u0100T\u0100S G\u0100ZES \u00b7 NOVIKONTAS"
+        with_foot = lambda b, foot: w(deck(b), src.replace('id="s01" data-title', 'id="s01" data-foot="%s" data-title' % foot))
+        broken("a Latvian footer (the build sheet's \"foot\") in an English course", lambda b: with_foot(b, lv_foot),
+               "the module's footer \"%s\" has Latvian letters" % lv_foot)
+        broken("a Latvian module title in the deck's <title> in an English course", lambda b: w(deck(b), src.replace(
+            "Module 1 " + D + " Gas tankers", "Module 1 " + D + " G\u0101zes tankkuģi")), "the module's title")
+        lvc = os.path.join(tmp, "latvian_course")
+        shutil.copytree(master, lvc)
+        w(os.path.join(lvc, "course", "working_claude", "architecture.json"), json.dumps({"course": {"course_language": "Latvian"}}))
+        with_foot(os.path.join(lvc, "course", "modules"), lv_foot)
+        code, out = run(lvc, "--no-importer")
+        check("a course taught in Latvian passes with a Latvian footer", code == 0 and "Latvian letters" not in out, out)
+        eng = os.path.join(tmp, "english_course")
+        shutil.copytree(master, eng)
+        w(os.path.join(eng, "course", "working_claude", "architecture.json"), json.dumps({"course": {"course_language": "English"}}))
+        with_foot(os.path.join(eng, "course", "modules"), "M01 \u00b7 GAS TANKERS \u00b7 NOVIKONTAS")
+        code, out = run(eng, "--no-importer")
+        check("... an English course passes with an English footer", code == 0 and "Latvian letters" not in out, out)
+        w(os.path.join(eng, "course", "modules", "module01", "assets", "js", "quote.js"), "var ilo = '" + lv_foot + "';")
+        code, out = run(eng, "--no-importer")
+        check("... Latvian words elsewhere in the course (a quoted programme text) are not this check's business", code == 0 and "Latvian letters" not in out, out)
+
         print("\n-- every module draws with the factory's current shared files")
         aged = os.path.join(tmp, "aged")
         shutil.copytree(master, aged)

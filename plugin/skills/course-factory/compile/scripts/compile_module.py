@@ -123,6 +123,7 @@ if HERE not in sys.path:                                       # 2.49.1 - `pytho
     sys.path.insert(0, HERE)                                   # sys.path: task_pages, module_plan, answer_key, label_layout
 import content_script as cs  # noqa: E402
 import deck_render  # noqa: E402
+import ilo_map  # noqa: E402
 import layout_fit  # noqa: E402
 import workspace  # noqa: E402
 
@@ -3926,6 +3927,12 @@ def compile_deck(script, build, mdir, figdir, version, approved):
     screens = practical_before_recap([s for s in script["screens"] if s["kind"] in cs.INSTRUCTOR])
     short = short_title(title)                           # whole words only - never "CHARACTE"
     foot = "%s · %s · NOVIKONTAS" % (m, build.get("foot") or short)
+    if lang_code(script.get("course_language") or "English") != "lv":      # only a Latvian course shows the programme's wording
+        for what, text, fix in (("title", title, "the script's \"title\" (english_titles.py <course> --apply)"),
+                                ("footer", build.get("foot"), "the build sheet's \"foot\" (english_titles.py <course> --apply drops it)")):
+            if ilo_map.latvian_letters(text):
+                probs.append("%s: the module's %s \"%s\" has Latvian letters, but the course is taught in %s - change %s"
+                             % (m, what, text, script.get("course_language") or "English", fix))
     total = len(screens)
     slides = []
     notes, pool = [], photo_pool(mdir)
