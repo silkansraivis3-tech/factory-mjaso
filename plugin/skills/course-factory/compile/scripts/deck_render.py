@@ -285,6 +285,15 @@ def pick(c):
     return "steps"
 
 
+def figure_alone(c):
+    """the slide shows its drawing alone, large: the drawing already says every line in full (c["fig_says"], from
+    figure_said.py) and the slide is a drawing over or beside its lines - never a case, a comparison, a table the writer
+    chose, a recap or a photograph. Its lines are then the instructor's, in the notes, word for word"""
+    return bool(c.get("fig_says") and c.get("fig") and c.get("lines") and not c.get("is_photo")
+                and c.get("layout") in (None, "", "figure-stage", "steps")
+                and not (c.get("claim") or c.get("options") or c.get("recap") or c.get("tiles") or c.get("task")))
+
+
 def settled(c, layout):
     """the settings the slide is drawn with: the writer's, else the defaults that suit the picture"""
     ar = c.get("aspect") or c.get("fig_ar") or 1.4
@@ -496,6 +505,10 @@ def render(c):
     reported by check() and the slide is drawn in pick()'s approved layout instead, so nothing unapproved is ever shown"""
     notes = []
     lay = c.get("layout")
+    alone = figure_alone(c)
+    if alone:
+        notes.append("its drawing says every line - the drawing is shown alone and the lines are in the instructor's notes")
+        lay, c = "figure-stage", dict(c, lines=[], words=wc(c.get("ask") or ""))
     if not lay or lay not in LAYOUTS or needs(lay, c):
         chosen = pick(c)
         if not lay:
@@ -528,7 +541,8 @@ def render(c):
     cls = ["side" if has_pic and lay in SIDE_LAYOUTS else "", "dark" if tone == "dark" else "", "dense" if dense else ""]
     data = {"side": side if has_pic and lay not in ("figure-stage", "compare", "band") else None,
             "share": share if has_pic and lay in SHARE_LAYOUTS else None,
-            "fit": tablet_share if photo and has_pic and lay in SHARE_LAYOUTS else None}
+            "fit": tablet_share if photo and has_pic and lay in SHARE_LAYOUTS else None,
+            "lines": "figure" if alone else None}
     style = None
     body = []
     if photo and "side" in cls and not (lay == "section" and share == "most"):
@@ -577,7 +591,8 @@ def render(c):
         legend = len(lines) >= 2 and all(wc(x) <= 12 for _, x in lines)
         style = "--n:%d" % max(1, min(len(lines), 5))
         w = (['<ol class="legend">'] + items(lines, field, step=stp) + ["</ol>"]) if legend else words_block(lines, field, stp, lead=False)
-        body = head(c) + [pic(c, "" if c.get("is_photo") else "")] + ['<div class="words">'] + w + asked(c, kq) + extra(c) + ["</div>"]
+        w = w + asked(c, kq) + extra(c)
+        body = head(c) + [pic(c, "" if c.get("is_photo") else "")] + (['<div class="words">'] + w + ["</div>"] if w else [])
     elif lay == "steps":
         q, ans = over_answer(c, kq)
         body = head(c) + [pic(c, keep=True), '<div class="words">'] + words_block(lines, field, stp) + q + extra(c) + \

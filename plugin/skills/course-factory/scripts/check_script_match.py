@@ -104,6 +104,8 @@ class Collect(HTMLParser):
             self.screens.setdefault(a["data-script"], {"fields": {}, "flags": {}, "loose": [], "ignored": 0})
             if a.get("data-cue"):
                 self.screens[a["data-script"]]["cue"] = a["data-cue"]
+            if a.get("data-lines"):
+                self.screens[a["data-script"]]["lines"] = a["data-lines"]
             if "data-group" in a:
                 self.screens[a["data-script"]]["group"] = a["data-group"]
         if "data-script-ignore" in a:
@@ -257,8 +259,9 @@ def main(argv=None):
             # a line starting with "•" is a list item; the bullet is drawn by the list, so the built line may omit it (2.25.0)
             want_lines = [unbullet(x) for x in (s.get("text") or "").split("\n") if unbullet(x)]
             got_lines = [unbullet(x) for x in fields.get("text", []) if unbullet(x)]
-            if s.get("points") and not got_lines:
-                # short points on the slide: the full approved words are the instructor's, in the slide's notes
+            if (s.get("points") or got.get("lines") == "figure") and not got_lines:
+                # short points on the slide, or its drawing shown alone because it says every line (figure_said.py): the
+                # full approved words are the instructor's, in the slide's notes
                 cue = norm(got.get("cue"))
                 if all(norm(x) in cue for x in want_lines):
                     got_lines = want_lines

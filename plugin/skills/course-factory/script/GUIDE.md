@@ -155,6 +155,13 @@ task) all show at once: one stop. The deck adds a stop only where something is r
 Do not write a slide so that each point waits for its own Next. A genuine build-up (a sequence the room must see grow,
 one item at a time) is the rare case: set `"build": true` on the slide in the build sheet, and keep it to 5 lines or fewer.
 
+**A drawing that says it all is shown alone.** When a slide's 2D figure says each line in full - the line's term on one
+of its parts and the line's point in that part's own words - the lines are not printed under it as well: the slide shows
+the drawing alone, large, and the lines are the instructor's, in the notes, word for word (`compile/scripts/figure_said.py`
+says when a line counts as said). Write such a slide so the figure carries the whole point (the term on the part, its
+meaning in the short words under it, at most 3 a name); keep the line in `text` as it is - it is still the approved line.
+A figure that names the parts and leaves their points to the lines keeps every line on screen.
+
 The fields a layout reads:
 
 - **Points.** Where `text` is the full sentence, put the screen words in `"points"` (2-6 short points); the screen shows
