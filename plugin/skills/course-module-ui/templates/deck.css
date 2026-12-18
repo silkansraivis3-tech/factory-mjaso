@@ -484,16 +484,20 @@ body.dark-active #counter b{color:var(--navy)}
 /* the picture on the right carries the slide controls (about 480 px wide): where its column is at least that wide, the
    words may run down to the foot; a narrower column keeps the foot clear */
 .L-task.side[data-side="right"]{--pad-b:clamp(24px,calc((480px - var(--pw) - var(--pad-x)) * 100),clamp(84px,10.5vh,112px))}
+/* a 4:3 screen has no height to give away: the controls are 452 px wide with the margin (6 buttons, the counter, the gaps), and the
+   words stop a column gap short of the picture, so they keep the foot clear only where their right edge is past the controls' left */
+@media (max-aspect-ratio:7/5){.L-task.side[data-side="right"]{--pad-b:clamp(24px,calc((460px - var(--pw) - var(--pad-x) - var(--gap)) * 100),clamp(84px,10.5vh,112px))}}
 /* ... but the 3D scene's own buttons (Labels) still stand above Back and Next: the foot clearance above is the words', not theirs */
 .L-task.side[data-side="right"]>.pic>.kit3d-fig:not(.gb-fs3d-on) .k3-ctl{bottom:calc(clamp(84px,10.5vh,112px) + 4px)}
 /* a picture that runs to the screen's edge with the caption card over its right half: the scene's buttons keep to the free left */
 .L-section[data-share="most"][data-side="right"]>.pic>.kit3d-fig:not(.gb-fs3d-on) .k3-ctl{right:auto;left:16px;justify-content:flex-start}
 /* a 4:3 screen: the steps a little smaller, so a task's whole sheet fits beside its picture */
-@media (max-aspect-ratio:7/5){.L-task .words>.steps{font-size:.88em;gap:.4em}.L-task .words{gap:.35em}}
+@media (max-aspect-ratio:7/5){.L-task .words>.steps{font-size:.88em}.L-task .words{gap:.35em}.L-task .tband p.done{-webkit-line-clamp:3;line-clamp:3}}
 /* ... and on a short screen (1280 x 720) a task's picture column stays narrow, the words wide */
 @media (max-height:760px) and (min-aspect-ratio:7/5){.L-task .words>.steps{font-size:.94em}}
 .L-task .words>*{flex:0 0 auto}         /* nothing is squeezed: a long field is shortened by its own line count */
 .L-task .words>.steps{flex:0 0 auto;display:flex;flex-direction:column;gap:.5em}
+@media (max-aspect-ratio:7/5){.L-task .words>.steps{gap:.3em}}
 .L-task .words>.steps>li{flex:none}
 .L-task .words>.intro{margin:0;max-width:none;font-size:var(--fs);line-height:1.3}
 .L-task .words>.intro+.steps{margin-top:.9em}                   /* a fixed, larger gap between the lead lines and the list */

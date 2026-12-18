@@ -119,6 +119,20 @@ def slides():
                                         side="right", share="half"))[0]))
     task2 = dict(task, pic=None, fails=None, done="Both drums are read and the readings agree.")
     out.append(("task", dr.render(slide("task_b", layout="task", kind="task-slide", task=task2, lines=steps, label="Task"))[0]))
+    # a full activity sheet: long link steps, a done line of two sentences' length, roles, safety and a hand-in, beside a narrow picture
+    full = dict(task, code_shown=False, meta=[("time", "40 min"), ("group", "Pairs")], fails=None,
+                done="Each link names a property, a hazard and a control from the slides, and each pair's own link points to a figure on the ship's unit.",
+                report="The pair's own link, with the figure or part of the ship's unit that it rests on.",
+                roles="Pairs: one draws the link on the wall map, one reads the source line that backs it.",
+                safety="Paper and wall map only: no powder is discharged and no valve or lever is moved.")
+    full_steps = lines("Draw three columns on the wall map: property, hazard, control.",
+                       "Link: powder cools very little - hot metal can re-ignite the fire - stay on guard and eliminate the source of spillage.",
+                       "Link for the hose: strong recoil - the operator can lose balance or the hose - run the hose out in full and put a second person on it.",
+                       "Link for the pool: a jet into the spilled pool spreads the liquid and its vapours - sweep the whole fire area and keep the jet off the pool.",
+                       "Link for a released unit: not ready - purge and recharge before it goes back in service.",
+                       "Add one link from this ship's own powder unit and defend it to the room.")
+    out.append(("task", dr.render(slide("task_full", layout="task", kind="task-slide", task=full, lines=full_steps, label="Activity",
+                                        side="right", share="third"))[0]))
     return out
 
 
@@ -161,6 +175,7 @@ function measure(s, kind) {
     if (sf) { r.safeFs = fs(sf); r.safeLab = fs(sf.querySelector("b")); r.safePad = parseFloat(getComputedStyle(sf).paddingTop) / fs(sf);
       var prev = tb || sf.previousElementSibling; r.safeGap = Math.round((box(sf).top - box(prev).bottom) * 10) / 10; }
     r.foot = Math.round((box(ws2).bottom - box(sf || tb).bottom) * 10) / 10;
+    r.cut = Math.max.apply(null, [0].concat(q(".words .steps li, .words .tband p, .words .safety, .words .roles").map(function (x) { return x.scrollHeight - x.clientHeight; })));
   }
   return r;
 }
@@ -236,6 +251,9 @@ def judge(w, h, rows):
     check("task: the words column does not scroll at %dx%d" % (w, h), not bad, [(tag(r), r["words"], r["foot"]) for r in bad][:4])
     bad = every("task", lambda r: ("bandFs" not in r or (r["bandFs"] >= r["stepFs"] * .85 and r["bandLab"] >= 16 and r["bandPad"] >= .5))
                 and ("safeFs" not in r or (r["safeFs"] >= r["stepFs"] * .85 and r["safeLab"] >= 16 and r["safePad"] >= .39 and r["safeGap"] >= 6)))
+    bad = every("task", lambda r: r["cut"] <= 1)
+    check("task: no step, band, safety or roles line is cut short by its line count at %dx%d" % (w, h), not bad,
+          [(tag(r), r["cut"]) for r in bad][:4])
     check("task: the band and the safety line are near the steps' size, labels 16 px or more, with room round them at %dx%d" % (w, h),
           not bad, [(tag(r), {k: r.get(k) for k in ("stepFs", "bandFs", "bandLab", "bandPad", "safeFs", "safeLab", "safePad", "safeGap")})
                     for r in bad][:3])
