@@ -158,6 +158,10 @@ def build(root, out=None):
         module = "final" if re.match(r"final", f, re.I) else mod_code(f)
         slide = 0
         checks = {}
+        # A team task is a task slide with a team block; it opens a question set, and the Sub-ILOs of that set's
+        # questions are the ones the team practises. A self-check or module-check opener is not a practical.
+        teams = {x["opens"]: x for x in s.get("screens") or []
+                 if isinstance(x, dict) and x.get("kind") == "task-slide" and x.get("team") and x.get("opens")}
         for x in s.get("screens") or []:
             if not x.get("set"):
                 slide += 1
@@ -184,10 +188,13 @@ def build(root, out=None):
                         checks[key] = {"set": x["set"], "kind": x.get("kind") or "", "module": module, "q": []}
                         r["checked"].append(checks[key])
                     checks[key]["q"].append(x.get("id"))
-    # A module's own outcome row ("6" beside 6.a ... 6.e) is met through its Sub-ILOs; only a module with no
-    # Sub-ILO of its own is taught and checked against it directly.
+                    t = teams.get(x["set"])
+                    if t is not None and not any(p["id"] == t.get("id") and p["module"] == module for p in r["practical"]):
+                        r["practical"].append({"id": t.get("id"), "title": t.get("title") or "", "module": module})
+    # A module's own outcome row ("6" beside 6.a ... 6.e, or "2.2.5" beside 2.2.5.1 ...) is met through its
+    # Sub-ILOs; only a row with no Sub-ILO of its own is taught and checked against it directly.
     for r in rows:
-        if "." not in r["id"] and any(o is not r and o["module"] == r["module"] and o["id"].startswith(r["id"] + ".") for o in rows):
+        if r["id"] and any(o is not r and o["module"] == r["module"] and o["id"].startswith(r["id"] + ".") for o in rows):
             r["whole"] = True
     # A main ILO listed as its own row (the final assessment's MG1 ... MG6) is met through its Sub-ILOs in the modules.
     for r in rows:
@@ -209,6 +216,8 @@ def build(root, out=None):
 
     modules = []
     for r in rows:
+        if r.get("whole"):      # the final assessment's rows and a main outcome's whole row name no module of their own
+            continue
         if not any(m["code"] == r["module"] for m in modules):
             modules.append({"code": r["module"], "title": r["module_title"]})
     approved = arch.get("approved")
