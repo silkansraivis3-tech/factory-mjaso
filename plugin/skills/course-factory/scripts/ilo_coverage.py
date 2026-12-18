@@ -101,6 +101,23 @@ def get_dict(d, k):
     return v if isinstance(v, dict) else {}
 
 
+def prepared_of(work):
+    """The Stage 2 sign-off the course keeps in pedagogy_review.json ("ready"), or None when there is none."""
+    p = os.path.join(work, "pedagogy_review.json")
+    if not os.path.exists(p):
+        return None
+    try:
+        ready = get_dict(load(p), "ready")
+    except ValueError:
+        return None
+    by, on = ready.get("by"), ready.get("on")
+    if not by or not on:
+        return None
+    version = ready.get("version")
+    return {"stage": "Stage 2", "signed_by": by, "signed_on": str(on)[:10],
+            "source": "LND pedagogy v%s" % version if version else "LND pedagogy"}
+
+
 def build(root, out=None):
     """-> (doc, report). root is the course folder (working_claude/ and modules/). Nothing is written."""
     work = os.path.join(root, workspace.CLAUDE)
@@ -131,6 +148,13 @@ def build(root, out=None):
             or (bloom_map.ilo_level(row["text"], "en")["level"] if lang != "en" else None)
         if lvl:
             row["level"] = int(lvl)
+        # The level of the programme's own wording, so the map can show where preparation raised it.
+        if row["programme"].strip():
+            plv = bloom_map.ilo_level(row["programme"], lang)["level"] \
+                or (bloom_map.ilo_level(row["programme"], "en")["level"] if lang != "en" else None)
+            row["programme_level"] = int(plv) if plv else None
+        else:
+            row["programme_level"] = None
         rows.append(row)
 
     def row_of(module, id_):
@@ -221,12 +245,14 @@ def build(root, out=None):
         if not any(m["code"] == r["module"] for m in modules):
             modules.append({"code": r["module"], "title": r["module_title"]})
     approved = arch.get("approved")
+    prepared = prepared_of(work)
     doc = {
         "kind": "ilo-coverage", "version": 1,
         "course": get_dict(arch, "course").get("title") or "",
         "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "approved": {"by": approved.get("by") or "", "on": approved.get("on") or ""} if isinstance(approved, dict) and approved else None,
         "final_rule": get_dict(assess, "final_test").get("rule") or "",
+        **({"prepared": prepared} if prepared else {}),
         "main": [{"id": i, "text": t} for i, t in sorted(main_text.items(), key=lambda kv: natural(kv[0]))],
         "modules": modules,
         "rows": [],

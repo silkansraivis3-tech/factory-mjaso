@@ -177,6 +177,33 @@ def main():
               {x["id"]: x["text"] for x in doc["main"]}.get("3") == "Third outcome", doc["main"])
         check("... a Sub-ILO numbered after none of them falls back to the module's first", row(doc, "M01", "9.1")["main"] == "1")
         check("... a module with one Main ILO keeps it whatever its Sub-ILOs are numbered", row(doc, "M02", "2.1")["main"] == "1")
+
+        print("\n-- prepared and programme_level")
+        doc, rep = ilo_coverage.build(c)
+        check("no sign-off record: no prepared block; no programme wording: programme_level null",
+              "prepared" not in doc and row(doc, "M01", "1.1")["programme_level"] is None, doc.get("prepared"))
+        m = json.load(io.open(mp, encoding="utf-8"))
+        for r in m["rows"]:
+            if r["module"] == "M01" and r["sub_ilo_id"] == "1.1":
+                r["sub_ilo"], r["programme_wording"], r["bloom"] = "Examines generally LPG ships", "Describes generally LPG ships", 4
+            if r["module"] == "M01" and r["sub_ilo_id"] == "1.2":
+                r["programme_wording"] = r["sub_ilo"]
+            if r["module"] == "M02" and r["sub_ilo_id"] == "2.1":
+                r["programme_wording"] = "Gas things"
+        put(mp, m)
+        put(os.path.join(wc, "pedagogy_review.json"),
+            {"ready": {"by": "Dmitrijs Sjomkins", "on": "2026-12-03", "version": 3}})
+        doc, rep = ilo_coverage.build(c)
+        r11, r12, r21 = row(doc, "M01", "1.1"), row(doc, "M01", "1.2"), row(doc, "M02", "2.1")
+        check("a re-expressed row keeps its signed level and gains the programme wording's lower level",
+              (r11["level"], r11["programme_level"]) == (4, 2) and r11["text"] == "Examines generally LPG ships", r11)
+        check("an original row has equal levels; an unknown verb is null",
+              r12["level"] == r12["programme_level"] == 1 and r21["programme_level"] is None, (r12, r21))
+        check("prepared: stage, signer, date and source, read from pedagogy_review.json",
+              doc["prepared"] == {"stage": "Stage 2", "signed_by": "Dmitrijs Sjomkins", "signed_on": "2026-12-03",
+                                  "source": "LND pedagogy v3"}, doc.get("prepared"))
+        put(os.path.join(wc, "pedagogy_review.json"), {"ready": {}})
+        check("an unsigned review leaves prepared out", "prepared" not in ilo_coverage.build(c)[0])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n" + "=" * 72)
