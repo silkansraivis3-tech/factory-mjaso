@@ -1645,3 +1645,17 @@ body[data-frame=job]{display:grid;grid-template-columns:328px minmax(0,1fr);grid
 .jb-gave>div{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:9px 0;border-top:1px solid var(--line-l);font-size:18px}
 .jb-gave dt{color:var(--dim-l)}
 .jb-gave dd{margin:0;font-weight:650}
+
+
+/* ---- phone width (IA LMS, 2026-12-10): below 600 px a match puts each name above its own place, full width, and the
+   result puts the ring above its words. At 375 px the 300 px name column left the places 23 px wide and the 190 px ring
+   left the words 85 px. The joining line and dot point sideways, so they go on a phone. Tablets and wider unchanged */
+@media (max-width:600px){
+  .rows:not(.order) .row{grid-template-columns:minmax(0,1fr);gap:6px}
+  .rows:not(.order) .row .name{min-height:48px}
+  .rows:not(.order) .row .name::after,.rows:not(.order) .row .slot::before{display:none}
+  .res-top{flex-direction:column;align-items:center;text-align:center;gap:14px}
+  .ring,.ring svg{width:140px;height:140px}
+  .ring .num{font-size:34px}
+  .res-top h1{font-size:26px}
+}
